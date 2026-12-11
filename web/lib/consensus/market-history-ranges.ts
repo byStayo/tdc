@@ -532,6 +532,19 @@ export async function prepareMarketHistoryRanges(root: string, opts: Preparation
           ),
         )
       : [];
+    const priorities = RANGE_FUNDS.map((fund, index) => ({ fund, index }));
+    if (account) {
+      const previous = await loadMarketHistoryRanges(root, cutoff);
+      const lastReview = new Map(previous?.rows.map(({ fund, session }) => [fund, session]));
+      // A short free-account window should serve the stalest funds first.
+      // Rotate ties by New York date so equally stale funds take turns across days.
+      const size = priorities.length;
+      const offset = Math.floor(Date.parse(newYorkDate(cutoff)) / DAY) % size;
+      const rotated = (index: number) => (index + size - offset) % size;
+      priorities.sort((a, b) =>
+        (lastReview.get(a.fund) ?? "").localeCompare(lastReview.get(b.fund) ?? "") ||
+        rotated(a.index) - rotated(b.index));
+    }
     let allowanceError: Error | undefined;
     async function requireFreeBalance(active: FreeHourlyAccount, day: string) {
       if (allowanceError) throw allowanceError;
@@ -570,7 +583,8 @@ export async function prepareMarketHistoryRanges(root: string, opts: Preparation
           file = join(legs, stem);
         let delivery = await readResearchReceipt<Native>(file);
         if (!delivery) {
-          if (!account || slot.aborted) throw Error("No free hourly request available");
+          if (!account) throw Error("Market History free account unavailable");
+          if (slot.aborted) throw Error("Hourly collection window ended");
           await requireFreeBalance(account, day);
           const url = etfHourSource(fund, from, day, grid, basis),
             claim = join(dir, "requests", newYorkDate(clock()));
@@ -609,9 +623,9 @@ export async function prepareMarketHistoryRanges(root: string, opts: Preparation
       }
       return pair as [Loaded, Loaded];
     }
-    for (const [i, fund] of RANGE_FUNDS.entries()) {
+    for (const { fund, index } of priorities) {
       try {
-        const result = catalogue[i],
+        const result = catalogue[index],
           watermark = result?.status === "fulfilled" ? result.value : null;
         const target =
           watermark === null

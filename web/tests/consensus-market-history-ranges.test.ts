@@ -343,6 +343,34 @@ test("two concurrent preparations and an ambiguous failed range request cannot d
   assert(!result.rows.some((r) => r.fund === "QQQ"));
 });
 
+test("a bounded live pass gives a fund without verified ranges a turn before already covered funds", async (t) => {
+  const root = await temp(t);
+  const previous = "2026-11-19";
+  for (const fund of ["SPY", "QQQ", "IWM", "DIA"] as const) {
+    await cached(root, fund, previous, previous);
+  }
+  await prepareMarketHistoryRanges(root, { live: false, fetcher: noNet, clock });
+
+  const p = provider();
+  const stop = new AbortController();
+  const fetcher: typeof fetch = (input, init) => {
+    const url = new URL(input instanceof Request ? input.url : input);
+    if (url.pathname.startsWith("/query/v1/bars/") && p.signed.length === 10) {
+      stop.abort();
+      return Promise.resolve(new Response(null, { status: 429 }));
+    }
+    return p.fetcher(input, init);
+  };
+  const update = await prepareMarketHistoryRanges(root, {
+    live: true, environmentKey: "fixture", clock, fetcher, signal: stop.signal,
+  });
+
+  assert.equal(update.rows.find((r) => r.fund === "TLT")?.session, "2026-11-20");
+  assert(p.signed.slice(0, 4).every((url) => new URL(url).pathname.endsWith("/TLT/1h")));
+  assert.equal(new Set(p.signed).size, 10);
+  assert.equal(update.rows.length, 5);
+});
+
 const monday = "2026-11-23";
 async function officialTltCash(root: string, location = monday, capturedAt = clock()) {
   const folder = join(root, ".consensus/private-firstrate/captures", location);
