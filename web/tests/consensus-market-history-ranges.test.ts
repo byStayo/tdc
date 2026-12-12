@@ -22,8 +22,10 @@ import {
   closeFifth,
   loadMarketHistoryRanges,
   prepareMarketHistoryRanges,
+  reviewedMarketHistoryRangeSources,
 } from "../lib/consensus/market-history-ranges.ts";
 import {
+  RANGE_FUNDS,
   type RangeFund,
   validateSessionRanges,
   visibleSessionRanges,
@@ -46,6 +48,7 @@ async function store(file: string, value: unknown) {
   await writeFile(file, JSON.stringify(value), { mode: 0o600 });
 }
 type Change = {
+  capturedAt?: string;
   skipInterior?: string;
   different?: boolean;
   flat?: boolean;
@@ -112,7 +115,7 @@ function delivery(
     text,
     headers: {
       "content-type": "application/x-ndjson",
-      date: new Date(clock()).toUTCString(),
+      date: new Date(opts.capturedAt ?? clock()).toUTCString(),
       "x-session": grid === "exchange" ? "exchange America/New_York 00:00" : "Asia/Kolkata 00:00",
       "x-row-count": String(all.length),
       "x-feed": "consolidated",
@@ -246,7 +249,7 @@ test("requires corresponding ranges on both clocks, a regular full session, corr
   assert.equal(closeFifth(1.5, 1, 1), 1);
   assert.throws(() => closeFifth(1, 1, 1));
 });
-function provider(opts: { paid?: boolean; missing?: RangeFund } = {}) {
+function provider(opts: { paid?: boolean; missing?: RangeFund; capturedAt?: string; through?: string } = {}) {
   const publicCalls: string[] = [],
     signed: string[] = [],
     fees: string[] = [];
@@ -267,8 +270,8 @@ function provider(opts: { paid?: boolean; missing?: RangeFund } = {}) {
               timeframe: "1m",
               feed: "consolidated",
               venue: "US consolidated tape",
-              last: (s === "TLT" ? "2026-11-20" : "2026-11-23") + "T23:59:59Z",
-              updated: "2026-11-24T07:00:00Z",
+              last: (opts.through ?? (s === "TLT" ? "2026-11-20" : "2026-11-23")) + "T23:59:59Z",
+              updated: opts.capturedAt ?? "2026-11-24T07:00:00Z",
             },
           ],
         },
@@ -291,6 +294,7 @@ function provider(opts: { paid?: boolean; missing?: RangeFund } = {}) {
         p.get("end")!,
         p.get("tz")! as MarketHistoryGrid,
         p.get("adjust")! as MarketHistoryAdjustment,
+        { capturedAt: opts.capturedAt },
       );
     return new Response(actual.text, { headers: actual.headers });
   };
@@ -343,6 +347,35 @@ test("two concurrent preparations and an ambiguous failed range request cannot d
   assert(!result.rows.some((r) => r.fund === "QQQ"));
 });
 
+const morning = (day: string) => day + "T13:00:00.000Z";
+async function livePass(root: string, capturedAt: string, through?: string, limit?: number) {
+  const p = provider({ capturedAt, through });
+  const stop = new AbortController();
+  const attempts: URL[] = [];
+  let afterAbort = 0;
+  const fetcher: typeof fetch = (input, init) => {
+    const url = new URL(input instanceof Request ? input.url : input);
+    if (stop.signal.aborted) afterAbort++;
+    if (url.pathname.startsWith("/query/v1/bars/")) {
+      attempts.push(url);
+      if (limit !== undefined && attempts.length > limit) {
+        stop.abort();
+        return Promise.resolve(new Response(null, { status: 429 }));
+      }
+    }
+    return p.fetcher(input, init);
+  };
+  const update = await prepareMarketHistoryRanges(root, {
+    live: true, environmentKey: "fixture", clock: () => capturedAt, fetcher, signal: stop.signal,
+  });
+  assert.equal(afterAbort, 0);
+  if (limit !== undefined) {
+    assert.equal(attempts.length, limit + 1);
+    assert.equal(new Set(p.signed).size, limit);
+  }
+  return { update, attempts };
+}
+
 test("a bounded live pass gives a fund without verified ranges a turn before already covered funds", async (t) => {
   const root = await temp(t);
   const previous = "2026-11-19";
@@ -351,27 +384,69 @@ test("a bounded live pass gives a fund without verified ranges a turn before alr
   }
   await prepareMarketHistoryRanges(root, { live: false, fetcher: noNet, clock });
 
-  const p = provider();
-  const stop = new AbortController();
-  const fetcher: typeof fetch = (input, init) => {
-    const url = new URL(input instanceof Request ? input.url : input);
-    if (url.pathname.startsWith("/query/v1/bars/") && p.signed.length === 10) {
-      stop.abort();
-      return Promise.resolve(new Response(null, { status: 429 }));
-    }
-    return p.fetcher(input, init);
-  };
-  const update = await prepareMarketHistoryRanges(root, {
-    live: true, environmentKey: "fixture", clock, fetcher, signal: stop.signal,
-  });
-
+  const { update, attempts } = await livePass(root, clock(), undefined, 10);
   assert.equal(update.rows.find((r) => r.fund === "TLT")?.session, "2026-11-20");
-  assert(p.signed.slice(0, 4).every((url) => new URL(url).pathname.endsWith("/TLT/1h")));
-  assert.equal(new Set(p.signed).size, 10);
+  assert(attempts.slice(0, 4).every((url) => url.pathname.endsWith("/TLT/1h")));
   assert.equal(update.rows.length, 5);
 });
 
 const monday = "2026-11-23";
+test("three shortened collection windows preserve Friday and Monday TLT originals as delivery advances", async t => {
+  const root = await temp(t), previous = "2026-11-19", friday = "2026-11-20";
+  const tuesday = "2026-11-24", wednesday = "2026-11-25", thursday = "2026-11-26";
+  for (const fund of RANGE_FUNDS) await cached(root, fund, previous, previous, { capturedAt: morning(friday) });
+  const seed = await prepareMarketHistoryRanges(root, { live: false, fetcher: noNet, clock: () => morning(friday) });
+  assert.equal(seed.rows.length, RANGE_FUNDS.length);
+  await livePass(root, morning(monday), friday, 10);
+  await livePass(root, morning(tuesday), monday, 10);
+  await livePass(root, morning(wednesday), tuesday, 10);
+  // Allow Tuesday to catch up on Thursday. Friday and Monday must already be readable as of Wednesday.
+  await livePass(root, morning(thursday), wednesday);
+
+  const receipts = new Set<string>();
+  async function checkReview(session: string, asOf: string) {
+    const saved = await reviewedMarketHistoryRangeSources(root, "TLT", session, morning(asOf));
+    assert.ok(saved, "Missing TLT originals for " + session);
+    assert.equal(saved.row.observedAt, exchangeSession(session)!.closeAt);
+    receipts.add(saved.row.receiptSha256);
+  }
+  await checkReview(friday, wednesday);
+  await checkReview(monday, wednesday);
+  await checkReview(tuesday, thursday);
+  assert.equal(receipts.size, 3);
+  assert.deepEqual(await defaultEvaluationPrices(root, morning(thursday)), []);
+});
+
+test("two equally uncovered funds split five first turns 3–2", async t => {
+  const root = await temp(t), days = exchangeSessions("2026-12-04", "2026-12-11");
+  const turns = { SPY: 0, QQQ: 0 };
+  for (let i = 1; i < days.length; i++) {
+    const through = days[i - 1], capturedAt = morning(days[i]);
+    for (const fund of ["IWM", "DIA", "TLT"] as const) await cached(root, fund, through, through, { capturedAt });
+    await prepareMarketHistoryRanges(root, { live: false, fetcher: noNet, clock: () => capturedAt });
+    const { attempts } = await livePass(root, capturedAt, through, 1);
+    const first = attempts[0].pathname.split("/").at(-2);
+    assert.ok(first === "SPY" || first === "QQQ");
+    turns[first]++;
+  }
+  assert.deepEqual(Object.values(turns).sort(), [2, 3]);
+});
+
+test("older reviews go first and a retained TLT review preserves the new split request failure", async t => {
+  const root = await temp(t), capturedAt = morning("2026-12-11");
+  for (const fund of RANGE_FUNDS) {
+    const session = fund === "DIA" ? "2026-12-07" : fund === "TLT" ? "2026-12-08" : "2026-12-09";
+    await cached(root, fund, session, session, { capturedAt });
+  }
+  await prepareMarketHistoryRanges(root, { live: false, fetcher: noNet, clock: () => capturedAt });
+  const { attempts, update } = await livePass(root, capturedAt, "2026-12-10", 6);
+  assert.ok(attempts.slice(0, 4).every(url => url.pathname.endsWith("/DIA/1h")));
+  assert.ok(attempts[6].pathname.endsWith("/TLT/1h"));
+  assert.equal(attempts[6].searchParams.get("adjust"), "splits");
+  assert.equal(update.funds.TLT, "retained 2026-12-08");
+  assert.match(update.failures?.TLT ?? "", /429/);
+});
+
 async function officialTltCash(root: string, location = monday, capturedAt = clock()) {
   const folder = join(root, ".consensus/private-firstrate/captures", location);
   const body = JSON.stringify(Object.fromEntries(Object.entries({
@@ -472,4 +547,87 @@ test("a multi-day TLT delivery retains both recent sessions when the provider ad
   ]);
   assert.notEqual(pending[0].receipt, pending[1].receipt);
   assert.deepEqual(await defaultEvaluationPrices(root, clock()), []);
+});
+
+test("an expired Friday is repaired from its raw pair and two missing split grids without replacing the latest row", async t => {
+  const root = await temp(t);
+  const friday = "2026-11-20", previous = "2026-11-19", latest = "2026-11-25";
+  // The Friday delivery ran out of quota before any fund completed its first review.
+  await livePass(root, morning(monday), friday, 0);
+  await cached(root, "TLT", friday, monday, { capturedAt: clock() }, "raw");
+  const at = morning("2026-11-27");
+  for (const fund of RANGE_FUNDS) {
+    await cached(root, fund, monday, latest, { capturedAt: morning("2026-11-26") });
+    if (fund !== "TLT") await cached(root, fund, previous, friday, { capturedAt: morning(monday) });
+  }
+  await prepareMarketHistoryRanges(root, { live: false, fetcher: noNet, clock: () => morning("2026-11-26") });
+  const current = await reviewedMarketHistoryRangeSources(root, "TLT", latest, at);
+  assert.ok(current);
+  assert.equal(await reviewedMarketHistoryRangeSources(root, "TLT", friday, at), null);
+  const { update, attempts } = await livePass(root, at, latest);
+  assert.equal(attempts.length, 2);
+  assert.ok(attempts.every(url => url.pathname.endsWith("/TLT/1h") &&
+    url.searchParams.get("adjust") === "splits" && url.searchParams.get("end") === friday));
+  assert.deepEqual(update.verifiedSessions.TLT, [friday]);
+  assert.deepEqual(update.pending.TLT, []);
+  assert.equal(update.funds.TLT, "retained " + latest);
+  assert.equal((await reviewedMarketHistoryRangeSources(root, "TLT", latest, at))?.row.receiptSha256, current.row.receiptSha256);
+  assert.equal((await reviewedMarketHistoryRangeSources(root, "TLT", friday, at))?.row.verifiedAt, at);
+  assert.equal(await reviewedMarketHistoryRangeSources(root, "TLT", friday, morning("2026-11-26")), null);
+  assert.equal((await loadMarketHistoryRanges(root, at))?.rows.find(row => row.fund === "TLT")?.session, latest);
+  assert.deepEqual((await livePass(root, at, latest)).attempts, []);
+  assert.deepEqual(await defaultEvaluationPrices(root, at), []);
+});
+
+test("a provider-directed retry uses the original daily claim and later runs reuse the same receipts", async t => {
+  const root = await temp(t);
+  const p = provider(), attempts: string[] = [];
+  const fetcher: typeof fetch = (input, init) => {
+    const url = new URL(String(input));
+    if (url.pathname.startsWith("/query/v1/bars/")) {
+      attempts.push(url.href);
+      if (attempts.length === 11) return Promise.resolve(new Response(null, {
+        status: 429, headers: { "Retry-After": "0" },
+      }));
+    }
+    return p.fetcher(input, init);
+  };
+  const options = { live: true, environmentKey: "fixture", clock, fetcher };
+  const result = await prepareMarketHistoryRanges(root, options);
+  assert.equal(result.rows.length, 5);
+  assert.deepEqual(result.failures, {});
+  assert.equal(attempts[10], attempts[11]);
+  assert.equal(attempts.length, 21);
+  assert.equal(new Set(p.signed).size, 20);
+  assert.equal((await readdir(join(root, privateRange, "requests/2026-11-24"))).length, 20);
+  assert.deepEqual((await prepareMarketHistoryRanges(root, options)).rows, result.rows);
+  assert.equal(attempts.length, 21);
+});
+
+test("a saved raw window predating tracking can still recover a missing older split pair", async t => {
+  const root = await temp(t), friday = "2026-11-20", latest = "2026-11-25", at = morning("2026-11-27");
+  await cached(root, "TLT", friday, monday, { capturedAt: clock() }, "raw");
+  for (const fund of RANGE_FUNDS) await cached(root, fund, monday, latest, { capturedAt: morning("2026-11-26") });
+  await prepareMarketHistoryRanges(root, { live: false, clock: () => morning("2026-11-26"), fetcher: noNet });
+  const { update, attempts } = await livePass(root, at, latest);
+  assert.deepEqual(update.verifiedSessions.TLT, [friday]);
+  assert.equal(attempts.length, 2);
+  assert.ok(attempts.every(url => url.searchParams.get("adjust") === "splits"));
+  assert.deepEqual(update.pending.TLT, []);
+});
+
+test("an invalid immutable review is reported without blocking another missing session", async t => {
+  const root = await temp(t), bad = "2026-12-01", at = morning("2026-12-11"), latest = "2026-12-10";
+  const filename = join(root, privateRange, "reviews/TLT", bad + ".json");
+  await store(filename, { method: "damaged", recordedAt: morning("2026-12-02") });
+  const bytes = await readFile(filename);
+  for (const fund of RANGE_FUNDS)
+    await cached(root, fund, "2026-12-02", fund === "TLT" ? "2026-12-09" : latest, { capturedAt: at });
+  const { update, attempts } = await livePass(root, at, latest);
+  assert.equal(attempts.length, 4);
+  assert.ok(attempts.every(url => url.searchParams.get("end") === latest));
+  assert.equal(update.rows.find(row => row.fund === "TLT")?.session, latest);
+  assert.match(update.failures.TLT ?? "", /2026-12-01/);
+  assert.deepEqual(update.pending.TLT, [bad]);
+  assert.deepEqual(await readFile(filename), bytes);
 });

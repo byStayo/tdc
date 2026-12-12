@@ -2,6 +2,7 @@ import { link, readdir } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { acquirePublicationLock, finishPublicationLock } from "../publication-lock.ts";
 import { durableDirectory, durableJSON, syncDirectory } from "../publication-storage.ts";
+import { FIRST_PUBLIC_FORECAST } from "./cftc-release-clocks.ts";
 import { exchangeSession, trailingExchangeSessions } from "./exchange-calendar.ts";
 import { digest } from "./history.ts";
 import { freeMarketHistoryBalance, MARKET_HISTORY_ETF_IDS } from "./market-history-boundaries.ts";
@@ -204,19 +205,25 @@ export function rangeFromSignedMarketHistory(
   ) as LegTuple;
   return days.map((session) => ({ session, closeFifth: verifiedFifth(legs, session) }));
 }
+function fullSessions(left: string, at: string) {
+  return trailingExchangeSessions(left, newYorkDate(at)).filter(day => {
+    const clock = exchangeSession(day)!;
+    return clock.closeAt <= at && Date.parse(clock.closeAt) - Date.parse(clock.openAt) === 6.5 * HOUR;
+  }).reverse();
+}
+
 export const recentRangeSessions = (at: string) => {
   const left = new Date(Date.parse(at) - RANGE_MAX_AGE - DAY).toISOString().slice(0, 10);
-  return trailingExchangeSessions(left, newYorkDate(at))
-    .filter((d) => {
-      const clock = exchangeSession(d)!;
-      return (
-        clock.closeAt <= at &&
-        Date.parse(at) - Date.parse(clock.closeAt) <= RANGE_MAX_AGE &&
-        Date.parse(clock.closeAt) - Date.parse(clock.openAt) === 390 * 60_000
-      );
-    })
-    .reverse();
+  return fullSessions(left, at).filter(day => Date.parse(at) - Date.parse(exchangeSession(day)!.closeAt) <= RANGE_MAX_AGE);
 };
+
+// The private settlement check looks back 35 calendar days. A repaired session can
+// become input to that check without ever becoming eligible for today's display.
+function recoverySessions(at: string) {
+  const left = new Date(Date.parse(newYorkDate(at)) - 35 * DAY).toISOString().slice(0, 10);
+  const first = newYorkDate(FIRST_PUBLIC_FORECAST);
+  return fullSessions(left, at).filter(day => day >= first || Date.parse(at) - Date.parse(exchangeSession(day)!.closeAt) <= RANGE_MAX_AGE);
+}
 
 export async function reviewedMarketHistoryRangeSources(
   root: string,
@@ -495,6 +502,78 @@ function catalogueThrough(text: string, fund: RangeFund, at: string) {
     throw Error("Invalid hourly catalogue availability");
   return t;
 }
+
+// Remember the first delivered target even if quota ended before the first
+// leg. This is scheduling metadata only, never evidence of a price or review.
+async function trackingStart(dir: string, fund: RangeFund, target: string | undefined, cutoff: string) {
+  const file = join(dir, "tracking", fund + ".json");
+  type Start = { fund: RangeFund; session: string; recordedAt: string };
+  let saved = await readResearchReceipt<Start>(file);
+  if (!saved && target) {
+    await durableDirectory(join(dir, "tracking"), 0o700);
+    saved = await first(file, { fund, session: target, recordedAt: cutoff });
+  }
+  if (!saved) return undefined;
+  const session = exchangeSession(saved.session);
+  if (saved.fund !== fund || !rangeInstant(saved.recordedAt) || !session || session.closeAt > saved.recordedAt ||
+    Date.parse(session.closeAt) - Date.parse(session.openAt) !== 6.5 * HOUR)
+    throw Error("Invalid hourly tracking start");
+  return saved.recordedAt <= cutoff ? saved.session : undefined;
+}
+
+type RequestWindow = { from: string; through: string };
+type RangePlan = {
+  fund: RangeFund;
+  latest?: string;
+  lastChance: boolean;
+  request?: RequestWindow;
+  missing: string[];
+};
+
+// A single native leg covers at most four UTC dates (<=97 buckets, one billing block).
+// A missing split pair can share a date with an earlier raw pair from a different window.
+function planRange(fund: RangeFund, dates: string[], known: Set<string>, started: string | undefined,
+  delivered: string[], recent: string[], blocked: Set<string>): RangePlan {
+  const latest = dates.find(day => known.has(day));
+  const through = delivered[0];
+  const missing = delivered.filter(day => started && day >= started && !known.has(day)).reverse();
+  const plan: RangePlan = { fund, latest, missing, lastChance: false };
+  const actionable = missing.filter(day => !blocked.has(day));
+  if (!actionable.length) return plan;
+  const start = delivered.filter(day => Date.parse(through) - Date.parse(day) <= 3 * DAY).at(-1)!;
+  // Friday drops out on the next delivery after Monday. TLT needs each date
+  // for settlement, even if a later range is already on display.
+  plan.lastChance = fund === "TLT" && actionable.includes(start) &&
+    Date.parse(through) - Date.parse(start) === 3 * DAY;
+  const oldest = actionable[0];
+  const fresh = latest && recent.includes(latest) && Date.parse(through) - Date.parse(latest) <= DAY;
+  // Work through older holes when caught up or only one day behind. Otherwise
+  // restore current coverage first. No second window spends the same daily claim.
+  if (known.has(through) || blocked.has(through) || (oldest < start && fresh && !plan.lastChance)) {
+    const end = actionable.filter(day => Date.parse(day) - Date.parse(oldest) <= 3 * DAY).at(-1)!;
+    plan.request = { from: oldest, through: end };
+  } else {
+    plan.request = { from: start, through };
+  }
+  return plan;
+}
+
+function priorityOrder(plans: RangePlan[], at: string) {
+  const groups = new Map<string, RangePlan[]>();
+  for (const plan of plans) {
+    const key = (plan.latest ?? "0000-00-00") + (plan.lastChance ? "0" : "1");
+    const group = groups.get(key) ?? [];
+    group.push(plan);
+    groups.set(key, group);
+  }
+  const day = Math.floor(Date.parse(newYorkDate(at)) / DAY);
+  return [...groups.keys()].sort().flatMap(key => {
+    const group = groups.get(key)!;
+    const offset = day % group.length;
+    return [...group.slice(offset), ...group.slice(0, offset)];
+  });
+}
+
 type PreparationOptions = {
   live: boolean;
   fetcher?: typeof fetch;
@@ -505,17 +584,22 @@ type PreparationOptions = {
 export async function prepareMarketHistoryRanges(root: string, opts: PreparationOptions) {
   const clock = opts.clock ?? now,
     cutoff = clock(),
-    dates = recentRangeSessions(cutoff),
+    recent = recentRangeSessions(cutoff),
+    dates = recoverySessions(cutoff),
     dir = own(root),
     local = new Map<string, Loaded | null>();
   const lock = await acquirePublicationLock(dir, "daily-regular-session-range");
   let failure: { error: unknown } | undefined;
   try {
-    const abort = AbortSignal.timeout(42_000),
+    // The free provider can require a full minute of Retry-After. Allow that
+    // pause inside one shared deadline, retaining each per-request timeout.
+    const abort = AbortSignal.timeout(42_000 + 60_000),
       slot = opts.signal ? AbortSignal.any([abort, opts.signal]) : abort;
     const upstream = opts.fetcher ?? fetch;
-    const fetcher: typeof fetch = (url, init) =>
-      upstream(url, { ...init, signal: init?.signal ? AbortSignal.any([slot, init.signal]) : slot });
+    const fetcher: typeof fetch = async (url, init) => {
+      slot.throwIfAborted();
+      return upstream(url, { ...init, signal: init?.signal ? AbortSignal.any([slot, init.signal]) : slot });
+    };
     const stockKey = opts.live
       ? (opts.environmentKey ??
         process.env.MARKET_HISTORY_KEY ??
@@ -523,7 +607,21 @@ export async function prepareMarketHistoryRanges(root: string, opts: Preparation
       : undefined;
     const account: FreeHourlyAccount | undefined = stockKey ? { key: stockKey, signal: slot } : undefined;
     const inventory = await buildInventory(root, dates, cutoff),
-      diagnostics: Record<string, string> = {};
+      diagnostics: Record<string, string> = {},
+      failures: Partial<Record<RangeFund, string>> = {},
+      pending: Partial<Record<RangeFund, string[]>> = {};
+    const describe = (error: unknown) => error instanceof Error ? error.message : "hourly source unavailable";
+    const verified = new Map<RangeFund, Set<string>>();
+    const added = new Map<RangeFund, Set<string>>();
+    const blocked = new Map<RangeFund, Set<string>>();
+    const pairFor = (fund: RangeFund, basis: MarketHistoryAdjustment, day: string) =>
+      cachedPair(inventory.get(fund + "/" + basis) ?? [], fund, basis, day, cutoff, local);
+    async function seal(fund: RangeFund, day: string, raw: [Loaded, Loaded], splits: [Loaded, Loaded]) {
+      if (!await pinReview(root, fund, day, [...raw, ...splits], clock())) return false;
+      verified.get(fund)!.add(day);
+      added.get(fund)!.add(day);
+      return true;
+    }
     // Public catalogues are cheap and independent. Each security has a separate delivery clock.
     const catalogue = account
       ? await Promise.allSettled(
@@ -532,18 +630,65 @@ export async function prepareMarketHistoryRanges(root: string, opts: Preparation
           ),
         )
       : [];
-    const priorities = RANGE_FUNDS.map((fund, index) => ({ fund, index }));
-    if (account) {
-      const previous = await loadMarketHistoryRanges(root, cutoff);
-      const lastReview = new Map(previous?.rows.map(({ fund, session }) => [fund, session]));
-      // A short free-account window should serve the stalest funds first.
-      // Rotate ties by New York date so equally stale funds take turns across days.
-      const size = priorities.length;
-      const offset = Math.floor(Date.parse(newYorkDate(cutoff)) / DAY) % size;
-      const rotated = (index: number) => (index + size - offset) % size;
-      priorities.sort((a, b) =>
-        (lastReview.get(a.fund) ?? "").localeCompare(lastReview.get(b.fund) ?? "") ||
-        rotated(a.index) - rotated(b.index));
+    // Replay originals before scheduling. A retained review, an unpaired
+    // response and a failed request have different implications for the next run.
+    const plans: RangePlan[] = [];
+    for (const [index, fund] of RANGE_FUNDS.entries()) {
+      const known = new Set<string>();
+      const immutable = new Set<string>();
+      blocked.set(fund, immutable);
+      verified.set(fund, known);
+      added.set(fund, new Set());
+      try {
+        const names = (await files(join(dir, "reviews", fund))).filter(name => /^\d{4}-\d\d-\d\d\.json$/.test(name));
+        const existing = new Set(names.map(name => name.slice(0, 10)));
+        const result = catalogue[index];
+        const delivered = result?.status === "fulfilled"
+          ? dates.filter(day => Date.parse(exchangeSession(day)!.closeAt) <= result.value)
+          : [];
+        const initial = await trackingStart(dir, fund, delivered[0], cutoff);
+        let firstReview = [...existing, ...(initial ? [initial] : [])].sort()[0];
+        // Before tracking was introduced a short raw delivery could survive
+        // without either split grid. Only a revalidated pair may extend the
+        // recovery window. Long historical studies are outside this path.
+        const prior = (inventory.get(fund + "/raw") ?? []).filter(group =>
+          Date.parse(group.through) - Date.parse(group.from) <= 3 * DAY);
+        for (const day of dates.toReversed()) {
+          if (firstReview && day >= firstReview) break;
+          if (await cachedPair(prior, fund, "raw", day, cutoff, local)) {
+            firstReview = day;
+            break;
+          }
+        }
+        for (const day of dates) {
+          if (!recent.includes(day) && (!firstReview || day < firstReview)) continue;
+          try {
+            if (existing.has(day)) {
+              immutable.add(day);
+              if (await reviewedMarketHistoryRangeSources(root, fund, day, cutoff)) known.add(day);
+              continue;
+            }
+            const raw = await pairFor(fund, "raw", day);
+            if (!raw) continue;
+            const splits = await pairFor(fund, "splits", day);
+            if (splits && !await seal(fund, day, raw, splits)) {
+              immutable.add(day);
+              failures[fund] ??= "Range disagreement on " + day;
+            }
+          } catch (error) {
+            immutable.add(day);
+            failures[fund] ??= day + " " + describe(error);
+          }
+        }
+        if (result?.status === "rejected") failures[fund] = "catalogue unavailable";
+        if (!delivered.length) continue;
+        const started = [...known, ...(firstReview ? [firstReview] : [])].sort()[0];
+        const plan = planRange(fund, dates, known, started, delivered, recent, immutable);
+        if (plan.request) plans.push(plan);
+        pending[fund] = plan.missing;
+      } catch (error) {
+        failures[fund] = describe(error);
+      }
     }
     let allowanceError: Error | undefined;
     async function requireFreeBalance(active: FreeHourlyAccount, day: string) {
@@ -571,11 +716,8 @@ export async function prepareMarketHistoryRanges(root: string, opts: Preparation
       }
       if (active.remaining < 100) throw Error("Insufficient free bars for a bounded range request");
     }
-    async function fetchBasis(fund: RangeFund, basis: MarketHistoryAdjustment, day: string) {
-      // At most four UTC dates: <=97 hourly buckets including the grid's leading half-hour,
-      // so each native leg fits a single 100-bar billing block.
-      const firstDay = new Date(Date.parse(day) - 3 * DAY).toISOString().slice(0, 10);
-      const from = dates.filter((d) => d >= firstDay && d <= day).at(-1) ?? day;
+    async function fetchBasis(fund: RangeFund, basis: MarketHistoryAdjustment, window: RequestWindow) {
+      const { from, through: day } = window;
       const pair: Loaded[] = [];
       for (const grid of grids) {
         const stem = [fund, from, day, basis, side(grid)].join("-") + ".json",
@@ -586,6 +728,7 @@ export async function prepareMarketHistoryRanges(root: string, opts: Preparation
           if (!account) throw Error("Market History free account unavailable");
           if (slot.aborted) throw Error("Hourly collection window ended");
           await requireFreeBalance(account, day);
+          if (slot.aborted) throw Error("Hourly collection window ended");
           const url = etfHourSource(fund, from, day, grid, basis),
             claim = join(dir, "requests", newYorkDate(clock()));
           await durableDirectory(claim, 0o700);
@@ -598,6 +741,7 @@ export async function prepareMarketHistoryRanges(root: string, opts: Preparation
             if (otherFile(e)) throw Error("Today's hourly request was already reserved");
             throw e;
           }
+          if (slot.aborted) throw Error("Hourly collection window ended");
           const fresh = await fetchFreeEtfHours(fund, from, day, grid, account, fetcher, basis);
           if (fresh.source !== url) throw Error("Unexpected signed hourly source");
           if (Number(fresh.headers["x-bars-charged"]) > 100) throw Error("Unexpected free range charge");
@@ -623,72 +767,40 @@ export async function prepareMarketHistoryRanges(root: string, opts: Preparation
       }
       return pair as [Loaded, Loaded];
     }
-    for (const { fund, index } of priorities) {
+    for (const { fund, request } of priorityOrder(plans, cutoff)) {
+      if (!request) continue;
+      const { from, through } = request;
       try {
-        const result = catalogue[index],
-          watermark = result?.status === "fulfilled" ? result.value : null;
-        const target =
-          watermark === null
-            ? undefined
-            : dates.find((d) => Date.parse(exchangeSession(d)!.closeAt) <= watermark);
-        let newRaw: [Loaded, Loaded] | null = null,
-          newSplits: [Loaded, Loaded] | null = null;
-        let latestVerified: string | undefined;
+        const raw = await pairFor(fund, "raw", through) ?? await fetchBasis(fund, "raw", request);
+        const splits = await pairFor(fund, "splits", through) ?? await fetchBasis(fund, "splits", request);
         for (const day of dates) {
-          const previous = (await reviewedMarketHistoryRangeSources(root, fund, day, clock()).catch(() => null))?.row;
-          if (previous) {
-            if (!latestVerified) { latestVerified = day; diagnostics[fund] = "retained " + day; }
-            // Retain earlier TLT sessions from a multi-day delivery for private settlement checks.
-            if (fund === "TLT") continue;
-            break;
-          }
-          let raw = await cachedPair(inventory.get(fund + "/raw") ?? [], fund, "raw", day, clock(), local);
-          let splits = await cachedPair(
-            inventory.get(fund + "/splits") ?? [],
-            fund,
-            "splits",
-            day,
-            clock(),
-            local,
-          );
-          if (day === target && !latestVerified) {
-            // A transport failure on one fund preserves other funds' independent source checks.
-            if (!raw)
-              try {
-                newRaw = await fetchBasis(fund, "raw", day);
-              } catch (e) {
-                diagnostics[fund] = e instanceof Error ? e.message : "hourly source unavailable";
-              }
-            if ((raw || newRaw) && !splits)
-              try {
-                newSplits = await fetchBasis(fund, "splits", day);
-              } catch (e) {
-                diagnostics[fund] = e instanceof Error ? e.message : "hourly source unavailable";
-              }
-          }
-          raw ??= newRaw;
-          splits ??= newSplits;
-          if (raw && splits && (await pinReview(root, fund, day, [...raw, ...splits], clock()))) {
-            if (!latestVerified) { latestVerified = day; diagnostics[fund] = "verified " + day; }
-            if (fund === "TLT") continue;
-            break;
-          }
+          if (day < from || day > through || verified.get(fund)!.has(day) || blocked.get(fund)!.has(day)) continue;
+          const first = await pairFor(fund, "raw", day) ?? raw;
+          const second = await pairFor(fund, "splits", day) ?? splits;
+          if (!await seal(fund, day, first, second))
+            failures[fund] ??= "Incomplete or inconsistent hourly range on " + day;
         }
-        diagnostics[fund] ??=
-          result?.status === "rejected"
-            ? "catalogue unavailable"
-            : account
-              ? "awaiting complete native range"
-              : "no fresh cached range";
-      } catch (e) {
-        diagnostics[fund] = e instanceof Error ? e.message : "unavailable";
+      } catch (error) {
+        const message = describe(error);
+        failures[fund] = through + " " + (slot.aborted && !message.startsWith("Source HTTP ")
+          ? "Hourly collection window ended" : message);
       }
     }
     const evidence = await loadMarketHistoryRanges(root, clock());
+    for (const fund of RANGE_FUNDS) {
+      const latest = evidence?.rows.find(row => row.fund === fund)?.session;
+      diagnostics[fund] = latest
+        ? (added.get(fund)!.has(latest) ? "verified " : "retained ") + latest
+        : failures[fund] ?? (account ? "awaiting complete native range" : "no fresh cached range");
+      if (pending[fund]) pending[fund] = pending[fund].filter(day => !verified.get(fund)!.has(day));
+    }
     return {
       mode: opts.live ? (account ? "free-account" : "no-free-account") : "cached-only",
       rows: evidence?.rows.map(({ fund, session }) => ({ fund, session })) ?? [],
       funds: diagnostics,
+      failures,
+      verifiedSessions: Object.fromEntries(RANGE_FUNDS.map(fund => [fund, [...added.get(fund)!].sort()])),
+      pending,
     };
   } catch (error) {
     failure = { error };
