@@ -4,6 +4,8 @@ The free [Jetstream v2 live tail](https://bsky.network/docs/jetstream/) is a sep
 
 ## Collection and interpretation
 
+The [Jetstream subscription](https://bsky.network/docs/jetstream/) requests post commits and account events. Account removals, post edits and deletions still apply. Identity and sync notifications are excluded at the provider. The 50 MB and 100,000 event limits still apply. A shorter diagnostic cannot certify the full requested window.
+
 `npm run consensus:bluesky-private -- --seconds 600` captures a bounded live window (10–900seconds,100,000events/50MB maximum) using no API key. It processes creates/edits/deletes and account removals, handles duplicate/out-of-order record events, and keeps at most the latest qualifying post per account for each instrument. It does not retain post text, handles or raw account IDs. Matching record/account hashes exist only in memory during capture; sourceDigest is a hash of received frames, not a recoverable raw corpus.
 
 The morning publisher can instead use `npm run consensus:bluesky-private -- --recent-seconds 840`. This starts at a timestamp cursor for a 14-minute provider window ending 15 seconds before collection begins. It requires the first event near the requested start and a subsequent event at or beyond the cutoff. A connection error, timeout, byte cap or event cap with an incomplete window saves no candidate. The recent cursor is the documented short Jetstream lookback and requires no key. The separate Bluesky HTTP archive replay requires authentication. Account removals and edits within the collected window still apply.

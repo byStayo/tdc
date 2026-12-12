@@ -8,7 +8,8 @@ import { observationCutoff, outcomeClockMap, researchOutcomeAvailability, type O
 import { permitsModelInputs } from "../lib/consensus/model.ts";
 import { EXCHANGE_CALENDAR } from "../lib/consensus/exchange-calendar.ts";
 import { verifyPublicationTree } from "../lib/consensus/history.ts";
-import { collectKibotPrices, isFullKibotSession } from "../lib/consensus/kibot.ts";
+import { isFullKibotSession } from "../lib/consensus/kibot.ts";
+import { collectKibotDailyTargets } from "../lib/consensus/kibot-daily-targets.ts";
 import { planCandidate } from "../lib/consensus/learning.ts";
 import { MINIMUM_TEST_LABELS, PROSPECTIVE_MINIMUM, readReservations } from "../lib/consensus/learning-audit.ts";
 import { ENGINE_VERSION } from "../lib/consensus/registry.ts";
@@ -70,7 +71,9 @@ async function evaluateBulk() {
   const existing = new Set(outcomes.map(outcomeKey));
   if (existing.size !== outcomes.length) throw new Error("Duplicate private outcome");
 
-  const { evidence, hashes, through } = await collectKibotPrices(collectionStart, now);
+  const { evidence, hashes, through, requests } = await collectKibotDailyTargets(collectionStart, now, snapshots);
+  if (outcomes.some(row => row.exitAt.slice(0, 10) > through))
+    throw new Error("Private evaluation cannot move behind a retained outcome");
   const unqualifiedShortSessions = new Set<string>();
   const fullSessionEvidence = evidence.map(prices => ({
     ...prices,
@@ -125,7 +128,7 @@ async function evaluateBulk() {
     const file = await open(temporary, "wx", 0o600);
     try {
       await file.writeFile(JSON.stringify({
-        schemaVersion: 2, evaluatedAt, collectionStart, hashes, summary, cohorts, outcomes, availability,
+        schemaVersion: 2, evaluatedAt, collectionStart, hashes, requests, summary, cohorts, outcomes, availability,
       }, null, 2) + "\n");
       await file.sync();
     } finally { await file.close(); }

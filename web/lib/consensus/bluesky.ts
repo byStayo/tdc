@@ -4,7 +4,9 @@ import { INSTRUMENTS, type Instrument } from "./types.ts";
 import { xDisplayText } from "./x-post-text.ts";
 
 /** Never persist network frames, post text, account identifiers or record URIs. */
-export const BLUESKY_STREAM = "wss://jetstream.us-east.bsky.network/xrpc/network.bsky.jetstream.subscribeEvents?collections=app.bsky.feed.post";
+// Collection filters alone still deliver sync and identity events for the entire network.
+// Keep account events so removals invalidate contributions within the same window.
+export const BLUESKY_STREAM = "wss://jetstream.us-east.bsky.network/xrpc/network.bsky.jetstream.subscribeEvents?collections=app.bsky.feed.post&kinds=commit&kinds=account";
 export const BLUESKY_METHOD = "bluesky-market-stance-v2" as const;
 export const X_STANCE_METHOD = "x-explicit-stances-v4" as const;
 export const MINIMUM_PARTICIPANTS = 10;

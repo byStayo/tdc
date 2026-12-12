@@ -192,7 +192,10 @@ test("recent cursor verifies both boundaries before returning a sample", async (
   class CursorSocket extends EventTarget {
     constructor(endpoint: string) {
       super();
-      const cursor = Number(new URL(endpoint).searchParams.get("cursor")) / 1_000;
+      const query = new URL(endpoint).searchParams;
+      assert.deepEqual(query.getAll("collections"), ["app.bsky.feed.post"]);
+      assert.deepEqual(query.getAll("kinds"), ["commit", "account"]);
+      const cursor = Number(query.get("cursor")) / 1_000;
       queueMicrotask(() => {
         this.dispatchEvent(new Event("open"));
         const emit = (time: number, account: number) => {
