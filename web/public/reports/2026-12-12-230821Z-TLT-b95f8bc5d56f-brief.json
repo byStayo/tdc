@@ -1,0 +1,51 @@
+{
+  "status": "ok",
+  "scope": "instrument",
+  "symbol": "TLT",
+  "createdAt": "2026-12-12T23:08:21.183Z",
+  "model": "Codex editorial workflow",
+  "message": "Reviewed against dated primary sources.",
+  "data": {
+    "headline": "Long Treasury yields eased after bond futures positions diverged",
+    "summary": "The thirty-year Treasury yield fell four basis points on December 11. Three days earlier, the CFTC snapshot showed asset managers and leveraged funds increasing opposite positions in Treasury bond futures.",
+    "bull": [
+      {
+        "text": "The thirty-year yield fell from 5.30% on December 10 to 5.26% on December 11. Falling yields generally support prices of long-duration bonds.",
+        "sourceIds": [
+          "TREASURY_YIELD_CURVE"
+        ]
+      }
+    ],
+    "bear": [
+      {
+        "text": "Leveraged funds increased their net short in Treasury bond futures by 24,633 contracts, from 102,561 on December 1 to 127,194 on December 8.",
+        "sourceIds": [
+          "CFTC_BOND"
+        ]
+      }
+    ],
+    "watch": [
+      {
+        "text": "Asset managers increased their net long by 17,514 contracts to 345,654. The next report will show whether that divergence persisted through the later decline in yields.",
+        "sourceIds": [
+          "CFTC_BOND"
+        ]
+      }
+    ],
+    "limitations": [
+      "The futures report predates the yield move. Neither source settles TLT’s opening price, dividend-adjusted return or dealer options exposure."
+    ]
+  },
+  "sources": [
+    {
+      "id": "TREASURY_YIELD_CURVE",
+      "title": "U.S. Treasury · Daily Treasury Par Yield Curve Rates",
+      "url": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?field_tdr_date_value=2026&type=daily_treasury_yield_curve"
+    },
+    {
+      "id": "CFTC_BOND",
+      "title": "CFTC · UST BOND - CHICAGO BOARD OF TRADE · 2026-12-08",
+      "url": "https://publicreporting.cftc.gov/resource/gpe5-46if.json?%24order=report_date_as_yyyy_mm_dd+DESC&%24where=report_date_as_yyyy_mm_dd+in+%28%272026-12-08T00%3A00%3A00.000%27%2C%272026-12-01T00%3A00%3A00.000%27%29&cftc_contract_market_code=020601"
+    }
+  ]
+}

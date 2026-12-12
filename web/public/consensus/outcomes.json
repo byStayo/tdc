@@ -2554,5 +2554,221 @@
     "instrument": "DIA",
     "horizon": "daily",
     "engineVersion": "consensus-rules-2.0.0"
+  },
+  {
+    "snapshotId": "2026-11-18T17-33-38-200Z",
+    "instrument": "SPY",
+    "horizon": "weekly",
+    "engineVersion": "consensus-rules-2.0.0"
+  },
+  {
+    "snapshotId": "2026-11-18T17-33-38-200Z",
+    "instrument": "QQQ",
+    "horizon": "weekly",
+    "engineVersion": "consensus-rules-2.0.0"
+  },
+  {
+    "snapshotId": "2026-11-18T17-33-38-200Z",
+    "instrument": "IWM",
+    "horizon": "weekly",
+    "engineVersion": "consensus-rules-2.0.0"
+  },
+  {
+    "snapshotId": "2026-11-18T17-33-38-200Z",
+    "instrument": "DIA",
+    "horizon": "weekly",
+    "engineVersion": "consensus-rules-2.0.0"
+  },
+  {
+    "snapshotId": "2026-11-18T20-01-40-765Z",
+    "instrument": "SPY",
+    "horizon": "weekly",
+    "engineVersion": "consensus-rules-2.0.0"
+  },
+  {
+    "snapshotId": "2026-11-18T20-01-40-765Z",
+    "instrument": "QQQ",
+    "horizon": "weekly",
+    "engineVersion": "consensus-rules-2.0.0"
+  },
+  {
+    "snapshotId": "2026-11-18T20-01-40-765Z",
+    "instrument": "IWM",
+    "horizon": "weekly",
+    "engineVersion": "consensus-rules-2.0.0"
+  },
+  {
+    "snapshotId": "2026-11-18T20-01-40-765Z",
+    "instrument": "DIA",
+    "horizon": "weekly",
+    "engineVersion": "consensus-rules-2.0.0"
+  },
+  {
+    "snapshotId": "2026-11-19T02-36-46-517Z",
+    "instrument": "SPY",
+    "horizon": "weekly",
+    "engineVersion": "consensus-rules-2.0.0"
+  },
+  {
+    "snapshotId": "2026-11-19T02-36-46-517Z",
+    "instrument": "QQQ",
+    "horizon": "weekly",
+    "engineVersion": "consensus-rules-2.0.0"
+  },
+  {
+    "snapshotId": "2026-11-19T02-36-46-517Z",
+    "instrument": "IWM",
+    "horizon": "weekly",
+    "engineVersion": "consensus-rules-2.0.0"
+  },
+  {
+    "snapshotId": "2026-11-19T02-36-46-517Z",
+    "instrument": "DIA",
+    "horizon": "weekly",
+    "engineVersion": "consensus-rules-2.0.0"
+  },
+  {
+    "snapshotId": "2026-11-19T03-34-35-238Z",
+    "instrument": "SPY",
+    "horizon": "weekly",
+    "engineVersion": "consensus-rules-2.0.0"
+  },
+  {
+    "snapshotId": "2026-11-19T03-34-35-238Z",
+    "instrument": "QQQ",
+    "horizon": "weekly",
+    "engineVersion": "consensus-rules-2.0.0"
+  },
+  {
+    "snapshotId": "2026-11-19T03-34-35-238Z",
+    "instrument": "IWM",
+    "horizon": "weekly",
+    "engineVersion": "consensus-rules-2.0.0"
+  },
+  {
+    "snapshotId": "2026-11-19T03-34-35-238Z",
+    "instrument": "DIA",
+    "horizon": "weekly",
+    "engineVersion": "consensus-rules-2.0.0"
+  },
+  {
+    "snapshotId": "2026-11-19T13-00-31-020Z",
+    "instrument": "SPY",
+    "horizon": "weekly",
+    "engineVersion": "consensus-rules-2.0.0"
+  },
+  {
+    "snapshotId": "2026-11-19T13-00-31-020Z",
+    "instrument": "QQQ",
+    "horizon": "weekly",
+    "engineVersion": "consensus-rules-2.0.0"
+  },
+  {
+    "snapshotId": "2026-11-19T13-00-31-020Z",
+    "instrument": "IWM",
+    "horizon": "weekly",
+    "engineVersion": "consensus-rules-2.0.0"
+  },
+  {
+    "snapshotId": "2026-11-19T13-00-31-020Z",
+    "instrument": "DIA",
+    "horizon": "weekly",
+    "engineVersion": "consensus-rules-2.0.0"
+  },
+  {
+    "snapshotId": "2026-11-24T15-08-52-845Z",
+    "instrument": "SPY",
+    "horizon": "daily",
+    "engineVersion": "consensus-rules-2.0.0"
+  },
+  {
+    "snapshotId": "2026-11-24T15-08-52-845Z",
+    "instrument": "QQQ",
+    "horizon": "daily",
+    "engineVersion": "consensus-rules-2.0.0"
+  },
+  {
+    "snapshotId": "2026-11-24T15-08-52-845Z",
+    "instrument": "IWM",
+    "horizon": "daily",
+    "engineVersion": "consensus-rules-2.0.0"
+  },
+  {
+    "snapshotId": "2026-11-24T15-08-52-845Z",
+    "instrument": "DIA",
+    "horizon": "daily",
+    "engineVersion": "consensus-rules-2.0.0"
+  },
+  {
+    "snapshotId": "2026-11-24T17-57-47-648Z",
+    "instrument": "SPY",
+    "horizon": "daily",
+    "engineVersion": "consensus-rules-2.0.0"
+  },
+  {
+    "snapshotId": "2026-11-24T17-57-47-648Z",
+    "instrument": "QQQ",
+    "horizon": "daily",
+    "engineVersion": "consensus-rules-2.0.0"
+  },
+  {
+    "snapshotId": "2026-11-24T17-57-47-648Z",
+    "instrument": "IWM",
+    "horizon": "daily",
+    "engineVersion": "consensus-rules-2.0.0"
+  },
+  {
+    "snapshotId": "2026-11-24T17-57-47-648Z",
+    "instrument": "DIA",
+    "horizon": "daily",
+    "engineVersion": "consensus-rules-2.0.0"
+  },
+  {
+    "snapshotId": "2026-11-24T18-43-39-817Z",
+    "instrument": "SPY",
+    "horizon": "daily",
+    "engineVersion": "consensus-rules-2.0.0"
+  },
+  {
+    "snapshotId": "2026-11-24T18-43-39-817Z",
+    "instrument": "QQQ",
+    "horizon": "daily",
+    "engineVersion": "consensus-rules-2.0.0"
+  },
+  {
+    "snapshotId": "2026-11-24T18-43-39-817Z",
+    "instrument": "IWM",
+    "horizon": "daily",
+    "engineVersion": "consensus-rules-2.0.0"
+  },
+  {
+    "snapshotId": "2026-11-24T18-43-39-817Z",
+    "instrument": "DIA",
+    "horizon": "daily",
+    "engineVersion": "consensus-rules-2.0.0"
+  },
+  {
+    "snapshotId": "2026-11-25T13-06-54-923Z",
+    "instrument": "SPY",
+    "horizon": "daily",
+    "engineVersion": "consensus-rules-2.0.0"
+  },
+  {
+    "snapshotId": "2026-11-25T13-06-54-923Z",
+    "instrument": "QQQ",
+    "horizon": "daily",
+    "engineVersion": "consensus-rules-2.0.0"
+  },
+  {
+    "snapshotId": "2026-11-25T13-06-54-923Z",
+    "instrument": "IWM",
+    "horizon": "daily",
+    "engineVersion": "consensus-rules-2.0.0"
+  },
+  {
+    "snapshotId": "2026-11-25T13-06-54-923Z",
+    "instrument": "DIA",
+    "horizon": "daily",
+    "engineVersion": "consensus-rules-2.0.0"
   }
 ]

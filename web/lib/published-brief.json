@@ -1,31 +1,38 @@
 {
   "status": "ok",
   "scope": "market",
-  "createdAt": "2026-11-26T12:59:32.196Z",
+  "createdAt": "2026-12-12T23:08:21.177Z",
   "model": "Codex editorial workflow",
   "message": "Reviewed against dated primary sources.",
   "data": {
-    "headline": "Treasury yields fall, led by the long end",
-    "summary": "On November 25 the ten- and thirty-year Treasury yields both fell six basis points, to 4.85% and 5.24%. The two-year yield declined two basis points to 4.61%.",
+    "headline": "Treasury yields fell across the curve, led by the ten-year",
+    "summary": "On December 11 the ten-year Treasury yield fell five basis points to 4.88%. The two-year and thirty-year yields each fell four basis points. That left the shape of the curve nearly unchanged.",
     "bull": [
       {
-        "text": "The ten-year yield fell from 4.91% to 4.85%, lowering the benchmark for some longer-term borrowing costs.",
+        "text": "The two-year fell from 4.78% on December 10 to 4.74% on December 11. The decline in both short and longer yields eased the benchmark cost of borrowing across maturities.",
         "sourceIds": [
           "TREASURY_YIELD_CURVE"
         ]
       }
     ],
-    "bear": [],
+    "bear": [
+      {
+        "text": "The thirty-year yield remained above 5% at 5.26%, down from 5.30%. Its premium over the ten-year widened by one basis point to 38 basis points.",
+        "sourceIds": [
+          "TREASURY_YIELD_CURVE"
+        ]
+      }
+    ],
     "watch": [
       {
-        "text": "The ten-year spread over the two-year narrowed from 28 to 24 basis points. The thirty-year spread over the ten-year stayed at 39 basis points.",
+        "text": "The gap between two-year and ten-year yields narrowed from 15 to 14 basis points. A larger move in that gap would indicate that short and long rates are starting to move apart.",
         "sourceIds": [
           "TREASURY_YIELD_CURVE"
         ]
       }
     ],
     "limitations": [
-      "Treasury reports constant-maturity par yields. The market and ETF outcomes are measured separately using verified session prices."
+      "Treasury par yields are benchmarks. They do not measure the rates paid by individual borrowers or the returns earned by ETF holders."
     ]
   },
   "sources": [

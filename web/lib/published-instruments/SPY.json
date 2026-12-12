@@ -2,15 +2,15 @@
   "status": "ok",
   "scope": "instrument",
   "symbol": "SPY",
-  "createdAt": "2026-11-23T13:07:15.644Z",
+  "createdAt": "2026-12-12T23:08:21.180Z",
   "model": "Codex editorial workflow",
   "message": "Reviewed against dated primary sources.",
   "data": {
-    "headline": "S&P 500 futures funds trim net shorts as asset managers pare longs",
-    "summary": "The November 17 CFTC report shows two groups moving closer together. Leveraged funds reduced their net short by 68,082 E-mini S&P 500 contracts over the week. Asset managers cut their net long by 19,081.",
+    "headline": "S&P 500 futures participation rose as funds reduced their net short",
+    "summary": "Open interest in E-mini S&P 500 futures rose by 63,230 contracts between December 1 and December 8. Leveraged funds took a smaller net short position even as the number of contracts outstanding grew.",
     "bull": [
       {
-        "text": "Leveraged funds were net short 234,978 contracts on November 17, down from 303,060 on November 10. Their position remained net short after the reduction.",
+        "text": "Leveraged funds reduced their net short by 19,482 contracts to 228,878. The change came from a larger increase in long positions than in shorts.",
         "sourceIds": [
           "CFTC_ES"
         ]
@@ -18,7 +18,7 @@
     ],
     "bear": [
       {
-        "text": "Asset managers’ net long fell from 914,130 to 895,049 contracts. Their smaller position tempers the more constructive reading from leveraged funds.",
+        "text": "Asset managers trimmed their net long by 1,475 contracts to 929,881. Dealers increased their net short to 840,626 contracts.",
         "sourceIds": [
           "CFTC_ES"
         ]
@@ -26,21 +26,21 @@
     ],
     "watch": [
       {
-        "text": "Open interest rose to 2,096,958 contracts from 2,017,687. The next weekly report can show whether participation keeps growing as the groups adjust their positions.",
+        "text": "Open interest rose from 2,093,279 to 2,156,509 contracts. Watch whether asset managers add to their position if participation keeps growing.",
         "sourceIds": [
           "CFTC_ES"
         ]
       }
     ],
     "limitations": [
-      "E-mini S&P 500 futures are a proxy for SPY exposure. Weekly positions can include hedges. This report supplies no current SPY options-chain or dealer-gamma measurement."
+      "The weekly CFTC figures cover futures and can include hedges. They cannot establish SPY fund flows, session returns or dealer options exposure."
     ]
   },
   "sources": [
     {
       "id": "CFTC_ES",
-      "title": "CFTC · E-MINI S&P 500 - CHICAGO MERCANTILE EXCHANGE · 2026-11-17",
-      "url": "https://publicreporting.cftc.gov/resource/gpe5-46if.json?%24order=report_date_as_yyyy_mm_dd+DESC&%24where=report_date_as_yyyy_mm_dd+in+%28%272026-11-17T00%3A00%3A00.000%27%2C%272026-11-10T00%3A00%3A00.000%27%29&cftc_contract_market_code=13874A"
+      "title": "CFTC · E-MINI S&P 500 - CHICAGO MERCANTILE EXCHANGE · 2026-12-08",
+      "url": "https://publicreporting.cftc.gov/resource/gpe5-46if.json?%24order=report_date_as_yyyy_mm_dd+DESC&%24where=report_date_as_yyyy_mm_dd+in+%28%272026-12-08T00%3A00%3A00.000%27%2C%272026-12-01T00%3A00%3A00.000%27%29&cftc_contract_market_code=13874A"
     }
   ]
 }

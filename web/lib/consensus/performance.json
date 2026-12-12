@@ -1,14 +1,14 @@
 {
   "engineVersion": "consensus-rules-2.0.0",
-  "generatedAt": "2026-11-26T13:00:38.699Z",
+  "generatedAt": "2026-12-12T23:17:57.004Z",
   "status": "tracking",
-  "resolved": 97,
+  "resolved": 105,
   "calls": 0,
-  "abstentions": 97,
+  "abstentions": 105,
   "accuracy": null,
   "brier": null,
   "scoringPolicy": "last-edition-before-entry-open-v1",
-  "superseded": 319,
+  "superseded": 347,
   "pending": [
     {
       "snapshotId": "2026-11-03T06-28-30-460Z",
@@ -1081,19 +1081,7 @@
     {
       "snapshotId": "2026-11-18T17-33-38-200Z",
       "instrument": "SPY",
-      "horizon": "weekly",
-      "reason": "Awaiting verified prices or independently reviewed calendar coverage."
-    },
-    {
-      "snapshotId": "2026-11-18T17-33-38-200Z",
-      "instrument": "SPY",
       "horizon": "monthly",
-      "reason": "Awaiting verified prices or independently reviewed calendar coverage."
-    },
-    {
-      "snapshotId": "2026-11-18T17-33-38-200Z",
-      "instrument": "QQQ",
-      "horizon": "weekly",
       "reason": "Awaiting verified prices or independently reviewed calendar coverage."
     },
     {
@@ -1105,19 +1093,7 @@
     {
       "snapshotId": "2026-11-18T17-33-38-200Z",
       "instrument": "IWM",
-      "horizon": "weekly",
-      "reason": "Awaiting verified prices or independently reviewed calendar coverage."
-    },
-    {
-      "snapshotId": "2026-11-18T17-33-38-200Z",
-      "instrument": "IWM",
       "horizon": "monthly",
-      "reason": "Awaiting verified prices or independently reviewed calendar coverage."
-    },
-    {
-      "snapshotId": "2026-11-18T17-33-38-200Z",
-      "instrument": "DIA",
-      "horizon": "weekly",
       "reason": "Awaiting verified prices or independently reviewed calendar coverage."
     },
     {
@@ -1141,19 +1117,7 @@
     {
       "snapshotId": "2026-11-18T20-01-40-765Z",
       "instrument": "SPY",
-      "horizon": "weekly",
-      "reason": "Awaiting verified prices or independently reviewed calendar coverage."
-    },
-    {
-      "snapshotId": "2026-11-18T20-01-40-765Z",
-      "instrument": "SPY",
       "horizon": "monthly",
-      "reason": "Awaiting verified prices or independently reviewed calendar coverage."
-    },
-    {
-      "snapshotId": "2026-11-18T20-01-40-765Z",
-      "instrument": "QQQ",
-      "horizon": "weekly",
       "reason": "Awaiting verified prices or independently reviewed calendar coverage."
     },
     {
@@ -1165,19 +1129,7 @@
     {
       "snapshotId": "2026-11-18T20-01-40-765Z",
       "instrument": "IWM",
-      "horizon": "weekly",
-      "reason": "Awaiting verified prices or independently reviewed calendar coverage."
-    },
-    {
-      "snapshotId": "2026-11-18T20-01-40-765Z",
-      "instrument": "IWM",
       "horizon": "monthly",
-      "reason": "Awaiting verified prices or independently reviewed calendar coverage."
-    },
-    {
-      "snapshotId": "2026-11-18T20-01-40-765Z",
-      "instrument": "DIA",
-      "horizon": "weekly",
       "reason": "Awaiting verified prices or independently reviewed calendar coverage."
     },
     {
@@ -1201,19 +1153,7 @@
     {
       "snapshotId": "2026-11-19T02-36-46-517Z",
       "instrument": "SPY",
-      "horizon": "weekly",
-      "reason": "Awaiting verified prices or independently reviewed calendar coverage."
-    },
-    {
-      "snapshotId": "2026-11-19T02-36-46-517Z",
-      "instrument": "SPY",
       "horizon": "monthly",
-      "reason": "Awaiting verified prices or independently reviewed calendar coverage."
-    },
-    {
-      "snapshotId": "2026-11-19T02-36-46-517Z",
-      "instrument": "QQQ",
-      "horizon": "weekly",
       "reason": "Awaiting verified prices or independently reviewed calendar coverage."
     },
     {
@@ -1225,19 +1165,7 @@
     {
       "snapshotId": "2026-11-19T02-36-46-517Z",
       "instrument": "IWM",
-      "horizon": "weekly",
-      "reason": "Awaiting verified prices or independently reviewed calendar coverage."
-    },
-    {
-      "snapshotId": "2026-11-19T02-36-46-517Z",
-      "instrument": "IWM",
       "horizon": "monthly",
-      "reason": "Awaiting verified prices or independently reviewed calendar coverage."
-    },
-    {
-      "snapshotId": "2026-11-19T02-36-46-517Z",
-      "instrument": "DIA",
-      "horizon": "weekly",
       "reason": "Awaiting verified prices or independently reviewed calendar coverage."
     },
     {
@@ -1261,19 +1189,7 @@
     {
       "snapshotId": "2026-11-19T03-34-35-238Z",
       "instrument": "SPY",
-      "horizon": "weekly",
-      "reason": "Awaiting verified prices or independently reviewed calendar coverage."
-    },
-    {
-      "snapshotId": "2026-11-19T03-34-35-238Z",
-      "instrument": "SPY",
       "horizon": "monthly",
-      "reason": "Awaiting verified prices or independently reviewed calendar coverage."
-    },
-    {
-      "snapshotId": "2026-11-19T03-34-35-238Z",
-      "instrument": "QQQ",
-      "horizon": "weekly",
       "reason": "Awaiting verified prices or independently reviewed calendar coverage."
     },
     {
@@ -1285,19 +1201,7 @@
     {
       "snapshotId": "2026-11-19T03-34-35-238Z",
       "instrument": "IWM",
-      "horizon": "weekly",
-      "reason": "Awaiting verified prices or independently reviewed calendar coverage."
-    },
-    {
-      "snapshotId": "2026-11-19T03-34-35-238Z",
-      "instrument": "IWM",
       "horizon": "monthly",
-      "reason": "Awaiting verified prices or independently reviewed calendar coverage."
-    },
-    {
-      "snapshotId": "2026-11-19T03-34-35-238Z",
-      "instrument": "DIA",
-      "horizon": "weekly",
       "reason": "Awaiting verified prices or independently reviewed calendar coverage."
     },
     {
@@ -1321,19 +1225,7 @@
     {
       "snapshotId": "2026-11-19T13-00-31-020Z",
       "instrument": "SPY",
-      "horizon": "weekly",
-      "reason": "Awaiting verified prices or independently reviewed calendar coverage."
-    },
-    {
-      "snapshotId": "2026-11-19T13-00-31-020Z",
-      "instrument": "SPY",
       "horizon": "monthly",
-      "reason": "Awaiting verified prices or independently reviewed calendar coverage."
-    },
-    {
-      "snapshotId": "2026-11-19T13-00-31-020Z",
-      "instrument": "QQQ",
-      "horizon": "weekly",
       "reason": "Awaiting verified prices or independently reviewed calendar coverage."
     },
     {
@@ -1345,19 +1237,7 @@
     {
       "snapshotId": "2026-11-19T13-00-31-020Z",
       "instrument": "IWM",
-      "horizon": "weekly",
-      "reason": "Awaiting verified prices or independently reviewed calendar coverage."
-    },
-    {
-      "snapshotId": "2026-11-19T13-00-31-020Z",
-      "instrument": "IWM",
       "horizon": "monthly",
-      "reason": "Awaiting verified prices or independently reviewed calendar coverage."
-    },
-    {
-      "snapshotId": "2026-11-19T13-00-31-020Z",
-      "instrument": "DIA",
-      "horizon": "weekly",
       "reason": "Awaiting verified prices or independently reviewed calendar coverage."
     },
     {
@@ -2227,12 +2107,6 @@
     {
       "snapshotId": "2026-11-24T15-08-52-845Z",
       "instrument": "SPY",
-      "horizon": "daily",
-      "reason": "Awaiting verified prices or independently reviewed calendar coverage."
-    },
-    {
-      "snapshotId": "2026-11-24T15-08-52-845Z",
-      "instrument": "SPY",
       "horizon": "weekly",
       "reason": "Awaiting verified prices or independently reviewed calendar coverage."
     },
@@ -2245,12 +2119,6 @@
     {
       "snapshotId": "2026-11-24T15-08-52-845Z",
       "instrument": "QQQ",
-      "horizon": "daily",
-      "reason": "Awaiting verified prices or independently reviewed calendar coverage."
-    },
-    {
-      "snapshotId": "2026-11-24T15-08-52-845Z",
-      "instrument": "QQQ",
       "horizon": "weekly",
       "reason": "Awaiting verified prices or independently reviewed calendar coverage."
     },
@@ -2263,12 +2131,6 @@
     {
       "snapshotId": "2026-11-24T15-08-52-845Z",
       "instrument": "IWM",
-      "horizon": "daily",
-      "reason": "Awaiting verified prices or independently reviewed calendar coverage."
-    },
-    {
-      "snapshotId": "2026-11-24T15-08-52-845Z",
-      "instrument": "IWM",
       "horizon": "weekly",
       "reason": "Awaiting verified prices or independently reviewed calendar coverage."
     },
@@ -2276,12 +2138,6 @@
       "snapshotId": "2026-11-24T15-08-52-845Z",
       "instrument": "IWM",
       "horizon": "monthly",
-      "reason": "Awaiting verified prices or independently reviewed calendar coverage."
-    },
-    {
-      "snapshotId": "2026-11-24T15-08-52-845Z",
-      "instrument": "DIA",
-      "horizon": "daily",
       "reason": "Awaiting verified prices or independently reviewed calendar coverage."
     },
     {
@@ -2317,12 +2173,6 @@
     {
       "snapshotId": "2026-11-24T17-57-47-648Z",
       "instrument": "SPY",
-      "horizon": "daily",
-      "reason": "Awaiting verified prices or independently reviewed calendar coverage."
-    },
-    {
-      "snapshotId": "2026-11-24T17-57-47-648Z",
-      "instrument": "SPY",
       "horizon": "weekly",
       "reason": "Awaiting verified prices or independently reviewed calendar coverage."
     },
@@ -2335,12 +2185,6 @@
     {
       "snapshotId": "2026-11-24T17-57-47-648Z",
       "instrument": "QQQ",
-      "horizon": "daily",
-      "reason": "Awaiting verified prices or independently reviewed calendar coverage."
-    },
-    {
-      "snapshotId": "2026-11-24T17-57-47-648Z",
-      "instrument": "QQQ",
       "horizon": "weekly",
       "reason": "Awaiting verified prices or independently reviewed calendar coverage."
     },
@@ -2353,12 +2197,6 @@
     {
       "snapshotId": "2026-11-24T17-57-47-648Z",
       "instrument": "IWM",
-      "horizon": "daily",
-      "reason": "Awaiting verified prices or independently reviewed calendar coverage."
-    },
-    {
-      "snapshotId": "2026-11-24T17-57-47-648Z",
-      "instrument": "IWM",
       "horizon": "weekly",
       "reason": "Awaiting verified prices or independently reviewed calendar coverage."
     },
@@ -2366,12 +2204,6 @@
       "snapshotId": "2026-11-24T17-57-47-648Z",
       "instrument": "IWM",
       "horizon": "monthly",
-      "reason": "Awaiting verified prices or independently reviewed calendar coverage."
-    },
-    {
-      "snapshotId": "2026-11-24T17-57-47-648Z",
-      "instrument": "DIA",
-      "horizon": "daily",
       "reason": "Awaiting verified prices or independently reviewed calendar coverage."
     },
     {
@@ -2407,12 +2239,6 @@
     {
       "snapshotId": "2026-11-24T18-43-39-817Z",
       "instrument": "SPY",
-      "horizon": "daily",
-      "reason": "Awaiting verified prices or independently reviewed calendar coverage."
-    },
-    {
-      "snapshotId": "2026-11-24T18-43-39-817Z",
-      "instrument": "SPY",
       "horizon": "weekly",
       "reason": "Awaiting verified prices or independently reviewed calendar coverage."
     },
@@ -2425,12 +2251,6 @@
     {
       "snapshotId": "2026-11-24T18-43-39-817Z",
       "instrument": "QQQ",
-      "horizon": "daily",
-      "reason": "Awaiting verified prices or independently reviewed calendar coverage."
-    },
-    {
-      "snapshotId": "2026-11-24T18-43-39-817Z",
-      "instrument": "QQQ",
       "horizon": "weekly",
       "reason": "Awaiting verified prices or independently reviewed calendar coverage."
     },
@@ -2443,12 +2263,6 @@
     {
       "snapshotId": "2026-11-24T18-43-39-817Z",
       "instrument": "IWM",
-      "horizon": "daily",
-      "reason": "Awaiting verified prices or independently reviewed calendar coverage."
-    },
-    {
-      "snapshotId": "2026-11-24T18-43-39-817Z",
-      "instrument": "IWM",
       "horizon": "weekly",
       "reason": "Awaiting verified prices or independently reviewed calendar coverage."
     },
@@ -2456,12 +2270,6 @@
       "snapshotId": "2026-11-24T18-43-39-817Z",
       "instrument": "IWM",
       "horizon": "monthly",
-      "reason": "Awaiting verified prices or independently reviewed calendar coverage."
-    },
-    {
-      "snapshotId": "2026-11-24T18-43-39-817Z",
-      "instrument": "DIA",
-      "horizon": "daily",
       "reason": "Awaiting verified prices or independently reviewed calendar coverage."
     },
     {
@@ -2497,12 +2305,6 @@
     {
       "snapshotId": "2026-11-25T13-06-54-923Z",
       "instrument": "SPY",
-      "horizon": "daily",
-      "reason": "Awaiting verified prices or independently reviewed calendar coverage."
-    },
-    {
-      "snapshotId": "2026-11-25T13-06-54-923Z",
-      "instrument": "SPY",
       "horizon": "weekly",
       "reason": "Awaiting verified prices or independently reviewed calendar coverage."
     },
@@ -2515,12 +2317,6 @@
     {
       "snapshotId": "2026-11-25T13-06-54-923Z",
       "instrument": "QQQ",
-      "horizon": "daily",
-      "reason": "Awaiting verified prices or independently reviewed calendar coverage."
-    },
-    {
-      "snapshotId": "2026-11-25T13-06-54-923Z",
-      "instrument": "QQQ",
       "horizon": "weekly",
       "reason": "Awaiting verified prices or independently reviewed calendar coverage."
     },
@@ -2533,12 +2329,6 @@
     {
       "snapshotId": "2026-11-25T13-06-54-923Z",
       "instrument": "IWM",
-      "horizon": "daily",
-      "reason": "Awaiting verified prices or independently reviewed calendar coverage."
-    },
-    {
-      "snapshotId": "2026-11-25T13-06-54-923Z",
-      "instrument": "IWM",
       "horizon": "weekly",
       "reason": "Awaiting verified prices or independently reviewed calendar coverage."
     },
@@ -2546,12 +2336,6 @@
       "snapshotId": "2026-11-25T13-06-54-923Z",
       "instrument": "IWM",
       "horizon": "monthly",
-      "reason": "Awaiting verified prices or independently reviewed calendar coverage."
-    },
-    {
-      "snapshotId": "2026-11-25T13-06-54-923Z",
-      "instrument": "DIA",
-      "horizon": "daily",
       "reason": "Awaiting verified prices or independently reviewed calendar coverage."
     },
     {
@@ -2670,6 +2454,96 @@
     },
     {
       "snapshotId": "2026-11-26T13-00-10-672Z",
+      "instrument": "TLT",
+      "horizon": "monthly",
+      "reason": "Awaiting verified prices or independently reviewed calendar coverage."
+    },
+    {
+      "snapshotId": "2026-12-12T23-16-39-065Z",
+      "instrument": "SPY",
+      "horizon": "daily",
+      "reason": "Awaiting verified prices or independently reviewed calendar coverage."
+    },
+    {
+      "snapshotId": "2026-12-12T23-16-39-065Z",
+      "instrument": "SPY",
+      "horizon": "weekly",
+      "reason": "Awaiting verified prices or independently reviewed calendar coverage."
+    },
+    {
+      "snapshotId": "2026-12-12T23-16-39-065Z",
+      "instrument": "SPY",
+      "horizon": "monthly",
+      "reason": "Awaiting verified prices or independently reviewed calendar coverage."
+    },
+    {
+      "snapshotId": "2026-12-12T23-16-39-065Z",
+      "instrument": "QQQ",
+      "horizon": "daily",
+      "reason": "Awaiting verified prices or independently reviewed calendar coverage."
+    },
+    {
+      "snapshotId": "2026-12-12T23-16-39-065Z",
+      "instrument": "QQQ",
+      "horizon": "weekly",
+      "reason": "Awaiting verified prices or independently reviewed calendar coverage."
+    },
+    {
+      "snapshotId": "2026-12-12T23-16-39-065Z",
+      "instrument": "QQQ",
+      "horizon": "monthly",
+      "reason": "Awaiting verified prices or independently reviewed calendar coverage."
+    },
+    {
+      "snapshotId": "2026-12-12T23-16-39-065Z",
+      "instrument": "IWM",
+      "horizon": "daily",
+      "reason": "Awaiting verified prices or independently reviewed calendar coverage."
+    },
+    {
+      "snapshotId": "2026-12-12T23-16-39-065Z",
+      "instrument": "IWM",
+      "horizon": "weekly",
+      "reason": "Awaiting verified prices or independently reviewed calendar coverage."
+    },
+    {
+      "snapshotId": "2026-12-12T23-16-39-065Z",
+      "instrument": "IWM",
+      "horizon": "monthly",
+      "reason": "Awaiting verified prices or independently reviewed calendar coverage."
+    },
+    {
+      "snapshotId": "2026-12-12T23-16-39-065Z",
+      "instrument": "DIA",
+      "horizon": "daily",
+      "reason": "Awaiting verified prices or independently reviewed calendar coverage."
+    },
+    {
+      "snapshotId": "2026-12-12T23-16-39-065Z",
+      "instrument": "DIA",
+      "horizon": "weekly",
+      "reason": "Awaiting verified prices or independently reviewed calendar coverage."
+    },
+    {
+      "snapshotId": "2026-12-12T23-16-39-065Z",
+      "instrument": "DIA",
+      "horizon": "monthly",
+      "reason": "Awaiting verified prices or independently reviewed calendar coverage."
+    },
+    {
+      "snapshotId": "2026-12-12T23-16-39-065Z",
+      "instrument": "TLT",
+      "horizon": "daily",
+      "reason": "Awaiting verified prices or independently reviewed calendar coverage."
+    },
+    {
+      "snapshotId": "2026-12-12T23-16-39-065Z",
+      "instrument": "TLT",
+      "horizon": "weekly",
+      "reason": "Awaiting verified prices or independently reviewed calendar coverage."
+    },
+    {
+      "snapshotId": "2026-12-12T23-16-39-065Z",
       "instrument": "TLT",
       "horizon": "monthly",
       "reason": "Awaiting verified prices or independently reviewed calendar coverage."
@@ -2680,7 +2554,7 @@
       "instrument": "SPY",
       "horizon": "daily",
       "engineVersion": "consensus-rules-2.0.0",
-      "resolved": 12,
+      "resolved": 13,
       "calls": 0,
       "accuracy": null,
       "meanSignedReturnPct": null,
@@ -2713,7 +2587,7 @@
       "instrument": "SPY",
       "horizon": "weekly",
       "engineVersion": "consensus-rules-2.0.0",
-      "resolved": 8,
+      "resolved": 9,
       "calls": 0,
       "accuracy": null,
       "meanSignedReturnPct": null,
@@ -2779,7 +2653,7 @@
       "instrument": "QQQ",
       "horizon": "daily",
       "engineVersion": "consensus-rules-2.0.0",
-      "resolved": 12,
+      "resolved": 13,
       "calls": 0,
       "accuracy": null,
       "meanSignedReturnPct": null,
@@ -2812,7 +2686,7 @@
       "instrument": "QQQ",
       "horizon": "weekly",
       "engineVersion": "consensus-rules-2.0.0",
-      "resolved": 8,
+      "resolved": 9,
       "calls": 0,
       "accuracy": null,
       "meanSignedReturnPct": null,
@@ -2878,7 +2752,7 @@
       "instrument": "IWM",
       "horizon": "daily",
       "engineVersion": "consensus-rules-2.0.0",
-      "resolved": 12,
+      "resolved": 13,
       "calls": 0,
       "accuracy": null,
       "meanSignedReturnPct": null,
@@ -2911,7 +2785,7 @@
       "instrument": "IWM",
       "horizon": "weekly",
       "engineVersion": "consensus-rules-2.0.0",
-      "resolved": 8,
+      "resolved": 9,
       "calls": 0,
       "accuracy": null,
       "meanSignedReturnPct": null,
@@ -2977,7 +2851,7 @@
       "instrument": "DIA",
       "horizon": "daily",
       "engineVersion": "consensus-rules-2.0.0",
-      "resolved": 12,
+      "resolved": 13,
       "calls": 0,
       "accuracy": null,
       "meanSignedReturnPct": null,
@@ -3010,7 +2884,7 @@
       "instrument": "DIA",
       "horizon": "weekly",
       "engineVersion": "consensus-rules-2.0.0",
-      "resolved": 8,
+      "resolved": 9,
       "calls": 0,
       "accuracy": null,
       "meanSignedReturnPct": null,
@@ -3177,25 +3051,25 @@
       "engineVersion": "consensus-rules-2.0.0",
       "instrument": "SPY",
       "horizon": "daily",
-      "samples": 4,
+      "samples": 5,
       "minimum": 500,
       "status": "insufficient_data",
       "promoted": false,
       "activeModelId": null,
       "reason": "At least 500 resolved, source-backed observations per instrument and horizon are required.",
-      "artifact": "models/SPY-daily-wf2-d7621d2aea94b42c.json"
+      "artifact": "models/SPY-daily-wf2-bf281121277d43e8.json"
     },
     {
       "engineVersion": "consensus-rules-2.0.0",
       "instrument": "SPY",
       "horizon": "weekly",
-      "samples": 0,
+      "samples": 1,
       "minimum": 500,
       "status": "insufficient_data",
       "promoted": false,
       "activeModelId": null,
       "reason": "At least 500 resolved, source-backed observations per instrument and horizon are required.",
-      "artifact": "models/SPY-weekly-wf2-7d1732a019e92394.json"
+      "artifact": "models/SPY-weekly-wf2-4d2bf14fa90b5106.json"
     },
     {
       "engineVersion": "consensus-rules-2.0.0",
@@ -3213,25 +3087,25 @@
       "engineVersion": "consensus-rules-2.0.0",
       "instrument": "QQQ",
       "horizon": "daily",
-      "samples": 4,
+      "samples": 5,
       "minimum": 500,
       "status": "insufficient_data",
       "promoted": false,
       "activeModelId": null,
       "reason": "At least 500 resolved, source-backed observations per instrument and horizon are required.",
-      "artifact": "models/QQQ-daily-wf2-17c94b7628d3766c.json"
+      "artifact": "models/QQQ-daily-wf2-f4c3c9f43ae398b1.json"
     },
     {
       "engineVersion": "consensus-rules-2.0.0",
       "instrument": "QQQ",
       "horizon": "weekly",
-      "samples": 0,
+      "samples": 1,
       "minimum": 500,
       "status": "insufficient_data",
       "promoted": false,
       "activeModelId": null,
       "reason": "At least 500 resolved, source-backed observations per instrument and horizon are required.",
-      "artifact": "models/QQQ-weekly-wf2-7d1732a019e92394.json"
+      "artifact": "models/QQQ-weekly-wf2-0be5a8d2b7650b5a.json"
     },
     {
       "engineVersion": "consensus-rules-2.0.0",
@@ -3249,25 +3123,25 @@
       "engineVersion": "consensus-rules-2.0.0",
       "instrument": "IWM",
       "horizon": "daily",
-      "samples": 4,
+      "samples": 5,
       "minimum": 500,
       "status": "insufficient_data",
       "promoted": false,
       "activeModelId": null,
       "reason": "At least 500 resolved, source-backed observations per instrument and horizon are required.",
-      "artifact": "models/IWM-daily-wf2-ff3de591d320025d.json"
+      "artifact": "models/IWM-daily-wf2-3a86fbc6689555bf.json"
     },
     {
       "engineVersion": "consensus-rules-2.0.0",
       "instrument": "IWM",
       "horizon": "weekly",
-      "samples": 0,
+      "samples": 1,
       "minimum": 500,
       "status": "insufficient_data",
       "promoted": false,
       "activeModelId": null,
       "reason": "At least 500 resolved, source-backed observations per instrument and horizon are required.",
-      "artifact": "models/IWM-weekly-wf2-7d1732a019e92394.json"
+      "artifact": "models/IWM-weekly-wf2-ab8add1a999f3304.json"
     },
     {
       "engineVersion": "consensus-rules-2.0.0",
@@ -3285,25 +3159,25 @@
       "engineVersion": "consensus-rules-2.0.0",
       "instrument": "DIA",
       "horizon": "daily",
-      "samples": 4,
+      "samples": 5,
       "minimum": 500,
       "status": "insufficient_data",
       "promoted": false,
       "activeModelId": null,
       "reason": "At least 500 resolved, source-backed observations per instrument and horizon are required.",
-      "artifact": "models/DIA-daily-wf2-3d146909d86b3b37.json"
+      "artifact": "models/DIA-daily-wf2-4388d9b0979d6626.json"
     },
     {
       "engineVersion": "consensus-rules-2.0.0",
       "instrument": "DIA",
       "horizon": "weekly",
-      "samples": 0,
+      "samples": 1,
       "minimum": 500,
       "status": "insufficient_data",
       "promoted": false,
       "activeModelId": null,
       "reason": "At least 500 resolved, source-backed observations per instrument and horizon are required.",
-      "artifact": "models/DIA-weekly-wf2-7d1732a019e92394.json"
+      "artifact": "models/DIA-weekly-wf2-f94408b6b384f60e.json"
     },
     {
       "engineVersion": "consensus-rules-2.0.0",
