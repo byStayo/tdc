@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test, { type TestContext } from "node:test";
@@ -25,6 +25,8 @@ async function fixture(t: TestContext) {
     "import json, pathlib, sys",
     "base = pathlib.Path(__file__).parent",
     "with (base/'attempts.jsonl').open('a') as log: print(json.dumps(sys.argv[1:]), file=log)",
+    "delivery = base/(sys.argv[1]+'.delivery')",
+    "if delivery.is_dir() and '--cached-only' not in sys.argv: delivery.rename(base.parent/'.consensus/private-firstrate/captures'/sys.argv[1])",
     "with (pathlib.Path(__file__).parent/(sys.argv[1]+'.json')).open() as fixture: print(fixture.read())",
   ].join("\n"));
   const from = "2026-11-03";
@@ -78,6 +80,75 @@ test("a late old file advances its ETF without rolling back other ETFs or their 
       assert.deepEqual(current.rows.slice(0, -1), previous.rows);
     } else assert.deepEqual(current, previous);
   }
+});
+
+test("public-only preparation collects the ZIP but never calls the account for missing controls", async t => {
+  const { root, sample, attempts } = await fixture(t);
+  await sample("2026-11-10", ["SPY"]);
+  const account = join(root, ".consensus/private-market-history");
+  await rename(join(account, "firstrate-controls"), join(account, "withheld"));
+  await writeFile(join(account, "credentials.json"), JSON.stringify({ apiKey: "offline-fixture" }), { mode: 0o600 });
+  const prepare = () => prepareFirstRate(root, false, "2026-11-11T13:00:00.000Z", false, "cached");
+  await assert.rejects(prepare(), /Missing saved SPY hourly control/);
+  assert.ok(!(await attempts())[0].includes("--cached-only"));
+  await rename(join(account, "withheld"), join(account, "firstrate-controls"));
+  assert.equal((await prepare()).status, "qualified");
+});
+
+test("a rolling ZIP delayed by more than one session is queued once and must pass the original review path", async t => {
+  const { root, scripts, privateDir, sample, attempts, stored } = await fixture(t);
+  const initial = "2026-11-25", late = "2026-11-27", latest = "2026-12-10", morning = "2026-12-11T12:48:00.000Z";
+  await sample(initial, FIRST_RATE_SYMBOLS);
+  await prepareFirstRate(root, true, initial + "T23:30:00.000Z");
+  const original = await stored();
+  await sample(late, FIRST_RATE_SYMBOLS, true);
+  await rename(join(privateDir, "captures", late), join(scripts, late + ".delivery"));
+  await sample("2026-12-09", []);
+  const sampleFailures = FIRST_RATE_SYMBOLS.map(symbol => ({ symbol, kind: "unavailable",
+    reason: `sample-${symbol} ends ${late} and expected ${latest}` }));
+  await writeFile(join(scripts, latest + ".json"), JSON.stringify({ samples: [], sampleFailures, issuers: [] }));
+  await assert.rejects(prepareFirstRate(root, true, morning), /could not verify a sample/);
+  const result = await prepareFirstRate(root, false, morning);
+  assert.equal(result.status, "awaiting_earlier_verification");
+  assert.ok("queued" in result);
+  assert.deepEqual(result.queued, { session: late, funds: FIRST_RATE_SYMBOLS });
+  assert.deepEqual(await stored(), original);
+  const calls = await attempts();
+  assert.deepEqual(calls.map(call => call[0]), [initial, latest, "2026-12-09", latest, late]);
+  assert.deepEqual(calls.at(-1)!.slice(2), ["--expected-close", late + "T18:00:00.000+00:00", "--short-session", late]);
+  await prepareFirstRate(root, true, morning);
+  const replay = await stored();
+  assert.equal(replay.through, late);
+  for (const fund of replay.symbols) {
+    assert.equal(fund.rows.at(-1).session, initial);
+    assert.deepEqual(fund.withheld, [{ session: late, reason: "short-session" }]);
+  }
+  assert.ok((await attempts()).slice(calls.length).every(call => call.includes("--cached-only")));
+});
+
+test("recovery ignores untrusted or already reviewed ZIP dates and never chases a second hint", async t => {
+  const { root, scripts, sample, attempts, stored } = await fixture(t);
+  const initial = "2026-11-13", latest = "2026-11-24", morning = "2026-11-25T12:48:00.000Z";
+  await sample(initial, FIRST_RATE_SYMBOLS);
+  await prepareFirstRate(root, true, initial + "T23:30:00.000Z");
+  const original = await stored();
+  await sample("2026-11-23", []);
+  const setHints = async (day: string, endings: string[]) => {
+    const sampleFailures = FIRST_RATE_SYMBOLS.map((symbol, i) => ({ symbol, kind: "unavailable",
+      reason: `sample-${symbol} ends ${endings[i]} and expected ${day}` }));
+    await writeFile(join(scripts, day + ".json"), JSON.stringify({ samples: [], sampleFailures, issuers: [] }));
+  };
+  await setHints(latest, [initial, "2026-11-22", "2026-11-25", "2026-11-23"]);
+  await assert.rejects(prepareFirstRate(root, false, morning), /could not verify a sample/);
+  assert.equal((await attempts()).length, 3);
+  const oldest = "2026-11-17";
+  await setHints(latest, [oldest, "2026-11-20", oldest, "2026-11-18"]);
+  await setHints(oldest, Array(4).fill("2026-11-16"));
+  await assert.rejects(prepareFirstRate(root, false, morning), /could not verify a sample/);
+  const calls = await attempts();
+  assert.deepEqual(calls.slice(3).map(call => call[0]), ["2026-11-23", latest, oldest]);
+  assert.deepEqual(calls.at(-1)!.slice(-4), ["--retained-sample", "QQQ", "--retained-sample", "DIA"]);
+  assert.deepEqual(await stored(), original);
 });
 
 test("normal FirstRate settlement replays rolling controls, isolates a weekly sign reversal and preserves the daily price", async t => {
@@ -147,6 +218,7 @@ test("a legacy price archive gains weekly eligibility only at its independent re
 test("Wednesday reconciles Monday for four funds even with Tuesday delayed and no valid TLT settlement", async t => {
   const { root, privateDir, sample, attempts } = await fixture(t);
   const wednesday = "2026-11-25T12:48:00.000Z";
+  t.mock.timers.enable({ apis: ["Date"], now: new Date(wednesday) });
   const monday = "2026-11-23";
   const tuesday = "2026-11-24";
   await sample("2026-11-20", FIRST_RATE_SYMBOLS);

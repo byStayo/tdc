@@ -60,11 +60,13 @@ try {
     ? await collect("collect-following-feeds.ts", ["--scheduled"])
     : { status: mode.freePriceAccount ? "separate_scheduled_digest" : "skipped_public_only" };
   const marketHistoryRanges = await rangeJob;
-  const firstRate = await prepareFirstRate(PROJECT_ROOT).catch((error: { killed?: boolean; stderr?: string; message?: string }) => ({
-    status: "unavailable",
-    error: error.killed ? "FirstRate source capture exceeded 105 seconds"
-      : error.stderr?.trim().slice(0, 200) || error.message || "FirstRate preparation did not complete",
-  }));
+  // Public ZIPs and issuer documents can still be captured when signed comparisons are disabled.
+  const firstRate = await prepareFirstRate(PROJECT_ROOT, false, undefined, false, mode.freePriceAccount ? "live" : "cached")
+    .catch((error: { killed?: boolean; stderr?: string; message?: string }) => ({
+      status: "unavailable",
+      error: error.killed ? "FirstRate source capture exceeded 105 seconds"
+        : error.stderr?.trim().slice(0, 200) || error.message || "FirstRate preparation did not complete",
+    }));
   const firstRateRanges = await prepareFirstRateRanges(PROJECT_ROOT)
     .catch((error: Error) => ({ status: "unavailable", reason: error.message }));
   const priorPremarket = await prepareFirstRatePremarket(PROJECT_ROOT);

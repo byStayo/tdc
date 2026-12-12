@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
-import { collectPrivateCredit, privateCreditTable, privateCreditVintage, refreshPrivateCredit, PRIVATE_CREDIT_CURRENT, PRIVATE_CREDIT_ID } from "../lib/consensus/private-credit.ts";
+import { collectPrivateCredit, privateCreditTable, privateCreditVintage, refreshPrivateCredit, validatePrivateCredit, PRIVATE_CREDIT_CURRENT, PRIVATE_CREDIT_ID } from "../lib/consensus/private-credit.ts";
 import { validateSnapshot, observationDigest } from "../lib/consensus/history.ts";
 import { retainLastKnown } from "../lib/consensus/last-known.ts";
 import { freezeConsensus } from "../lib/consensus/as-issued.ts";
@@ -29,6 +29,33 @@ test("Fed private-credit parser excludes annual data and keeps exact quarterly u
   assert.equal(privateCreditTable(html.replace('>50.0</td>', '>0.0</td>'), cutoff).series[0].points.at(-1)?.value, 0);
 });
 
+test("December private debt funds report estimates Q3 with Forms PF and ADV through Q2", async () => {
+  const table = await readFile(new URL("./fixtures/fed-private-credit-20261210.html", import.meta.url), "utf8");
+  const at = "2026-12-11T20:00:00.000Z";
+  const signal = await collectPrivateCredit(async () => doc(table, at), () => at);
+  assert.equal(signal.status, "available", signal.summary);
+  validatePrivateCredit(signal);
+  assert.equal(signal.source.releasedAt, "2026-12-10");
+  assert.equal(signal.source.observedAt, "2026-09-30");
+  assert.equal(signal.source.url, "https://www.federalreserve.gov/releases/z1/20261210/html/S124_8_t.htm");
+  assert.deepEqual(signal.series.map(p => p.value), [57.3, 34.7, 58, 85.6, 29.9, 64]);
+  assert.deepEqual(signal.metrics.map(m => m.value), [64, 129.7, 63.9]);
+  assert.equal(signal.privateCredit?.inputThrough, "2026-06-30");
+  assert.deepEqual(signal.privateCredit?.documentation, {
+    url: "https://www.federalreserve.gov/releases/z1/20261210/z1.pdf",
+    sha256: "ac8202e4f2c4cc73c0ead9495525751ffae0aabbbb572cfb1f6242ba7b5c6443",
+  });
+  assert.match(signal.summary, /estimated/);
+  const caption = table.match(/<span class="tableunit">.*?<\/span>/)![0];
+  for (const bad of [table.replace(caption, ""), table.replace(caption, caption + caption),
+    table.replace("Billions", "Millions"), table.replace("annual rates", "quarterly rates")])
+    assert.throws(() => privateCreditTable(bad, at), /table units/);
+  assert.throws(() => privateCreditTable(table, cutoff), /future/);
+  const mismatch = await collectPrivateCredit(async url => doc(url === PRIVATE_CREDIT_CURRENT ? table : html, at), () => at);
+  assert.equal(mismatch.status, "unavailable");
+  assert.match(mismatch.summary, /disagree/);
+});
+
 test("missing, malformed, duplicate, future and incomplete Fed cells fail closed instead of becoming zero", () => {
   for (const [bad, pattern] of [
     [html.replace('>50.0</td>', '>n.a.</td>'), /value/],
@@ -48,7 +75,7 @@ test("missing, malformed, duplicate, future and incomplete Fed cells fail closed
 });
 
 test("unreviewed vintages, invalid dates and newer quarters require a fresh primary-document review", () => {
-  assert.throws(() => privateCreditVintage(html.replace("September 11, 2026", "December 10, 2026"), "2026-12-11T00:00:00.000Z"), /requires units and input-lag review/);
+  assert.throws(() => privateCreditVintage(html.replace("September 11, 2026", "March 11, 2027"), "2027-03-12T00:00:00.000Z"), /requires units and input-lag review/);
   assert.throws(() => privateCreditVintage(html, "2026-09-01T00:00:00.000Z"), /future/);
   assert.throws(() => privateCreditVintage(html.replace("September 11, 2026", "September 31, 2026"), cutoff), /Invalid/);
   assert.throws(() => privateCreditVintage(html.replace('id="lastUpdate"', 'id="updated"'), cutoff), /release date/);

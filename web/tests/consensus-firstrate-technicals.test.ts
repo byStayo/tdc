@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import * as firstRate from "../lib/consensus/firstrate.ts";
+import { calculateConsensus } from "../lib/consensus/engine.ts";
 import { exchangeSession, exchangeSessions } from "../lib/consensus/exchange-calendar.ts";
 import { validateSnapshot } from "../lib/consensus/history.ts";
 import { missingSignals } from "../lib/consensus/registry.ts";
@@ -131,6 +132,35 @@ test("refreshing the same evidence preserves other sources and restores the miss
   assert.deepEqual(merged.filter(s => s.family !== "technicals"), original.filter(s => s.family !== "technicals"));
   assert.deepEqual(firstRate.replaceTechnicalSignals(merged, technicals, capturedAt), merged);
   assert.deepEqual(firstRate.replaceTechnicalSignals(merged, [], capturedAt), original);
+});
+
+test("expired technicals restore each missing scope exactly once without changing the original readings", () => {
+  const boundary = "2026-11-22T21:00:00.000Z";
+  const cutoff = "2026-11-22T21:00:00.001Z";
+  const technicals = readings();
+  const previous = firstRate.replaceTechnicalSignals([], technicals, boundary);
+  assert.deepEqual(previous.find(s => s.id === "daily-prices")!.instruments, ["TLT"]);
+  const refreshed = firstRate.replaceTechnicalSignals(previous, technicals, cutoff);
+  assert.deepEqual(refreshed, missingSignals(cutoff).filter(s => s.id === "daily-prices"));
+  assert.deepEqual(technicals, readings());
+  assert.deepEqual(previous, firstRate.replaceTechnicalSignals([], readings(), boundary));
+  validateSnapshot({ schemaVersion: 1, origin: "prospective", id: "2026-11-22T21-00-00-001Z", cutoff,
+    issuedAt: cutoff, engineVersion: "consensus-rules-2.0.0", catalysts: [], signals: refreshed,
+    sourcesAttempted: 1, collectionErrors: [] });
+});
+
+test("one expired fund leaves other technicals current and does not add a second expected observation", () => {
+  const input = structuredClone(approval);
+  input.symbols[0].rows.pop();
+  input.symbols[0].reviewedThrough = dates.at(-2)!;
+  const cutoff = "2026-11-22T12:00:00.000Z";
+  const refreshed = firstRate.replaceTechnicalSignals([], readings(input, cutoff), cutoff);
+  assert.deepEqual(refreshed.find(s => s.id === "daily-prices")!.instruments, ["MARKET", "SPY", "TLT"]);
+  for (const symbol of ["MARKET", ...symbols, "TLT"] as const) {
+    const family = calculateConsensus(refreshed, symbol, "daily", cutoff).families.find(f => f.id === "technicals")!;
+    assert.equal(family.expected, 1);
+    assert.equal(family.available, ["QQQ", "IWM", "DIA"].includes(symbol) ? 1 : 0);
+  }
 });
 
 test("twenty-session return and daily volatility become available after twenty consecutive changes", () => {

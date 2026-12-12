@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { effectiveStatus } from "./engine.ts";
 import { exchangeSession, hasReviewedCalendarRange } from "./exchange-calendar.ts";
 import type { SessionPrice } from "./evaluation.ts";
 import { missingSignals } from "./registry.ts";
@@ -101,12 +102,15 @@ export function technicalSignals(inputs: TechnicalEvidence[], cutoff: string): S
 
 export function replaceTechnicalSignals(signals: Signal[], readings: Signal[], cutoff: string): Signal[] {
   const missing = missingSignals(cutoff).find(s => s.id === "daily-prices")!;
-  const covered = new Set(readings.flatMap(s => s.instruments));
+  // Keep expired originals in their dated archives. In a new edition each scope
+  // gets either a current observation or the missing input, never both.
+  const current = readings.filter(s => effectiveStatus(s, cutoff) === "available");
+  const covered = new Set(current.flatMap(s => s.instruments));
   missing.instruments = missing.instruments.filter(symbol => !covered.has(symbol));
   const owns = (s: Signal) => s.id === missing.id || s.id.startsWith(prefix);
   const index = signals.findIndex(owns);
   const rest = signals.filter(s => !owns(s));
-  rest.splice(index < 0 ? rest.length : index, 0, ...readings, ...(missing.instruments.length ? [missing] : []));
+  rest.splice(index < 0 ? rest.length : index, 0, ...current, ...(missing.instruments.length ? [missing] : []));
   return rest;
 }
 

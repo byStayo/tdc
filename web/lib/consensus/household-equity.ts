@@ -12,8 +12,12 @@ export const HOUSEHOLD_EQUITY_DATED = "https://www.federalreserve.gov/releases/z
 export const HOUSEHOLD_EQUITY_SERIES = "FA153064105.Q";
 export const HOUSEHOLD_EQUITY_UNIT = "$bn SAAR";
 const RELEASE = "2026-09-11", QUARTER = "2026:Q2", OBSERVED = "2026-06-30";
-// Independently checked native September row, including annual columns; not a raw HTML hash.
-const SEPTEMBER_ROW_SHA256 = "a544718d65b9c6c8df1dcb7bc3fd31271f6ed2f9451af4c4bff3abd04418d068";
+const EXPLICIT_QUARTERLY_UNITS_FROM = "2026-12-10";
+// Independently checked S1M.t rows including annual columns, excluding page chrome.
+const REVIEWED_ROWS: Record<string, string> = {
+  [RELEASE]: "a544718d65b9c6c8df1dcb7bc3fd31271f6ed2f9451af4c4bff3abd04418d068",
+  [EXPLICIT_QUARTERLY_UNITS_FROM]: "8cd6f1439cef6f63c59da96b65fbf56a433ddccc02e3b56e17c9a37f82dde467",
+};
 const ATTRIBUTION = "Board of Governors of the Federal Reserve System, Financial Accounts of the United States";
 const USAGE = "Board-produced public-domain data, with source attribution. No third-party microdata, Board seal or endorsement is reproduced.";
 const METHODOLOGY = "FA153064105.Q: household-and-nonprofit net corporate-equity asset transactions, calculated residually from total equity assets less other identified sectors. Billions of dollars at a seasonally adjusted annual rate (SAAR), not cash moved during the quarter or a change in market value. Only the latest quarter of the reviewed original release is admitted. No directional vote.";
@@ -83,8 +87,13 @@ export function householdEquityTable(html: string, cutoff: string) {
   if (!/S1M\.t Households and nonprofit organizations/.test(text) ||
       !text.includes(SECTOR) || !text.includes(EQUITIES))
     throw new Error("Household-equity sector definition or method break is missing");
-  for (const m of html.matchAll(/<span\b[^>]*class=["']tableunit["'][^>]*>([\s\S]*?)<\/span>/gi))
-    if (plain(m[1]) !== "Billions of dollars; seasonally adjusted annual rates") throw new Error("Changed household-equity table units");
+  // September omitted the table caption. December added an explicit quarterly SAAR caption.
+  const units = [...html.matchAll(/<span\b[^>]*class=["']tableunit["'][^>]*>([\s\S]*?)<\/span>/gi)];
+  const explicit = releaseDate >= EXPLICIT_QUARTERLY_UNITS_FROM;
+  const expected = explicit ? "Billions of dollars; quarterly figures are seasonally adjusted annual rates" :
+    "Billions of dollars; seasonally adjusted annual rates";
+  if ((explicit && units.length === 0) || units.length > 1 || units.some(m => plain(m[1]) !== expected))
+    throw new Error("Changed household-equity table units");
   const tables = [...html.matchAll(/<table\b([^>]*)>([\s\S]*?)<\/table>/gi)].filter(m => attr(m[1], "id") === "s1mt");
   if (tables.length !== 1) throw new Error("Missing or duplicate household-equity transaction table");
   const table = tables[0][2], head = table.match(/<thead>([\s\S]*?)<\/thead>/i)?.[1];
@@ -121,8 +130,8 @@ export function householdEquityTable(html: string, cutoff: string) {
   if (values.size !== periods.size) throw new Error("Incomplete household-equity series");
   const row = [...periods].map(([key, period]) => ({ period, value: values.get(key)! }));
   const seriesRowSHA256 = sha(row);
-  if (releaseDate === RELEASE && seriesRowSHA256 !== SEPTEMBER_ROW_SHA256)
-    throw new Error("Household-equity September native row revised without a new verified vintage");
+  if (REVIEWED_ROWS[releaseDate] && seriesRowSHA256 !== REVIEWED_ROWS[releaseDate])
+    throw new Error("Household-equity native row revised without a new verified vintage");
   return { releaseDate, quarter: latestQuarter, seriesRowSHA256,
     points: row.filter(p => p.period.includes(":Q")).map((p): Point => ({ date: quarter(p.period).date, value: p.value })) };
 }
@@ -271,7 +280,7 @@ export function validateHouseholdEquity(signal: Signal): void {
       source.url !== datedURL(releaseDate) || source.observedAt !== publicationQuarter(meta.quarter, releaseDate).date || point.date !== source.observedAt ||
       newYorkDate(meta.firstObservedAt) <= releaseDate || !digest(meta.seriesRowSHA256) || !digest(meta.nativeSHA256) ||
       meta.nativeSHA256 !== nativeIdentity(releaseDate, meta.quarter, meta.seriesRowSHA256, point) ||
-      (releaseDate === RELEASE && meta.seriesRowSHA256 !== SEPTEMBER_ROW_SHA256) ||
+      (REVIEWED_ROWS[releaseDate] && meta.seriesRowSHA256 !== REVIEWED_ROWS[releaseDate]) ||
       !instant(meta.firstEvidenceRetrievedAt) || meta.firstEvidenceRetrievedAt > meta.firstObservedAt ||
       newYorkDate(meta.firstEvidenceRetrievedAt) <= releaseDate)
     throw new Error("Household-equity native vintage or first product collection mismatch");

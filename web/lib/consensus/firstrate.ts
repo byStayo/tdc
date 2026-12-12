@@ -675,8 +675,47 @@ function hasReplayableDispute(approval: ApprovedSymbol) {
   return approval.withheld.some(issue => issue.session >= from && reviewableIssue(approval.symbol, issue.reason));
 }
 
+const captureTimeout = 105_000;
+async function captureFirstRateInputs(root: string, through: string, flags: string[], timeout = captureTimeout) {
+  const shortArgs = trailingExchangeSessions(EXCHANGE_CALENDAR.from, through).slice(-16)
+    .flatMap(day => sessionMinutes(exchangeSession(day)!) === 210 ? ["--short-session", day] : []);
+  const { stdout } = await promisify(execFile)("python3",
+    ["-B", resolve(root, "scripts/collect-firstrate-inputs.py"), through, "--independent-samples",
+      "--expected-close", exchangeSession(through)!.closeAt.replace(/Z$/, "+00:00"), ...shortArgs, ...flags],
+    { timeout, maxBuffer: 256_000 });
+  const data = JSON.parse(stdout) as { samples: Sample[]; sampleFailures: SampleFailure[]; issuers: Issuer[] };
+  const inventory = [...data.samples, ...data.sampleFailures].map(row => row.symbol);
+  if (inventory.length !== FIRST_RATE_SYMBOLS.length || FIRST_RATE_SYMBOLS.some(symbol => !inventory.includes(symbol)))
+    throw new Error("FirstRate did not account for each documented sample");
+  return data;
+}
+
+// The rolling ZIP can still end several sessions before both normal capture dates.
+// Treat its diagnostic only as a hint. Pin one exact, independently re-read delivery
+// for the existing oldest-first queue without starting any signed price comparisons.
+async function queueDelayedOriginal(root: string, latest: string, failures: SampleFailure[], approvedThrough: string[],
+  held: ReadonlyMap<Symbol, string>, deadline: number) {
+  if (!failures.length || latest <= FIRST_EDITION_DAY) return;
+  const eligible = trailingExchangeSessions(FIRST_EDITION_DAY, latest).slice(-16, -2);
+  const hints = failures.flatMap(({ symbol, kind, reason }) => {
+    if (kind !== "unavailable" || held.has(symbol)) return [];
+    const session = eligible.find(day => reason === `sample-${symbol} ends ${day} and expected ${latest}`);
+    return session && session > approvedThrough[FIRST_RATE_SYMBOLS.indexOf(symbol)] ? [{ symbol, session }] : [];
+  });
+  const session = hints.map(hint => hint.session).sort()[0];
+  const remaining = Math.floor(deadline - performance.now());
+  if (!session || remaining <= 0) return;
+  const requested = hints.filter(hint => hint.session === session).map(hint => hint.symbol);
+  const flags = FIRST_RATE_SYMBOLS.filter(fund => !requested.includes(fund)).flatMap(fund => ["--retained-sample", fund]);
+  const inputs = await captureFirstRateInputs(root, session, flags, remaining);
+  const funds = inputs.samples.filter(row => requested.includes(row.symbol)).map(row => row.symbol);
+  if (!funds.length) return;
+  verifyIssuers(inputs.issuers, session, new Date().toISOString());
+  return { session, funds };
+}
+
 async function reviewFirstRateSession(root: string, through: string, cachedOnly: boolean, reviewWithheld: boolean,
-  catchUp?: CatchUp, held: ReadonlyMap<Symbol, string> = new Map()) {
+  catchUp?: CatchUp, held: ReadonlyMap<Symbol, string> = new Map(), controls: "cached" | "live" = "live") {
   const directory = resolve(root, directoryName);
   const previous = await readApproval(root);
   if (reviewWithheld && !previous) throw new Error("FirstRate replay needs a verified capture");
@@ -693,21 +732,10 @@ async function reviewFirstRateSession(root: string, through: string, cachedOnly:
   if (previous && !pending.length)
     return { status: "reused", through: previous.through, approved: approvedCounts(previous) };
   const pinned = cachedOnly || reviewWithheld;
-  const shortArgs = trailingExchangeSessions(EXCHANGE_CALENDAR.from, through).slice(-16)
-    .flatMap(day => sessionMinutes(exchangeSession(day)!) === 210 ? ["--short-session", day] : []);
   await durableDirectory(directory, 0o700);
-  const { stdout } = await promisify(execFile)("python3",
-    ["-B", resolve(root, "scripts/collect-firstrate-inputs.py"), through, "--independent-samples",
-      "--expected-close", exchangeSession(through)!.closeAt.replace(/Z$/, "+00:00"),
-      ...shortArgs,
-      ...(pinned || (catchUp && catchUp.retained.length === catchUp.funds.length)
-        ? ["--cached-only"] : (catchUp?.retained ?? []).flatMap(fund => ["--retained-sample", fund]))],
-    { timeout: 105_000, maxBuffer: 256_000 });
-  const { samples, sampleFailures, issuers } = JSON.parse(stdout) as {
-    samples: Sample[]; sampleFailures: SampleFailure[]; issuers: Issuer[] };
-  const inventory = [...samples, ...sampleFailures].map(row => row.symbol);
-  if (inventory.length !== FIRST_RATE_SYMBOLS.length || FIRST_RATE_SYMBOLS.some(symbol => !inventory.includes(symbol)))
-    throw new Error("FirstRate did not account for each documented sample");
+  const { samples, sampleFailures, issuers } = await captureFirstRateInputs(root, through,
+    pinned || (catchUp && catchUp.retained.length === catchUp.funds.length)
+      ? ["--cached-only"] : (catchUp?.retained ?? []).flatMap(fund => ["--retained-sample", fund]));
   const observed = new Date().toISOString();
   const failures = sampleFailures.filter(row => pending.includes(row.symbol));
   const availableSamples = samples.filter(row => pending.includes(row.symbol));
@@ -744,7 +772,8 @@ async function reviewFirstRateSession(root: string, through: string, cachedOnly:
     try {
       const old = approved.get(sample.symbol);
       const issuer = issuers.find(row => row.symbol === sample.symbol)!;
-      const match = await reviewSample(directory, sample, through, from, pinned, observed, old, issuer.cash, failures, previous?.approvedAt);
+      const match = await reviewSample(directory, sample, through, from, pinned || controls === "cached",
+        observed, old, issuer.cash, failures, previous?.approvedAt);
       if (catchUp && !match.rows.some(row => row.session === through)) {
         const issue = match.withheld.find(row => row.session === through);
         if (!issue) throw new Error("The older session has neither a verified price nor a dated comparison decision");
@@ -833,7 +862,8 @@ export async function confirmFirstRateHoldingPeriods(root: string, cachedOnly = 
 }
 
 /** Caller holds the publication lock. Retain a verified catch-up when the newest sample or its control is late. */
-export async function prepareFirstRate(root: string, cachedOnly = false, now = new Date().toISOString(), reviewWithheld = false) {
+export async function prepareFirstRate(root: string, cachedOnly = false, now = new Date().toISOString(), reviewWithheld = false,
+  controls: "cached" | "live" = "live") {
   const previous = await readApproval(root);
   if (reviewWithheld) {
     if (!previous) throw new Error("FirstRate replay needs a verified capture");
@@ -864,7 +894,7 @@ export async function prepareFirstRate(root: string, cachedOnly = false, now = n
   for (const catchUp of catchUps.reviews) {
     let captured: Symbol[] = [], reviewed: Symbol[] = [], failures: SampleFailure[] = [];
     try {
-      const earlier = await reviewFirstRateSession(root, catchUp.session, cachedOnly, false, catchUp);
+      const earlier = await reviewFirstRateSession(root, catchUp.session, cachedOnly, false, catchUp, undefined, controls);
       captured = earlier.captured ?? [];
       failures = earlier.failures ?? [];
       if ("completed" in earlier && earlier.completed) {
@@ -884,18 +914,28 @@ export async function prepareFirstRate(root: string, cachedOnly = false, now = n
   }
   const delayed = { ...(delayedFailures.length ? {delayedFailures} : {}), ...(catchUpReviews.length ? {catchUpReviews} : {}),
     ...(held.size ? {heldForEarlierCapture: Object.fromEntries(held)} : {}) };
+  const deadline = performance.now() + captureTimeout;
+  const recover = async (failures: SampleFailure[] = []) => {
+    if (cachedOnly) return;
+    const pending = failures.filter(row => !catchUpReviews.some(review => review.funds.includes(row.symbol)));
+    return queueDelayedOriginal(root, latest, pending, approvedThrough, held, deadline);
+  };
   try {
-    const result = await reviewFirstRateSession(root, latest, cachedOnly, false, undefined, held);
-    return caughtUp ? { ...result, caughtUp, ...delayed } : { ...result, ...delayed };
+    const result = await reviewFirstRateSession(root, latest, cachedOnly, false, undefined, held, controls);
+    const queued = await recover(result.failures);
+    return { ...result, ...(caughtUp && { caughtUp }), ...delayed, ...(queued && { queued }) };
   } catch (error) {
     if (!(error instanceof NoVerifiedSample)) throw error;
+    const queued = await recover(error.failures);
     if (!caughtUp) {
       const rejected = delayedFailures.filter(failure => failure.kind !== "unavailable");
       if (rejected.length) throw new RejectedFirstRateSample("Earlier FirstRate source or price comparison failed: " +
         rejected.map(row => row.symbol + " " + row.session + " " + row.reason).join(". "), rejected, [...held.keys()]);
+      if (queued) return { status: "awaiting_earlier_verification", queued, ...delayed, awaitingSession: latest,
+        latestFailure: error.message };
       throw error;
     }
-    return { ...caughtUp.result, ...delayed, caughtUpSession: caughtUp.session, awaitingSession: latest,
+    return { ...caughtUp.result, ...delayed, ...(queued && { queued }), caughtUpSession: caughtUp.session, awaitingSession: latest,
       latestFailure: error.message };
   }
 }

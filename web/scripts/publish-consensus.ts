@@ -17,6 +17,7 @@ import { refreshTaiwan } from "../lib/consensus/taiwan.ts";
 import { digest, publishCollectedSnapshot, publishSnapshot } from "../lib/consensus/history.ts";
 import { forecastSnapshot, permitsModelInputs } from "../lib/consensus/model.ts";
 import { freezeConsensus } from "../lib/consensus/as-issued.ts";
+import { effectiveStatus } from "../lib/consensus/engine.ts";
 import { applyScoringPolicy } from "../lib/consensus/scoring-policy.ts";
 import { readReservations, reservationAnchors, validateActiveModelTree } from "../lib/consensus/learning-audit.ts";
 import type { ActiveModel } from "../lib/consensus/model.ts";
@@ -140,17 +141,14 @@ for (const model of registry.models) await validateActiveModelTree(root, model, 
 snapshot.forecasts = forecastSnapshot(snapshot, registry.models.filter(model =>
   permitsModelInputs(snapshot, model.instrument, model.horizon)));
 await durableJSON(draftPath, snapshot);
+const available = snapshot.signals.filter(signal => effectiveStatus(signal, snapshot.cutoff) === "available").length;
 if (process.argv.includes("--publish")) {
   const result = await publishSnapshot(root, snapshot);
   console.log(
     JSON.stringify({
       ...result,
-      available: snapshot.signals.filter(
-        (signal) => signal.status === "available",
-      ).length,
-      unavailable: snapshot.signals.filter(
-        (signal) => signal.status !== "available",
-      ).length,
+      available,
+      unavailable: snapshot.signals.length - available,
     }),
   );
 } else
@@ -164,8 +162,6 @@ if (process.argv.includes("--publish")) {
       sha256: digest(snapshot),
       baseEdition: previous?.id ?? "none",
       signals: snapshot.signals.length,
-      available: snapshot.signals.filter(
-        (signal) => signal.status === "available",
-      ).length,
+      available,
     }),
   );

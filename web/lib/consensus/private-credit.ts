@@ -12,13 +12,19 @@ const SERIES = [
 ] as const;
 
 /** Append reviewed releases. Do not revise metadata for an already issued vintage.
- * The PDF's printed pages 15 and 45 establish input availability and flow units.
+ * The PDF's sector data availability notes and S124.8.t establish input lag and units.
  * A new release requires the same source review, rather than assuming its lag.
  */
-const VINTAGES: Record<string, { inputThrough: string; lastPeriod: string; pdfHash: string }> = {
+const VINTAGES: Record<string, { inputThrough: string; lastPeriod: string; pdfHash: string; tableUnit?: string }> = {
   "2026-09-11": {
     inputThrough: "2026-03-31", lastPeriod: "2026-06-30",
     pdfHash: "a3d7709f1037117bb296720afdaaac31dd7128532a80602dd05d7482132183ae",
+  },
+  // December Z.1, printed pp. 14 (Forms PF and ADV through Q2) and 45 (Q3 SAAR).
+  "2026-12-10": {
+    inputThrough: "2026-06-30", lastPeriod: "2026-09-30",
+    pdfHash: "ac8202e4f2c4cc73c0ead9495525751ffae0aabbbb572cfb1f6242ba7b5c6443",
+    tableUnit: "Billions of dollars; quarterly figures are seasonally adjusted annual rates",
   },
 };
 const plain = (s: string) => s.replace(/<[^>]*>/g, "").replace(/&nbsp;|&#160;/g, " ").trim();
@@ -48,6 +54,10 @@ export function privateCreditVintage(html: string, cutoff: string): string {
  */
 export function privateCreditTable(html: string, cutoff: string) {
   const releaseDate = privateCreditVintage(html, cutoff), vintage = VINTAGES[releaseDate];
+  if (vintage.tableUnit) {
+    const units = [...html.matchAll(/<span\b[^>]*class=["']tableunit["'][^>]*>([\s\S]*?)<\/span>/gi)];
+    if (units.length !== 1 || plain(units[0][1]) !== vintage.tableUnit) throw new Error("Missing or changed private-credit table units");
+  }
   const tables = [...html.matchAll(/<table\b([^>]*)>([\s\S]*?)<\/table>/gi)].filter(m => attr(m[1], "id") === "s1248t");
   if (tables.length !== 1) throw new Error("Missing or duplicate private-debt transaction table");
   const table = tables[0][2], head = table.match(/<thead>([\s\S]*?)<\/thead>/i)?.[1];

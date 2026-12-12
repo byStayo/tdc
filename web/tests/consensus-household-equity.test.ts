@@ -16,6 +16,8 @@ const dated = "https://www.federalreserve.gov/releases/z1/20260911/html/S1M_t.ht
 const release = "https://www.federalreserve.gov/releases/z1/";
 const matrix = "https://www.federalreserve.gov/releases/z1/20260911/html/M3_t_c.htm";
 const unitHtml = await readFile(new URL("./fixtures/fed-household-equity-unit-20260911.html", import.meta.url), "utf8");
+const decemberTable = await readFile(new URL("./fixtures/fed-household-equity-20261210.html", import.meta.url), "utf8");
+const decemberMatrix = await readFile(new URL("./fixtures/fed-household-equity-unit-20261210.html", import.meta.url), "utf8");
 const releaseHtml = '<div class="dates">Release Date: September 11, 2026 2026:Q2 Release</div>';
 const cutoff = "2026-11-19T20:00:00.000Z";
 const doc = (text = html, retrievedAt = cutoff) => ({ text, retrievedAt, sha256: createHash("sha256").update(text).digest("hex") });
@@ -30,26 +32,56 @@ const fetcher = (overrides: Record<string, string> = {}) => async (url: string) 
   return new Response(value ?? "", { status: value === undefined ? 503 : 200 });
 };
 
+test("December S1M.t confirms Q3 SAAR and keeps the actual collection clock after a withheld release", async () => {
+  const at = "2026-12-12T18:00:00.000Z";
+  const datedURL = dated.replace("20260911", "20261210"), unitURL = matrix.replace("20260911", "20261210");
+  const docs = {
+    [release]: doc('<div class="dates">Release Date: December 10, 2026 2026:Q3 Release</div>', at),
+    [current]: doc(decemberTable, at), [datedURL]: doc(decemberTable, at), [unitURL]: doc(decemberMatrix, at),
+  };
+  const prior = await collectHouseholdEquity(reader(), () => cutoff);
+  const withheld = await collectHouseholdEquity(reader({ ...docs, [unitURL]: doc(unitHtml, at) }), () => at, prior);
+  assert.equal(withheld.status, "unavailable");
+  assert.deepEqual(withheld.householdEquityCheckpoint?.receipt, prior.householdEquity);
+  const signal = await collectHouseholdEquity(reader(docs), () => at, withheld);
+  assert.equal(signal.status, "available", signal.summary);
+  validateHouseholdEquity(signal);
+  assert.equal(signal.source.url, datedURL);
+  assert.equal(signal.source.releasedAt, "2026-12-10");
+  assert.equal(signal.householdEquity?.quarter, "2026:Q3");
+  assert.equal(signal.householdEquity?.firstObservedAt, at);
+  assert.deepEqual(signal.series, [{ date: "2026-09-30", value: 273.5 }]);
+  assert.equal(signal.unit, "$bn SAAR");
+  assert.throws(() => householdEquityTable(decemberTable, "2026-12-11T04:59:59.999Z"), /subsequent New York date/);
+  const caption = decemberTable.match(/<span class="tableunit">.*?<\/span>/)![0];
+  for (const bad of [decemberTable.replace(caption, ""), decemberTable.replace(caption, caption + caption),
+    decemberTable.replace("Billions", "Millions"), decemberTable.replace("seasonally adjusted", "unadjusted"),
+    decemberTable.replace("annual rates", "quarterly rates"), decemberTable.replace("quarterly figures are ", "")])
+    assert.throws(() => householdEquityTable(bad, at), /table units/);
+  for (const value of ["436.6", "666.5", "273.5"])
+    assert.throws(() => householdEquityTable(decemberTable.replace(`>${value}</td>`, ">999.0</td>"), at), /native row revised/);
+});
+
 test("synthetic next-quarter release recurs through the normal daily collector without backdating", async t => {
   // Deliberately synthetic future evidence; these are not observed Fed figures.
-  const at = "2026-12-11T20:00:00.000Z";
+  const at = "2027-03-12T20:00:00.000Z";
   t.mock.timers.enable({ apis: ["Date"], now: Date.parse(at) });
-  const quarters = ["2025:Q2", "2025:Q3", "2025:Q4", "2026:Q1", "2026:Q2", "2026:Q3"];
-  const next = html.replaceAll("September 11, 2026", "December 10, 2026")
+  const quarters = ["2025:Q3", "2025:Q4", "2026:Q1", "2026:Q2", "2026:Q3", "2026:Q4"];
+  const next = decemberTable.replaceAll("December 10, 2026", "March 11, 2027")
     .replace(/>20\d{2}:Q[1-4]<\/th>/g, () => `>${quarters.shift()}</th>`)
-    .replace('>1352.7</td>', '>999.0</td>');
+    .replace('>273.5</td>', '>999.0</td>');
   const bodies: Record<string, string> = {
-    "https://www.federalreserve.gov/releases/z1/": '<div class="dates">Release Date: December 10, 2026 2026:Q3 Release</div>',
+    "https://www.federalreserve.gov/releases/z1/": '<div class="dates">Release Date: March 11, 2027 2026:Q4 Release</div>',
     [current]: next,
-    "https://www.federalreserve.gov/releases/z1/20261210/html/S1M_t.htm": next,
-    "https://www.federalreserve.gov/releases/z1/20261210/html/M3_t_c.htm": '<span class="tableunit">Billions of dollars; seasonally adjusted</span><table id="M3.t.c"><thead><tr><th id="s1">Households and Nonprofit Organizations</th></tr></thead><tbody><tr><th>Corporate equities</th><td headers="s1 i1 c1">FA153064105</td></tr></tbody></table><div id="lastUpdate">Last Update: December 10, 2026</div>',
+    "https://www.federalreserve.gov/releases/z1/20270311/html/S1M_t.htm": next,
+    "https://www.federalreserve.gov/releases/z1/20270311/html/M3_t_c.htm": decemberMatrix.replaceAll("December 10, 2026", "March 11, 2027"),
   };
   const snapshot = await collectSnapshot(async url => new Response(bodies[url] ?? "", { status: url in bodies ? 200 : 503 }));
   const signal = snapshot.signals.find(s => s.id === id)!;
   assert.equal(signal.status, "available", signal.summary);
-  assert.equal(signal.source.releasedAt, "2026-12-10");
-  assert.equal(signal.source.url, "https://www.federalreserve.gov/releases/z1/20261210/html/S1M_t.htm");
-  assert.deepEqual(signal.series, [{ date: "2026-09-30", value: 999 }]);
+  assert.equal(signal.source.releasedAt, "2027-03-11");
+  assert.equal(signal.source.url, "https://www.federalreserve.gov/releases/z1/20270311/html/S1M_t.htm");
+  assert.deepEqual(signal.series, [{ date: "2026-12-31", value: 999 }]);
   assert.equal(signal.householdEquity?.firstObservedAt, at);
   assert.ok(Object.values(signal.scores).every(score => score === null));
   validateSnapshot(snapshot);
@@ -62,11 +94,11 @@ test("synthetic next-quarter release recurs through the normal daily collector w
   assert.equal(nextSignal.status, "available", nextSignal.summary);
   assert.equal(nextSignal.householdEquity?.firstObservedAt, at);
   assert.notEqual(nextSignal.householdEquity?.firstObservedSHA256, prior.householdEquity?.firstObservedSHA256);
-  const revised = await collectSnapshot(async url => new Response(bodies[url]?.replace('>2016.1</td>', '>2017.1</td>') ?? "", { status: url in bodies ? 200 : 503 }), snapshot);
+  const revised = await collectSnapshot(async url => new Response(bodies[url]?.replace('>666.5</td>', '>666.6</td>') ?? "", { status: url in bodies ? 200 : 503 }), snapshot);
   assert.equal(revised.signals.find(s => s.id === id)?.status, "unavailable");
   assert.match(revised.signals.find(s => s.id === id)!.summary, /revised without a new verified vintage/);
   validateSnapshot(revised);
-  const retry = await collectSnapshot(async url => new Response(bodies[url]?.replace('>2016.1</td>', '>2017.1</td>') ?? "", { status: url in bodies ? 200 : 503 }), revised);
+  const retry = await collectSnapshot(async url => new Response(bodies[url]?.replace('>666.5</td>', '>666.6</td>') ?? "", { status: url in bodies ? 200 : 503 }), revised);
   assert.equal(retry.signals.find(s => s.id === id)?.status, "unavailable", "A withheld revision lost the original native guard on retry");
   assert.deepEqual(retry.signals.find(s => s.id === id)?.series, []);
   validateSnapshot(retry);
@@ -122,7 +154,7 @@ test("date-only publication is not known at the quarter end or during its New Yo
   for (const at of ["2026-06-30T20:00:00.000Z", "2026-09-11T23:59:00.000Z", "2026-09-12T01:00:00.000Z"])
     assert.equal((await collectHouseholdEquity(reader({}, at), () => at)).status, "unavailable");
   assert.equal((await collectHouseholdEquity(reader({}, "2026-09-12T12:00:00.000Z"), () => "2026-09-12T12:00:00.000Z")).status, "available");
-  assert.throws(() => householdEquityTable(html.replaceAll("September 11, 2026", "December 10, 2026"), "2026-12-11T20:00:00.000Z"), /quarter|cadence/);
+  assert.throws(() => householdEquityTable(html.replaceAll("September 11, 2026", "December 9, 2026"), "2026-12-11T20:00:00.000Z"), /quarter|cadence/);
 });
 
 test("dated source disagreement, invalid digest or a future capture withholds the observation", async () => {

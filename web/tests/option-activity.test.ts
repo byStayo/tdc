@@ -18,7 +18,7 @@ test("standard monthly window rolls an exchange holiday back and honors the 21-d
   assert.equal(optionSampleExpiry("2026-05-28"), "2026-06-18");
 });
 
-function fixture(invalidMultiplier = false) {
+function fixture(invalidMultiplier = false, clock = "venue America/New_York 00:00", through = "2026-11-21") {
   const seen: string[] = [];
   const fetcher = async (url: string) => {
     seen.push(url);
@@ -34,7 +34,7 @@ function fixture(invalidMultiplier = false) {
       const prefix = u.searchParams.get("prefix")!;
       const symbols = prefix.startsWith("SPY") ? ["00099000", "00101000", "00100000"].map((strike, i) => ({
         symbol: prefix + strike, symbol_id: id(prefix + strike), first_timestamp: (i === 2 ? session : previous) + "T16:00:00Z",
-        covered_through: "2026-11-21",
+        covered_through: through,
       })) : [];
       return Response.json({ truncated: false, count: symbols.length, symbols });
     }
@@ -44,7 +44,7 @@ function fixture(invalidMultiplier = false) {
       const line = JSON.stringify({ timestamp: date + "T05:00:00Z", symbol, symbol_id: id(symbol), close: 100,
         volume: symbol === "SPY" ? 1000 : right(symbol) === "put" ? 30 : 50, is_gap: false, gap_fill_method: 0, trade_count: 5 });
       return new Response(line, { headers: { "content-type": "application/x-ndjson", "x-data-through": session + "T21:10:00Z",
-        "x-feed": "consolidated", "x-preview-limit": "100", "x-row-count": "1", "x-session": "venue America/New_York 00:00" } });
+        "x-feed": "consolidated", "x-preview-limit": "100", "x-row-count": "1", "x-session": clock } });
     }
     return Response.json({ ticker, dataset: "options/us", contract: { asset_class: "option", underlying: "SPY", expiration: expiry,
       type: right(ticker), exchange: "OPRA", style: "american", size: invalidMultiplier ? 10 : 100, strike: Number(ticker.slice(-8)) / 1000 },
@@ -82,6 +82,44 @@ test("free route produces only a rounded share, pins the original pair and keeps
     await writeFile(path, JSON.stringify(corrupted));
     await assert.rejects(collectOptionActivity(dir, fetcher, now), /Invalid private options contract evidence/);
   } finally { await rm(dir, { recursive: true, force: true }); }
+});
+
+test("accepts the exchange label only for a New York midnight session", async t => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.parse(now) });
+  for (const [clock, status] of [
+    ["exchange America/New_York 00:00", "observed"],
+    ["exchange America/Chicago 00:00", "unavailable"],
+    ["exchange America/New_York 09:30", "unavailable"],
+  ]) {
+    const dir = await mkdtemp(join(tmpdir(), "tdc-opra-"));
+    try {
+      const sample = await collectOptionActivity(dir, fixture(false, clock).fetcher, now);
+      assert.equal(sample.rows[0].status, status, clock);
+    } finally { await rm(dir, { recursive: true, force: true }); }
+  }
+});
+
+test("the catalog's final covered day is usable only with completed delivery and a dated trade", async t => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.parse(now) });
+  for (const mode of ["complete", "prior day", "premature", "missing trade"]) {
+    const dir = await mkdtemp(join(tmpdir(), "tdc-opra-"));
+    try {
+      const { fetcher } = fixture(false, "exchange America/New_York 00:00", mode === "prior day" ? previous : session);
+      const sample = await collectOptionActivity(dir, async url => {
+        const res = await fetcher(url);
+        if (!url.includes("/options/us/SPY")) return res;
+        if (mode === "premature" && !url.includes("/bars/")) {
+          const data = await res.json();
+          data.bars.timeframes[0].updated = session + "T21:15:00Z";
+          return Response.json(data);
+        }
+        if (mode === "missing trade" && url.includes("/bars/"))
+          return new Response((await res.text()).replace(session, previous), { headers: res.headers });
+        return res;
+      }, now);
+      assert.equal(sample.rows[0].status, mode === "complete" ? "observed" : "unavailable", mode);
+    } finally { await rm(dir, { recursive: true, force: true }); }
+  }
 });
 
 test("a nonstandard multiplier or transport failure never becomes a zero-volume observation", async t => {

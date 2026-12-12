@@ -49,7 +49,9 @@ async function dailyBar(asset: "stocks" | "options", symbol: string, session: st
   const lines = doc.text.trim().split(/\r?\n/);
   const target = Date.parse(midnight(session));
   const through = Date.parse(headers.get("x-data-through") ?? "");
-  if (headers.get("x-feed") !== "consolidated" || headers.get("x-session") !== "venue America/New_York 00:00" ||
+  const clock = headers.get("x-session");
+  if (headers.get("x-feed") !== "consolidated" ||
+      (clock !== "venue America/New_York 00:00" && clock !== "exchange America/New_York 00:00") ||
       headers.get("x-row-count") !== String(lines.length) || Number(headers.get("x-preview-limit")) !== 100 ||
       lines.length > 100 || !Number.isFinite(through) || through < target || through > Date.now())
     throw new Error("Unverified consolidated daily sample");
@@ -84,8 +86,10 @@ async function observe(symbol: Fund, session: string, expiry: string, fetcher: R
   if (!calls.rows.length && !puts.rows.length) return { symbol, status: "unlisted" };
   const anchorDay = previousOccSession(midnight(session));
   const anchor = await dailyBar("stocks", symbol, anchorDay, fetcher);
+  // The catalog includes the covered_through date. Each selected leg still
+  // needs a real trade on that date and a provider update after NY midnight.
   const eligible = (row: ContractRow) => Date.parse(row.first_timestamp) < Date.parse(midnight(session)) &&
-    row.covered_through > session;
+    row.covered_through >= session;
   const putByStrike = new Map(puts.rows.filter(eligible).map(row => [row.symbol.slice(-8), row]));
   const candidates = calls.rows.filter(row => eligible(row) && putByStrike.has(row.symbol.slice(-8)));
   const strike = (row: ContractRow) => Number(row.symbol.slice(-8)) / 1000;
