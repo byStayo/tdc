@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "transactionId": "f97982a4-0393-4b66-97c2-b687d73c84d9",
+  "transactionId": "d91fc2e1-60fd-46c9-8530-ede7058d685d",
   "status": "complete",
   "hashes": {
     "public/consensus/outcomes.json": "4591f3a31d649c52390414324094ee1db7cd8b73cca4cfafd2ea7659d2888601",
     "public/consensus/outcome-selection.json": "eb54e6dc0547b2d11e64ef28fd19e7befb57e0687504baac137143c912bdee75",
     "lib/consensus/models.json": "448bba0a144f2fa440af9a5cc014f48da830b4eb11516466ab0cc392435548a9",
-    "lib/consensus/performance.json": "c73d69f82628bbc951ec5ab1bfdad9fe007a312cbb8de4b7bf0aa1f254b835ec"
+    "lib/consensus/performance.json": "63069d19d192f9656460e6aaddb8419dda3b6039f5e157f84404508c11349f38"
   },
   "artifacts": {
     "public/consensus/models/DIA-daily-4f53cda18c2baa0c.json": "013b470a63b7ffd6d63cfab9ac826f1883380af50a41bcc8af5c7160e8f9f18d",
@@ -115,5 +115,5 @@
     "public/consensus/models/DIA-daily-wf2-4388d9b0979d6626.json": "348b82f7083a6fb6f0e59ee98082a071b3b5520c66d36dd86401756a9a95be7c",
     "public/consensus/models/DIA-weekly-wf2-f94408b6b384f60e.json": "8d6630c3bd7702fc41c3171d5eb8d760a87d6750f745f37d9e65e4b58ead346b"
   },
-  "outcomeLedgerTransactionId": "f97982a4-0393-4b66-97c2-b687d73c84d9"
+  "outcomeLedgerTransactionId": "d91fc2e1-60fd-46c9-8530-ede7058d685d"
 }

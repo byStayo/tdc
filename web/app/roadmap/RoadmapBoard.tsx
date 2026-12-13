@@ -46,6 +46,7 @@ function Checks({ monitor }: { monitor: SessionMonitor }) {
   return <section className={s.section} id="connections">
     <div className={s.heading}><div><span className={s.kicker}>Feed checks · {date(monitor.checkedAt, true)}</span>
       <h2>Previous session</h2></div><strong>{complete} of {monitor.funds.length} ETFs returned both readings</strong></div>
+    {!complete && <p>No fund has both session checks in this issue. Missing readings remain open.</p>}
     <p>These checks use separate regular and extended hours from <a href="https://getmarkethistory.com/docs/bars/">Market History</a>.
       The premarket change runs from the first to the last trade in the 4–9:29 a.m. Eastern window. The regular reading compares the open with the close.</p>
     <div className={s.checks}>{monitor.funds.map(({fund, regular, premarket}) => <div key={fund}>
@@ -87,9 +88,9 @@ export default function RoadmapBoard({ data, monitor }: { data: Roadmap; monitor
   const horizon = HORIZONS.find(v => v === params.get("horizon")) ?? "daily";
   const view = data.views.find(v => v.instrument === instrument && v.horizon === horizon)!;
   const count = (stage: Stage) => view.families.filter(f => f.stage === stage).length;
-  const change = (f: Row) => f.stages.length > 1 && f.stages.at(-2) !== f.stage;
+  const change = (f: Row) => f.before !== null && f.before !== f.stage;
   const changed = view.families.filter(change);
-  const previous = data.dates.at(-2);
+  const previous = data.previous;
   const shown = view.families.filter(f => filter === "all" || (filter === "changed" ? change(f) : f.stage === filter)).sort(stageOrder);
   const inputs = data.inputs.filter(i => i.instruments.includes(instrument));
   function select(key: string, value: string) {
@@ -120,7 +121,8 @@ export default function RoadmapBoard({ data, monitor }: { data: Roadmap; monitor
       </div>
       <div className={s.summary}><h2>{view.abstain ? "Call withheld" : "Call issued"}</h2>
         <p>{inputs.filter(i => i.status === "available").length} of {inputs.length} inputs were current.
-          {" "}{count("context")} families had data without an eligible directional rule for this view.</p>
+          {" "}{count("context")} families had data without an eligible directional rule for this view.
+          {changed.length > 0 && <> Since the previous issue, {new Intl.ListFormat("en-US").format(changed.map(f => f.label))} changed status.</>}</p>
         <details><summary>How this was decided</summary>
           <p>Each family gets one equal vote. A score of zero is a neutral vote. A missing score carries no vote.
             Observation coverage averages the share of current inputs within each family and reached {(view.coverage * 100).toFixed(1)}%.</p>
@@ -141,7 +143,7 @@ export default function RoadmapBoard({ data, monitor }: { data: Roadmap; monitor
           </button>)}
         </div>
       </div>
-      <p>{previous && <>{changed.length} {changed.length === 1 ? "family changed" : "families changed"} status since <a href={archive(previous.id)}>{date(previous.issued)}</a>. </>}
+      <p>{previous && <>{changed.length} {changed.length === 1 ? "family changed" : "families changed"} status since <a href={archive(previous.id)}>{date(previous.issued, true)}</a>. </>}
         Expand a family for its sources and the evidence behind its status.</p>
       <div className={s.table} key={instrument + horizon}>
         <div aria-hidden="true" className={s.columns}><span>Signal family</span><span>Status</span><span>Current</span>
@@ -162,7 +164,7 @@ export default function RoadmapBoard({ data, monitor }: { data: Roadmap; monitor
               <ChevronDown className={s.chevron} size={16} aria-hidden="true"/>
             </summary>
             <div className={s.inside}>
-              {change(f) && <p>On {date(previous!.issued)} this family was marked “{labels[f.stages.at(-2)!]}”.</p>}
+              {change(f) && <p>The previous issue marked this family “{labels[f.before!]}”.</p>}
               {voting.length > 0 ? <p>Contributing inputs include {voting.join(", ")}.</p> :
                 <p>{hasStudy ? "A prospective ETF study is tracking this family. Any new voting rule needs independent testing and approval for this horizon." :
                   f.id === "social" ? "Social stays outside the vote. An aggregate requires at least ten eligible authors." : "No eligible score for this instrument and horizon."}</p>}

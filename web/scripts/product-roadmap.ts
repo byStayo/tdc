@@ -13,8 +13,9 @@ import type { SessionMonitor } from "../lib/consensus/session-monitor.ts";
 
 // Previous releases may predate the session indicators. Keep the latest
 // complete diagnostic for those only. Prefer actual issued readings thereafter.
-export function issuedSessionCheck(snapshot: Snapshot): SessionMonitor | null {
-  if (!snapshot.signals.some(s => s.id.startsWith("mh-session-"))) return null;
+export function issuedSessionCheck(snapshot: Snapshot, history: Snapshot[]): SessionMonitor | null {
+  if (!history.some(issue => issue.issuedAt <= snapshot.issuedAt &&
+    issue.signals.some(s => s.id.startsWith("mh-session-")))) return null;
   const funds = RANGE_FUNDS.map(fund => {
     const row = (kind: string) => snapshot.signals.find(s => s.id === "mh-session-" + kind + "-" + fund)?.metrics[0];
     const a = row("regular"), b = row("premarket");
@@ -53,6 +54,8 @@ export function editionDays(history: Snapshot[], current: Snapshot) {
 export async function productRoadmap(root: string, snapshot: Snapshot, history: Snapshot[], readings: Reading[],
   views: View[], product: Product) {
   const series = editionDays(history, snapshot);
+  const prior = history.filter(s => s.engineVersion === snapshot.engineVersion && s.issuedAt < snapshot.issuedAt)
+    .sort((a,b) => a.issuedAt.localeCompare(b.issuedAt)).at(-1);
   const performance: PerformanceReport = JSON.parse(await readFile(join(root, "lib/consensus/performance.json"), "utf8"));
   const lookup = new Map(readings.map(row => [row.id, row]));
   if (lookup.size !== readings.length || lookup.size !== snapshot.signals.length ||
@@ -71,7 +74,8 @@ export async function productRoadmap(root: string, snapshot: Snapshot, history: 
   }));
   if (models.filter(m => m.active).length !== product.activeModels) throw new Error("Model registry changed during roadmap build");
   return {
-    sessionCheck: issuedSessionCheck(snapshot),
+    sessionCheck: issuedSessionCheck(snapshot, history),
+    previous: prior ? { id: prior.id, issued: prior.issuedAt } : null,
     edition: snapshot.id, issued: snapshot.issuedAt, cutoff: snapshot.cutoff, evaluated: product.asOf, engine: snapshot.engineVersion,
     dates: series.map(s => ({ id: s.id, issued: s.issuedAt })),
     models, targets: product.targets, settled: product.settledRecords, selected: product.selected, due: product.due,
@@ -87,6 +91,7 @@ export async function productRoadmap(root: string, snapshot: Snapshot, history: 
     }),
     views: views.map(v => {
       const past = series.map(s => asIssuedConsensus(s, v.instrument, v.horizon));
+      const priorView = prior && asIssuedConsensus(prior, v.instrument, v.horizon);
       const families = FAMILIES.map(({id, label}) => {
         const reading = v.families.find(f => f.id === id);
         if (!reading || reading.available !== snapshot.signals.filter(s =>
@@ -105,7 +110,8 @@ export async function productRoadmap(root: string, snapshot: Snapshot, history: 
               !snapshot.signals.some(s => s.id === c.signal && s.family === id && s.instruments.includes(v.instrument))) ||
             stage !== stages.at(-1) || (stage === "voting") !== !!reading.contributors.length)
           throw new Error("Roadmap vote differs from the frozen consensus");
-        return { id, label, stage, stages, score: reading.score, current: reading.available, expected: reading.expected,
+        const priorRow = priorView?.families.find(f => f.id === id);
+        return { id, label, stage, stages, before: priorRow ? familyStage(priorRow) : null, score: reading.score, current: reading.available, expected: reading.expected,
           contributors: reading.contributors.map(c => c.signal) };
       });
       return { instrument: v.instrument, horizon: v.horizon, families, coverage: v.coverage, abstain: v.abstain,

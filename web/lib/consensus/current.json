@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "id": "2026-12-12T23-16-39-065Z",
-  "issuedAt": "2026-12-12T23:16:39.065Z",
-  "cutoff": "2026-12-12T23:15:45.938Z",
+  "id": "2026-12-13T00-14-03-125Z",
+  "issuedAt": "2026-12-13T00:14:03.125Z",
+  "cutoff": "2026-12-13T00:09:59.301Z",
   "origin": "prospective",
   "engineVersion": "consensus-rules-2.0.0",
   "signals": [
@@ -29634,7 +29634,7 @@
       "source": {
         "name": "Not connected",
         "url": "https://thedailyconsensus.com/research-desk",
-        "retrievedAt": "2026-12-12T23:15:45.938Z",
+        "retrievedAt": "2026-12-13T00:09:59.301Z",
         "observedAt": null,
         "releasedAt": null,
         "frequency": "unavailable",
@@ -29674,7 +29674,7 @@
       "source": {
         "name": "Not connected",
         "url": "https://thedailyconsensus.com/research-desk",
-        "retrievedAt": "2026-12-12T23:15:45.938Z",
+        "retrievedAt": "2026-12-13T00:09:59.301Z",
         "observedAt": null,
         "releasedAt": null,
         "frequency": "unavailable",
@@ -29906,11 +29906,7 @@
       "reason": "The preceding exchange session needs verified 4:00 a.m. and 9:29 a.m. New York bars for this ETF.",
       "url": "https://firstratedata.com/stock-data",
       "instruments": [
-        "SPY",
-        "QQQ",
-        "IWM",
-        "DIA",
-        "TLT"
+        "DIA"
       ],
       "shortLabel": "Previous-session premarket window",
       "status": "unavailable",
@@ -29929,7 +29925,7 @@
       "source": {
         "name": "Not connected",
         "url": "https://firstratedata.com/stock-data",
-        "retrievedAt": "2026-12-12T23:15:45.938Z",
+        "retrievedAt": "2026-12-13T00:09:59.301Z",
         "observedAt": null,
         "releasedAt": null,
         "frequency": "unavailable",
@@ -34409,6 +34405,672 @@
       }
     },
     {
+      "id": "mh-session-regular-SPY",
+      "family": "technicals",
+      "title": "SPY · Regular-session direction",
+      "shortLabel": "SPY · Regular-session direction",
+      "instruments": [
+        "SPY"
+      ],
+      "directionalInstruments": [],
+      "status": "available",
+      "scores": {
+        "daily": null,
+        "weekly": null,
+        "monthly": null
+      },
+      "unit": "direction",
+      "metrics": [
+        {
+          "date": "2026-12-11",
+          "value": 1,
+          "label": "Regular-session direction",
+          "unit": "direction"
+        }
+      ],
+      "series": [
+        {
+          "date": "2026-12-11",
+          "value": 1
+        }
+      ],
+      "staleAfterDays": 2.999999988425926,
+      "source": {
+        "name": "Market History",
+        "url": "https://getmarkethistory.com/docs/bars/",
+        "observedAt": "2026-12-11T21:00:00.000Z",
+        "releasedAt": null,
+        "retrievedAt": "2026-12-12T23:57:44.153Z",
+        "sha256": "bd29225afe8ea07c3a0d3925059c761a69f7d2fb3703358ba2089e50cf3841cf",
+        "frequency": "completed exchange sessions",
+        "attribution": "Market History consolidated US equities. Calculations by The Daily Consensus.",
+        "usage": "Derived indicators only. Raw prices remain private."
+      },
+      "summary": "On 2026-12-11, SPY closed higher than its regular-session open.",
+      "methodology": "Compare the previous regular session’s as-traded opening and closing prices. Report +1 for up, −1 for down or 0 for flat.",
+      "limitation": "This records a completed move. It cannot supply an adjusted return, a verified technical setup or a forecast."
+    },
+    {
+      "id": "mh-session-regular-QQQ",
+      "family": "technicals",
+      "title": "QQQ · Regular-session direction",
+      "shortLabel": "QQQ · Regular-session direction",
+      "instruments": [
+        "QQQ"
+      ],
+      "directionalInstruments": [],
+      "status": "available",
+      "scores": {
+        "daily": null,
+        "weekly": null,
+        "monthly": null
+      },
+      "unit": "direction",
+      "metrics": [
+        {
+          "date": "2026-12-11",
+          "value": 1,
+          "label": "Regular-session direction",
+          "unit": "direction"
+        }
+      ],
+      "series": [
+        {
+          "date": "2026-12-11",
+          "value": 1
+        }
+      ],
+      "staleAfterDays": 2.999999988425926,
+      "source": {
+        "name": "Market History",
+        "url": "https://getmarkethistory.com/docs/bars/",
+        "observedAt": "2026-12-11T21:00:00.000Z",
+        "releasedAt": null,
+        "retrievedAt": "2026-12-12T23:57:44.151Z",
+        "sha256": "bd29225afe8ea07c3a0d3925059c761a69f7d2fb3703358ba2089e50cf3841cf",
+        "frequency": "completed exchange sessions",
+        "attribution": "Market History consolidated US equities. Calculations by The Daily Consensus.",
+        "usage": "Derived indicators only. Raw prices remain private."
+      },
+      "summary": "On 2026-12-11, QQQ closed higher than its regular-session open.",
+      "methodology": "Compare the previous regular session’s as-traded opening and closing prices. Report +1 for up, −1 for down or 0 for flat.",
+      "limitation": "This records a completed move. It cannot supply an adjusted return, a verified technical setup or a forecast."
+    },
+    {
+      "id": "mh-session-regular-IWM",
+      "family": "technicals",
+      "title": "IWM · Regular-session direction",
+      "shortLabel": "IWM · Regular-session direction",
+      "instruments": [
+        "IWM"
+      ],
+      "directionalInstruments": [],
+      "status": "available",
+      "scores": {
+        "daily": null,
+        "weekly": null,
+        "monthly": null
+      },
+      "unit": "direction",
+      "metrics": [
+        {
+          "date": "2026-12-11",
+          "value": -1,
+          "label": "Regular-session direction",
+          "unit": "direction"
+        }
+      ],
+      "series": [
+        {
+          "date": "2026-12-11",
+          "value": -1
+        }
+      ],
+      "staleAfterDays": 2.999999988425926,
+      "source": {
+        "name": "Market History",
+        "url": "https://getmarkethistory.com/docs/bars/",
+        "observedAt": "2026-12-11T21:00:00.000Z",
+        "releasedAt": null,
+        "retrievedAt": "2026-12-12T23:57:44.149Z",
+        "sha256": "bd29225afe8ea07c3a0d3925059c761a69f7d2fb3703358ba2089e50cf3841cf",
+        "frequency": "completed exchange sessions",
+        "attribution": "Market History consolidated US equities. Calculations by The Daily Consensus.",
+        "usage": "Derived indicators only. Raw prices remain private."
+      },
+      "summary": "On 2026-12-11, IWM closed lower than its regular-session open.",
+      "methodology": "Compare the previous regular session’s as-traded opening and closing prices. Report +1 for up, −1 for down or 0 for flat.",
+      "limitation": "This records a completed move. It cannot supply an adjusted return, a verified technical setup or a forecast."
+    },
+    {
+      "id": "mh-session-regular-DIA",
+      "family": "technicals",
+      "title": "DIA · Regular-session direction",
+      "shortLabel": "DIA · Regular-session direction",
+      "instruments": [
+        "DIA"
+      ],
+      "directionalInstruments": [],
+      "status": "available",
+      "scores": {
+        "daily": null,
+        "weekly": null,
+        "monthly": null
+      },
+      "unit": "direction",
+      "metrics": [
+        {
+          "date": "2026-12-11",
+          "value": -1,
+          "label": "Regular-session direction",
+          "unit": "direction"
+        }
+      ],
+      "series": [
+        {
+          "date": "2026-12-11",
+          "value": -1
+        }
+      ],
+      "staleAfterDays": 2.999999988425926,
+      "source": {
+        "name": "Market History",
+        "url": "https://getmarkethistory.com/docs/bars/",
+        "observedAt": "2026-12-11T21:00:00.000Z",
+        "releasedAt": null,
+        "retrievedAt": "2026-12-12T23:57:44.152Z",
+        "sha256": "bd29225afe8ea07c3a0d3925059c761a69f7d2fb3703358ba2089e50cf3841cf",
+        "frequency": "completed exchange sessions",
+        "attribution": "Market History consolidated US equities. Calculations by The Daily Consensus.",
+        "usage": "Derived indicators only. Raw prices remain private."
+      },
+      "summary": "On 2026-12-11, DIA closed lower than its regular-session open.",
+      "methodology": "Compare the previous regular session’s as-traded opening and closing prices. Report +1 for up, −1 for down or 0 for flat.",
+      "limitation": "This records a completed move. It cannot supply an adjusted return, a verified technical setup or a forecast."
+    },
+    {
+      "id": "mh-session-regular-TLT",
+      "family": "technicals",
+      "title": "TLT · Regular-session direction",
+      "shortLabel": "TLT · Regular-session direction",
+      "instruments": [
+        "TLT"
+      ],
+      "directionalInstruments": [],
+      "status": "available",
+      "scores": {
+        "daily": null,
+        "weekly": null,
+        "monthly": null
+      },
+      "unit": "direction",
+      "metrics": [
+        {
+          "date": "2026-12-11",
+          "value": -1,
+          "label": "Regular-session direction",
+          "unit": "direction"
+        }
+      ],
+      "series": [
+        {
+          "date": "2026-12-11",
+          "value": -1
+        }
+      ],
+      "staleAfterDays": 2.999999988425926,
+      "source": {
+        "name": "Market History",
+        "url": "https://getmarkethistory.com/docs/bars/",
+        "observedAt": "2026-12-11T21:00:00.000Z",
+        "releasedAt": null,
+        "retrievedAt": "2026-12-12T23:57:44.154Z",
+        "sha256": "bd29225afe8ea07c3a0d3925059c761a69f7d2fb3703358ba2089e50cf3841cf",
+        "frequency": "completed exchange sessions",
+        "attribution": "Market History consolidated US equities. Calculations by The Daily Consensus.",
+        "usage": "Derived indicators only. Raw prices remain private."
+      },
+      "summary": "On 2026-12-11, TLT closed lower than its regular-session open.",
+      "methodology": "Compare the previous regular session’s as-traded opening and closing prices. Report +1 for up, −1 for down or 0 for flat.",
+      "limitation": "This records a completed move. It cannot supply an adjusted return, a verified technical setup or a forecast."
+    },
+    {
+      "id": "mh-session-premarket-SPY",
+      "family": "premarket",
+      "title": "SPY · Prior premarket change",
+      "shortLabel": "SPY · Prior premarket change",
+      "instruments": [
+        "SPY"
+      ],
+      "directionalInstruments": [],
+      "status": "available",
+      "scores": {
+        "daily": null,
+        "weekly": null,
+        "monthly": null
+      },
+      "unit": "%",
+      "metrics": [
+        {
+          "date": "2026-12-11",
+          "value": 0.6,
+          "label": "Premarket change",
+          "unit": "%"
+        },
+        {
+          "label": "First recorded minute",
+          "date": "2026-12-11",
+          "value": 240,
+          "unit": "minutes after midnight ET"
+        },
+        {
+          "label": "Last recorded minute",
+          "date": "2026-12-11",
+          "value": 569,
+          "unit": "minutes after midnight ET"
+        },
+        {
+          "label": "Recorded minutes",
+          "date": "2026-12-11",
+          "value": 328,
+          "unit": "minutes"
+        }
+      ],
+      "series": [
+        {
+          "date": "2026-12-11",
+          "value": 0.6
+        }
+      ],
+      "staleAfterDays": 3,
+      "source": {
+        "name": "Market History",
+        "url": "https://getmarkethistory.com/docs/bars/",
+        "observedAt": "2026-12-11T14:29:59.999Z",
+        "releasedAt": null,
+        "retrievedAt": "2026-12-12T23:58:19.802Z",
+        "sha256": "521ef2a6f1fcc057cc36216c46c0adeb0f4d236e387c024663ca7a54d6737689",
+        "frequency": "completed exchange sessions",
+        "attribution": "Market History consolidated US equities. Calculations by The Daily Consensus.",
+        "usage": "Derived indicators only. Raw prices remain private."
+      },
+      "summary": "On 2026-12-11, SPY moved 0.6% from 4:00 to 9:29 a.m. Eastern. The feed recorded trades in 328 of 330 minutes.",
+      "methodology": "Use the first and last recorded trades in the previous 4–9:29 a.m. Eastern window. Confirm active minutes against the consolidated coverage report and round to one decimal place.",
+      "limitation": "Inactive minutes are skipped. This describes a prior morning and expires at the next opening bell."
+    },
+    {
+      "id": "mh-session-premarket-QQQ",
+      "family": "premarket",
+      "title": "QQQ · Prior premarket change",
+      "shortLabel": "QQQ · Prior premarket change",
+      "instruments": [
+        "QQQ"
+      ],
+      "directionalInstruments": [],
+      "status": "available",
+      "scores": {
+        "daily": null,
+        "weekly": null,
+        "monthly": null
+      },
+      "unit": "%",
+      "metrics": [
+        {
+          "date": "2026-12-11",
+          "value": 1.3,
+          "label": "Premarket change",
+          "unit": "%"
+        },
+        {
+          "label": "First recorded minute",
+          "date": "2026-12-11",
+          "value": 240,
+          "unit": "minutes after midnight ET"
+        },
+        {
+          "label": "Last recorded minute",
+          "date": "2026-12-11",
+          "value": 569,
+          "unit": "minutes after midnight ET"
+        },
+        {
+          "label": "Recorded minutes",
+          "date": "2026-12-11",
+          "value": 330,
+          "unit": "minutes"
+        }
+      ],
+      "series": [
+        {
+          "date": "2026-12-11",
+          "value": 1.3
+        }
+      ],
+      "staleAfterDays": 3,
+      "source": {
+        "name": "Market History",
+        "url": "https://getmarkethistory.com/docs/bars/",
+        "observedAt": "2026-12-11T14:29:59.999Z",
+        "releasedAt": null,
+        "retrievedAt": "2026-12-12T23:58:19.795Z",
+        "sha256": "e2b5cad32046583740991c6b5078abe43de3e635b118fcd67fe772db47b55547",
+        "frequency": "completed exchange sessions",
+        "attribution": "Market History consolidated US equities. Calculations by The Daily Consensus.",
+        "usage": "Derived indicators only. Raw prices remain private."
+      },
+      "summary": "On 2026-12-11, QQQ moved 1.3% from 4:00 to 9:29 a.m. Eastern. The feed recorded trades in 330 of 330 minutes.",
+      "methodology": "Use the first and last recorded trades in the previous 4–9:29 a.m. Eastern window. Confirm active minutes against the consolidated coverage report and round to one decimal place.",
+      "limitation": "Inactive minutes are skipped. This describes a prior morning and expires at the next opening bell."
+    },
+    {
+      "id": "mh-session-premarket-IWM",
+      "family": "premarket",
+      "title": "IWM · Prior premarket change",
+      "shortLabel": "IWM · Prior premarket change",
+      "instruments": [
+        "IWM"
+      ],
+      "directionalInstruments": [],
+      "status": "available",
+      "scores": {
+        "daily": null,
+        "weekly": null,
+        "monthly": null
+      },
+      "unit": "%",
+      "metrics": [
+        {
+          "date": "2026-12-11",
+          "value": 0.6,
+          "label": "Premarket change",
+          "unit": "%"
+        },
+        {
+          "label": "First recorded minute",
+          "date": "2026-12-11",
+          "value": 240,
+          "unit": "minutes after midnight ET"
+        },
+        {
+          "label": "Last recorded minute",
+          "date": "2026-12-11",
+          "value": 569,
+          "unit": "minutes after midnight ET"
+        },
+        {
+          "label": "Recorded minutes",
+          "date": "2026-12-11",
+          "value": 255,
+          "unit": "minutes"
+        }
+      ],
+      "series": [
+        {
+          "date": "2026-12-11",
+          "value": 0.6
+        }
+      ],
+      "staleAfterDays": 3,
+      "source": {
+        "name": "Market History",
+        "url": "https://getmarkethistory.com/docs/bars/",
+        "observedAt": "2026-12-11T14:29:59.999Z",
+        "releasedAt": null,
+        "retrievedAt": "2026-12-12T23:58:19.746Z",
+        "sha256": "2f4088dace2fb27c26c215a0992b011d9f2b449c1cb8b53c3f7e8d7cb7ce90e5",
+        "frequency": "completed exchange sessions",
+        "attribution": "Market History consolidated US equities. Calculations by The Daily Consensus.",
+        "usage": "Derived indicators only. Raw prices remain private."
+      },
+      "summary": "On 2026-12-11, IWM moved 0.6% from 4:00 to 9:29 a.m. Eastern. The feed recorded trades in 255 of 330 minutes.",
+      "methodology": "Use the first and last recorded trades in the previous 4–9:29 a.m. Eastern window. Confirm active minutes against the consolidated coverage report and round to one decimal place.",
+      "limitation": "Inactive minutes are skipped. This describes a prior morning and expires at the next opening bell."
+    },
+    {
+      "id": "mh-session-premarket-DIA",
+      "family": "premarket",
+      "title": "DIA · Prior premarket change",
+      "shortLabel": "DIA · Prior premarket change",
+      "instruments": [
+        "DIA"
+      ],
+      "directionalInstruments": [],
+      "status": "available",
+      "scores": {
+        "daily": null,
+        "weekly": null,
+        "monthly": null
+      },
+      "unit": "%",
+      "metrics": [
+        {
+          "date": "2026-12-11",
+          "value": 0.5,
+          "label": "Premarket change",
+          "unit": "%"
+        },
+        {
+          "label": "First recorded minute",
+          "date": "2026-12-11",
+          "value": 247,
+          "unit": "minutes after midnight ET"
+        },
+        {
+          "label": "Last recorded minute",
+          "date": "2026-12-11",
+          "value": 569,
+          "unit": "minutes after midnight ET"
+        },
+        {
+          "label": "Recorded minutes",
+          "date": "2026-12-11",
+          "value": 107,
+          "unit": "minutes"
+        }
+      ],
+      "series": [
+        {
+          "date": "2026-12-11",
+          "value": 0.5
+        }
+      ],
+      "staleAfterDays": 3,
+      "source": {
+        "name": "Market History",
+        "url": "https://getmarkethistory.com/docs/bars/",
+        "observedAt": "2026-12-11T14:29:59.999Z",
+        "releasedAt": null,
+        "retrievedAt": "2026-12-12T23:58:19.751Z",
+        "sha256": "8e50aad92c44a94182572e00feede1a72f1a882106d3fd3d72af83706e3c598e",
+        "frequency": "completed exchange sessions",
+        "attribution": "Market History consolidated US equities. Calculations by The Daily Consensus.",
+        "usage": "Derived indicators only. Raw prices remain private."
+      },
+      "summary": "On 2026-12-11, DIA moved 0.5% from 4:07 to 9:29 a.m. Eastern. The feed recorded trades in 107 of 330 minutes.",
+      "methodology": "Use the first and last recorded trades in the previous 4–9:29 a.m. Eastern window. Confirm active minutes against the consolidated coverage report and round to one decimal place.",
+      "limitation": "Inactive minutes are skipped. This describes a prior morning and expires at the next opening bell."
+    },
+    {
+      "id": "mh-session-premarket-TLT",
+      "family": "premarket",
+      "title": "TLT · Prior premarket change",
+      "shortLabel": "TLT · Prior premarket change",
+      "instruments": [
+        "TLT"
+      ],
+      "directionalInstruments": [],
+      "status": "available",
+      "scores": {
+        "daily": null,
+        "weekly": null,
+        "monthly": null
+      },
+      "unit": "%",
+      "metrics": [
+        {
+          "date": "2026-12-11",
+          "value": 0.2,
+          "label": "Premarket change",
+          "unit": "%"
+        },
+        {
+          "label": "First recorded minute",
+          "date": "2026-12-11",
+          "value": 240,
+          "unit": "minutes after midnight ET"
+        },
+        {
+          "label": "Last recorded minute",
+          "date": "2026-12-11",
+          "value": 569,
+          "unit": "minutes after midnight ET"
+        },
+        {
+          "label": "Recorded minutes",
+          "date": "2026-12-11",
+          "value": 215,
+          "unit": "minutes"
+        }
+      ],
+      "series": [
+        {
+          "date": "2026-12-11",
+          "value": 0.2
+        }
+      ],
+      "staleAfterDays": 3,
+      "source": {
+        "name": "Market History",
+        "url": "https://getmarkethistory.com/docs/bars/",
+        "observedAt": "2026-12-11T14:29:59.999Z",
+        "releasedAt": null,
+        "retrievedAt": "2026-12-12T23:58:19.843Z",
+        "sha256": "12ded08882b5511e9d046af1a06739a044b182846fe8a8d016b34db371ee5266",
+        "frequency": "completed exchange sessions",
+        "attribution": "Market History consolidated US equities. Calculations by The Daily Consensus.",
+        "usage": "Derived indicators only. Raw prices remain private."
+      },
+      "summary": "On 2026-12-11, TLT moved 0.2% from 4:00 to 9:29 a.m. Eastern. The feed recorded trades in 215 of 330 minutes.",
+      "methodology": "Use the first and last recorded trades in the previous 4–9:29 a.m. Eastern window. Confirm active minutes against the consolidated coverage report and round to one decimal place.",
+      "limitation": "Inactive minutes are skipped. This describes a prior morning and expires at the next opening bell."
+    },
+    {
+      "id": "mh-session-regular-MARKET",
+      "family": "technicals",
+      "title": "Equity ETF breadth · regular session",
+      "shortLabel": "Equity ETF breadth · regular session",
+      "instruments": [
+        "MARKET"
+      ],
+      "directionalInstruments": [],
+      "status": "available",
+      "scores": {
+        "daily": null,
+        "weekly": null,
+        "monthly": null
+      },
+      "unit": "ETFs",
+      "metrics": [
+        {
+          "label": "Advancing",
+          "value": 2,
+          "date": "2026-12-11",
+          "unit": "ETFs"
+        },
+        {
+          "label": "Declining",
+          "value": 2,
+          "date": "2026-12-11",
+          "unit": "ETFs"
+        },
+        {
+          "label": "Flat",
+          "value": 0,
+          "date": "2026-12-11",
+          "unit": "ETFs"
+        }
+      ],
+      "series": [
+        {
+          "date": "2026-12-11",
+          "value": 2
+        }
+      ],
+      "staleAfterDays": 2.999999988425926,
+      "source": {
+        "name": "Market History",
+        "url": "https://getmarkethistory.com/docs/bars/",
+        "observedAt": "2026-12-11T21:00:00.000Z",
+        "releasedAt": null,
+        "retrievedAt": "2026-12-12T23:57:44.153Z",
+        "sha256": "fc3abec576f4c13a6035481532b457d8083068bc4616bf0d9d0ce1294eff9395",
+        "frequency": "completed exchange sessions",
+        "attribution": "Market History consolidated US equities. Calculations by The Daily Consensus.",
+        "usage": "Derived indicators only. Raw prices remain private."
+      },
+      "summary": "During the regular session on 2026-12-11, 2 equity ETFs rose, 2 fell and 0 were flat.",
+      "methodology": "Count SPY, QQQ, IWM and DIA once each using the sign of each reported move. TLT is tracked separately.",
+      "limitation": "The four funds overlap. Flat includes moves rounded to zero in the premarket. This carries no forecast vote."
+    },
+    {
+      "id": "mh-session-premarket-MARKET",
+      "family": "premarket",
+      "title": "Equity ETF breadth · premarket",
+      "shortLabel": "Equity ETF breadth · premarket",
+      "instruments": [
+        "MARKET"
+      ],
+      "directionalInstruments": [],
+      "status": "available",
+      "scores": {
+        "daily": null,
+        "weekly": null,
+        "monthly": null
+      },
+      "unit": "ETFs",
+      "metrics": [
+        {
+          "label": "Advancing",
+          "value": 4,
+          "date": "2026-12-11",
+          "unit": "ETFs"
+        },
+        {
+          "label": "Declining",
+          "value": 0,
+          "date": "2026-12-11",
+          "unit": "ETFs"
+        },
+        {
+          "label": "Flat",
+          "value": 0,
+          "date": "2026-12-11",
+          "unit": "ETFs"
+        }
+      ],
+      "series": [
+        {
+          "date": "2026-12-11",
+          "value": 4
+        }
+      ],
+      "staleAfterDays": 3,
+      "source": {
+        "name": "Market History",
+        "url": "https://getmarkethistory.com/docs/bars/",
+        "observedAt": "2026-12-11T14:29:59.999Z",
+        "releasedAt": null,
+        "retrievedAt": "2026-12-12T23:58:19.802Z",
+        "sha256": "e17d0073f0b16afddcbb5127feea3406603ccaa511b1de48cb36e9448dfea4d6",
+        "frequency": "completed exchange sessions",
+        "attribution": "Market History consolidated US equities. Calculations by The Daily Consensus.",
+        "usage": "Derived indicators only. Raw prices remain private."
+      },
+      "summary": "During the premarket on 2026-12-11, 4 equity ETFs rose, 0 fell and 0 were flat.",
+      "methodology": "Count SPY, QQQ, IWM and DIA once each using the sign of each reported move. TLT is tracked separately.",
+      "limitation": "The four funds overlap. Flat includes moves rounded to zero in the premarket. This carries no forecast vote."
+    },
+    {
       "id": "review-boe-november-bank-rate",
       "family": "news",
       "title": "Bank of England raises Bank Rate to 4%",
@@ -34744,7 +35406,7 @@
       "source": {
         "name": "Not connected",
         "url": "https://www.gdeltproject.org/",
-        "retrievedAt": "2026-12-12T23:15:45.938Z",
+        "retrievedAt": "2026-12-13T00:09:59.301Z",
         "observedAt": null,
         "releasedAt": null,
         "frequency": "unavailable",
@@ -35640,7 +36302,7 @@
       }
     ]
   },
-  "sourcesAttempted": 87,
+  "sourcesAttempted": 4,
   "collectionErrors": [
     "treasury-competitive-auction-results: A matching Treasury result and complete three-auction comparison are unavailable for the next full trading session.",
     "off-exchange: No current off-exchange activity sample is available. CFTC futures positions measure a different part of the market.",
@@ -35661,14 +36323,14 @@
     "sec-midas-TLT: No verified exchange order activity observation returned for TLT.",
     "daily-prices: MARKET, SPY, QQQ, IWM, DIA, TLT. Independent price calculations are unavailable. Current hosted charts are displayed in the morning view and research desk, separately from the saved consensus.",
     "premarket-bars: MARKET, SPY, QQQ, IWM, DIA, TLT. The current session’s premarket gap, range and volume await a verified extended-hours feed.",
-    "previous-premarket-bars: SPY, QQQ, IWM, DIA, TLT. The preceding exchange session needs verified 4:00 a.m. and 9:29 a.m. New York bars for this ETF."
+    "previous-premarket-bars: DIA. The preceding exchange session needs verified 4:00 a.m. and 9:29 a.m. New York bars for this ETF."
   ],
   "consensus": [
     {
       "instrument": "MARKET",
       "horizon": "daily",
       "score": -0.0780700000000018,
-      "coverage": 0.6370523920523922,
+      "coverage": 0.7037190587190588,
       "directionalCoverage": 0.2,
       "agreement": 1,
       "bullish": 0,
@@ -35676,7 +36338,6 @@
       "neutral": 2,
       "abstain": true,
       "reasons": [
-        "Less than 70% of the requested evidence is current.",
         "Less than 70% of independent families can cast a directional vote for this horizon.",
         "A verified price-based setup is missing.",
         "Fewer than five independent families provide directional readings."
@@ -35722,19 +36383,19 @@
           "id": "technicals",
           "label": "Price & mathematics",
           "weight": 1,
-          "expected": 1,
-          "available": 0,
+          "expected": 2,
+          "available": 1,
           "score": null,
-          "status": "unavailable"
+          "status": "available"
         },
         {
           "id": "premarket",
           "label": "Before the bell",
           "weight": 1,
-          "expected": 1,
-          "available": 0,
+          "expected": 2,
+          "available": 1,
           "score": null,
-          "status": "unavailable"
+          "status": "available"
         },
         {
           "id": "events",
@@ -35824,7 +36485,7 @@
       "instrument": "MARKET",
       "horizon": "weekly",
       "score": 0.006629614587935724,
-      "coverage": 0.6370523920523922,
+      "coverage": 0.7037190587190588,
       "directionalCoverage": 0.3333333333333333,
       "agreement": 0.5,
       "bullish": 2,
@@ -35832,7 +36493,6 @@
       "neutral": 1,
       "abstain": true,
       "reasons": [
-        "Less than 70% of the requested evidence is current.",
         "Less than 70% of independent families can cast a directional vote for this horizon.",
         "A verified price-based setup is missing."
       ],
@@ -35877,19 +36537,19 @@
           "id": "technicals",
           "label": "Price & mathematics",
           "weight": 1,
-          "expected": 1,
-          "available": 0,
+          "expected": 2,
+          "available": 1,
           "score": null,
-          "status": "unavailable"
+          "status": "available"
         },
         {
           "id": "premarket",
           "label": "Before the bell",
           "weight": 1,
-          "expected": 1,
-          "available": 0,
+          "expected": 2,
+          "available": 1,
           "score": null,
-          "status": "unavailable"
+          "status": "available"
         },
         {
           "id": "events",
@@ -35979,7 +36639,7 @@
       "instrument": "MARKET",
       "horizon": "monthly",
       "score": -0.09304722861455055,
-      "coverage": 0.6370523920523922,
+      "coverage": 0.7037190587190588,
       "directionalCoverage": 0.3333333333333333,
       "agreement": 0.5,
       "bullish": 2,
@@ -35987,7 +36647,6 @@
       "neutral": 1,
       "abstain": true,
       "reasons": [
-        "Less than 70% of the requested evidence is current.",
         "Less than 70% of independent families can cast a directional vote for this horizon.",
         "A verified price-based setup is missing."
       ],
@@ -36032,19 +36691,19 @@
           "id": "technicals",
           "label": "Price & mathematics",
           "weight": 1,
-          "expected": 1,
-          "available": 0,
+          "expected": 2,
+          "available": 1,
           "score": null,
-          "status": "unavailable"
+          "status": "available"
         },
         {
           "id": "premarket",
           "label": "Before the bell",
           "weight": 1,
-          "expected": 1,
-          "available": 0,
+          "expected": 2,
+          "available": 1,
           "score": null,
-          "status": "unavailable"
+          "status": "available"
         },
         {
           "id": "events",
@@ -36134,7 +36793,7 @@
       "instrument": "SPY",
       "horizon": "daily",
       "score": -0.0780700000000018,
-      "coverage": 0.6186324786324787,
+      "coverage": 0.651965811965812,
       "directionalCoverage": 0.2,
       "agreement": 1,
       "bullish": 0,
@@ -36188,8 +36847,8 @@
           "id": "technicals",
           "label": "Price & mathematics",
           "weight": 1,
-          "expected": 2,
-          "available": 1,
+          "expected": 3,
+          "available": 2,
           "score": null,
           "status": "available"
         },
@@ -36198,9 +36857,9 @@
           "label": "Before the bell",
           "weight": 1,
           "expected": 3,
-          "available": 0,
+          "available": 1,
           "score": null,
-          "status": "stale"
+          "status": "available"
         },
         {
           "id": "events",
@@ -36290,7 +36949,7 @@
       "instrument": "SPY",
       "horizon": "weekly",
       "score": -0.0228870646972194,
-      "coverage": 0.6186324786324787,
+      "coverage": 0.651965811965812,
       "directionalCoverage": 0.3333333333333333,
       "agreement": 0.6666666666666666,
       "bullish": 1,
@@ -36343,8 +37002,8 @@
           "id": "technicals",
           "label": "Price & mathematics",
           "weight": 1,
-          "expected": 2,
-          "available": 1,
+          "expected": 3,
+          "available": 2,
           "score": null,
           "status": "available"
         },
@@ -36353,9 +37012,9 @@
           "label": "Before the bell",
           "weight": 1,
           "expected": 3,
-          "available": 0,
+          "available": 1,
           "score": null,
-          "status": "stale"
+          "status": "available"
         },
         {
           "id": "events",
@@ -36445,7 +37104,7 @@
       "instrument": "SPY",
       "horizon": "monthly",
       "score": -0.08896542776917751,
-      "coverage": 0.6186324786324787,
+      "coverage": 0.651965811965812,
       "directionalCoverage": 0.3333333333333333,
       "agreement": 0.5,
       "bullish": 2,
@@ -36498,8 +37157,8 @@
           "id": "technicals",
           "label": "Price & mathematics",
           "weight": 1,
-          "expected": 2,
-          "available": 1,
+          "expected": 3,
+          "available": 2,
           "score": null,
           "status": "available"
         },
@@ -36508,9 +37167,9 @@
           "label": "Before the bell",
           "weight": 1,
           "expected": 3,
-          "available": 0,
+          "available": 1,
           "score": null,
-          "status": "stale"
+          "status": "available"
         },
         {
           "id": "events",
@@ -36600,7 +37259,7 @@
       "instrument": "QQQ",
       "horizon": "daily",
       "score": -0.0780700000000018,
-      "coverage": 0.5859052059052059,
+      "coverage": 0.6192385392385392,
       "directionalCoverage": 0.2,
       "agreement": 1,
       "bullish": 0,
@@ -36655,8 +37314,8 @@
           "id": "technicals",
           "label": "Price & mathematics",
           "weight": 1,
-          "expected": 2,
-          "available": 1,
+          "expected": 3,
+          "available": 2,
           "score": null,
           "status": "available"
         },
@@ -36665,9 +37324,9 @@
           "label": "Before the bell",
           "weight": 1,
           "expected": 3,
-          "available": 0,
+          "available": 1,
           "score": null,
-          "status": "stale"
+          "status": "available"
         },
         {
           "id": "events",
@@ -36757,7 +37416,7 @@
       "instrument": "QQQ",
       "horizon": "weekly",
       "score": 0.0471614347232427,
-      "coverage": 0.5859052059052059,
+      "coverage": 0.6192385392385392,
       "directionalCoverage": 0.3333333333333333,
       "agreement": 0.5,
       "bullish": 2,
@@ -36811,8 +37470,8 @@
           "id": "technicals",
           "label": "Price & mathematics",
           "weight": 1,
-          "expected": 2,
-          "available": 1,
+          "expected": 3,
+          "available": 2,
           "score": null,
           "status": "available"
         },
@@ -36821,9 +37480,9 @@
           "label": "Before the bell",
           "weight": 1,
           "expected": 3,
-          "available": 0,
+          "available": 1,
           "score": null,
-          "status": "stale"
+          "status": "available"
         },
         {
           "id": "events",
@@ -36913,7 +37572,7 @@
       "instrument": "QQQ",
       "horizon": "monthly",
       "score": -0.12039471708563658,
-      "coverage": 0.5859052059052059,
+      "coverage": 0.6192385392385392,
       "directionalCoverage": 0.3333333333333333,
       "agreement": 0.5,
       "bullish": 2,
@@ -36967,8 +37626,8 @@
           "id": "technicals",
           "label": "Price & mathematics",
           "weight": 1,
-          "expected": 2,
-          "available": 1,
+          "expected": 3,
+          "available": 2,
           "score": null,
           "status": "available"
         },
@@ -36977,9 +37636,9 @@
           "label": "Before the bell",
           "weight": 1,
           "expected": 3,
-          "available": 0,
+          "available": 1,
           "score": null,
-          "status": "stale"
+          "status": "available"
         },
         {
           "id": "events",
@@ -37069,7 +37728,7 @@
       "instrument": "IWM",
       "horizon": "daily",
       "score": -0.0780700000000018,
-      "coverage": 0.5402991452991454,
+      "coverage": 0.5736324786324787,
       "directionalCoverage": 0.2,
       "agreement": 1,
       "bullish": 0,
@@ -37124,8 +37783,8 @@
           "id": "technicals",
           "label": "Price & mathematics",
           "weight": 1,
-          "expected": 2,
-          "available": 1,
+          "expected": 3,
+          "available": 2,
           "score": null,
           "status": "available"
         },
@@ -37134,9 +37793,9 @@
           "label": "Before the bell",
           "weight": 1,
           "expected": 3,
-          "available": 0,
+          "available": 1,
           "score": null,
-          "status": "stale"
+          "status": "available"
         },
         {
           "id": "events",
@@ -37226,7 +37885,7 @@
       "instrument": "IWM",
       "horizon": "weekly",
       "score": -0.021792598824156646,
-      "coverage": 0.5402991452991454,
+      "coverage": 0.5736324786324787,
       "directionalCoverage": 0.3333333333333333,
       "agreement": 0.6666666666666666,
       "bullish": 1,
@@ -37280,8 +37939,8 @@
           "id": "technicals",
           "label": "Price & mathematics",
           "weight": 1,
-          "expected": 2,
-          "available": 1,
+          "expected": 3,
+          "available": 2,
           "score": null,
           "status": "available"
         },
@@ -37290,9 +37949,9 @@
           "label": "Before the bell",
           "weight": 1,
           "expected": 3,
-          "available": 0,
+          "available": 1,
           "score": null,
-          "status": "stale"
+          "status": "available"
         },
         {
           "id": "events",
@@ -37382,7 +38041,7 @@
       "instrument": "IWM",
       "horizon": "monthly",
       "score": -0.08942988347126053,
-      "coverage": 0.5402991452991454,
+      "coverage": 0.5736324786324787,
       "directionalCoverage": 0.3333333333333333,
       "agreement": 0.5,
       "bullish": 2,
@@ -37436,8 +38095,8 @@
           "id": "technicals",
           "label": "Price & mathematics",
           "weight": 1,
-          "expected": 2,
-          "available": 1,
+          "expected": 3,
+          "available": 2,
           "score": null,
           "status": "available"
         },
@@ -37446,9 +38105,9 @@
           "label": "Before the bell",
           "weight": 1,
           "expected": 3,
-          "available": 0,
+          "available": 1,
           "score": null,
-          "status": "stale"
+          "status": "available"
         },
         {
           "id": "events",
@@ -37538,7 +38197,7 @@
       "instrument": "DIA",
       "horizon": "daily",
       "score": -0.0780700000000018,
-      "coverage": 0.6175718725718726,
+      "coverage": 0.6453496503496504,
       "directionalCoverage": 0.2,
       "agreement": 1,
       "bullish": 0,
@@ -37592,8 +38251,8 @@
           "id": "technicals",
           "label": "Price & mathematics",
           "weight": 1,
-          "expected": 2,
-          "available": 1,
+          "expected": 3,
+          "available": 2,
           "score": null,
           "status": "available"
         },
@@ -37601,10 +38260,10 @@
           "id": "premarket",
           "label": "Before the bell",
           "weight": 1,
-          "expected": 3,
-          "available": 0,
+          "expected": 4,
+          "available": 1,
           "score": null,
-          "status": "stale"
+          "status": "available"
         },
         {
           "id": "events",
@@ -37694,7 +38353,7 @@
       "instrument": "DIA",
       "horizon": "weekly",
       "score": 0.02403668714987624,
-      "coverage": 0.6175718725718726,
+      "coverage": 0.6453496503496504,
       "directionalCoverage": 0.3333333333333333,
       "agreement": 0.5,
       "bullish": 2,
@@ -37747,8 +38406,8 @@
           "id": "technicals",
           "label": "Price & mathematics",
           "weight": 1,
-          "expected": 2,
-          "available": 1,
+          "expected": 3,
+          "available": 2,
           "score": null,
           "status": "available"
         },
@@ -37756,10 +38415,10 @@
           "id": "premarket",
           "label": "Before the bell",
           "weight": 1,
-          "expected": 3,
-          "available": 0,
+          "expected": 4,
+          "available": 1,
           "score": null,
-          "status": "stale"
+          "status": "available"
         },
         {
           "id": "events",
@@ -37849,7 +38508,7 @@
       "instrument": "DIA",
       "horizon": "monthly",
       "score": -0.07339888613212756,
-      "coverage": 0.6175718725718726,
+      "coverage": 0.6453496503496504,
       "directionalCoverage": 0.3333333333333333,
       "agreement": 0.6,
       "bullish": 3,
@@ -37902,8 +38561,8 @@
           "id": "technicals",
           "label": "Price & mathematics",
           "weight": 1,
-          "expected": 2,
-          "available": 1,
+          "expected": 3,
+          "available": 2,
           "score": null,
           "status": "available"
         },
@@ -37911,10 +38570,10 @@
           "id": "premarket",
           "label": "Before the bell",
           "weight": 1,
-          "expected": 3,
-          "available": 0,
+          "expected": 4,
+          "available": 1,
           "score": null,
-          "status": "stale"
+          "status": "available"
         },
         {
           "id": "events",
@@ -38004,7 +38663,7 @@
       "instrument": "TLT",
       "horizon": "daily",
       "score": 0.22499999999999964,
-      "coverage": 0.5557729307729307,
+      "coverage": 0.6002173752173753,
       "directionalCoverage": 0.06666666666666667,
       "agreement": 1,
       "bullish": 1,
@@ -38058,8 +38717,8 @@
           "id": "technicals",
           "label": "Price & mathematics",
           "weight": 1,
-          "expected": 2,
-          "available": 1,
+          "expected": 3,
+          "available": 2,
           "score": null,
           "status": "available"
         },
@@ -38068,9 +38727,9 @@
           "label": "Before the bell",
           "weight": 1,
           "expected": 2,
-          "available": 0,
+          "available": 1,
           "score": null,
-          "status": "unavailable"
+          "status": "available"
         },
         {
           "id": "events",
@@ -38160,7 +38819,7 @@
       "instrument": "TLT",
       "horizon": "weekly",
       "score": 0.291397107554429,
-      "coverage": 0.5557729307729307,
+      "coverage": 0.6002173752173753,
       "directionalCoverage": 0.13333333333333333,
       "agreement": 1,
       "bullish": 1,
@@ -38214,8 +38873,8 @@
           "id": "technicals",
           "label": "Price & mathematics",
           "weight": 1,
-          "expected": 2,
-          "available": 1,
+          "expected": 3,
+          "available": 2,
           "score": null,
           "status": "available"
         },
@@ -38224,9 +38883,9 @@
           "label": "Before the bell",
           "weight": 1,
           "expected": 2,
-          "available": 0,
+          "available": 1,
           "score": null,
-          "status": "unavailable"
+          "status": "available"
         },
         {
           "id": "events",
@@ -38316,7 +38975,7 @@
       "instrument": "TLT",
       "horizon": "monthly",
       "score": 0.2251318740097514,
-      "coverage": 0.5557729307729307,
+      "coverage": 0.6002173752173753,
       "directionalCoverage": 0.13333333333333333,
       "agreement": 1,
       "bullish": 1,
@@ -38370,8 +39029,8 @@
           "id": "technicals",
           "label": "Price & mathematics",
           "weight": 1,
-          "expected": 2,
-          "available": 1,
+          "expected": 3,
+          "available": 2,
           "score": null,
           "status": "available"
         },
@@ -38380,9 +39039,9 @@
           "label": "Before the bell",
           "weight": 1,
           "expected": 2,
-          "available": 0,
+          "available": 1,
           "score": null,
-          "status": "unavailable"
+          "status": "available"
         },
         {
           "id": "events",

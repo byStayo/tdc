@@ -5,7 +5,7 @@ import { effectiveStatus, signalScore } from "../lib/consensus/engines/v2.ts";
 import { verifyPublicationTree } from "../lib/consensus/history.ts";
 import type { Snapshot } from "../lib/consensus/types.ts";
 import { connectionProductStatus } from "../scripts/connection-product-status.ts";
-import { editionDays, familyStage, productRoadmap } from "../scripts/product-roadmap.ts";
+import { editionDays, familyStage, productRoadmap, issuedSessionCheck } from "../scripts/product-roadmap.ts";
 
 test("a neutral vote counts, an observation alone does not, and missing inputs cannot vote", () => {
   assert.equal(familyStage({ available: 1, score: 0 }), "voting");
@@ -43,6 +43,18 @@ test("the roadmap reconciles every view to the published votes and evaluated out
   assert.equal(roadmap.models.length, 15);
   assert.equal(roadmap.models.filter(m => m.active).length, product.activeModels);
   assert.equal(roadmap.dates.at(-1)?.id, current.id);
+  const previous = snapshots.filter(s => s.engineVersion === current.engineVersion && s.issuedAt < current.issuedAt).at(-1);
+  assert.equal(roadmap.previous?.id, previous?.id);
+  if (previous) {
+    const latest = roadmap.views[0];
+    const prior = previous.consensus!.find(v => v.instrument === latest.instrument && v.horizon === latest.horizon)!;
+    for (const f of latest.families)
+      assert.equal(f.before, familyStage(prior.families.find(r => r.id === f.id)!));
+  }
+  const outage = { ...current, signals: [] };
+  const integrated = { ...current, signals: [{...current.signals[0], id: "mh-session-regular-SPY"}] };
+  assert.equal(issuedSessionCheck(outage, [outage]), null);
+  assert.ok(issuedSessionCheck(outage, [integrated,outage])!.funds.every(r => !r.regular && !r.premarket));
   assert.equal(roadmap.targets, roadmap.settled + roadmap.due + roadmap.awaiting + roadmap.calendarMissing);
   for (const view of roadmap.views) {
     const frozen = current.consensus!.find(v => v.instrument === view.instrument && v.horizon === view.horizon)!;
