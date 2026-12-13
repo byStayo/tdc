@@ -1,5 +1,13 @@
 # Free feed access and alternatives
 
+## December 13 additional Nasdaq controls
+
+The [Iturri catalogue and preview](https://iturri.ai/docs) returned both daily price bases through December 11. November 12 to December 11 gave 105 complete fund-days across the five ETFs. All 105 as-traded and split-only OHLC pairs matched each other. Every row was unverified under the supplier's own quality flag. The [source description](https://iturri.ai/sourcing) refers to official auctions on the SIP. The responses did not contain per-trade execution flags, matched quantities or actual auction timestamps.
+
+An additional bounded test on the two Nasdaq listings used November 3 through December 11. All 56 raw and split open/close pairs agreed with each other and with the separate daily chart. All 32 listing closes available for comparison matched. TLT met the 3 and 15 bp regular price and direction checks on 28 of 28 sessions, QQQ on 27 of 28. The November 20 QQQ exception remains as previously reviewed. On the short day the QQQ opening price differed from the first regular-minute open, and TLT matched. All 112 price rows in this comparison were unverified. No price row was retained. [Section 3](https://iturri.ai/terms) describes rights on paid access. Do not use preview data for public results.
+
+The [MarketParquet guide](https://marketparquet.com/guides/free-historical-stock-data) advertises a longer sample window with registration. On December 13 the anonymous collector received five ETF days from December 7 to 11 and an HTTP 401 for December 4. The [licence](https://marketparquet.com/license) still requires an archive purchase for use beyond sample evaluation. The NYSE [complimentary historical TAQ notice](https://www.nyse.com/publicdocs/nyse/data/NYSE_PDP_Complimentary_Historical_TAQ.pdf) covers January through March 2020 only.
+
 ## December 13 retail Treasury results
 
 The two [TreasuryDirect auction catalogues](https://www.treasurydirect.gov/auctions/announcements-data-results/) support [matched retail comparisons](CONSENSUS_OPERATIONS.md#retail-treasury-awards) without a subscription. Use Treasury's reported dollar amounts with attribution and publish the site's own ratios. The [federal works rule](https://www.copyright.gov/title17/92chap1.html#105) applies to the U.S. government material. This check uses no third-party prices.

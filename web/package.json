@@ -45,6 +45,7 @@
     "consensus:fund-flow-study": "node --experimental-strip-types scripts/retail-joint.ts --fund-flows",
     "consensus:retail-joint": "node --experimental-strip-types scripts/retail-joint.ts",
     "consensus:prepare-firstrate": "node --experimental-strip-types scripts/prepare-firstrate.ts",
+    "consensus:research-sec-current-reports": "node --experimental-strip-types scripts/research-sec-current-reports.ts",
     "consensus:research-international-funds": "node --experimental-strip-types scripts/research-international-funds.ts",
     "consensus:prepare-issuer-analysts": "node --experimental-strip-types scripts/prepare-issuer-analysts.ts",
     "consensus:prepare-international-funds": "node --experimental-strip-types scripts/prepare-international-funds.ts",

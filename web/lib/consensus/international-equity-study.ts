@@ -10,15 +10,12 @@ import {INTERNATIONAL_FUNDS} from "./international-equity.ts";
 import {internationalDates, internationalDirectory, internationalHistory, internationalMethod} from "./international-equity-history.ts";
 import {isFullKibotSession} from "./kibot.ts";
 import {trainCandidate, type TrainingRow} from "./learning.ts";
-import {collectResearchPrices, readResearchReceipt} from "./research-price-capture.ts";
+import {boundary,controlHash,prelaunchPrices} from "./prelaunch-domestic-prices.ts";
+import {readResearchReceipt} from "./research-price-capture.ts";
 import {RANGE_FUNDS, type RangeFund} from "./regular-session-range.ts";
 import {newYorkTimestamp} from "./time.ts";
 
-const controlHash = "23a67560fef0f4708a2a97c89591012278d380cebd41f62df7b99e92a15d044c";
 const policyHash = "bac47344b59d79373eeaeb79002856db2f2857fa0e142f9a891019a0f45c6683";
-const original = "prelaunch-technical-momentum-volatility-v1";
-const boundary = "2026-11-03T06:28:30.460Z";
-type PriceIndex = {method: string; before: string; cohorts: {instrument: RangeFund; raw: string[]; splitOnly: string[]}[]};
 type History = Awaited<ReturnType<typeof internationalHistory>>;
 
 export function priorInternationalRows(fund: RangeFund, prices: SessionPrice[], funds: History) {
@@ -49,26 +46,6 @@ export function priorInternationalRows(fund: RangeFund, prices: SessionPrice[], 
   return rows;
 }
 
-async function controlPrices(root: string) {
-  const directory = join(root,".consensus/private-technical-momentum");
-  const index = await readResearchReceipt<PriceIndex>(join(directory,original + ".json"));
-  if (!index || digest(index) !== controlHash || index.before !== boundary || index.method !== original)
-    throw Error("The retained prelaunch control study differs from the registered original");
-  const result = [];
-  for (const [i,fund] of RANGE_FUNDS.entries()) {
-    const expected = index.cohorts[i];
-    const raw = await collectResearchPrices(directory,fund,[...internationalDates],{cachedOnly:true});
-    const split = await collectResearchPrices(directory,fund,[...internationalDates],{cachedOnly:true,splitAdjusted:true});
-    const prices = raw.flatMap(r => r.sessions);
-    if (expected.instrument !== fund || !isDeepStrictEqual(raw.map(r=>r.sha256),expected.raw) ||
-        !isDeepStrictEqual(split.map(r=>r.sha256),expected.splitOnly) ||
-        !isDeepStrictEqual(prices,split.flatMap(r=>r.sessions)))
-      throw Error("Different raw or split-only controls for " + fund);
-    result.push({fund, prices, hash:digest(prices)});
-  }
-  return result;
-}
-
 export function measureInternational(fund: RangeFund, rows: TrainingRow[]) {
   const reference = trainCandidate(rows.map(r => ({...r,features:r.features.slice(0,1)})), boundary);
   const candidate = trainCandidate(rows,boundary);
@@ -90,7 +67,7 @@ export async function screenInternational(root: string, live = false) {
     throw Error("International research policy differs from its prior commitment");
   const {history} = await verifyPublicationTree(root);
   if (history[0]?.issuedAt !== boundary) throw Error("Different public forecast boundary");
-  const controls = await controlPrices(root);
+  const controls = await prelaunchPrices(root);
   const path = join(internationalDirectory(root), "comparison.json");
   const previous = await readResearchReceipt<unknown>(path);
   // A sealed study never makes a replacement request, even in capture mode.

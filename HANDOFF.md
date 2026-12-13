@@ -1,3 +1,9 @@
+## December 13 at 3:43 a.m. Eastern · Company news and price checks
+
+The [SEC historical study](web/docs/CONSENSUS_OPERATIONS.md#sec-company-news-test) verified 716 original indexes from the existing archive and paired 676 sessions per equity ETF. Adding the count of standalone current reports increased forecast error on all four. Both languages reproduced 544 test outcomes across 136 distinct dates. No live training, votes or reservations changed. The separate international control hash also reproduced. Twelve tests, TypeScript and the owner board at 320, 390, 768 and 1280 pixels passed. Follow the News test link in `web/.consensus/private-research/study-progress.html`.
+
+[New five-fund preview](web/docs/FREE_FEED_PATH.md#december-13-additional-nasdaq-controls) and extended QQQ and TLT comparisons succeeded as provider checks. The unverified bars, missing auction flags and sample rights leave production prices pending. No payment or credential was required. The stored preview usage on this date reached 17 of 25 requests. No more Iturri requests are necessary for this evidence.
+
 ## December 13 at 3:28 a.m. Eastern · Treasury and ETF evidence
 
 The daily collector and scoped publisher now use the [retail channel on long Treasury auctions](web/docs/CONSENSUS_OPERATIONS.md#retail-treasury-awards). Replayed 16 official XML originals and both catalogues. All eight matched the result PDFs. [Two later March totals differed](web/docs/FREE_FEED_PATH.md#december-13-retail-treasury-results). Keep the auction-day inputs. The 30-year change relative to 10 years was −4.00 bp. Fifteen focused tests passed, the initial TypeScript check passed and the combined 11-input dry run left all 18 score vectors unchanged. The candidate brings TLT from six to eight measured families with one issued daily vote. The market has three daily votes. No archive has been issued from this batch yet.

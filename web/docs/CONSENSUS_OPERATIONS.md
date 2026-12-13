@@ -24,6 +24,21 @@ The [Market History bars API](https://getmarkethistory.com/docs/bars/) accepts e
 
 `npm run consensus:regular-daily -- --cached-only` compares stored regular observations with the hourly and approved FirstRate controls. `npm run consensus:daily-reference -- FROM THROUGH RECEIPT_CUTOFF_ISO` checks an existing private TLT comparison using separately captured issuer distributions. The cutoff identifies the daily receipt, not the historical publication time. This diagnostic cannot establish primary-auction timing, verify share basis or write a public outcome. It never refreshes a paid source. Use `npm run consensus:audit -- --require-complete` to check final acceptance.
 
+### SEC company news test
+
+`npm run consensus:research-sec-current-reports -- --inputs` replays the original daily indexes in `.consensus/private-sec-ownership-flow` without opening prices. The [protocol](SEC_CURRENT_REPORTS_STUDY.md) was fixed at `8966e3e` before pairing. On the enrolled publisher `npm run consensus:research-sec-current-reports` repeats the sealed comparison. The first run used `-- --seal`. Repeating the flag verifies the same result. `python3 -B scripts/verify-sec-current-reports.py` independently rebuilds the release and price calendars, counts and fitted probabilities. Both are offline. The historical test section of the owner board displays only the verified result hash.
+
+The original [EDGAR dissemination sequence](https://www.sec.gov/search-filings/edgar-search-assistance/accessing-edgar-data) yielded 716 usable dates and 167,768 issuer-days with an original 8-K and no same-day periodic report. The baseline used 73,173 issuer-days of quarterly and annual reports. After matching weekdays the split was 405 training, 135 validation and 136 test observations per fund. Last modification was checked against the historical cutoff. The files were actually retrieved in November 2026.
+
+| Fund | Reduction in Brier error vs periodic filings |
+| --- | ---: |
+| SPY | −0.000249 |
+| QQQ | −0.001028 |
+| IWM | −0.000193 |
+| DIA | −0.000237 |
+
+Negative values mean filing counts increased error. None cleared the threshold, so the existing news policies and forward samples remain unchanged. This result addresses filing volume only. A filing date can follow the event, and a count does not capture what happened.
+
 ### Retail Treasury awards
 
 `npm run consensus:treasury-retail` verifies the most recent private receipt without network access. Use `-- --capture` for a separate current check. Normal collection reuses the Treasury calendar and the results request, validates any overlap with the earlier sealed window and requests the 16 originals only when a new comparison is needed. A partial pack cannot replace the last good receipt. The scoped session publisher replays the saved evidence. The issue checker verifies each original and the public fields again. Raw responses stay in `.consensus/private-treasury-retail`.
