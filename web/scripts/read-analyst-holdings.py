@@ -11,6 +11,12 @@ from pathlib import Path
 def positions(xml, identifiers):
     if len(set(identifiers)) != 5 or len(identifiers) != 5:
         raise ValueError("Five fixed holdings required")
+    return unique_positions(xml, identifiers)
+
+
+def unique_positions(xml, identifiers):
+    if not identifiers or len(set(identifiers)) != len(identifiers):
+        raise ValueError("Distinct fixed holdings required")
     selected = {}
     for row in ET.fromstring(xml).findall(".//{*}invstOrSec"):
         codes = [item.get("value") for item in row.findall("{*}identifiers/{*}isin")]
@@ -30,7 +36,7 @@ def positions(xml, identifiers):
                 not (Decimal(field("balance")) > 0 and Decimal(field("valUSD")) > 0)):
             raise ValueError("Expected a positive US common equity position")
         selected[codes[0]] = [field("name"), float(weight)]
-    if len(selected) != 5:
+    if len(selected) != len(identifiers):
         raise ValueError("Fund did not report every selected holding")
     return [selected[code] for code in identifiers]
 

@@ -58,6 +58,7 @@
     "consensus:research-japan-bonds": "node --experimental-strip-types scripts/research-japan-bonds.ts",
     "consensus:fund-reports": "node --experimental-strip-types scripts/verify-fund-reports.ts",
     "consensus:etf-evidence": "node --experimental-strip-types scripts/prepare-etf-evidence.ts",
+    "consensus:revenue-releases": "node --experimental-strip-types scripts/review-revenue-releases.ts",
     "consensus:prepare-issuer-analysts": "node --experimental-strip-types scripts/prepare-issuer-analysts.ts",
     "consensus:prepare-international-funds": "node --experimental-strip-types scripts/prepare-international-funds.ts",
     "consensus:prepare-regular-charts": "node --experimental-strip-types scripts/prepare-regular-charts.ts",

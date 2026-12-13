@@ -5,6 +5,7 @@ import { durableDirectory, durableJSON, syncDirectory } from "../publication-sto
 import type {PendingRuleCheck} from "./pending-rule-check.ts";
 import {dailyRuleBoard,type DailyRuleBoard} from "./daily-rule-board.ts";
 import { privatePrelaunchStatus } from "./private-prelaunch-status.ts";
+import { revenueReleaseStatus } from "./revenue-release-source.ts";
 import { privateJapanStatus } from "./private-japan-status.ts";
 import { privateFilingStatus } from "./private-filing-status.ts";
 import { privateInternationalStatus } from "./private-international-status.ts";
@@ -294,7 +295,21 @@ function renderCollection(c: PendingCollection) {
     </details></section>`;
 }
 
-function renderMonitor(progress: Progress, replay: Replay, intake: Intake, collection: PendingCollection, prices: Prices, international: International, filings: Filings, japan: Japan, archive: ArchivePrices, rules?:DailyRuleBoard) {
+type RevenueProgress = Pick<Awaited<ReturnType<typeof revenueReleaseStatus>>, "verified"|"rows"|"sealed"> | "review";
+export function renderUpcomingReleases(result?:RevenueProgress){
+  if(!result)return "";
+  const heading='<h2 id="next-earnings">Revenue expectations</h2>';
+  if(result==="review" || !result.sealed)
+    return heading+"<p>Check the four original estimates and the SEC holdings. No replacement estimates will be used.</p>";
+  return heading+`<p><strong>${result.verified} of ${result.rows.length} estimates saved before the announcements.</strong>
+    The four companies represent six holdings reported to the SEC. SPY, QQQ and IWM reported positions on September 30 and DIA on July 31.
+    We check the original revenue estimate against the same fiscal quarter in each company’s filing. These checks carry no vote.</p>
+    <div class="checks">${result.rows.map(row=>`<section><small>${text(row.funds.join(" · "))}</small>
+      <h3>${text(row.ticker)} · ${text(row.period)}</h3><a href="${text(row.notice)}" rel="noreferrer">${text(row.event)} · ${text(row.kind)}</a>
+      <p>${row.status==="captured"?"Estimate sealed · Awaiting filing":"Estimate excluded · Check the original"}</p></section>`).join("")}</div>`;
+}
+
+function renderMonitor(progress: Progress, replay: Replay, intake: Intake, collection: PendingCollection, prices: Prices, international: International, filings: Filings, japan: Japan, archive: ArchivePrices, rules?:DailyRuleBoard, releases?:RevenueProgress) {
   const clearing = { before_cutoff:"All five reports arrived before this edition’s cutoff.",
     after_cutoff:"All five reports arrived after the cutoff. They need a later edition to qualify by time.",
     missing:"No complete report is saved.", review:"Check the private receipt." };
@@ -320,7 +335,7 @@ function renderMonitor(progress: Progress, replay: Replay, intake: Intake, colle
   return `<h1>${market.voting} of ${rows.length} daily market votes</h1>
     <p>Published ${text(issued)} ET · ${market.measured} families have a market reading, including the ${market.voting} voting rules.
     Open a family to see its next requirement. Each ETF has its own inputs and eligible outcomes.</p>
-    <nav><a href="#family-grid">All families</a>${rules?'<a href="#qualification">Daily voting rules</a>':""}${archive?'<a href="#archive-checks">Pending outcomes</a>':""}${prices?'<a href="#price-checks">Price checks</a>':""}${international?'<a href="#international-test">International test</a>':""}${filings?'<a href="#filing-test">News test</a>':""}${japan?'<a href="#japan-test">TLT test</a>':""}<a href="#scores">Daily replay</a><a href="#studies">Next open</a></nav>
+    <nav><a href="#family-grid">All families</a>${rules?'<a href="#qualification">Daily voting rules</a>':""}${archive?'<a href="#archive-checks">Pending outcomes</a>':""}${prices?'<a href="#price-checks">Price checks</a>':""}${international?'<a href="#international-test">International test</a>':""}${filings?'<a href="#filing-test">News test</a>':""}${japan?'<a href="#japan-test">TLT test</a>':""}${releases?'<a href="#next-earnings">Revenue checks</a>':""}<a href="#scores">Daily replay</a><a href="#studies">Next open</a></nav>
     <div class="scope-grid">${scopes.map(({ instrument, voting, measured }) =>
       `<div><b>${text(instrument)}</b><strong>${voting}/${rows.length} votes</strong>${measured} readings</div>`).join("")}</div>
     ${renderCollection(collection)}
@@ -377,7 +392,7 @@ export function renderIntakeReceipts(receipts:Receipts) {
 }
 
 export function renderStudyBoard(progress: Progress, replay: Replay, preview?: InputPreview, intake: Intake = null,
-  social?: Awaited<ReturnType<typeof socialStatus>>, collection: PendingCollection = null, prices:Prices = null, international:International = null, filings:Filings = null, japan:Japan = null, archive:ArchivePrices = null, receipts?:Receipts, prelaunch?:Prelaunch, rules?:DailyRuleBoard) {
+  social?: Awaited<ReturnType<typeof socialStatus>>, collection: PendingCollection = null, prices:Prices = null, international:International = null, filings:Filings = null, japan:Japan = null, archive:ArchivePrices = null, receipts?:Receipts, prelaunch?:Prelaunch, rules?:DailyRuleBoard, releases?:RevenueProgress) {
   if(rules && (rules.edition!==replay.edition || rules.asOf!==replay.asOf))throw Error("Daily rule board belongs to another edition");
   const when = new Intl.DateTimeFormat("en-US", {timeZone:"America/New_York", dateStyle:"medium",timeStyle:"short"}).format(new Date(replay.asOf));
   const n = replay.combined.reduce((v,r) => v+r.directional,0);
@@ -444,7 +459,7 @@ export function renderStudyBoard(progress: Progress, replay: Replay, preview?: I
     @media(max-width:500px){.scope-grid,.matrix tr{grid-template-columns:repeat(2,1fr)}}
     @media(max-width:720px){.study{grid-template-columns:1fr;gap:6px}table{font-size:12px}}
     </style><main><small>THE DAILY CONSENSUS · PRIVATE · CHECKED ${text(when)} ET</small>
-    ${renderMonitor(progress, replay, intake, collection, prices, international, filings, japan, archive,rules)}
+    ${renderMonitor(progress, replay, intake, collection, prices, international, filings, japan, archive,rules,releases)}
     ${renderRuleProgress(rules)}
     ${receipts?renderIntakeReceipts(receipts):""}
     ${social ? `<h2 id="social-connections">Social connections</h2>
@@ -464,6 +479,7 @@ export function renderStudyBoard(progress: Progress, replay: Replay, preview?: I
     ${renderFilingTest(filings)}
     ${renderJapanTest(japan)}
     ${renderPrelaunch(prelaunch)}
+    ${renderUpcomingReleases(releases)}
     <h2 id="scores">Daily evidence replay</h2>
     <p>${replay.approvedFundSessions} eligible ETF outcomes. The balance got ${ratio(correct,n)} directions right. Always up got ${ratio(baseline,n)} on the same calls. Ties sit out. Several ETFs can share one date. This retrospective check supplies no training credit.</p>
     <table><thead><tr><th>ETF</th><th>Paired</th><th>Ties</th><th>Correct</th><th>Always up</th></tr></thead><tbody>${scores}</tbody></table>
@@ -488,6 +504,7 @@ export async function refreshStudyBoard(root: string, pin?: CollectionPin) {
   const prelaunch=await privatePrelaunchStatus(root);
   const japan=await privateJapanStatus(root).catch(()=>"review" as const);
   const filings=await privateFilingStatus(root).catch(()=>"review" as const);
+  const releases=await revenueReleaseStatus(root,replay.asOf).catch(()=>"review" as const);
   const social = await socialStatus(root,replay.asOf);
   const collection = await privateCollectionStatus(root,replay.edition,replay.asOf,pin,rules);
   const intake = await privateOptionIntake(root,preview.session,replay.monitor.cutoff,replay.asOf);
@@ -495,7 +512,7 @@ export async function refreshStudyBoard(root: string, pin?: CollectionPin) {
   await durableJSON(resolve(directory, "directional-panel.json"), replay);
   const target = resolve(directory, "study-progress.html");
   const tmp = target + "." + randomUUID() + ".tmp";
-  await writeFile(tmp, renderStudyBoard(progress,replay,preview,intake,social,collection,prices,international,filings,japan,archive,receipts,prelaunch,rules), { flag:"wx", mode:0o600 });
+  await writeFile(tmp, renderStudyBoard(progress,replay,preview,intake,social,collection,prices,international,filings,japan,archive,receipts,prelaunch,rules,releases), { flag:"wx", mode:0o600 });
   try { await rename(tmp,target); await syncDirectory(directory); }
   finally { await unlink(tmp).catch((e: NodeJS.ErrnoException) => { if (e.code !== "ENOENT") throw e; }); }
   const pending=collection?.status==="pending"?collection.rules:null;

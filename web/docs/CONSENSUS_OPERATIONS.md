@@ -217,6 +217,14 @@ Run `npm run consensus:prepare-issuer-analysts` to replay the current New York d
 - Match AMD, MSFT, NVDA and QCOM dollar revenue estimates to the corresponding management guidance. Check the fiscal year, quarter, period end against the last financial statements, report calendar, information available by cutoff and issuer ranges. Keep the share within guidance separate from a reported earnings surprise. No comparison to reported results until the actual quarter has been filed. Do not infer EPS accounting conventions.
 - These two observations apply to the market, SPY and QQQ only. Both contribute zero model votes. Keep original targets, contribution data and company estimates private. See [data terms and primary evidence](FREE_FEED_PATH.md#december-13-analyst-expectations).
 
+### Prospective company revenue comparisons
+
+On December 13 the fixed panel in `485cfc0` selected ABM, Micron, Nike and Darden before requesting any estimates for the review. The company notices cover December 16–18 and refer to different fiscal quarters. Micron announced a call. Its time cannot establish when results first appeared. Six actual positions in the four equity funds were matched by ISIN and CUSIP to the original N-PORT filings. These positions describe the reports on file. No inference about TLT or the remaining fund holdings is warranted.
+
+Use `npm run consensus:revenue-releases` to replay the sealed four responses. The initial `--free-only` pass saved the first response per company on December 13. All four met the minimum of three contributors, range, fiscal label, report date and collection cutoff checks. The command now refuses to replace missing or changed receipts and needs no account request. The private owner board links to the four notices under **Revenue checks**. Keep all individual figures outside Git and public files.
+
+For each first release, require matching currency, quarter and fiscal end, plus agreement between the original GAAP quarter and the corresponding SEC filing. The provider's projected period end alone cannot establish a match. Include mismatches and missing companies in the review denominator. No backfill, alternate name, individual public estimate, training or vote.
+
 ### Fund-specific analyst targets
 
 The [same command](#analyst-targets-and-revenue-expectations) checks IWM and DIA independently. Query the [SentiSense coverage directory](https://sentisense.ai/docs/api/analyst-ratings/) once per New York date. Load the latest verified Form N-PORT index and XML from the SEC share-flow archive. Require the filing to have been public and received before the first comparison session opened, with the portfolio date at most 155 calendar days before the final session. A later filing, amendment or missing position can withhold a comparison until the new proof qualifies.
