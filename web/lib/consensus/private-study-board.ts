@@ -378,7 +378,7 @@ function renderMonitor(progress: Progress, replay: Replay, intake: Intake, colle
   return `<h1>${market.voting} of ${rows.length} daily market votes</h1>
     <p>Published ${text(issued)} ET · ${market.measured} families have a market reading, including the ${market.voting} voting rules.
     Open a family to see its next requirement. Each ETF has its own inputs and eligible outcomes.</p>
-    <nav><a href="#family-grid">All families</a>${rules?.delivery?'<a href="#delivery">Opening checks</a>':""}${rules?'<a href="#qualification">Daily voting rules</a>':""}${archive?'<a href="#archive-checks">Pending outcomes</a>':""}${prices?'<a href="#price-checks">Price checks</a>':""}${international?'<a href="#international-test">International test</a>':""}${filings?'<a href="#filing-test">News test</a>':""}${japan?'<a href="#japan-test">TLT test</a>':""}${releases?'<a href="#next-earnings">Revenue checks</a>':""}<a href="#scores">Daily replay</a><a href="#studies">Next open</a></nav>
+    <nav><a href="#family-grid">All families</a>${rules?.delivery?'<a href="#delivery">Opening checks</a>':""}${rules?'<a href="#qualification">Daily voting rules</a>':""}${archive?'<a href="#archive-checks">Pending outcomes</a>':""}${prices?'<a href="#price-checks">Price checks</a>':""}${international?'<a href="#international-test">International test</a>':""}${filings?'<a href="#filing-test">News test</a>':""}${japan?'<a href="#japan-test">TLT test</a>':""}${releases?'<a href="#next-earnings">Revenue checks</a>':""}<a href="#scores">Daily replay</a><a href="#family-impact">Family impact</a><a href="#studies">Next open</a></nav>
     <div class="scope-grid">${scopes.map(({ instrument, voting, measured }) =>
       `<div><b>${text(instrument)}</b><strong>${voting}/${rows.length} votes</strong>${measured} readings</div>`).join("")}</div>
     ${renderOpeningDelivery(rules)}
@@ -435,6 +435,32 @@ export function renderIntakeReceipts(receipts:Receipts) {
     <div class="checks">${lane("Before the open",receipts.preopen)}${lane("First settlement",receipts.settlement)}</div>`;
 }
 
+export function renderOmission(report:Replay["omission"]){
+  const extent=Math.max(...report.rows.map(r=>Math.abs(r.reduction??0)));
+  const bound=Math.max(1,Math.ceil(10*extent))/10;
+  const rows=report.rows.map(r=>{
+    const name=text(label(r.family));
+    if(!r.sessions || r.reduction===null || r.withoutFamily===null || r.withFamily===null)
+      return `<div class="omission empty"><b>${name}</b><span>${r.family==="social"?"Current sample only":"No paired dates"}</span></div>`;
+    const width=50*Math.abs(r.reduction)/bound;
+    const improved=r.reduction>=0;
+    const sign=improved?"+":"−";
+    const display=Math.abs(r.reduction)<1e-12?"0":sign+Math.abs(r.reduction).toFixed(4);
+    return `<div class="omission"><b>${name}<span>${r.sessions} ${r.sessions===1?"date":"dates"} · ${r.pairs} fund results</span></b>
+      <div class="impact" aria-hidden="true"><i class="${improved?"lower":"higher"}" style="width:${width.toFixed(4)}%"></i></div>
+      <strong class="${improved?"lower":"higher"}">${display}</strong>
+      <div class="errors">${r.withoutFamily.toFixed(4)} → ${r.withFamily.toFixed(4)}
+        <span>${r.lower} lower · ${r.equal} tied · ${r.higher} higher</span></div></div>`;
+  }).join("");
+  return `<section id="family-impact"><h2>What each family added</h2>
+    <p>${report.eligibleFundSessions} ETF outcomes across ${report.eligibleSessions} trading dates. For each family, compare the same readings without it and then with it. A positive change means less error. Each date counts once.</p>
+    <div class="omission scale" aria-hidden="true"><b>Family</b><div><span>−${bound}</span><span>0</span><span>+${bound}</span></div>
+      <b>Change</b><b>Error without → with</b></div>
+    ${rows}
+    <p>Each reading counts as +1, 0 or −1. We average those readings and measure the squared distance from the actual direction. Missing readings stay out. Each row needs a reading from at least one other family. The samples differ across rows.</p>
+    <small>This retrospective comparison uses only earlier training data. It cannot approve a new vote or change a model weight.</small></section>`;
+}
+
 const stockFields=[["delivery","Stocktwits"],["outlook","Short views"],["claims","Calls with reasons"],
   ["tags","Self-tags"],["tone","Tone vs. tags"]] as const;
 export function renderStudyBoard(progress: Progress, replay: Replay, preview?: InputPreview, intake: Intake = null,
@@ -488,6 +514,21 @@ export function renderStudyBoard(progress: Progress, replay: Replay, preview?: I
     #pending-rules li{margin-block:10px;overflow-wrap:anywhere}
     #pending-rules .scope-grid div{min-width:0;overflow-wrap:anywhere}
     .scope-grid div{background:#182325;padding:12px}.scope-grid strong{display:block;font-size:16px}
+    .omission{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 75px minmax(0,1fr);align-items:center;
+      border-bottom:1px solid #2b3a3f;padding:10px 0;gap:14px;font-size:14px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+    .omission b span,.omission .errors span,.omission.scale,.omission.empty{color:#a8baba;font-size:13px;font-weight:400}
+    .omission b span,.omission .errors span{display:block}
+    .omission.empty span{grid-column:2/-1}.omission.scale div{display:flex;justify-content:space-between}
+    .omission .impact{background:#182325;height:14px;position:relative}.impact:after{position:absolute;content:"";left:50%;width:1px;height:100%;background:#829a99}
+    .impact i{display:block;position:absolute;background:currentColor;height:100%}
+    .omission .higher{color:#eab17a}.omission .lower{color:#a2d5bb}.impact .higher{right:50%}.impact .lower{left:50%}
+    .omission>strong,.omission.scale b:nth-child(3){text-align:right}
+    @media(max-width:745px){
+      .omission{grid-template-columns:minmax(0,1fr) 72px;gap:7px}
+      .omission>b:first-child,.omission .errors,.omission.empty span{grid-column:1/-1}
+      .omission.scale>b:first-child,.omission.scale>b:last-child{display:none}
+      .omission .errors{font-size:13px}.omission .errors:before{content:"Error without → with  "}
+    }
     .matrix{table-layout:fixed}.matrix th:first-child{width:18%}.matrix th,.matrix td{text-align:left;vertical-align:top;overflow-wrap:anywhere}
     .matrix td{font-size:13px;color:#becac9}.matrix span{display:block}.matrix .ticker{display:none}
     .stocktwits th:first-child{width:10%}
@@ -535,6 +576,7 @@ export function renderStudyBoard(progress: Progress, replay: Replay, preview?: I
     <h2 id="scores">Daily evidence replay</h2>
     <p>${replay.approvedFundSessions} eligible ETF outcomes. The balance got ${ratio(correct,n)} directions right. Always up got ${ratio(baseline,n)} on the same calls. Ties sit out. Several ETFs can share one date. This retrospective check supplies no training credit.</p>
     <table><thead><tr><th>ETF</th><th>Paired</th><th>Ties</th><th>Correct</th><th>Always up</th></tr></thead><tbody>${scores}</tbody></table>
+    ${renderOmission(replay.omission)}
     <h2 id="studies">${progress.readyForReview} of ${progress.cohorts} ETF studies ready for review</h2>
     <p>${new Set(progress.rows.filter(r=>r.registeredAt).map(r=>r.family)).size} families have an independent research study. These comparisons stay separate from the voting rules and cannot activate a vote.</p>
     ${preview ? `<p><strong>${text(preview.matched)} of ${text(preview.rows.length)} source checks matched</strong> for ${text(preview.session ?? "the next open")}. These checks read the saved edition. They cannot enroll a study or add a vote. Enrollment requires a public confirmation on the morning of the open.</p>` : ""}

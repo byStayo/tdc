@@ -1,5 +1,6 @@
 import { lstat, readFile } from "node:fs/promises";
 import { resolve } from "node:path";
+import { omissionReplay } from "./direction-omission.ts";
 import { exchangeSession } from "./exchange-calendar.ts";
 import { outcomeKey } from "./evaluation.ts";
 import { digest, verifyPublicationTree } from "./history.ts";
@@ -85,6 +86,7 @@ export async function evaluateDirectionalPanel(evidence: Evidence, panel: Panel)
     row.correct += Number((score > 0) === Boolean(up));
     row.baseline += up;
   }
+  const omission = omissionReplay();
   let approvedFundSessions = 0;
   for (const [slot, { request, scores }] of matched) {
     const result = labels.get(slot);
@@ -92,6 +94,7 @@ export async function evaluateDirectionalPanel(evidence: Evidence, panel: Panel)
     if (result.status !== "paired") { exclude(result.status); continue; }
     if (result.up !== 0 && result.up !== 1) throw Error("Invalid verified outcome class");
     approvedFundSessions++;
+    omission.observe(request.session,request.identity.instrument,scores,result.up);
     for (const row of counts) {
       if (row.instrument !== request.identity.instrument) continue;
       record(row,scores.get(row.family)!,result.up);
@@ -108,7 +111,7 @@ export async function evaluateDirectionalPanel(evidence: Evidence, panel: Panel)
   });
   const rows = counts.map(metrics);
   return {
-    combined: combined.map(metrics),
+    combined: combined.map(metrics), omission: omission.report(),
     scope: "private_retrospective_training_prefix", horizon: "daily", engineVersion: ENGINE_VERSION, asOf,
     labelConvention: "Positive return versus nonpositive return. Accuracy and always-up use identical nonzero calls.",
     editions: snapshots.length, selectedSessions: bySession.size, approvedFundSessions,

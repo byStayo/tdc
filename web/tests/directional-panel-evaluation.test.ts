@@ -41,6 +41,9 @@ test("locks selected daily signs before reading labels and compares identical ca
       id === "news" ? 0 : id === "retail" && s === earlier ? 0 : s === earlier ? -1 : 1 }));
   });
   assert.equal(report.approvedFundSessions, 2);
+  assert.equal(report.omission.eligibleSessions,2);
+  assert.equal(report.omission.eligibleFundSessions,2);
+  assert.equal(report.omission.rows.find(r=>r.family==="social")?.pairs,0);
   assert.equal(report.selectedSessions, 2);
   assert.equal(report.rows.length, 75);
   assert.equal(report.combined[0].correct, 2);
@@ -81,6 +84,7 @@ test("rechecks the 300-edition boundary at actual label availability, including 
     snapshot(new Date(Date.parse(edition.issuedAt) - 1000 + i).toISOString()));
   const report = await evaluateDirectionalPanel(setup({ snapshots: [...prior, edition, snapshot(known)] }), forbidden);
   assert.equal(report.excluded.possible_validation_or_test, 1);
+  assert.equal(report.omission.eligibleFundSessions,0);
   assert.equal(report.approvedFundSessions, 0);
 });
 
@@ -94,6 +98,7 @@ test("never substitutes an earlier settled edition, verifies selection, and enfo
     readLabels: async () => new Map([[0, { status: "price_use_not_verified" }]]),
   }), () => call());
   assert.equal(report.excluded.price_use_not_verified, 1);
+  assert.equal(report.omission.eligibleFundSessions,0);
   assert.equal(report.approvedFundSessions, 0);
   await assert.rejects(evaluateDirectionalPanel(setup({ readLabels: async () => new Map() }), () => call()), /Incomplete/);
   await assert.rejects(evaluateDirectionalPanel(setup(), () => FAMILIES.map(({id}) => ({id,score:1}))), /discrete/);
