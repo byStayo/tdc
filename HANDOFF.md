@@ -1,3 +1,9 @@
+## December 13 at 1:56 a.m. Eastern · Independent international test
+
+The [preregistered comparison](web/docs/CONSENSUS_OPERATIONS.md#prior-international-returns-and-the-next-us-session) sealed after 6,065 regular U.S. observations and 1,213 private controls on both bases per domestic ETF. Each fund had 716 training, 239 validation and 239 test pairs. Python independently reproduced the comparison over 1,195 test labels across 239 dates. The largest improvement was 0.002093 on TLT. No fund cleared the margin. No live outcomes or reserved tests were used.
+
+The [owner board](web/.consensus/private-research/study-progress.html#international-test) checks the pinned result. The free Stocktwits collector now reached the entire 24-hour window on all five funds within 42 requests. Current private diagnostics expire separately. The board matched 10 study inputs for December 14. Its comparison links, numbers, social delivery states and layout passed Chrome at 320, 390, 768 and 1280 pixels. There were 32 relevant unit checks and TypeScript passed. No automated publication was started.
+
 ## December 13 at 1:38 a.m. Eastern · International equities
 
 Real [dollar-denominated fund readings](web/docs/CONSENSUS_OPERATIONS.md#international-equity-funds) now feed the daily preparer and reviewed publisher. The five public, keyless sources supplied 500 complete observations spanning July 23 through December 11. The Friday broad fund gained 0.3% from open to close. Three of four regional funds rose and one rounded to flat. The group replays offline and rejects a changed hash. The 26 relevant tests and TypeScript check passed. The [fixed five-ETF historical comparison](web/docs/INTERNATIONAL_EQUITY_STUDY.md) precedes acquisition of older history. No direction, settlement or production release yet.

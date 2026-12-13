@@ -46,23 +46,33 @@ export function parseDailyPreview<T extends string>(delivery: DailyDelivery<T>, 
   return parseConsolidatedBars(lines, fund, expectedId, target, newYorkDate(delivery.retrievedAt));
 }
 
+// Validate the bar independently of the caller's calendar. The normal
+// publisher keeps its original exchange range. Prelaunch dates are checked
+// against the longer research calendar in a separate private reader.
+export function parseDailyRecord(line: string, fund: string, expectedId: number): PrivateBar {
+  const r = JSON.parse(line);
+  const session = String(r.timestamp).slice(0, 10);
+  const midnight = newYorkTimestamp(session.replaceAll("-", "") + "T000000");
+  if (!midnight ||
+      Object.keys(r).sort().join() !== "close,gap_fill_method,high,is_gap,low,open,symbol,symbol_id,timestamp,trade_count,volume,vwap" ||
+      (r.timestamp !== midnight && r.timestamp !== midnight.replace(".000Z", "Z")) ||
+      r.symbol !== fund || !Number.isSafeInteger(expectedId) || r.symbol_id !== expectedId ||
+      r.is_gap !== false || r.gap_fill_method !== 0 || !Number.isSafeInteger(r.trade_count) || r.trade_count <= 0 ||
+      ![r.open, r.close, r.high, r.low, r.vwap, r.volume].every(v => Number.isFinite(v) && v > 0) ||
+      r.high < Math.max(r.open, r.close, r.vwap) || r.low > Math.min(r.open, r.close, r.vwap))
+    throw Error("Invalid regular daily bar for " + fund);
+  return {session, open: r.open, close: r.close};
+}
+
 /** Share the bar and exchange checks across the raw preview and signed split-only controls.
  * Only a preview may carry an additional in-progress row. Signed deliveries must be exact. */
 export function parseConsolidatedBars(lines: string[], fund: string, expectedId: number, target: string, today?: string) {
   const bars: PrivateBar[] = [];
   for (const line of lines) {
-    const r = JSON.parse(line);
-    const session = String(r.timestamp).slice(0, 10);
-    const midnight = newYorkTimestamp(session.replaceAll("-", "") + "T000000");
-    if (!midnight || !exchangeSession(session) || (today && (session > today || bars.at(-1)?.session === today)) ||
-        Object.keys(r).sort().join() !== "close,gap_fill_method,high,is_gap,low,open,symbol,symbol_id,timestamp,trade_count,volume,vwap" ||
-        (r.timestamp !== midnight && r.timestamp !== midnight.replace(".000Z", "Z")) ||
-        r.symbol !== fund || !Number.isSafeInteger(expectedId) || r.symbol_id !== expectedId ||
-        r.is_gap !== false || r.gap_fill_method !== 0 || !Number.isSafeInteger(r.trade_count) || r.trade_count <= 0 ||
-        ![r.open, r.close, r.high, r.low, r.vwap, r.volume].every(v => Number.isFinite(v) && v > 0) ||
-        r.high < Math.max(r.open, r.close, r.vwap) || r.low > Math.min(r.open, r.close, r.vwap))
+    const bar = parseDailyRecord(line, fund, expectedId);
+    if (!exchangeSession(bar.session) || (today && (bar.session > today || bars.at(-1)?.session === today)))
       throw Error("Invalid regular daily bar for " + fund);
-    bars.push({ session, open: r.open, close: r.close });
+    bars.push(bar);
   }
   // An in-progress row can be present in a daytime preview. Never return today's session.
   if (today && bars.at(-1)?.session === today) bars.pop();

@@ -32,6 +32,14 @@ The signal reports [VXUS](https://investor.vanguard.com/investment-products/etfs
 
 The publisher replaces the broad-market gap only for a verified prior session. An expired group restores the missing observation. It replays the same five originals again at issuance. [Source terms, section 5](https://getmarkethistory.com/docs/terms/) allow derived analysis. No price, source row, new forecast symbol or daily vote is published by this step. The existing Taiwan industry comparison and its reserved outcomes remain separate.
 
+### Prior international returns and the next U.S. session
+
+The [unchanged experiment](INTERNATIONAL_EQUITY_STUDY.md) was committed at `3164d03` before downloading any longer series. It uses only sessions from January 3, 2022 through November 2, 2026. The price controls and split-only checks come from the existing, private prelaunch study. Using a within-day move avoids crossing an ex-date. International input clocks are historical measurements. The files were retrieved later and give no evidence of original availability before any past open.
+
+For approved free accounts, `npm run consensus:research-international-funds -- --free-only` can download the five missing originals once, reserving at least 10,000 account units and refusing paid balances. The fixed [1,213-row downloads](https://getmarkethistory.com/docs/bars/) use 1,300 units each. This one-time command is separate from the daily pipeline. `npm run consensus:research-international-funds` rechecks the original forecast boundary and price receipts, recomputes the logistic fits, and compares them to the sealed private result offline. `python3 -B scripts/verify-international-funds.py` reconstructs the full calendar and performs a second fit from those files. Future studies require their own prior registration and fresh evidence.
+
+The [private results table](../.consensus/private-research/study-progress.html#international-test) requires the pinned result. The five comparisons share the same 239 test dates. They do not supply 1,195 independent market days. The largest improvement against the prior-session control was about 0.00209 in TLT. No candidate beat all three baselines by more than 0.01. No live weights, confidence claims, forecasts or historical prices were released.
+
 ### Volatility source revisions
 
 Use `npm run consensus:volatility-review` for saved disagreements on the last completed session. No recorded difference in offline mode does not establish a live match. The normal collector already checks the [latest Cboe files](https://www.cboe.com/tradable_products/vix/vix_historical_data) against [Market History](https://getmarkethistory.com/docs/guides/vix-historical-data/) even when the latter delivers an unchanged file. Use `npm run consensus:volatility-review -- --refresh` for a separate live check. It exits 2 on incomplete, stale or differing inputs.

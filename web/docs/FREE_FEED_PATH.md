@@ -1,5 +1,11 @@
 # Free feed access and alternatives
 
+## December 13 international funds and opening auction access
+
+The [international U.S.-listed equity measure](CONSENSUS_OPERATIONS.md#international-equity-funds) uses keyless [regular-session bars](https://getmarkethistory.com/docs/bars/) under [section 5](https://getmarkethistory.com/docs/terms/). Each fund's latest session agreed across the 100-row previews and the U.S. calendar. The separate [historical test](CONSENSUS_OPERATIONS.md#prior-international-returns-and-the-next-us-session) used 6,065 prelaunch observations and retained the raw records privately.
+
+[Market Chameleon](https://marketchameleon.com/Reports/StockOpeningAuctionReport) distinguishes opening auctions and quantities. Its [data feed offering](https://marketchameleon.com/DataFeed) provides separate licensing for external dissemination and accepts requests for custom historical or daily feeds. Its consumer site is display-only. No automated collection from the site is authorized. The terms, dates, five symbols, matched exchange trades and fee for a custom feed would all need confirmation. An opening-auction report alone supplies no price to this model.
+
 ## December 13 daily comparisons and Nasdaq execution evidence
 
 [Replay the source comparison](CONSENSUS_OPERATIONS.md#daily-prices-against-listing-executions) for November 12 through December 11. The split-adjusted [SentiSense chart](https://sentisense.ai/docs/api/stocks/) and delayed [Plover API](https://ploveranalytics.com/api.html) matched on 105 of 105 opens and 105 of 105 closes. Both agreed with 32 independently checked [Nasdaq closing prices](https://getmarkethistory.com/docs/auction-close/) over the final 16 sessions for QQQ and TLT. The [November 27 exchange quantities](https://www.nasdaqtrader.com/files/crosses/CrossStats20261127.txt) matched both auction sizes at the close. The public [ITCH sample directory](https://emi.nasdaq.com/ITCH/Nasdaq%20ITCH/) contained 13 samples, the latest June 12. It had no November 27 opening execution. The closing executions differ from the final regular-minute price for both funds that day.

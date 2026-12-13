@@ -9,7 +9,8 @@ import { fetchDailyPreview, parseDailyPreview, priorRegularDay, type DailyDelive
 import { readResearchReceipt } from "./research-price-capture.ts";
 import type { Signal } from "./types.ts";
 
-const ids: Record<InternationalFund, number> = {VXUS: 12378, VGK: 12155, VPL: 12284, VWO: 12375, EWC: 3922};
+export const internationalIds: Readonly<Record<InternationalFund, number>> = Object.freeze({VXUS: 12378, VGK: 12155, VPL: 12284, VWO: 12375, EWC: 3922});
+export const internationalReturn = (open: number, close: number) => Number((100 * (close / open - 1)).toFixed(1)) || 0;
 const method = "international-equities-v1";
 const folder = (root: string) => join(root, ".consensus/private-market-history", method);
 const file = (root: string, session: string) => join(folder(root), session + ".json");
@@ -25,14 +26,14 @@ function replay({packet, sha256}: Receipt, cutoff: string) {
       packet.deliveries.length !== INTERNATIONAL_FUNDS.length)
     throw Error("International equity collection differs from its receipt");
   const history = INTERNATIONAL_FUNDS.map((fund, i) =>
-    parseDailyPreview(packet.deliveries[i], fund, ids[fund], target, cutoff));
+    parseDailyPreview(packet.deliveries[i], fund, internationalIds[fund], target, cutoff));
   // Require the same sequence for each fund. An incomplete current-day
   // preview has already been removed by the shared regular-session parser.
   if (history.some(series => series.length !== history[0].length || series.at(-1)?.session !== target))
     throw Error("International equity session windows do not match");
   const values = history.map(series => {
     const {open, close} = series.at(-1)!;
-    return Number((100 * (close / open - 1)).toFixed(1)) || 0;
+    return internationalReturn(open, close);
   });
   const stamp = packet.deliveries.map(d => d.retrievedAt).sort().at(-1)!;
   return internationalSignal(target, values, stamp, sha256);
@@ -73,7 +74,7 @@ export async function collectInternationalFunds(root: string, fetcher: typeof fe
   // One request per fund. Stop the group on throttling or a malformed reply.
   for (const fund of INTERNATIONAL_FUNDS) {
     const response = await fetchDailyPreview(fund, fetcher);
-    parseDailyPreview(response, fund, ids[fund], session, now());
+    parseDailyPreview(response, fund, internationalIds[fund], session, now());
     deliveries.push(response);
   }
   return preserveInternationalOriginals(root, deliveries);
