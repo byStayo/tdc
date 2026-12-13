@@ -518,3 +518,10 @@
   .edition details { position: static; }
   .edition details > div { left: 0; right: auto; width: min(300px,100%); }
 }
+@media (max-width: 360px) {
+  .instruments { grid-template-columns: minmax(70px, 1.65fr) repeat(5, minmax(0, 1fr)); }
+  .instruments button { min-width: 0; padding-inline: 0; }
+  .evidenceMap { padding-inline: 14px; }
+  .familyMap { gap: 4px; }
+  .familyCell { padding-inline: 0; }
+}

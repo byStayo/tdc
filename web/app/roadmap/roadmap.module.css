@@ -115,6 +115,7 @@
 .matrix { border-collapse: collapse; width: 100%; text-align: right; font-size: 14px; }
 .matrix th, .matrix td { border-bottom: 1px solid var(--border); padding: 12px; }
 .matrix caption { display: table-caption; padding: 8px 0 12px; text-align: left; }
+.matrix thead th { text-align: right; }
 .matrix th:first-child { text-align: left; }
 .matrix thead { background: var(--panel); color: var(--text-secondary); }
 .matrix td { color: var(--text-muted); }
@@ -175,6 +176,8 @@
   .checks small, .checks div div { font-size: 12px; }
   .matrix th, .matrix td { font-size: 12px; padding: 11px 2px; }
   .matrix caption { font-size: 10px; }
-  .filters { gap: 2px; }
+  .filters { display: grid; grid-template-columns: auto auto 1fr; gap: 4px; }
+  .filters button { border: 1px solid var(--border); min-height: 44px; }
+  .filters button:last-child { grid-column: 2 / -1; }
   .foot span { width: 100%; }
 }
