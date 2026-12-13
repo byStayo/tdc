@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "id": "2026-12-13T01-42-05-980Z",
-  "issuedAt": "2026-12-13T01:42:05.980Z",
-  "cutoff": "2026-12-13T01:36:13.798Z",
+  "id": "2026-12-13T05-19-25-787Z",
+  "issuedAt": "2026-12-13T05:19:25.787Z",
+  "cutoff": "2026-12-13T05:18:57.126Z",
   "origin": "prospective",
   "engineVersion": "consensus-rules-2.0.0",
   "signals": [
@@ -29960,7 +29960,7 @@
       "source": {
         "name": "Not connected",
         "url": "https://thedailyconsensus.com/research-desk",
-        "retrievedAt": "2026-12-13T01:36:13.798Z",
+        "retrievedAt": "2026-12-13T05:18:57.126Z",
         "observedAt": null,
         "releasedAt": null,
         "frequency": "unavailable",
@@ -30000,7 +30000,7 @@
       "source": {
         "name": "Not connected",
         "url": "https://thedailyconsensus.com/research-desk",
-        "retrievedAt": "2026-12-13T01:36:13.798Z",
+        "retrievedAt": "2026-12-13T05:18:57.126Z",
         "observedAt": null,
         "releasedAt": null,
         "frequency": "unavailable",
@@ -30172,6 +30172,60 @@
       }
     },
     {
+      "id": "market-history-tlt-prior-premarket",
+      "family": "premarket",
+      "title": "TLT premarket on 2026-12-11",
+      "shortLabel": "TLT premarket on 2026-12-11",
+      "instruments": [
+        "TLT"
+      ],
+      "directionalInstruments": [],
+      "status": "available",
+      "staleAfterDays": 3,
+      "summary": "On 2026-12-11, TLT changed 0.2% from the 4:00 a.m. open to the 9:29 a.m. closing minute in New York. The consolidated source recorded 215 of 330 minutes.",
+      "methodology": "Reconcile the premarket price change across as-traded and split-only hourly bars. Verify both boundary minutes and count observed minutes from the provider’s consolidated coverage map.",
+      "limitation": "Requires the prior session’s actual consolidated delivery. The observation expires at the next regular open.",
+      "scores": {
+        "daily": null,
+        "weekly": null,
+        "monthly": null
+      },
+      "unit": "%",
+      "series": [
+        {
+          "date": "2026-12-11",
+          "value": 0.2
+        }
+      ],
+      "metrics": [
+        {
+          "label": "Premarket change",
+          "unit": "%",
+          "date": "2026-12-11",
+          "value": 0.2
+        },
+        {
+          "label": "Recorded minutes out of 330",
+          "unit": "minutes",
+          "date": "2026-12-11",
+          "value": 215
+        }
+      ],
+      "source": {
+        "name": "Market History",
+        "url": "https://getmarkethistory.com/docs/coverage/",
+        "observedAt": "2026-12-11T14:29:59.999Z",
+        "releasedAt": null,
+        "vintageAt": "2026-12-12T08:38:14.000Z",
+        "retrievedAt": "2026-12-13T02:46:30.000Z",
+        "approvedAt": "2026-12-13T02:46:30.697Z",
+        "sha256": "dd350b3937dc2fbb71fbc2f1a72eb7062d88732a8fbcc3e44b131f8a89c60b89",
+        "frequency": "completed premarket sessions",
+        "attribution": "Market History consolidated US equities. Premarket calculation by The Daily Consensus.",
+        "usage": "Non-reconstructible derived statistics under the Market History data licence."
+      }
+    },
+    {
       "id": "previous-premarket-bars",
       "family": "premarket",
       "title": "Previous-session premarket window",
@@ -30197,47 +30251,7 @@
       "source": {
         "name": "Not connected",
         "url": "https://firstratedata.com/stock-data",
-        "retrievedAt": "2026-12-13T01:36:13.798Z",
-        "observedAt": null,
-        "releasedAt": null,
-        "frequency": "unavailable",
-        "attribution": "",
-        "usage": "Not integrated",
-        "sha256": null
-      }
-    },
-    {
-      "id": "prediction-markets",
-      "family": "events",
-      "title": "Prediction markets",
-      "reason": "Verified prediction-market probabilities are unavailable. Each reading needs the exact contract, timestamp and liquidity.",
-      "url": "https://polymarket.com/tos",
-      "shortLabel": "Prediction markets",
-      "instruments": [
-        "MARKET",
-        "SPY",
-        "QQQ",
-        "IWM",
-        "DIA",
-        "TLT"
-      ],
-      "status": "unavailable",
-      "summary": "Verified prediction-market probabilities are unavailable. Each reading needs the exact contract, timestamp and liquidity.",
-      "methodology": "No observation or directional vote until a permitted source passes validation.",
-      "limitation": "Verified prediction-market probabilities are unavailable. Each reading needs the exact contract, timestamp and liquidity.",
-      "series": [],
-      "metrics": [],
-      "scores": {
-        "daily": null,
-        "weekly": null,
-        "monthly": null
-      },
-      "staleAfterDays": 3,
-      "unit": "",
-      "source": {
-        "name": "Not connected",
-        "url": "https://polymarket.com/tos",
-        "retrievedAt": "2026-12-12T23:15:45.938Z",
+        "retrievedAt": "2026-12-13T05:18:57.126Z",
         "observedAt": null,
         "releasedAt": null,
         "frequency": "unavailable",
@@ -35343,6 +35357,248 @@
       "limitation": "The four funds overlap. Flat includes moves rounded to zero in the premarket. This carries no forecast vote."
     },
     {
+      "family": "events",
+      "instruments": [
+        "MARKET",
+        "SPY",
+        "QQQ",
+        "IWM",
+        "DIA",
+        "TLT"
+      ],
+      "status": "available",
+      "scores": {
+        "daily": null,
+        "weekly": null,
+        "monthly": null
+      },
+      "series": [],
+      "unit": "%",
+      "eventOdds": {
+        "method": "pmp-core-price-v1",
+        "anchor": {
+          "source": {
+            "id": "release-cpi-2026-12-10",
+            "name": "Bureau of Labor Statistics · Consumer Price Index",
+            "url": "https://www.bls.gov/news.release/archives/cpi_12102026.htm",
+            "publishedAt": "2026-12-10T13:30:00.000Z",
+            "retrievedAt": "2026-12-13T02:53:48.512Z",
+            "sha256": "c2695ca1b91c7db17593d57c91713566b9d3a89ad6665a96ca060413f10f7c73"
+          },
+          "month": "2026-12",
+          "nextRelease": "2027-01-13T13:30:00.000Z",
+          "threshold": 2.9
+        },
+        "contract": "KXCPICOREYOY-26DEC-T2.9",
+        "probability": 0.18,
+        "volume24h": 6392
+      },
+      "id": "pmp-core-cpi-yoy",
+      "title": "December 2026 core inflation odds",
+      "shortLabel": "Core inflation odds",
+      "summary": "Kalshi implied a 18% chance that U.S. core CPI would exceed 2.9% year over year in December 2026. The prior reading was 2.9%.",
+      "metrics": [
+        {
+          "label": "Above 2.9%",
+          "value": 18,
+          "unit": "%",
+          "date": "2026-12-13T04:00:14.734Z"
+        },
+        {
+          "label": "24-hour volume",
+          "value": 6392,
+          "unit": "contracts",
+          "date": "2026-12-13T04:00:14.734Z"
+        }
+      ],
+      "methodology": "KXCPICOREYOY-26DEC-T2.9 asks whether the first reported 12-month change in CPI excluding food and energy exceeds 2.9%. We select the threshold equal to the previous BLS reading. An unchanged reading does not count as an increase.",
+      "limitation": "Volume measures trading activity. It does not show bid depth, the spread or the direction of an ETF.",
+      "source": {
+        "name": "PredictionMarketsPicks",
+        "retrievedAt": "2026-12-13T05:18:57.110Z",
+        "observedAt": "2026-12-13T04:00:14.734Z",
+        "releasedAt": null,
+        "sha256": "307f6985248f0caeadac526ddfbdd47f0768a1645a4f97c7dc90ee84d2e78508",
+        "usage": "CC BY 4.0 · https://creativecommons.org/licenses/by/4.0/ · Selected probabilities converted to percentages by The Daily Consensus.",
+        "url": "https://predictionmarketspicks.com/tools/inflation-tracker",
+        "frequency": "Dated contract snapshot",
+        "attribution": "PredictionMarketsPicks · Kalshi core CPI market. Prior rate and next release from the U.S. Bureau of Labor Statistics."
+      },
+      "staleAfterDays": 0.999999988425926
+    },
+    {
+      "family": "events",
+      "instruments": [
+        "MARKET",
+        "SPY",
+        "QQQ",
+        "IWM",
+        "DIA",
+        "TLT"
+      ],
+      "status": "available",
+      "scores": {
+        "daily": null,
+        "weekly": null,
+        "monthly": null
+      },
+      "series": [],
+      "unit": "%",
+      "eventOdds": {
+        "method": "pmp-fed-decision-v1",
+        "meeting": "2027-01-27",
+        "kalshi": 0.24,
+        "previousDay": "2026-12-10",
+        "previous": 0.355
+      },
+      "id": "pmp-fed-decision",
+      "title": "Fed rate decision on January 27, 2027",
+      "shortLabel": "Fed decision odds",
+      "summary": "Kalshi priced the chance of no change on January 27, 2027 at 35.5% on December 10, 2026 and 24% on December 11, 2026.",
+      "metrics": [
+        {
+          "label": "Prior close · hold",
+          "value": 35.5,
+          "unit": "%",
+          "date": "2026-12-10"
+        },
+        {
+          "label": "Latest close · hold",
+          "value": 24,
+          "unit": "%",
+          "date": "2026-12-11"
+        }
+      ],
+      "source": {
+        "name": "PredictionMarketsPicks",
+        "retrievedAt": "2026-12-13T05:18:57.003Z",
+        "observedAt": "2026-12-11",
+        "releasedAt": null,
+        "sha256": "9c2792c1c09d3414ab28a50a2a0c5161fb9c367e2933592b4dfad0ed95888454",
+        "usage": "CC BY 4.0 · https://creativecommons.org/licenses/by/4.0/ · Selected probabilities converted to percentages by The Daily Consensus.",
+        "url": "https://predictionmarketspicks.com/tools/fed-rate-tracker/divergence",
+        "frequency": "Daily close",
+        "attribution": "PredictionMarketsPicks · Kalshi daily Fed decision probabilities. Meeting date from the Federal Reserve."
+      },
+      "methodology": "The Kalshi KXFEDDECISION market prices an unchanged target range for this meeting. We compare the provider’s daily closes for the two most recent completed U.S. trading dates, excluding rate-level contracts, other venues and futures.",
+      "limitation": "The provider supplies daily dates without execution times or liquidity. The comparison has no directional vote.",
+      "staleAfterDays": 4.208333321759259
+    },
+    {
+      "id": "review-november-consumer-prices",
+      "family": "news",
+      "title": "Gasoline pulled November inflation lower while core prices rose",
+      "shortLabel": "Gasoline pulled November inflation lower while core prices rose",
+      "instruments": [
+        "MARKET",
+        "SPY",
+        "QQQ",
+        "IWM",
+        "DIA",
+        "TLT"
+      ],
+      "status": "available",
+      "summary": "U.S. consumer prices fell 0.1% in November after a 0.4% October rise. Gasoline fell 8.6%, while shelter rose 0.4%. Prices excluding food and energy rose 0.2% for the month. Overall prices were 3.7% higher than a year earlier.",
+      "source": {
+        "name": "Bureau of Labor Statistics · Consumer Price Index",
+        "url": "https://www.bls.gov/news.release/archives/cpi_12102026.htm",
+        "retrievedAt": "2026-12-13T02:53:48.512Z",
+        "observedAt": "2026-12-10T13:30:00.000Z",
+        "releasedAt": "2026-12-10T13:30:00.000Z",
+        "frequency": "reviewed primary-source development",
+        "attribution": "Bureau of Labor Statistics · Consumer Price Index",
+        "usage": "Cited factual summary and separately labelled editorial interpretation; original text stays with the publisher",
+        "sha256": "c2695ca1b91c7db17593d57c91713566b9d3a89ad6665a96ca060413f10f7c73"
+      },
+      "methodology": "Source-checked facts saved by the subscription publisher. Instrument-specific transmission channels are editorial interpretation, not measured price reactions or calibrated forecasts. No directional vote; the related earnings or rates family contains its separately defined quantitative inputs. The full review packet retains all supporting citations and its review timestamp.",
+      "limitation": "The monthly figures are seasonally adjusted. The annual comparison is unadjusted. A single energy-driven decline gives limited evidence about persistent inflation.",
+      "series": [],
+      "metrics": [],
+      "unit": "",
+      "staleAfterDays": 7,
+      "scores": {
+        "daily": null,
+        "weekly": null,
+        "monthly": null
+      }
+    },
+    {
+      "id": "review-december-fomc-decision",
+      "family": "news",
+      "title": "The Fed raised its target range to 4.00%–4.25%",
+      "shortLabel": "The Fed raised its target range to 4.00%–4.25%",
+      "instruments": [
+        "MARKET",
+        "SPY",
+        "QQQ",
+        "IWM",
+        "DIA",
+        "TLT"
+      ],
+      "status": "available",
+      "summary": "On December 9 the Federal Reserve raised its policy rate range by a quarter point. The vote was 12–0. The committee cited strong activity and elevated inflation and kept its policy of maintaining ample bank reserves.",
+      "source": {
+        "name": "Federal Reserve · FOMC statement",
+        "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261209a.htm",
+        "retrievedAt": "2026-12-13T02:53:48.759Z",
+        "observedAt": "2026-12-09T19:00:00.000Z",
+        "releasedAt": "2026-12-09T19:00:00.000Z",
+        "frequency": "reviewed primary-source development",
+        "attribution": "Federal Reserve · FOMC statement",
+        "usage": "Cited factual summary and separately labelled editorial interpretation; original text stays with the publisher",
+        "sha256": "15b43721a57b70287494ae75a8658cd8833e57825c2689140cfd7d8bf7015e7a"
+      },
+      "methodology": "Source-checked facts saved by the subscription publisher. Instrument-specific transmission channels are editorial interpretation, not measured price reactions or calibrated forecasts. No directional vote; the related earnings or rates family contains its separately defined quantitative inputs. The full review packet retains all supporting citations and its review timestamp.",
+      "limitation": "The decision preceded the November CPI release by one day. The statement leaves the timing and size of any future rate moves open.",
+      "series": [],
+      "metrics": [],
+      "unit": "",
+      "staleAfterDays": 7,
+      "scores": {
+        "daily": null,
+        "weekly": null,
+        "monthly": null
+      }
+    },
+    {
+      "id": "review-third-quarter-productivity",
+      "family": "news",
+      "title": "Output grew with hours flat in the third quarter",
+      "shortLabel": "Output grew with hours flat in the third quarter",
+      "instruments": [
+        "MARKET",
+        "SPY",
+        "QQQ",
+        "IWM",
+        "DIA",
+        "TLT"
+      ],
+      "status": "available",
+      "summary": "Revised U.S. figures show that nonfarm businesses produced 4.9% more output at an annual rate with hours unchanged. Output per hour rose 4.9% and hourly compensation rose 2.8%. Labor cost per unit of output fell 2.0% at an annual rate but rose 1.8% from a year earlier.",
+      "source": {
+        "name": "Bureau of Labor Statistics · Productivity and Costs",
+        "url": "https://www.bls.gov/news.release/archives/prod2_12082026.htm",
+        "retrievedAt": "2026-12-13T02:53:46.418Z",
+        "observedAt": "2026-12-08T13:30:00.000Z",
+        "releasedAt": "2026-12-08T13:30:00.000Z",
+        "frequency": "reviewed primary-source development",
+        "attribution": "Bureau of Labor Statistics · Productivity and Costs",
+        "usage": "Cited factual summary and separately labelled editorial interpretation; original text stays with the publisher",
+        "sha256": "a11a0c772682941c57a3ed7a758485733bce956f03cc2bc72ba91e20e90953e9"
+      },
+      "methodology": "Source-checked facts saved by the subscription publisher. Instrument-specific transmission channels are editorial interpretation, not measured price reactions or calibrated forecasts. No directional vote; the related earnings or rates family contains its separately defined quantitative inputs. The full review packet retains all supporting citations and its review timestamp.",
+      "limitation": "The quarter-to-quarter rates are annualized. The release covers nonfarm businesses across the economy and does not isolate any ETF’s holdings.",
+      "series": [],
+      "metrics": [],
+      "unit": "",
+      "staleAfterDays": 7,
+      "scores": {
+        "daily": null,
+        "weekly": null,
+        "monthly": null
+      }
+    },
+    {
       "id": "review-boe-november-bank-rate",
       "family": "news",
       "title": "Bank of England raises Bank Rate to 4%",
@@ -35645,46 +35901,6 @@
         "daily": null,
         "weekly": null,
         "monthly": null
-      }
-    },
-    {
-      "id": "global-news",
-      "family": "news",
-      "title": "News impact by market",
-      "reason": "Instrument-specific news impact ratings await reviewed evidence. Global news tone and official policy releases provide separate context.",
-      "url": "https://www.gdeltproject.org/",
-      "shortLabel": "News impact by market",
-      "instruments": [
-        "MARKET",
-        "SPY",
-        "QQQ",
-        "IWM",
-        "DIA",
-        "TLT"
-      ],
-      "status": "unavailable",
-      "summary": "Instrument-specific news impact ratings await reviewed evidence. Global news tone and official policy releases provide separate context.",
-      "methodology": "No observation or directional vote until a permitted source passes validation.",
-      "limitation": "Instrument-specific news impact ratings await reviewed evidence. Global news tone and official policy releases provide separate context.",
-      "series": [],
-      "metrics": [],
-      "scores": {
-        "daily": null,
-        "weekly": null,
-        "monthly": null
-      },
-      "staleAfterDays": 3,
-      "unit": "",
-      "source": {
-        "name": "Not connected",
-        "url": "https://www.gdeltproject.org/",
-        "retrievedAt": "2026-12-13T01:36:13.798Z",
-        "observedAt": null,
-        "releasedAt": null,
-        "frequency": "unavailable",
-        "attribution": "",
-        "usage": "Not integrated",
-        "sha256": null
       }
     }
   ],
@@ -36574,14 +36790,13 @@
       }
     ]
   },
-  "sourcesAttempted": 4,
+  "sourcesAttempted": 6,
   "collectionErrors": [
     "treasury-competitive-auction-results: A matching Treasury result and complete three-auction comparison are unavailable for the next full trading session.",
     "off-exchange: No current off-exchange activity sample is available. CFTC futures positions measure a different part of the market.",
     "global-equities: Broad international equity coverage is unavailable. Separately labelled regional observations, currency fixes and policy releases provide only partial context.",
     "retail-positioning: Representative net retail positions are unavailable. Survey responses and order activity measure different parts of retail behavior.",
     "options-chain: A verified strike-by-strike options chain is needed to measure volatility skew and dealer gamma.",
-    "prediction-markets: Verified prediction-market probabilities are unavailable. Each reading needs the exact contract, timestamp and liquidity.",
     "analyst-revisions: Analyst estimate and revision observations are unavailable. Reported results alone cannot establish an earnings beat.",
     "earnings-expectations: Reported filings and analyst expectations must be matched to the same period. A verified expectations feed is not connected.",
     "private-capital: Market-wide private-equity calls and distributions await a verified source. Oregon pension schedules cover one limited partner.",
@@ -36602,7 +36817,7 @@
       "instrument": "MARKET",
       "horizon": "daily",
       "score": -0.0780700000000018,
-      "coverage": 0.7370523920523921,
+      "coverage": 0.7570472120472121,
       "directionalCoverage": 0.2,
       "agreement": 1,
       "bullish": 0,
@@ -36673,8 +36888,8 @@
           "id": "events",
           "label": "Binary catalysts",
           "weight": 1,
-          "expected": 9,
-          "available": 8,
+          "expected": 10,
+          "available": 10,
           "score": null,
           "status": "available"
         },
@@ -36691,8 +36906,8 @@
           "id": "news",
           "label": "News cycle",
           "weight": 1,
-          "expected": 11,
-          "available": 3,
+          "expected": 13,
+          "available": 6,
           "score": null,
           "status": "available"
         },
@@ -36757,7 +36972,7 @@
       "instrument": "MARKET",
       "horizon": "weekly",
       "score": 0.006629614587935724,
-      "coverage": 0.7370523920523921,
+      "coverage": 0.7570472120472121,
       "directionalCoverage": 0.3333333333333333,
       "agreement": 0.5,
       "bullish": 2,
@@ -36827,8 +37042,8 @@
           "id": "events",
           "label": "Binary catalysts",
           "weight": 1,
-          "expected": 9,
-          "available": 8,
+          "expected": 10,
+          "available": 10,
           "score": null,
           "status": "available"
         },
@@ -36845,8 +37060,8 @@
           "id": "news",
           "label": "News cycle",
           "weight": 1,
-          "expected": 11,
-          "available": 3,
+          "expected": 13,
+          "available": 6,
           "score": null,
           "status": "available"
         },
@@ -36911,7 +37126,7 @@
       "instrument": "MARKET",
       "horizon": "monthly",
       "score": -0.09304722861455055,
-      "coverage": 0.7370523920523921,
+      "coverage": 0.7570472120472121,
       "directionalCoverage": 0.3333333333333333,
       "agreement": 0.5,
       "bullish": 2,
@@ -36981,8 +37196,8 @@
           "id": "events",
           "label": "Binary catalysts",
           "weight": 1,
-          "expected": 9,
-          "available": 8,
+          "expected": 10,
+          "available": 10,
           "score": null,
           "status": "available"
         },
@@ -36999,8 +37214,8 @@
           "id": "news",
           "label": "News cycle",
           "weight": 1,
-          "expected": 11,
-          "available": 3,
+          "expected": 13,
+          "available": 6,
           "score": null,
           "status": "available"
         },
@@ -37065,7 +37280,7 @@
       "instrument": "SPY",
       "horizon": "daily",
       "score": -0.0780700000000018,
-      "coverage": 0.6964102564102564,
+      "coverage": 0.7191880341880343,
       "directionalCoverage": 0.2,
       "agreement": 1,
       "bullish": 0,
@@ -37073,7 +37288,6 @@
       "neutral": 2,
       "abstain": true,
       "reasons": [
-        "Less than 70% of the requested evidence is current.",
         "Less than 70% of independent families can cast a directional vote for this horizon.",
         "A verified price-based setup is missing.",
         "Fewer than five independent families provide directional readings."
@@ -37137,8 +37351,8 @@
           "id": "events",
           "label": "Binary catalysts",
           "weight": 1,
-          "expected": 8,
-          "available": 7,
+          "expected": 9,
+          "available": 9,
           "score": null,
           "status": "available"
         },
@@ -37155,8 +37369,8 @@
           "id": "news",
           "label": "News cycle",
           "weight": 1,
-          "expected": 10,
-          "available": 2,
+          "expected": 12,
+          "available": 5,
           "score": null,
           "status": "available"
         },
@@ -37221,7 +37435,7 @@
       "instrument": "SPY",
       "horizon": "weekly",
       "score": -0.0228870646972194,
-      "coverage": 0.6964102564102564,
+      "coverage": 0.7191880341880343,
       "directionalCoverage": 0.3333333333333333,
       "agreement": 0.6666666666666666,
       "bullish": 1,
@@ -37229,7 +37443,6 @@
       "neutral": 2,
       "abstain": true,
       "reasons": [
-        "Less than 70% of the requested evidence is current.",
         "Less than 70% of independent families can cast a directional vote for this horizon.",
         "A verified price-based setup is missing."
       ],
@@ -37292,8 +37505,8 @@
           "id": "events",
           "label": "Binary catalysts",
           "weight": 1,
-          "expected": 8,
-          "available": 7,
+          "expected": 9,
+          "available": 9,
           "score": null,
           "status": "available"
         },
@@ -37310,8 +37523,8 @@
           "id": "news",
           "label": "News cycle",
           "weight": 1,
-          "expected": 10,
-          "available": 2,
+          "expected": 12,
+          "available": 5,
           "score": null,
           "status": "available"
         },
@@ -37376,7 +37589,7 @@
       "instrument": "SPY",
       "horizon": "monthly",
       "score": -0.08896542776917751,
-      "coverage": 0.6964102564102564,
+      "coverage": 0.7191880341880343,
       "directionalCoverage": 0.3333333333333333,
       "agreement": 0.5,
       "bullish": 2,
@@ -37384,7 +37597,6 @@
       "neutral": 1,
       "abstain": true,
       "reasons": [
-        "Less than 70% of the requested evidence is current.",
         "Less than 70% of independent families can cast a directional vote for this horizon.",
         "A verified price-based setup is missing."
       ],
@@ -37447,8 +37659,8 @@
           "id": "events",
           "label": "Binary catalysts",
           "weight": 1,
-          "expected": 8,
-          "available": 7,
+          "expected": 9,
+          "available": 9,
           "score": null,
           "status": "available"
         },
@@ -37465,8 +37677,8 @@
           "id": "news",
           "label": "News cycle",
           "weight": 1,
-          "expected": 10,
-          "available": 2,
+          "expected": 12,
+          "available": 5,
           "score": null,
           "status": "available"
         },
@@ -37531,7 +37743,7 @@
       "instrument": "QQQ",
       "horizon": "daily",
       "score": -0.0780700000000018,
-      "coverage": 0.6636829836829836,
+      "coverage": 0.6864607614607615,
       "directionalCoverage": 0.2,
       "agreement": 1,
       "bullish": 0,
@@ -37604,8 +37816,8 @@
           "id": "events",
           "label": "Binary catalysts",
           "weight": 1,
-          "expected": 8,
-          "available": 7,
+          "expected": 9,
+          "available": 9,
           "score": null,
           "status": "available"
         },
@@ -37622,8 +37834,8 @@
           "id": "news",
           "label": "News cycle",
           "weight": 1,
-          "expected": 10,
-          "available": 2,
+          "expected": 12,
+          "available": 5,
           "score": null,
           "status": "available"
         },
@@ -37688,7 +37900,7 @@
       "instrument": "QQQ",
       "horizon": "weekly",
       "score": 0.0471614347232427,
-      "coverage": 0.6636829836829836,
+      "coverage": 0.6864607614607615,
       "directionalCoverage": 0.3333333333333333,
       "agreement": 0.5,
       "bullish": 2,
@@ -37760,8 +37972,8 @@
           "id": "events",
           "label": "Binary catalysts",
           "weight": 1,
-          "expected": 8,
-          "available": 7,
+          "expected": 9,
+          "available": 9,
           "score": null,
           "status": "available"
         },
@@ -37778,8 +37990,8 @@
           "id": "news",
           "label": "News cycle",
           "weight": 1,
-          "expected": 10,
-          "available": 2,
+          "expected": 12,
+          "available": 5,
           "score": null,
           "status": "available"
         },
@@ -37844,7 +38056,7 @@
       "instrument": "QQQ",
       "horizon": "monthly",
       "score": -0.12039471708563658,
-      "coverage": 0.6636829836829836,
+      "coverage": 0.6864607614607615,
       "directionalCoverage": 0.3333333333333333,
       "agreement": 0.5,
       "bullish": 2,
@@ -37916,8 +38128,8 @@
           "id": "events",
           "label": "Binary catalysts",
           "weight": 1,
-          "expected": 8,
-          "available": 7,
+          "expected": 9,
+          "available": 9,
           "score": null,
           "status": "available"
         },
@@ -37934,8 +38146,8 @@
           "id": "news",
           "label": "News cycle",
           "weight": 1,
-          "expected": 10,
-          "available": 2,
+          "expected": 12,
+          "available": 5,
           "score": null,
           "status": "available"
         },
@@ -38000,7 +38212,7 @@
       "instrument": "IWM",
       "horizon": "daily",
       "score": -0.0780700000000018,
-      "coverage": 0.6180769230769232,
+      "coverage": 0.6473626373626373,
       "directionalCoverage": 0.2,
       "agreement": 1,
       "bullish": 0,
@@ -38073,8 +38285,8 @@
           "id": "events",
           "label": "Binary catalysts",
           "weight": 1,
-          "expected": 8,
-          "available": 7,
+          "expected": 9,
+          "available": 9,
           "score": null,
           "status": "available"
         },
@@ -38091,8 +38303,8 @@
           "id": "news",
           "label": "News cycle",
           "weight": 1,
-          "expected": 5,
-          "available": 2,
+          "expected": 7,
+          "available": 5,
           "score": null,
           "status": "available"
         },
@@ -38157,7 +38369,7 @@
       "instrument": "IWM",
       "horizon": "weekly",
       "score": -0.021792598824156646,
-      "coverage": 0.6180769230769232,
+      "coverage": 0.6473626373626373,
       "directionalCoverage": 0.3333333333333333,
       "agreement": 0.6666666666666666,
       "bullish": 1,
@@ -38229,8 +38441,8 @@
           "id": "events",
           "label": "Binary catalysts",
           "weight": 1,
-          "expected": 8,
-          "available": 7,
+          "expected": 9,
+          "available": 9,
           "score": null,
           "status": "available"
         },
@@ -38247,8 +38459,8 @@
           "id": "news",
           "label": "News cycle",
           "weight": 1,
-          "expected": 5,
-          "available": 2,
+          "expected": 7,
+          "available": 5,
           "score": null,
           "status": "available"
         },
@@ -38313,7 +38525,7 @@
       "instrument": "IWM",
       "horizon": "monthly",
       "score": -0.08942988347126053,
-      "coverage": 0.6180769230769232,
+      "coverage": 0.6473626373626373,
       "directionalCoverage": 0.3333333333333333,
       "agreement": 0.5,
       "bullish": 2,
@@ -38385,8 +38597,8 @@
           "id": "events",
           "label": "Binary catalysts",
           "weight": 1,
-          "expected": 8,
-          "available": 7,
+          "expected": 9,
+          "available": 9,
           "score": null,
           "status": "available"
         },
@@ -38403,8 +38615,8 @@
           "id": "news",
           "label": "News cycle",
           "weight": 1,
-          "expected": 5,
-          "available": 2,
+          "expected": 7,
+          "available": 5,
           "score": null,
           "status": "available"
         },
@@ -38469,7 +38681,7 @@
       "instrument": "DIA",
       "horizon": "daily",
       "score": -0.0780700000000018,
-      "coverage": 0.6731274281274281,
+      "coverage": 0.6981274281274281,
       "directionalCoverage": 0.2,
       "agreement": 1,
       "bullish": 0,
@@ -38541,8 +38753,8 @@
           "id": "events",
           "label": "Binary catalysts",
           "weight": 1,
-          "expected": 8,
-          "available": 7,
+          "expected": 9,
+          "available": 9,
           "score": null,
           "status": "available"
         },
@@ -38559,8 +38771,8 @@
           "id": "news",
           "label": "News cycle",
           "weight": 1,
-          "expected": 8,
-          "available": 2,
+          "expected": 10,
+          "available": 5,
           "score": null,
           "status": "available"
         },
@@ -38625,7 +38837,7 @@
       "instrument": "DIA",
       "horizon": "weekly",
       "score": 0.02403668714987624,
-      "coverage": 0.6731274281274281,
+      "coverage": 0.6981274281274281,
       "directionalCoverage": 0.3333333333333333,
       "agreement": 0.5,
       "bullish": 2,
@@ -38696,8 +38908,8 @@
           "id": "events",
           "label": "Binary catalysts",
           "weight": 1,
-          "expected": 8,
-          "available": 7,
+          "expected": 9,
+          "available": 9,
           "score": null,
           "status": "available"
         },
@@ -38714,8 +38926,8 @@
           "id": "news",
           "label": "News cycle",
           "weight": 1,
-          "expected": 8,
-          "available": 2,
+          "expected": 10,
+          "available": 5,
           "score": null,
           "status": "available"
         },
@@ -38780,7 +38992,7 @@
       "instrument": "DIA",
       "horizon": "monthly",
       "score": -0.07339888613212756,
-      "coverage": 0.6731274281274281,
+      "coverage": 0.6981274281274281,
       "directionalCoverage": 0.3333333333333333,
       "agreement": 0.6,
       "bullish": 3,
@@ -38851,8 +39063,8 @@
           "id": "events",
           "label": "Binary catalysts",
           "weight": 1,
-          "expected": 8,
-          "available": 7,
+          "expected": 9,
+          "available": 9,
           "score": null,
           "status": "available"
         },
@@ -38869,8 +39081,8 @@
           "id": "news",
           "label": "News cycle",
           "weight": 1,
-          "expected": 8,
-          "available": 2,
+          "expected": 10,
+          "available": 5,
           "score": null,
           "status": "available"
         },
@@ -38935,7 +39147,7 @@
       "instrument": "TLT",
       "horizon": "daily",
       "score": 0.22499999999999964,
-      "coverage": 0.6002173752173753,
+      "coverage": 0.6353496503496504,
       "directionalCoverage": 0.06666666666666667,
       "agreement": 1,
       "bullish": 1,
@@ -38998,8 +39210,8 @@
           "id": "premarket",
           "label": "Before the bell",
           "weight": 1,
-          "expected": 2,
-          "available": 1,
+          "expected": 3,
+          "available": 2,
           "score": null,
           "status": "available"
         },
@@ -39007,8 +39219,8 @@
           "id": "events",
           "label": "Binary catalysts",
           "weight": 1,
-          "expected": 9,
-          "available": 7,
+          "expected": 10,
+          "available": 9,
           "score": null,
           "status": "available"
         },
@@ -39025,8 +39237,8 @@
           "id": "news",
           "label": "News cycle",
           "weight": 1,
-          "expected": 7,
-          "available": 3,
+          "expected": 9,
+          "available": 6,
           "score": null,
           "status": "available"
         },
@@ -39091,7 +39303,7 @@
       "instrument": "TLT",
       "horizon": "weekly",
       "score": 0.291397107554429,
-      "coverage": 0.6002173752173753,
+      "coverage": 0.6353496503496504,
       "directionalCoverage": 0.13333333333333333,
       "agreement": 1,
       "bullish": 1,
@@ -39154,8 +39366,8 @@
           "id": "premarket",
           "label": "Before the bell",
           "weight": 1,
-          "expected": 2,
-          "available": 1,
+          "expected": 3,
+          "available": 2,
           "score": null,
           "status": "available"
         },
@@ -39163,8 +39375,8 @@
           "id": "events",
           "label": "Binary catalysts",
           "weight": 1,
-          "expected": 9,
-          "available": 7,
+          "expected": 10,
+          "available": 9,
           "score": null,
           "status": "available"
         },
@@ -39181,8 +39393,8 @@
           "id": "news",
           "label": "News cycle",
           "weight": 1,
-          "expected": 7,
-          "available": 3,
+          "expected": 9,
+          "available": 6,
           "score": null,
           "status": "available"
         },
@@ -39247,7 +39459,7 @@
       "instrument": "TLT",
       "horizon": "monthly",
       "score": 0.2251318740097514,
-      "coverage": 0.6002173752173753,
+      "coverage": 0.6353496503496504,
       "directionalCoverage": 0.13333333333333333,
       "agreement": 1,
       "bullish": 1,
@@ -39310,8 +39522,8 @@
           "id": "premarket",
           "label": "Before the bell",
           "weight": 1,
-          "expected": 2,
-          "available": 1,
+          "expected": 3,
+          "available": 2,
           "score": null,
           "status": "available"
         },
@@ -39319,8 +39531,8 @@
           "id": "events",
           "label": "Binary catalysts",
           "weight": 1,
-          "expected": 9,
-          "available": 7,
+          "expected": 10,
+          "available": 9,
           "score": null,
           "status": "available"
         },
@@ -39337,8 +39549,8 @@
           "id": "news",
           "label": "News cycle",
           "weight": 1,
-          "expected": 7,
-          "available": 3,
+          "expected": 9,
+          "available": 6,
           "score": null,
           "status": "available"
         },
@@ -39402,7 +39614,9 @@
   ],
   "forecasts": [],
   "regularSessionRanges": {
-    "method": "regular-session-close-fifth-v2",
+    "method": "regular-session-close-fifth-v1",
+    "url": "https://getmarkethistory.com/docs/guides/historical-stock-market-data/",
+    "attribution": "Market History consolidated US equities. Regular-session calculation by The Daily Consensus.",
     "rows": [
       {
         "fund": "SPY",
@@ -39410,8 +39624,7 @@
         "closeFifth": 2,
         "observedAt": "2026-12-11T21:00:00.000Z",
         "verifiedAt": "2026-12-12T22:45:14.995Z",
-        "receiptSha256": "4bb12de7c338d3cdc9adbb1bcaf00d88eace660917515693609e911dd4a3732c",
-        "source": "market-history"
+        "receiptSha256": "4bb12de7c338d3cdc9adbb1bcaf00d88eace660917515693609e911dd4a3732c"
       },
       {
         "fund": "QQQ",
@@ -39419,8 +39632,7 @@
         "closeFifth": 4,
         "observedAt": "2026-12-11T21:00:00.000Z",
         "verifiedAt": "2026-12-12T22:45:16.136Z",
-        "receiptSha256": "bb037159cab8701581be39246c4a94797bcb34cec639d6ef167a624634246b18",
-        "source": "market-history"
+        "receiptSha256": "bb037159cab8701581be39246c4a94797bcb34cec639d6ef167a624634246b18"
       },
       {
         "fund": "IWM",
@@ -39428,34 +39640,55 @@
         "closeFifth": 2,
         "observedAt": "2026-12-11T21:00:00.000Z",
         "verifiedAt": "2026-12-12T22:44:14.791Z",
-        "receiptSha256": "5c8695cccaecb3ddc6c097cdebd1f1e5853033c7a867dd8cda0ebcba8a56d9ce",
-        "source": "market-history"
+        "receiptSha256": "5c8695cccaecb3ddc6c097cdebd1f1e5853033c7a867dd8cda0ebcba8a56d9ce"
       },
       {
         "fund": "DIA",
         "session": "2026-12-11",
         "closeFifth": 1,
         "observedAt": "2026-12-11T21:00:00.000Z",
-        "verifiedAt": "2026-12-13T01:31:23.457Z",
-        "receiptSha256": "23431093ed68e86b1aeffa14054ebdbfcc191fbfa4170f12aeb48d10b61c2c13",
-        "source": "firstrate"
+        "verifiedAt": "2026-12-13T05:01:07.267Z",
+        "receiptSha256": "0e21882328106bc03bc6891249041f0cc559d9e94115e495f3dc5c8e53281e44"
       },
       {
         "fund": "TLT",
-        "session": "2026-12-10",
-        "closeFifth": 5,
-        "observedAt": "2026-12-10T21:00:00.000Z",
-        "verifiedAt": "2026-12-11T16:54:51.596Z",
-        "receiptSha256": "da53038b16e415e6d143c2648a7d16c86879448ace774d78e093e0e3e97c2664",
-        "source": "market-history"
+        "session": "2026-12-11",
+        "closeFifth": 1,
+        "observedAt": "2026-12-11T21:00:00.000Z",
+        "verifiedAt": "2026-12-13T05:08:56.938Z",
+        "receiptSha256": "85ff9f95222192a563f9b35bb77acde78757c1842b110bd9020b66c98e948f63"
       }
     ]
   },
   "review": {
     "schemaVersion": 1,
-    "reviewedAt": "2026-11-05T18:20:09.531Z",
+    "reviewedAt": "2026-12-13T02:55:17.158Z",
     "reviewer": "Codex subscription editorial review",
     "sources": [
+      {
+        "id": "release-cpi-2026-12-10",
+        "name": "Bureau of Labor Statistics · Consumer Price Index",
+        "url": "https://www.bls.gov/news.release/archives/cpi_12102026.htm",
+        "publishedAt": "2026-12-10T13:30:00.000Z",
+        "retrievedAt": "2026-12-13T02:53:48.512Z",
+        "sha256": "c2695ca1b91c7db17593d57c91713566b9d3a89ad6665a96ca060413f10f7c73"
+      },
+      {
+        "id": "release-fed-2026-12-09",
+        "name": "Federal Reserve · FOMC statement",
+        "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261209a.htm",
+        "publishedAt": "2026-12-09T19:00:00.000Z",
+        "retrievedAt": "2026-12-13T02:53:48.759Z",
+        "sha256": "15b43721a57b70287494ae75a8658cd8833e57825c2689140cfd7d8bf7015e7a"
+      },
+      {
+        "id": "release-prod2-2026-12-08",
+        "name": "Bureau of Labor Statistics · Productivity and Costs",
+        "url": "https://www.bls.gov/news.release/archives/prod2_12082026.htm",
+        "publishedAt": "2026-12-08T13:30:00.000Z",
+        "retrievedAt": "2026-12-13T02:53:46.418Z",
+        "sha256": "a11a0c772682941c57a3ed7a758485733bce956f03cc2bc72ba91e20e90953e9"
+      },
       {
         "id": "apple-release",
         "name": "Apple · fourth-quarter release",
@@ -39602,6 +39835,129 @@
       }
     ],
     "developments": [
+      {
+        "id": "november-consumer-prices",
+        "title": "Gasoline pulled November inflation lower while core prices rose",
+        "facts": "U.S. consumer prices fell 0.1% in November after a 0.4% October rise. Gasoline fell 8.6%, while shelter rose 0.4%. Prices excluding food and energy rose 0.2% for the month. Overall prices were 3.7% higher than a year earlier.",
+        "sourceIds": [
+          "release-cpi-2026-12-10"
+        ],
+        "impacts": [
+          {
+            "instrument": "MARKET",
+            "channel": "Household spending",
+            "interpretation": "Lower fuel bills can free up spending elsewhere. Higher housing costs absorb part of that relief."
+          },
+          {
+            "instrument": "SPY",
+            "channel": "Sector earnings",
+            "interpretation": "Cheaper gasoline can help retailers by leaving shoppers more cash. Fuel producers face a different pricing environment."
+          },
+          {
+            "instrument": "QQQ",
+            "channel": "Long-term yields",
+            "interpretation": "If investors see the fall in gasoline as temporary, the headline decline may have little effect on the discount rates applied to future earnings."
+          },
+          {
+            "instrument": "IWM",
+            "channel": "Local demand",
+            "interpretation": "Small businesses serving households may see changes in discretionary spending sooner than they see changes in rent."
+          },
+          {
+            "instrument": "DIA",
+            "channel": "Input costs",
+            "interpretation": "Lower prices at the pump could ease some transport costs. Contract terms and hedges determine when those savings reach margins."
+          },
+          {
+            "instrument": "TLT",
+            "channel": "Inflation compensation",
+            "interpretation": "A sustained easing in core prices could reduce the extra yield investors require for inflation risk. Shelter continued to push core prices higher."
+          }
+        ],
+        "limitation": "The monthly figures are seasonally adjusted. The annual comparison is unadjusted. A single energy-driven decline gives limited evidence about persistent inflation."
+      },
+      {
+        "id": "december-fomc-decision",
+        "title": "The Fed raised its target range to 4.00%–4.25%",
+        "facts": "On December 9 the Federal Reserve raised its policy rate range by a quarter point. The vote was 12–0. The committee cited strong activity and elevated inflation and kept its policy of maintaining ample bank reserves.",
+        "sourceIds": [
+          "release-fed-2026-12-09"
+        ],
+        "impacts": [
+          {
+            "instrument": "MARKET",
+            "channel": "Credit conditions",
+            "interpretation": "New borrowing can become more expensive as short-term rates rise. The effect on existing loans depends on when their rates reset."
+          },
+          {
+            "instrument": "SPY",
+            "channel": "Financing mix",
+            "interpretation": "Companies with fixed-rate debt can have time before higher financing costs reach earnings. Borrowers with floating-rate loans feel the change sooner."
+          },
+          {
+            "instrument": "QQQ",
+            "channel": "Valuation sensitivity",
+            "interpretation": "A higher discount rate reduces the present value of distant profits. Long-term yields and earnings expectations determine how strongly that affects growth stocks."
+          },
+          {
+            "instrument": "IWM",
+            "channel": "Refinancing costs",
+            "interpretation": "Companies drawing on floating-rate credit lines may face higher interest bills before their next bond maturity."
+          },
+          {
+            "instrument": "DIA",
+            "channel": "Capital spending",
+            "interpretation": "Higher borrowing costs raise the return a business needs to justify equipment purchases, which can affect manufacturers’ order books."
+          },
+          {
+            "instrument": "TLT",
+            "channel": "Yield curve",
+            "interpretation": "The Fed sets a short-term target. Long Treasury yields also respond to expectations for future inflation, growth and the cost of holding long maturities."
+          }
+        ],
+        "limitation": "The decision preceded the November CPI release by one day. The statement leaves the timing and size of any future rate moves open."
+      },
+      {
+        "id": "third-quarter-productivity",
+        "title": "Output grew with hours flat in the third quarter",
+        "facts": "Revised U.S. figures show that nonfarm businesses produced 4.9% more output at an annual rate with hours unchanged. Output per hour rose 4.9% and hourly compensation rose 2.8%. Labor cost per unit of output fell 2.0% at an annual rate but rose 1.8% from a year earlier.",
+        "sourceIds": [
+          "release-prod2-2026-12-08"
+        ],
+        "impacts": [
+          {
+            "instrument": "MARKET",
+            "channel": "Production costs",
+            "interpretation": "When output per hour rises faster than pay, companies can absorb wage increases with less pressure to raise prices."
+          },
+          {
+            "instrument": "SPY",
+            "channel": "Operating margins",
+            "interpretation": "Falling labor cost per unit can support margins where selling prices hold. The national data leave company-level profitability open."
+          },
+          {
+            "instrument": "QQQ",
+            "channel": "Investment returns",
+            "interpretation": "The report provides a benchmark for assessing whether spending on technology translates into more output per hour. It cannot identify the contribution of any one technology."
+          },
+          {
+            "instrument": "IWM",
+            "channel": "Staffing costs",
+            "interpretation": "Smaller employers with little room to raise prices benefit if they can increase sales per hour worked. Productivity gains can vary widely across firms."
+          },
+          {
+            "instrument": "DIA",
+            "channel": "Capacity use",
+            "interpretation": "For large producers, higher output from the same hours can reduce the immediate need for additional shifts. The data cover a broader group than the Dow."
+          },
+          {
+            "instrument": "TLT",
+            "channel": "Growth and inflation",
+            "interpretation": "Productivity growth can ease labor cost pressure while supporting faster economic growth. Those forces can pull long-term yields in different directions."
+          }
+        ],
+        "limitation": "The quarter-to-quarter rates are annualized. The release covers nonfarm businesses across the economy and does not isolate any ETF’s holdings."
+      },
       {
         "id": "boe-november-bank-rate",
         "title": "Bank of England raises Bank Rate to 4%",
