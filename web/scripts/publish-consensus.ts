@@ -226,6 +226,8 @@ if (updateSessions || snapshot.signals.some(s=>s.id.startsWith(CHART_PREFIX))) {
   if(updateSessions)snapshot.sourcesAttempted+=1;
 }
 if (!reviewOnly && previous) snapshot = retainLastKnown(snapshot, previous);
+const {withFlowUpdates} = await import("../lib/consensus/etf-flow-peers.ts");
+snapshot = await withFlowUpdates(root,snapshot,previous);
 snapshot = attachEventOdds(snapshot, odds);
 snapshot = attachReview(snapshot, review);
 // Bind the forward comparison to this edition's actual issuer ranges, after

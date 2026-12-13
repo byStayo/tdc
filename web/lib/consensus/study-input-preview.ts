@@ -4,6 +4,7 @@ import { ANALYST_ID } from "./analyst-ratings.ts";
 import { priorRatingSession, witnessedRatingPair } from "./analyst-study.ts";
 import { AUCTION_SOURCE_DIRECTORY, replayAuctionDispersion, TREASURY_ANNOUNCED } from "./auction-dispersion-source.ts";
 import { DEALER_DIRECTORY, replayDealerStudySources } from "./dealer-study-sources.ts";
+import { latestFlow } from "./etf-flow-window.ts";
 import { replayFlowPeers } from "./etf-flow-peers.ts";
 import { flowEligibleForSession } from "./etf-flow-study.ts";
 import { outcomeWindowSessions } from "./evaluation.ts";
@@ -126,7 +127,8 @@ export async function previewStudyInputs(root: string, progress: Progress, editi
       return p.status === "available" ? matched : describe(p.reason);
     }
     if (family === "capital") {
-      const s = signal("etfiq-flow-" + instrument);
+      const dated = signal("etfiq-flow-" + instrument);
+      const s = dated && latestFlow(dated);
       if (!s?.etfFlowPeers) return missing("The saved flow and peer comparison is missing.");
       if (!flowEligibleForSession(s, session) || s.etfFlowPeers.observedThrough <= registeredAt)
         return missing("Need the previous session’s share count, peer group and preceding NAV.");

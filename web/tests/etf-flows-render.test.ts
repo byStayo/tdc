@@ -13,6 +13,7 @@ test('the actual flow panel isolates instruments and never injects current value
   const component=new URL('../components/EtfFlows.tsx',import.meta.url);
   const loader=registerHooks({
     resolve(specifier,context,next){
+      if(specifier==='@/lib/consensus/etf-flow-window')return {url:new URL('../lib/consensus/etf-flow-window.ts',import.meta.url).href,shortCircuit:true};
       if(specifier==='@/lib/consensus/engine')return {url:new URL('../lib/consensus/engine.ts',import.meta.url).href,shortCircuit:true};
       return next(specifier,context);
     },
@@ -31,6 +32,16 @@ test('the actual flow panel isolates instruments and never injects current value
     const market=render('MARKET');assert.match(market,/Daily ETF fund flows/);assert.match(market,/QQQ|IWM|TLT/);assert.match(market,/Held|held/);assert.match(market,/No reading/);
     const qqq=render('QQQ');assert.match(qqq,/\+\$100M/);assert.doesNotMatch(qqq,/>IWM<|>SPY<|Covered US ETF sample/);
     assert.match(render('SPY'),/held for provider review/);assert.match(render('DIA'),/not included/);
+    const rolled=structuredClone(signals),dated=rolled.find(s=>s.id==='etfiq-flow-QQQ')!;
+    dated.etfFlowUpdate={date:'2026-11-09',retrievedAt:reference,sha256:'a'.repeat(64),net:-3000000,percent:-0.03,roundTrip:0,
+      peers:{category:'Stocks',creations:12,redemptions:9,flat:1,navDate:'2026-11-06',url:'https://etfiq.com/data/flows/funds/qqq.json',
+        historySha256:'b'.repeat(64),observedThrough:reference,seal:'c'.repeat(64)}};
+    const panel=render('QQQ',rolled);
+    assert.match(panel,/−\$3M/);
+    assert.match(panel,/Flow dated Nov 9, 2026/);
+    assert.match(panel,/Earlier count on Nov 6, 2026 · <strong>\+\$100M/);
+    assert.equal(panel.match(/<article/g)?.length,1);
+    assert.equal(render('QQQ'),qqq);
     const old=JSON.parse(readFileSync(new URL('../public/consensus/2026-11-06T17-01-48-890Z.json',import.meta.url),'utf8')) as Snapshot;
     assert.equal(render('MARKET',old.signals),'');
     assert.doesNotMatch(market,/10,000,000,000|startNetAssets|sharesOutstanding/);

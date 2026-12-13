@@ -93,6 +93,7 @@ export interface Signal {
   fedRetailMoney?: import("./fed-retail-money.ts").FedRetailMoneyEvidence;
   twseMonthStart?: import("./taiwan-month-turn.ts").TaiwanMonthTurn;
   etfFlowPeers?: import("./etf-flow-peers.ts").FlowPeers;
+  etfFlowUpdate?: import("./etf-flow-window.ts").FlowUpdate;
   blsPayrollNews?: import("./bls-payroll-news.ts").BlsPayrollNewsEvidence;
   /** Aggregate coverage for two adjacent Oregon public pension schedules. */
   operfCapital?: import("./operf-capital.ts").OperfEvidence;

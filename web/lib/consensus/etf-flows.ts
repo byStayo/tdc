@@ -3,6 +3,7 @@ import type { PublicDocument } from './calendars.ts';
 import type { Instrument, Signal, Snapshot } from './types.ts';
 import { sourceFailureKind } from './source-failure.ts';
 import { captureFlowPeers, validateFlowPeers } from './etf-flow-peers.ts';
+import { flowWindow, latestFlow, validPair } from './etf-flow-window.ts';
 
 export const ETF_FLOW_URL = 'https://etfiq.com/data/flows/daily/latest.json';
 export const ETF_FLOW_LICENSE = 'https://etfiq.com/license/';
@@ -98,8 +99,15 @@ export async function collectEtfFlows(read: (url: string) => Promise<PublicDocum
   } catch (error) { return symbols.map(symbol => ({...baseSignal(symbol,started),failureKind:sourceFailureKind(error)})); }
 }
 
-export function validateEtfFlows(signal: Signal, cutoff = signal.source.retrievedAt): void {
+export function validateEtfFlows(signal: Signal, cutoff = signal.source.retrievedAt, issuedAt = cutoff): void {
   validateFlowPeers(signal, cutoff);
+  if (signal.etfFlowUpdate !== undefined) {
+    const update = signal.etfFlowUpdate;
+    if (!update || Object.keys(update).sort().join() !== 'date,net,peers,percent,retrievedAt,roundTrip,sha256' ||
+        !update.peers || !signal.etfFlowPeers || !validPair(signal,latestFlow(signal),flowWindow(issuedAt),cutoff))
+      throw Error('Invalid ETFIQ count window');
+    validateEtfFlows(latestFlow(signal),cutoff,issuedAt);
+  }
   if (!signal.id.startsWith(ETF_FLOW_PREFIX)) return;
   const symbol = signal.id.slice(ETF_FLOW_PREFIX.length);
   if (!symbols.includes(symbol as typeof symbols[number]) || signal.family !== 'capital' || signal.instruments.join() !== symbol ||

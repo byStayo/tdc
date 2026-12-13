@@ -2,13 +2,15 @@ import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { immutableSourceReceipt } from "../publication-storage.ts";
 import type { PublicDocument } from "./calendars.ts";
-import type { Signal } from "./types.ts";
+import type { Signal, Snapshot } from "./types.ts";
+import { isDeepStrictEqual } from "node:util";
+import { flowUpdate, flowWindow, latestFlow, validPair } from "./etf-flow-window.ts";
 
 export const FLOW_FUNDS = ["SPY", "QQQ", "IWM", "DIA", "TLT"] as const;
 type Fund = typeof FLOW_FUNDS[number];
 type Category = "Stocks" | "Bonds";
 type Peer = [ticker: string, direction: number];
-type VerifiedRow = { ticker: string; category: Category | null; status: string; flowUsd: number | null; flowPct: number | null; navDate: string | null };
+type VerifiedRow = { roundTripUsd: number | null; ticker: string; category: Category | null; status: string; flowUsd: number | null; flowPct: number | null; navDate: string | null };
 type Amount = { fund: Fund; category: Category; usd: number; percent: number; navDate: string };
 type Basket = { asOf: string; sha256: string; peers: Record<Category, Peer[]>; funds: Amount[] };
 type Confirmation = { fund: Fund; asOf: string; navDate: string; usd: number; sha256: string };
@@ -52,14 +54,14 @@ function project(asOf: string, sha256: string, rows: VerifiedRow[]): Basket {
   return { asOf, sha256, peers, funds };
 }
 
-function matchHistory(doc: PublicDocument, asOf: string, row: Amount, license: string) {
+function matchHistory(doc: PublicDocument, asOf: string, row: Amount, license: string, vintage = asOf) {
   if (Buffer.byteLength(doc.text) > 700_000) throw Error("Oversized ETFIQ fund history");
   const body = JSON.parse(doc.text);
   const [issuer, series] = issuers[row.fund];
   if (body?.schemaVersion !== 3 || body.ticker !== row.fund || body.category !== row.category ||
     body.issuer !== issuer || body.seriesId !== series || body.coverage !== "daily" ||
-    body.asOf !== asOf || body.cite?.publisher !== "ETFIQ" || body.cite.class !== "ETFIQ-computed" ||
-    body.cite.license !== license || body.cite.as_of !== asOf || body.cite.methodology !== "https://etfiq.com/methodology/flows" ||
+    body.asOf !== vintage || body.cite?.publisher !== "ETFIQ" || body.cite.class !== "ETFIQ-computed" ||
+    body.cite.license !== license || body.cite.as_of !== vintage || body.cite.methodology !== "https://etfiq.com/methodology/flows" ||
     body.cite.page !== "https://etfiq.com/funds/" + row.fund.toLowerCase() ||
     !Array.isArray(body.daily) || body.daily.length > 5000)
     throw Error("ETFIQ fund history has a different identity, licence or vintage");
@@ -119,6 +121,20 @@ export async function captureFlowPeers(root: string, doc: PublicDocument, asOf: 
     ensureDocument(history, now());
     const matched = matchHistory(history, asOf, row, license);
     const saved = await save(path, row.fund + "-" + history.sha256 + ".json", matched, history.retrievedAt, now());
+    // Recheck the preceding count against this newer history, including the
+    // issuer and NAV identity. A revision disables pairing only. Do not
+    // change the file or first receipt used by the single-session study.
+    const span = flowWindow(history.retrievedAt);
+    if (span && asOf === span.update && row.navDate === span.count) {
+      const day = JSON.parse(history.text).daily.find((d: {d?:string} | null) => d?.d === span.count);
+      if (day && Number.isSafeInteger(day.flow) && day.navDate === span.nav) {
+        try {
+          const earlier = matchHistory(history, span.count, { ...row, usd:day.flow, navDate:span.nav }, license, asOf);
+          const roundTrip = rows.find(r=>r.ticker===row.fund)!.roundTripUsd;
+          await save(path, pairFile(row.fund, history.sha256), {earlier, roundTrip}, history.retrievedAt, now());
+        } catch { console.warn("ETFIQ preceding count not verified for", row.fund); }
+      }
+    }
     return [row.fund, evidence(basket, saved, row)] as const;
   }));
   const verified = new Map<Fund, FlowPeers>();
@@ -162,4 +178,65 @@ export async function replayFlowPeers(root: string, signal: Signal, fund: Fund, 
     JSON.stringify(evidence(basket, history, row)) !== JSON.stringify(p))
     throw Error("ETFIQ private receipts differ from the issued comparison");
   return { candidate: row.percent, control: (p.creations - p.redemptions) / (p.creations + p.redemptions + p.flat) };
+}
+
+const pairFile = (fund:Fund, sha:string) => fund + "-" + sha + "-prior.json";
+
+async function replayPair(root: string, first: Signal, next: Signal, cutoff: string) {
+  const fund = FLOW_FUNDS.find(f => first.id === "etfiq-flow-" + f);
+  if (!fund || !next.etfFlowPeers || !next.source.sha256) throw Error("Unrecognized ETFIQ pair");
+  await Promise.all([replayFlowPeers(root,first,fund,cutoff), replayFlowPeers(root,next,fund,cutoff)]);
+  const {readResearchReceipt} = await import("./research-price-capture.ts");
+  const sha = next.etfFlowPeers.historySha256;
+  const packet = await readResearchReceipt<Capture<{earlier:Confirmation;roundTrip:number}>>(
+    join(checkedPath(root,next.source.sha256),pairFile(fund,sha)));
+  if (!packet || !canonical(packet.at) || packet.at > cutoff || packet.at > next.etfFlowPeers.observedThrough ||
+      packet.value.roundTrip !== next.metrics[1].value ||
+      !isDeepStrictEqual(packet.value.earlier, {fund,asOf:first.source.observedAt,navDate:first.etfFlowPeers?.navDate,
+        usd:first.series[0].value,sha256:sha}))
+    throw Error("The newer ETFIQ history did not confirm the published count");
+}
+
+function original(signal: Signal) {
+  const first = {...signal};
+  delete first.etfFlowUpdate;
+  return first;
+}
+
+/** Keep both observations only inside the same pre-open window. The
+ * published two-session row, not a reconstructed price or clock, is used.
+ * Unavailable or revised evidence leaves the newer fund reading alone. */
+export async function withFlowUpdates(root:string, snapshot:Snapshot, previous?:Snapshot|null):Promise<Snapshot> {
+  const window = flowWindow(snapshot.issuedAt);
+  const same = window && previous && flowWindow(previous.issuedAt)?.target === window.target;
+  const signals = await Promise.all(snapshot.signals.map(async row => {
+    if (!row.id.startsWith("etfiq-flow-")) return row;
+    const next = latestFlow(row);
+    const prior = same && previous.signals.find(s=>s.id === row.id);
+    if (!prior) return next;
+    const first = original(prior);
+    if (!validPair(first,next,window,snapshot.cutoff)) return next;
+    try {
+      await replayPair(root,first,next,snapshot.cutoff);
+      return {...first,etfFlowUpdate:flowUpdate(next)};
+    } catch {
+      console.warn("ETFIQ preserved the newer count only for", row.instruments[0]);
+      return next;
+    }
+  }));
+  return {...snapshot,signals};
+}
+
+/** Invoked on the reviewed draft, then under the publication lock. */
+export async function verifyFlowUpdates(root:string,snapshot:Snapshot,previous?:Snapshot|null) {
+  const window = flowWindow(snapshot.issuedAt);
+  for (const row of snapshot.signals) {
+    if (row.etfFlowUpdate === undefined) continue;
+    const prior = previous?.signals.find(s=>s.id===row.id);
+    const first = original(row), next = latestFlow(row);
+    if (!window || !prior || !previous || flowWindow(previous.issuedAt)?.target !== window.target ||
+        !isDeepStrictEqual(original(prior),first) || !validPair(first,next,window,snapshot.cutoff))
+      throw Error("ETFIQ pair no longer matches the base issue or the intended open");
+    await replayPair(root,first,next,snapshot.cutoff);
+  }
 }

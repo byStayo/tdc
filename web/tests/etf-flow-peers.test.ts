@@ -130,3 +130,80 @@ test("registered flow comparisons enroll once in the public pre-open verificatio
   t.mock.timers.setTime(Date.parse(day + "T14:30:00.000Z"));
   assert.equal((await etfFlowStudy.enroll(root, day, id)).status, "outside_preopen");
 });
+
+test("an intervening release preserves both fixed flow dates and only one counted fund", async t => {
+  const root = await mkdtemp(join(tmpdir(), "tdc-two-counts-"));
+  t.after(() => rm(root, {recursive:true, force:true}));
+  const {verifyFlowUpdates, withFlowUpdates} = await import("../lib/consensus/etf-flow-peers.ts");
+  const {latestFlow} = await import("../lib/consensus/etf-flow-window.ts");
+  const {dailyPoint} = await import("../lib/consensus/daily-rule-features.ts");
+  const {verifyDailyPoint} = await import("../lib/consensus/daily-rule-trials.ts");
+  const reference = JSON.parse(await readFile(new URL("../public/consensus/2026-12-13T05-19-25-787Z.json",import.meta.url),"utf8")) as Snapshot;
+  const make = async (update:boolean, revision=false, absent=false) => {
+    const date = update ? "2026-12-11":"2026-12-10", nav = update ? "2026-12-10":"2026-12-09";
+    const issuedAt = update ? "2026-12-14T12:40:00.000Z":"2026-12-13T12:40:00.000Z";
+    const rows = await collectEtfFlows(async url => {
+      const source = await reader(undefined,issuedAt)(url);
+      const doc = JSON.parse(source.text.replaceAll("2026-11-06",date).replaceAll("2026-11-05",nav));
+      if (update) {
+        if (url === ETF_FLOW_URL) {
+          doc.funds[0].flowUsd = -100000000;
+          doc.funds[0].flowPctOfStartNetAssets = -1;
+          doc.total.flowUsd -= 200000000;
+        } else {
+          if (!absent) doc.daily.unshift({...doc.daily[0],d:"2026-12-10",navDate:"2026-12-09",
+            flow:doc.daily[0].flow + (revision && doc.ticker === "QQQ" ? 1:0)});
+          if (doc.ticker==="QQQ") doc.daily.at(-1).flow *= -1;
+        }
+      }
+      const text = JSON.stringify(doc);
+      return { text, sha256:createHash("sha256").update(text).digest("hex"), retrievedAt:issuedAt };
+    }, () => issuedAt, root);
+    const signals = [...reference.signals.filter(s=>!s.id.startsWith("etfiq-flow-")), ...rows];
+    return {...reference,issuedAt,id:issuedAt.replace(/[:.]/g,"-"),cutoff:issuedAt,signals};
+  };
+  const fund = (s:Snapshot) => s.signals.find(x=>x.id==="etfiq-flow-QQQ")!;
+  const first = await make(false), next = await make(true);
+  const before = digest(first), both = await withFlowUpdates(root,next,first), target = "2026-12-14";
+  const row = fund(both);
+  assert.equal(digest(first),before);
+  assert.equal(row.source.observedAt,"2026-12-10");
+  assert.equal(row.etfFlowUpdate?.date,"2026-12-11");
+  assert.equal(row.source.retrievedAt,fund(first).source.retrievedAt);
+  assert.equal(both.signals.length,next.signals.length);
+  assert.deepEqual(latestFlow(row),fund(next));
+  assert.equal(flowEligibleForSession(latestFlow(row),target),true);
+  assert.equal(flowEligibleForSession(row,target),false);
+  const point = dailyPoint(both,"fund-creation","QQQ",target);
+  assert.equal(point?.candidate,1);
+  assert.equal(latestFlow(row).series[0].value,-100000000);
+  await verifyDailyPoint(root,both,point!);
+  validateEtfFlows(row,both.cutoff,both.issuedAt);
+  await verifyFlowUpdates(root,both,first);
+  const repeat = await withFlowUpdates(root,next,both);
+  await verifyFlowUpdates(root,repeat,both);
+  assert.equal(observationDigest(repeat),observationDigest(both));
+  const clock = structuredClone(both);
+  fund(clock).etfFlowUpdate!.retrievedAt="2026-12-14T12:41:00.000Z";
+  assert.equal(observationDigest(clock),observationDigest(both));
+  assert.throws(()=>validateEtfFlows(fund(clock),both.cutoff));
+  const tampered=structuredClone(both);
+  fund(tampered).etfFlowUpdate!.roundTrip++;
+  assert.notEqual(observationDigest(tampered),observationDigest(both));
+  await assert.rejects(verifyFlowUpdates(root,tampered,first),/confirm/);
+  await assert.rejects(verifyFlowUpdates(root,both,next),/base issue/);
+  const shifted={...both,cutoff:"2026-12-14T22:40:00.000Z",issuedAt:"2026-12-14T22:40:00.000Z"};
+  assert.throws(()=>validateEtfFlows(row,shifted.cutoff),/window/);
+  assert.deepEqual(fund(await withFlowUpdates(root,shifted,both)),fund(next));
+  const revised = await withFlowUpdates(root,await make(true,true),first);
+  assert.equal(fund(revised).etfFlowUpdate,undefined);
+  assert.equal(fund(revised).source.observedAt,"2026-12-11");
+  assert.ok(revised.signals.find(s=>s.id==="etfiq-flow-TLT")?.etfFlowUpdate);
+  assert.equal(fund(await withFlowUpdates(root,await make(true,false,true),first)).etfFlowUpdate,undefined);
+  const failed = structuredClone(both);
+  fund(failed).collectionNote="Transport failure";
+  assert.equal(fund(await withFlowUpdates(root,failed,both)).etfFlowUpdate,undefined);
+  await rm(join(root,".consensus/private-etfiq-flow-peers/v1",row.source.sha256!,"aggregate.json"));
+  await assert.rejects(verifyFlowUpdates(root,both,first));
+  assert.deepEqual(fund(await withFlowUpdates(root,next,first)),fund(next));
+});

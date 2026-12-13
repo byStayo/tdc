@@ -1,3 +1,4 @@
+import {latestFlow} from "./etf-flow-window.ts";
 import {sampleId} from "./analyst-holdings.ts";
 import {optionDailyInput,optionMarketAnchor} from "./daily-option-point.ts";
 import {nextRuleTarget,dailyRuleWindow} from "./daily-rule-window.ts";
@@ -357,7 +358,8 @@ export function directionalPanel(snapshot: Snapshot, instrument: Instrument, ent
           pending("Requires two settled Treasury buybacks with the same cap and verified final results for each issue.");
       }
       case "capital": {
-        const s=read("etfiq-flow-"+instrument), n=s && metric(s,"Net creations / redemptions");
+        const row=read("etfiq-flow-"+instrument);
+        const s=row && latestFlow(row), n=s && known(s,at) && metric(s,"Net creations / redemptions");
         return s && finite(n) ? measured("net-creations",n,"ETFIQ measured " + format(n/1e6) +
           " million dollars in net creations. Redemptions count negatively. Flows do not identify buyers.",s) :
           pending("Needs a dated ETFIQ net flow measurement.");

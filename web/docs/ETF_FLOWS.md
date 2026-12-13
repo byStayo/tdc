@@ -20,6 +20,16 @@ The private forward study tests whether the fund's net flow percentage adds pred
 
 Register once with `npm run consensus:fund-flow-study -- --register`. The weekday verifier enrolls qualifying inputs and the native evaluator settles the final witnessed edition. Read per-fund counts with `npm run consensus:fund-flow-study -- --status`. Training, validation and sealed testing require 300, 100 and 100 qualified observations per ETF.
 
+## Keep both count dates for the same opening
+
+The fund percentage study needs the immediately preceding count. The registered net creation rule needs a count two full sessions back, supported by its earlier NAV and the private peer evidence received after the intervening close. ETFIQ can advance its daily file between two editions for one US opening.
+
+The publisher preserves the originally issued count only if it is the exact registered date, its earlier issue has the same target and the newer issuer history confirms that amount, issuer and NAV date exactly. Both native aggregate and history receipts must replay. Each fund occupies one slot. The optional `etfFlowUpdate` contains only the newer permitted computed fields, clocks and peer evidence. The newer date drives the public fund card, the descriptive panel and the one-session study. The two-session rule keeps the earlier, unchanged source and receipt. The newer history is checked again against the reviewed issue and the preceding archive at publication.
+
+A revised or missing historical day leaves the newer fund observation intact and the earlier input out. A transport failure preserves the most recent reading with its original date and failure note. Advancing the opening retires the pairing. A re-download cannot move either registration date or create a material edition on its own. There is no history reconstruction or extra provider request.
+
+The December 13 public issue reproduced all five December 10 fund comparisons from the two original files per fund. Those counts predate registration. A synthetic file change across the December 14 opening window exercised opposite signed counts, a revised day, missing evidence, an unreadable original, a changed parent edition and a target change. No synthetic date is an enrollment.
+
 ## Initial November 9 qualification
 
 Verified November 9, 2026 (US Eastern). Source: https://etfiq.com/data/flows/daily/latest.json; methodology: https://etfiq.com/methodology/flows; explicit licence: https://etfiq.com/license/ (updated November 9).

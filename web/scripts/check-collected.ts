@@ -28,6 +28,11 @@ const {verifyIssuerAnalystOriginals}=await import("../lib/consensus/issuer-analy
 const {verifyHoldingTargets}=await import("../lib/consensus/holding-target-source.ts");
 await verifyIssuerAnalystOriginals(root,draft);
 await verifyHoldingTargets(root,draft);
+if(draft.signals.some(s=>s.etfFlowUpdate)){
+  const {verifyFlowUpdates}=await import("../lib/consensus/etf-flow-peers.ts");
+  const {readStudyArchive}=await import("../lib/consensus/study-input-preview.ts");
+  await verifyFlowUpdates(root,draft,await readStudyArchive(root,baseEdition,draft.cutoff));
+}
 const {verifyJoltsOriginals}=await import("../lib/consensus/jolts-source.ts");
 await verifyJoltsOriginals(root,draft.signals,draft.cutoff);
 const {verifyProjectionOriginals}=await import("../lib/consensus/fed-projections-source.ts");

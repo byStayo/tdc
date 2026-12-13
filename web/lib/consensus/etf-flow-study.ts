@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { exchangeSession } from "./exchange-calendar.ts";
+import { latestFlow } from "./etf-flow-window.ts";
 import { FLOW_FUNDS, replayFlowPeers } from "./etf-flow-peers.ts";
 import { ETF_FLOW_STUDY_POLICY } from "./etf-flow-study-policy.ts";
 import { FIRST_RATE_SOURCE, latestFirstRateSession } from "./firstrate.ts";
@@ -31,7 +32,8 @@ async function points(root: string, session: string, edition: string, only?: Stu
   const snapshot = JSON.parse(bytes.toString("utf8")) as Snapshot;
   const accepted: StudyPoint[] = [];
   for (const fund of only ? [only] : FLOW_FUNDS) {
-    const signal = snapshot.signals.find(s => s.id === "etfiq-flow-" + fund);
+    const dated = snapshot.signals.find(s => s.id === "etfiq-flow-" + fund);
+    const signal = dated && latestFlow(dated);
     if (!signal || !flowEligibleForSession(signal, session)) continue;
     const p = signal.etfFlowPeers!;
     try {

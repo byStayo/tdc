@@ -131,7 +131,7 @@ export function validateSnapshot(snapshot: Snapshot, mode: "candidate" | "archiv
     validateOperfCapital(signal, snapshot.cutoff);
     validateHouseholdEquity(signal);
     validateAnalystRatings(signal);
-    validateEtfFlows(signal, snapshot.cutoff);
+    validateEtfFlows(signal, snapshot.cutoff, snapshot.issuedAt);
     validateFirstRateTechnical(signal);
     validateFirstRatePremarket(signal, snapshot.cutoff);
     validateTltPremarket(signal, snapshot.cutoff);
@@ -459,6 +459,12 @@ export function observationDigest(snapshot: Snapshot): string {
           source: { ...signal.eventOdds.anchor.source, retrievedAt:null, sha256:null } },
       } : signal.eventOdds,
       twseMonthStart: signal.twseMonthStart?.method,
+      etfFlowUpdate: signal.etfFlowUpdate && {
+        date:signal.etfFlowUpdate.date, net:signal.etfFlowUpdate.net, roundTrip:signal.etfFlowUpdate.roundTrip,
+        percent:signal.etfFlowUpdate.percent, nav:signal.etfFlowUpdate.peers.navDate, category:signal.etfFlowUpdate.peers.category,
+        creations:signal.etfFlowUpdate.peers.creations, redemptions:signal.etfFlowUpdate.peers.redemptions,
+        flat:signal.etfFlowUpdate.peers.flat,
+      },
       etfFlowPeers: signal.etfFlowPeers && {
         category: signal.etfFlowPeers.category, creations: signal.etfFlowPeers.creations,
         redemptions: signal.etfFlowPeers.redemptions, flat: signal.etfFlowPeers.flat, navDate: signal.etfFlowPeers.navDate,
@@ -772,6 +778,10 @@ export async function publishSnapshot(
     const { current: prior, history: index } = await reconcilePublication(root);
     if (options.expectedCurrentId !== undefined && (prior?.id ?? null) !== options.expectedCurrentId)
       throw new Error("Current edition changed after collection; review a new draft");
+    if (snapshot.signals.some(signal=>signal.etfFlowUpdate)) {
+      const {verifyFlowUpdates} = await import("./etf-flow-peers.ts");
+      await verifyFlowUpdates(root,snapshot,prior);
+    }
     const newReleases = snapshot.review?.sources.filter(source => source.id.startsWith("release-") &&
       !prior?.review?.sources.some(verified => digest(source) === digest(verified)));
     if (newReleases?.length) {
