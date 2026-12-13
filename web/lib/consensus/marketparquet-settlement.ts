@@ -9,7 +9,7 @@ import { digest } from "./history.ts";
 import { collectKibotSeries, kibotRequestWindows, KIBOT_PRICE_CITATION, MAX_KIBOT_RANGE_MS, MAX_KIBOT_RESPONSE_BYTES, parseKibotDaily } from "./kibot.ts";
 import { KIBOT_SUBSCRIBER_REQUIRED, verifyKibotSubscriberProof, type KibotSubscriber, type KibotSubscriberProof } from "./kibot-subscriber.ts";
 import { ETF_SYMBOLS, marketParquetEvidence, reconcileMarketParquet, type MarketParquetDay, type ReferenceBars } from "./marketparquet.ts";
-import { marketParquetHourlyControls, type MarketParquetHourlyReference,
+import { marketParquetHourlyControls, marketParquetHourlyWindows, type MarketParquetHourlyReference,
   type MarketParquetIssuerCash } from "./marketparquet-market-history.ts";
 import { readResearchReceipt } from "./research-price-capture.ts";
 import { loadTltSettlement } from "./market-history-settlement.ts";
@@ -200,6 +200,10 @@ export async function reserveMarketParquetControl(directory: string, ledger: Lic
         (prior.schemaVersion === 4 ? "market-history" : "kibot") !== provider)
       throw new Error("The existing MarketParquet journal selected another source for this input");
   }
+  // Only a pre-observation calendar check is permitted here. Do not spend a
+  // fresh selection on an intrinsically unsupported early close. Existing
+  // selections stay binding even if retrieval failed or the price disagrees.
+  if (provider === "market-history") marketParquetHourlyWindows(ledger.expectedSessions);
   await durableDirectory(resolve(directory, "control-selections"), 0o700);
   try { await durableJSON(path, choice, true); }
   catch (error) {

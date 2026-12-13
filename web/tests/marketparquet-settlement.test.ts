@@ -365,6 +365,20 @@ test("a chosen native hourly comparator seals every ordinary session and replays
   assert.equal(await readFile(join(vendor, "settlement-review.json"), "utf8"), pointerText);
 });
 
+test("a structurally ineligible full-window control cannot lock the next independent price review", async t=>{
+  const dir=await mkdtemp(join(tmpdir(),"marketparquet-calendar-review-"));
+  t.after(()=>rm(dir,{recursive:true,force:true}));
+  const {ledger}=proof();
+  await assert.rejects(settlement.reserveMarketParquetControl(dir,ledger,"market-history"),/shortened session 2026-11-27/);
+  await assert.rejects(readdir(join(dir,"control-selections")),{code:"ENOENT"});
+  // Only an explicit, eligible choice is recorded. No retry can switch it.
+  await settlement.reserveMarketParquetControl(dir,ledger,"kibot");
+  const [key]=await readdir(join(dir,"control-selections"));
+  const path=join(dir,"control-selections",key), before=await readFile(path);
+  await assert.rejects(settlement.reserveMarketParquetControl(dir,ledger,"market-history"),/source was already fixed/);
+  assert.deepEqual(await readFile(path),before);
+});
+
 test("short sessions and skipped dates are ineligible before any native comparator request", () => {
   const dates = exchangeSessions("2026-11-23", "2026-11-30");
   assert.throws(() => marketParquetHourlyWindows(dates), /shortened session 2026-11-27/);

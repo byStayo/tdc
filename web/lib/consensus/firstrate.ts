@@ -10,7 +10,7 @@ import { collectCtaReference, ctaReferenceUrl, CTA_REFERENCE_SYMBOLS, type CtaRe
 import { EXCHANGE_CALENDAR, exchangeSession, exchangeSessions, trailingExchangeSessions, availableExchangeSessions, hasReviewedCalendar, hasReviewedCalendarRange, isUnresolvedExchangeDate } from "./exchange-calendar.ts";
 import type { PriceEvidence, SessionPrice } from "./evaluation.ts";
 import { confirmedHoldingPeriods } from "./holding-periods.ts";
-import { firstRateControlSeries, firstRateHoldingSource, priorFirstRateHoldingSources, readFirstRateHoldingSource,
+import { firstRateControlSeries, firstRateHoldingSource, missingFirstRateWindows, priorFirstRateHoldingSources, readFirstRateHoldingSource,
   type FirstRateHoldingSource } from "./firstrate-holding-periods.ts";
 import { digest } from "./history.ts";
 import { isFullKibotSession } from "./kibot.ts";
@@ -831,24 +831,31 @@ export async function confirmFirstRateHoldingPeriods(root: string, cachedOnly = 
   firstRatePriceEvidence(approval);
   const symbols: ApprovedSymbol[] = [], confirmed: Symbol[] = [], failures: { symbol: Symbol; reason: string }[] = [];
   for (const fund of approval.symbols) {
-    const from = fund.rows[0]?.session, through = fund.rows.at(-1)?.session;
-    if (!from || !through || fund.proof.marketHistory || fund.proof.subscriber) { symbols.push(fund); continue; }
     try {
       const cash = approval.issuers.find(issuer => issuer.symbol === fund.symbol)!.cash;
-      const prior = fund.earlierComparisons?.find(source => source.from <= from && source.through >= through);
-      if (prior) {
+      const earlier = fund.earlierComparisons ?? [];
+      // readApproval already replayed the newest proof. A damaged reserved
+      // comparison is a failure, never an invitation to select a fresh one.
+      for (const prior of earlier)
         await readFirstRateHoldingSource(root, fund.symbol, prior, approval.approvedAt, cash);
-        symbols.push(fund);
-        continue;
+      const current = firstRateHoldingSource(fund.proof, approval.approvedAt);
+      const windows = missingFirstRateWindows(fund.rows.map(row=>row.session), current ? [...earlier, current] : earlier);
+      if (!windows.length) { symbols.push(fund); continue; }
+      const additions: FirstRateHoldingSource[] = [];
+      for (const days of windows) {
+        const from = days[0], through = days.at(-1)!;
+        const { raw, splits, proof } = await collectMarketHistoryPriceControls(root, fund.symbol, days, cachedOnly);
+        const actions = await firstRateIssuerActionProof(root, fund.symbol, from, through, cash, cachedOnly);
+        const approvedAt = new Date().toISOString();
+        if (approvedAt < approval.approvedAt) throw Error("The FirstRate review clock went backwards");
+        const source = firstRateHoldingSource({ marketHistory: proof, comparison: raw.map(r => r.sha256),
+          splitComparison: splits.map(r => r.sha256), actions }, approvedAt)!;
+        await readFirstRateHoldingSource(root, fund.symbol, source, approvedAt, cash);
+        additions.push(source);
       }
-      const days = exchangeSessions(from, through);
-      const { raw, splits, proof } = await collectMarketHistoryPriceControls(root, fund.symbol, days, cachedOnly);
-      const actions = await firstRateIssuerActionProof(root, fund.symbol, from, through, cash, cachedOnly);
-      const approvedAt = new Date().toISOString();
-      const source = firstRateHoldingSource({ marketHistory: proof, comparison: raw.map(r => r.sha256),
-        splitComparison: splits.map(r => r.sha256), actions }, approvedAt)!;
-      await readFirstRateHoldingSource(root, fund.symbol, source, approvedAt, cash);
-      symbols.push({ ...fund, earlierComparisons: [...(fund.earlierComparisons ?? []), source] });
+      // Publish the complete supplement for this fund or keep its previous
+      // receipt intact. Evaluation still compares returns provider by provider.
+      symbols.push({ ...fund, earlierComparisons: [...earlier, ...additions] });
       confirmed.push(fund.symbol);
     } catch (error) {
       failures.push({ symbol: fund.symbol, reason: error instanceof Error ? error.message : "Independent source unavailable" });

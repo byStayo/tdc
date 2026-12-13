@@ -1,7 +1,7 @@
 import { resolve } from "node:path";
 import type { CashDistribution } from "./corporate-adjustment.ts";
 import type { SessionPrice } from "./evaluation.ts";
-import { exchangeSessions } from "./exchange-calendar.ts";
+import { availableExchangeSessions, exchangeSessions, hasReviewedCalendarRange } from "./exchange-calendar.ts";
 import type { FIRST_RATE_SYMBOLS } from "./firstrate-technicals.ts";
 import { digest } from "./history.ts";
 import { firstRateIssuerActionProof, type MarketHistoryActionProof } from "./market-history-actions.ts";
@@ -64,6 +64,33 @@ export async function readFirstRateHoldingSource(root: string, symbol: Symbol, s
   if (digest(source.raw) !== digest(raw.map(r => r.sha256)) || digest(source.splits) !== digest(splits.map(r => r.sha256)) ||
       digest(rows) !== digest(splits.flatMap(r => r.sessions))) throw new Error("FirstRate independent raw or split comparison changed");
   return rows;
+}
+
+/** Plan only missing evidence for already accepted sessions. A rolling
+ * comparison need not cover the beginning of the archive. Never reselect
+ * a control for a day merely because the earlier result was disputed. */
+export function missingFirstRateWindows(accepted: string[], controls: Pick<FirstRateHoldingSource,"from"|"through">[]) {
+  if (!accepted.length) return [];
+  const dates = [...accepted].sort();
+  const due = new Set(dates);
+  const calendar = availableExchangeSessions(dates[0], dates.at(-1)!);
+  if (due.size !== dates.length || calendar.filter(d => due.has(d)).length !== dates.length)
+    throw new Error("Invalid FirstRate supplement dates");
+  for (const range of controls) {
+    for (const day of exchangeSessions(range.from, range.through)) due.delete(day);
+  }
+  const result: string[][] = [];
+  let part: string[] = [];
+  for (const day of calendar) {
+    if (!due.has(day)) { part = []; continue; }
+    if (!part.length || !hasReviewedCalendarRange(part[0],day) ||
+        Date.parse(day) - Date.parse(part[0]) > 35 * 86_400_000) {
+      part = [];
+      result.push(part);
+    }
+    part.push(day);
+  }
+  return result;
 }
 
 /** Conflicting vintages invalidate their shared day. Different providers never supply opposite ends of a window. */
