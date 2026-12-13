@@ -1,9 +1,9 @@
 /** Operator-only handoff after editorial review and Git push. No schedule, collection, build retry or branch write. */
 import { execFile, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import { pipeline } from "node:stream/promises";
 import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual, promisify } from "node:util";
@@ -13,7 +13,7 @@ import { exchangeSession } from "../lib/consensus/exchange-calendar.ts";
 import { verifyPublicationTree } from "../lib/consensus/history.ts";
 import { PUBLIC_ORIGIN } from "../lib/consensus/preopen-receipt.ts";
 import { QUARTERLY_PRICE_FILE } from "../lib/consensus/quarterly-price-check.ts";
-import { archivePaths, canonicalDeployment, checkBinding, deliveryState, deploymentUrl,
+import { archiveArguments, archivePaths, canonicalDeployment, checkBinding, deliveryState, deploymentUrl,
   host, listedDeployments, markSubmission, project, releaseArgs, team, verifyAction } from "../lib/consensus/release-checks.ts";
 import type { HistoryEntry, Snapshot } from "../lib/consensus/types.ts";
 import { acquirePublicationLock, finishPublicationLock } from "../lib/publication-lock.ts";
@@ -88,7 +88,7 @@ async function locked<T>(digest:boolean,run:()=>Promise<T>) {
 async function archive(commit:string,edition:string,destination:string) {
   const tree=commit+":web";
   const paths=archivePaths(await git("ls-tree","--full-tree","-r","-z",tree));
-  const producer=spawn("/usr/bin/git",["archive","--format=tar",tree],{cwd:root,stdio:["ignore","pipe","inherit"]});
+  const producer=spawn("/usr/bin/git",archiveArguments(commit),{cwd:root,stdio:["ignore","pipe","inherit"]});
   const consumer=spawn("/usr/bin/tar",["-xf","-","-C",destination],{cwd:root,stdio:["pipe","ignore","inherit"]});
   const success=(child:ReturnType<typeof spawn>)=>new Promise<void>((ok,fail)=>{
     child.once("error",fail);
@@ -96,6 +96,10 @@ async function archive(commit:string,edition:string,destination:string) {
   });
   const transferred=await Promise.allSettled([success(producer),success(consumer),pipeline(producer.stdout,consumer.stdin)]);
   for (const t of transferred) if (t.status==="rejected") throw t.reason;
+  const exported=await readdir(destination,{recursive:true,withFileTypes:true});
+  const actual=exported.filter(e=>!e.isDirectory());
+  if (actual.length!==paths.size || actual.some(e=>!e.isFile() || !paths.has(relative(destination,join(e.parentPath,e.name)))))
+    throw Error("The exported web tree differs from the tracked file inventory");
   for (const path of ["lib/consensus/current.json","lib/consensus/evaluation-state.json","lib/community-current.json",
     "public/consensus/index.json","public/consensus/"+edition+".json","public/consensus/outcomes.json",
     "public/consensus/outcome-selection.json",".vercelignore"]) {

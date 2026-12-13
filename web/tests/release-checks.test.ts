@@ -3,7 +3,8 @@ import { mkdtemp, readFile, readdir, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { archivePaths, canonicalDeployment, checkBinding, deliveryState, deploymentUrl, host, listedDeployments,
+import { execFileSync } from "node:child_process";
+import { archiveArguments, archivePaths, canonicalDeployment, checkBinding, deliveryState, deploymentUrl, host, listedDeployments,
   markSubmission, project, releaseArgs, team, verifyAction } from "../lib/consensus/release-checks.ts";
 import { verify, verifyBeforeOpening } from "../scripts/verify-live-consensus.ts";
 
@@ -92,6 +93,15 @@ test("bundle inventory permits regular tracked files and rejects hidden work, li
   for (const invalid of [tree.slice(1),tree.slice(0,-1),tree+entry("link","120000"),tree+entry("module","160000"),
     tree.replace("package-lock.json","lock-file")])
     assert.throws(()=>archivePaths(invalid));
+});
+
+test("from the web checkout Git exports the web subtree at the deployment root",t=>{
+  const git="/usr/bin/git";
+  if (process.env.VERCEL==="1" || !process.cwd().endsWith("/web")) return t.skip("requires the source checkout");
+  const revision=execFileSync(git,["rev-parse","HEAD"],{encoding:"utf8"}).trim();
+  const tar=execFileSync(git,[...archiveArguments(revision),"package.json","lib/consensus/current.json"],{maxBuffer:8_000_000});
+  const files=execFileSync("/usr/bin/tar",["-tf","-"],{input:tar,encoding:"utf8"});
+  assert.deepEqual(files.trim().split("\n").filter(name=>!name.endsWith("/")).sort(),["lib/consensus/current.json","package.json"]);
 });
 
 test("a lost response leaves an immutable receipt blocking both restarts and a changed commit for the same edition",async()=>{

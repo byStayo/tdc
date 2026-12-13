@@ -72,6 +72,13 @@ export function deliveryState(ours:HistoryEntry[], live:HistoryEntry[], current:
   return "one_new_issue";
 }
 
+/** From web/, git archive still applies the current prefix to a :web subtree.
+ * Enter the repository root explicitly or Git can return a successful empty tar. */
+export function archiveArguments(commit:string) {
+  if (!shaPattern.test(commit)) throw Error("Require a full Git revision");
+  return ["-C","..","archive","--format=tar",commit+":web"];
+}
+
 export function archivePaths(tree:string) {
   if (!tree.endsWith("\0")) throw Error("Truncated Git tree");
   const files=new Set<string>();
