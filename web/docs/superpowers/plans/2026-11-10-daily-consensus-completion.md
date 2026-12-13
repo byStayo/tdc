@@ -1,5 +1,13 @@
 # The Daily Consensus completion plan
 
+### December 13 at 10:55 a.m. New York
+
+- [x] Issue and verify [the reviewed release](https://thedailyconsensus.com/consensus/2026-12-13T15-50-07-725Z.json). Confirm 180 current observations, 14 research comparisons in every view, 89 original checks and all 18 published views.
+- [x] Test the four ranked feeds with 6,858 entries. Recheck the expiring current aggregate, suppress small groups and verify the withdrawal procedure.
+- [x] Evaluate 945 targets. There are 615 settled, 125 missing price evidence and 205 awaiting their horizons. Confirm the exact public archive and the first pre-open witness.
+- [ ] Obtain eligible Monday data and record the opening-date witness. The first check preceded the session date.
+- [ ] Resolve the missing price evidence and verify the remaining prospective, language and approval requirements. Strict acceptance still reports open gates.
+
 ### December 13 at 10:34 a.m. New York
 
 - [x] Verify three months of Danish household flows against positions and five overlapping H.15 dates against long Treasury curves.
