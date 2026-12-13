@@ -80,6 +80,12 @@ test("new publications freeze all target results and reject altered or incomplet
   const root = await mkdtemp(join(tmpdir(), "tdc-frozen-"));
   try {
     await seedReleaseBook(root);
+    // The historical fixture predates paired SEC evidence. It must still
+    // replay, but a new publication must reject its unverified fund row.
+    validateSnapshot(snapshot,"archive");
+    await assert.rejects(publishSnapshot(root,snapshot),/current SEC fund observation requires both originals/);
+    await assert.rejects(readFile(join(root,"lib/consensus/current.json")),{code:"ENOENT"});
+    snapshot.signals=snapshot.signals.filter(row=>row.id!=="sec-private-equity-assets");
     const publication = await publishSnapshot(root, snapshot);
     const saved: Snapshot = JSON.parse(await readFile(join(root, "public/consensus", `${snapshot.id}.json`), "utf8"));
     assert.equal(saved.consensus?.length, 18);

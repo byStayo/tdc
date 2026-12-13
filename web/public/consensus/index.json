@@ -370,5 +370,11 @@
     "issuedAt": "2026-12-13T05:19:25.787Z",
     "sha256": "40f43f6707b96ff7aee4d41b1100c10bb0f2fc56aa6ac28016c97cab9d6bcfb5",
     "engineVersion": "consensus-rules-2.0.0"
+  },
+  {
+    "id": "2026-12-13T15-50-07-725Z",
+    "issuedAt": "2026-12-13T15:50:07.725Z",
+    "sha256": "aac2cadc3466329d7709f426d1a0a2f6eb4dd4493ac068b95dd3537b07b88d5b",
+    "engineVersion": "consensus-rules-2.0.0"
   }
 ]
