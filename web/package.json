@@ -25,6 +25,7 @@
     "consensus:regular-daily": "node --experimental-strip-types scripts/collect-free-regular-daily.ts",
     "consensus:session-inputs": "node --experimental-strip-types scripts/publish-consensus.ts --session-inputs",
     "consensus:collect": "node --experimental-strip-types scripts/publish-consensus.ts",
+    "consensus:release": "node --experimental-strip-types scripts/release-reviewed.ts",
     "consensus:verify-live": "node --experimental-strip-types scripts/verify-live-consensus.ts",
     "consensus:record-family-features": "node --experimental-strip-types scripts/record-prospective-family-features.ts",
     "consensus:evaluate-family-features": "node --experimental-strip-types scripts/evaluate-prospective-family-features.ts",

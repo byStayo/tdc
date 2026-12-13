@@ -1,4 +1,5 @@
 import { readFile } from "node:fs/promises";
+import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 import { asIssuedConsensus } from "../lib/consensus/as-issued.ts";
@@ -10,10 +11,6 @@ import { QUARTERLY_PRICE_FILE } from "../lib/consensus/quarterly-price-check.ts"
 import { acquirePublicationLock, finishPublicationLock } from "../lib/publication-lock.ts";
 import { HORIZONS, INSTRUMENTS, type Snapshot } from "../lib/consensus/types.ts";
 
-const [option, explicitSession, ...extra] = process.argv.slice(2);
-if (extra.length || (option === "--record-preopen" ? !explicitSession :
-    option === "--scheduled-preopen" ? !!explicitSession : option !== undefined))
-  throw new Error("Usage: consensus:verify-live [--record-preopen YYYY-MM-DD | --scheduled-preopen]");
 const root = fileURLToPath(new URL("../", import.meta.url));
 const file = (path: string) => readFile(new URL("../" + path, import.meta.url));
 async function live(path: string) {
@@ -24,7 +21,7 @@ async function live(path: string) {
   return Buffer.from(await response.arrayBuffer());
 }
 
-async function verify(snapshot: Snapshot, session?: string) {
+export async function verify(snapshot: Snapshot, session?: string) {
   const health = JSON.parse((await live("/api/health")).toString());
   if (health.status !== "ready" || health.consensus?.edition !== snapshot.id || health.research?.status !== "ok" ||
       INSTRUMENTS.some(symbol => symbol !== "MARKET" && health.reports?.[symbol]?.status !== "ok"))
@@ -89,38 +86,49 @@ async function verify(snapshot: Snapshot, session?: string) {
     ...(studies ?? { secondaryFamilies: {} }) }));
 }
 
-const readCurrent = async (): Promise<Snapshot> => JSON.parse((await file("lib/consensus/current.json")).toString());
-if (!option) {
-  await verify(await readCurrent());
-} else {
-  const release = await acquirePublicationLock(root, "public-preopen-verification");
-  let failure;
-  try {
-    const snapshot = await readCurrent();
-    const scheduled = explicitSession ? undefined : scheduledOpening(snapshot.issuedAt, new Date().toISOString());
-    const session = explicitSession ?? scheduled?.session;
-    if (session) {
-      try { await verify(snapshot, session); }
-      catch (error) {
-        // Keep the original public verification failure fatal. No retry, receipt
-        // substitution or private enrollment is authorized by this diagnostic.
-        const intake = studyIntake({ phase: "preopen", session, edition: snapshot.id });
-        intake.observe("all")("verification_failed");
-        console.error("Private pre-open study intake", JSON.stringify(await intake.save(root)));
-        throw error;
-      }
-    } else {
-      const skipped = { ...scheduled, edition: snapshot.id };
-      if (scheduled?.status === "closed") console.log(JSON.stringify(skipped));
-      else {
-        console.error("No morning verification for a scheduled opening", JSON.stringify(skipped));
-        process.exitCode = 2;
-      }
-    }
-  } catch (error) {
-    failure = { error };
+// Callers recording a witness must already own the publication lock.
+export async function verifyBeforeOpening(snapshot:Snapshot, session:string) {
+  try { await verify(snapshot, session); }
+  catch (error) {
+    // Keep the original public verification failure fatal. No retry, receipt
+    // substitution or private enrollment is authorized by this diagnostic.
+    const intake = studyIntake({ phase: "preopen", session, edition: snapshot.id });
+    intake.observe("all")("verification_failed");
+    console.error("Private pre-open study intake", JSON.stringify(await intake.save(root)));
     throw error;
-  } finally {
-    await finishPublicationLock(release, failure);
+  }
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const [option, explicitSession, ...extra] = process.argv.slice(2);
+  if (extra.length || (option === "--record-preopen" ? !explicitSession :
+      option === "--scheduled-preopen" ? !!explicitSession : option !== undefined))
+    throw new Error("Usage: consensus:verify-live [--record-preopen YYYY-MM-DD | --scheduled-preopen]");
+  const readCurrent = async (): Promise<Snapshot> => JSON.parse((await file("lib/consensus/current.json")).toString());
+  if (!option) {
+    await verify(await readCurrent());
+  } else {
+    const release = await acquirePublicationLock(root, "public-preopen-verification");
+    let failure;
+    try {
+      const snapshot = await readCurrent();
+      const scheduled = explicitSession ? undefined : scheduledOpening(snapshot.issuedAt, new Date().toISOString());
+      const session = explicitSession ?? scheduled?.session;
+      if (session) {
+        await verifyBeforeOpening(snapshot, session);
+      } else {
+        const skipped = { ...scheduled, edition: snapshot.id };
+        if (scheduled?.status === "closed") console.log(JSON.stringify(skipped));
+        else {
+          console.error("No morning verification for a scheduled opening", JSON.stringify(skipped));
+          process.exitCode = 2;
+        }
+      }
+    } catch (error) {
+      failure = { error };
+      throw error;
+    } finally {
+      await finishPublicationLock(release, failure);
+    }
   }
 }
