@@ -34,6 +34,7 @@ function host(options = controls(), day = friday, at = monday) {
       assert.equal(new Headers(init?.headers).has("authorization"), false);
       return json({
         dataset: "stocks/us", ticker: "TLT", contract: { exchange: "NASDAQ", status: "active" },
+        freshness: { updated: at },
         bars: { timeframes: [{ timeframe: "1m", feed: "consolidated", venue: "US consolidated tape", last: options.late ? "2026-11-24T20:59:00Z" : through, updated: at }] }
       });
     }
@@ -221,5 +222,53 @@ test("regular-only gap data or hourly data cannot be accepted as premarket", asy
     };
     await assert.rejects(prepareTltPremarket(root,options(fetcher)));
     assert.equal(await loadTltPremarket(root,monday),null);
+  }
+});
+
+test("the revised delivery schedule admits an ordinary weekday only after a witnessed next-day tape", async t => {
+  const day = "2026-12-14", at = "2026-12-15T12:45:00.000Z";
+  const root = await fixture(t), c = controls(), source = host(c, day, at);
+  const clock = tltPremarketClocks(day);
+  assert.equal(clock.earliest, "2026-12-15T01:20:00.000Z");
+  assert.equal(tltPremarketClocks("2027-03-15").earliest, "2027-03-16T01:20:00.000Z");
+  assert.equal(tltPremarketClocks("2026-12-10").earliest, "2026-12-13T01:00:00.000Z");
+  assert.equal((await prepareTltPremarket(root, options(source, "2026-12-15T01:19:59.999Z"))).status, "source_delay");
+  assert.equal(c.requests.length, 0);
+  assert.equal((await prepareTltPremarket(root, options(source, at))).status, "available");
+  const receipt = JSON.parse(await readFile(join(root, privateDir, day + ".json"), "utf8"));
+  assert.equal(receipt.review.method, "tlt-prior-premarket-raw-splits-v2");
+  const sample = (await loadTltPremarket(root, at))!;
+  validateTltPremarket(sample, at);
+  assert.equal(sample.source.observedAt, "2026-12-14T14:29:59.999Z");
+  assert.equal(sample.source.url, "https://getmarkethistory.com/docs/coverage/");
+  assert.equal(sample.source.approvedAt, at);
+  assert.ok(Object.values(sample.scores).every(v => v === null));
+  assert.equal((await loadTltPremarket(root, clock.expires))?.status,"stale");
+  assert.throws(() => validateTltPremarket({ ...sample, source: { ...sample.source, vintageAt:"2026-12-15T01:19:59.999Z" } }, at));
+  assert.equal((await prepareTltPremarket(root, options(source, at))).status, "cached");
+  assert.equal(c.requests.length, 7);
+});
+
+test("the clock alone never releases a partial tape, an old coverage map or bars predating the source vintage", async t => {
+  const day = "2026-12-11", at = "2026-12-12T10:00:00.000Z";
+  for (const fault of ["vintage", "partial", "stale-map", "stale-bars"]) {
+    const root = await fixture(t), c = controls(), upstream = host(c, day, at);
+    const fetcher: typeof fetch = async (u, init) => {
+      const response = await upstream(u, init);
+      const route = new URL(String(u)).pathname;
+      if (route === "/api/v1/stocks/us/TLT") {
+        const body = await response.json();
+        if (fault === "vintage") body.freshness.updated = "2026-12-12T08:38:14Z";
+        if (fault === "partial") body.bars.timeframes[0].last = "2026-12-11T14:30:00Z";
+        return Response.json(body, {headers: response.headers});
+      }
+      if ((route.endsWith("/gaps") && fault === "stale-map") ||
+          (route.endsWith("/1h") && fault === "stale-bars"))
+        response.headers.set("date", new Date(Date.parse(at)-3_600_000).toUTCString());
+      return response;
+    };
+    await assert.rejects(prepareTltPremarket(root, options(fetcher, at)), /not yet delivered|predates|must follow/);
+    if (fault !== "stale-bars") assert.equal(c.requests.some(path => path.includes("/query/")), false);
+    assert.equal(await loadTltPremarket(root,at), null);
   }
 });

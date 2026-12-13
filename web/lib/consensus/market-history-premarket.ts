@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { acquirePublicationLock, finishPublicationLock } from "../publication-lock.ts";
 import { durableDirectory, durableJSON } from "../publication-storage.ts";
+import { exchangeSession } from "./exchange-calendar.ts";
 import { latestFirstRateSession } from "./firstrate.ts";
 import { digest } from "./history.ts";
 import { freeMarketHistoryBalance, MARKET_HISTORY_ETF_IDS } from "./market-history-boundaries.ts";
@@ -16,7 +17,8 @@ import { tltPremarketClocks, tltPremarketSignal } from "./tlt-premarket-signal.t
 const hour = 3_600_000, minute = 60_000;
 const instrument = "stocks/us/TLT";
 const host = "https://getmarkethistory.com/api/v1/";
-const policy = "tlt-prior-premarket-raw-splits-v1";
+const policy = (session: string) => tltPremarketClocks(session).nextDay ?
+  "tlt-prior-premarket-raw-splits-v2" as const : "tlt-prior-premarket-raw-splits-v1" as const;
 const rootPath = (root: string) => join(root, ".consensus/private-market-history");
 const store = (root: string) => join(rootPath(root), "tlt-premarket-v1");
 const positions = [
@@ -31,7 +33,7 @@ type PublicOriginal = {
   source: string; status: number; contentType: string; charged: string | null;
   text: string; sha256: string; date: string; retrievedAt: string;
 };
-type Review = { method: typeof policy; session: string; approvedAt: string; catalogue: PublicOriginal; minuteMap: PublicOriginal; native: string[] };
+type Review = { method: ReturnType<typeof policy>; session: string; approvedAt: string; catalogue: PublicOriginal; minuteMap: PublicOriginal; native: string[] };
 const coveragePath = (session: string, extended = true) => {
   const c = tltPremarketClocks(session);
   return instrument + "/gaps?" + new URLSearchParams({ timeframe: "1m", start: instant(c.first), end: instant(c.last), ...(extended && {hours: "extended"}) });
@@ -56,7 +58,9 @@ function sourceVintage(original: PublicOriginal, session: string, asOf: string) 
     data.contract.exchange !== "NASDAQ" || rows?.length !== 1) throw Error("Unexpected TLT market catalogue");
   const vintage = Date.parse(rows[0].updated), through = Date.parse(rows[0].last);
   if (!Number.isFinite(vintage) || !Number.isFinite(through) || through < c.last || through > vintage ||
-    vintage < c.last || vintage > Date.parse(original.date))
+    vintage < c.last || vintage > Date.parse(original.date) ||
+    (c.nextDay && (vintage < Date.parse(c.earliest) || through < Date.parse(exchangeSession(session)!.closeAt) - minute ||
+      Date.parse(data.freshness?.updated) !== vintage)))
     throw Error("Prior TLT premarket is not yet delivered");
   return instant(vintage);
 }
@@ -67,10 +71,10 @@ export function marketHistoryPremarketMinutes(original: PublicOriginal, session:
   const data = verifyOriginal(original, coveragePath(session, extended), asOf);
   if (extended ? data.hours !== "extended" || data.witness !== "iex" : data.hours !== undefined && data.hours !== "extended")
     throw Error("TLT coverage is not extended-hours data");
-  const { first, last, earliest } = tltPremarketClocks(session);
+  const { first, last, earliest, nextDay } = tltPremarketClocks(session);
   if (data.ticker !== "TLT" || data.dataset !== "stocks/us" || data.feed !== "consolidated" || data.timeframe !== "1m" ||
     data.reliable !== true || (data.witness !== undefined && data.witness !== "iex") || Date.parse(data.start) !== first || Date.parse(data.end) !== last ||
-    Date.parse(original.date) < Date.parse(earliest) || data.bars !== 330 ||
+    (nextDay && !extended) || Date.parse(original.date) < Date.parse(earliest) || data.bars !== 330 ||
     !Number.isInteger(data.present) || data.present < 2 || data.present > 330 || !Array.isArray(data.ranges))
     throw Error("Incomplete TLT premarket minute map");
   const tally = new Map([["venue_break", 0], ["market_wide", 0], ["this_ticker", 0]]);
@@ -125,13 +129,21 @@ export function marketHistoryPremarketChange(originals: Hours[], session: string
   };
 }
 
+function extendedAfterDelivery(originals: Hours[], vintageAt: string) {
+  return originals.every(d => new URL(d.source).searchParams.get("hours") === "extended" &&
+    Date.parse(new Headers(d.headers).get("date")!) >= Date.parse(vintageAt));
+}
+
 export function replayTltPremarket(review: Review, originals: Hours[], asOf: string) {
-  if (review.method !== policy || !rangeInstant(review.approvedAt) || review.approvedAt > asOf ||
+  if (review.method !== policy(review.session) || !rangeInstant(review.approvedAt) || review.approvedAt > asOf ||
     !Array.isArray(review.native) || review.native.length !== 4 || !review.native.every(validId) ||
     originals.length !== 4 || originals.some((d, i) => digest(d) !== review.native[i]))
     throw Error("Invalid sealed TLT premarket review");
   const vintageAt = sourceVintage(review.catalogue, review.session, review.approvedAt);
   const activeMinutes = marketHistoryPremarketMinutes(review.minuteMap, review.session, review.approvedAt);
+  if (tltPremarketClocks(review.session).nextDay &&
+    (Date.parse(review.minuteMap.date) < Date.parse(vintageAt) || !extendedAfterDelivery(originals, vintageAt)))
+    throw Error("TLT extended-hour evidence must follow the delivered catalogue vintage");
   const { changePct, capturedAt } = marketHistoryPremarketChange(originals, review.session, review.approvedAt);
   const retrievedAt = [capturedAt, review.catalogue.retrievedAt, review.minuteMap.retrievedAt].sort().at(-1)!;
   return tltPremarketSignal({
@@ -163,7 +175,7 @@ export async function prepareTltPremarket(root: string, opts: {
   environmentKey?: string; signal?: AbortSignal
 }) {
   const clock = opts.clock ?? clockNow, at = clock(), session = latestFirstRateSession(at);
-  const { earliest, expires } = tltPremarketClocks(session);
+  const { earliest, expires, nextDay } = tltPremarketClocks(session);
   if (at >= expires) return { session, status: "expired" };
   if (at < earliest) return { session, status: "source_delay" };
   if (!opts.live) return { session, status: (await loadTltPremarket(root, at)) ? "cached" : "skipped_public_only" };
@@ -187,13 +199,18 @@ export async function prepareTltPremarket(root: string, opts: {
         charged: headers.get("x-bars-charged"), text, sha256, date: headers.get("date") ?? "", retrievedAt: clock() };
     }
     const catalogue = await obtain(instrument);
-    sourceVintage(catalogue, session, clock());
+    const vintageAt = sourceVintage(catalogue, session, clock());
     const minuteMap = await obtain(coveragePath(session));
     marketHistoryPremarketMinutes(minuteMap, session, clock());
+    if (nextDay && Date.parse(minuteMap.date) < Date.parse(vintageAt))
+      throw Error("TLT minute coverage predates the delivered catalogue");
     let originals: Hours[] | undefined;
     try {
       originals = (await reviewedMarketHistoryRangeSources(root, "TLT", session, clock()))?.native;
-      if (originals) marketHistoryPremarketChange(originals, session, clock());
+      if (originals) {
+        marketHistoryPremarketChange(originals, session, clock());
+        if (nextDay && !extendedAfterDelivery(originals, vintageAt)) originals = undefined;
+      }
     } catch {
       // Preserve a damaged or core-only range receipt. A fresh approved premarket query can still qualify.
       originals = undefined;
@@ -222,7 +239,7 @@ export async function prepareTltPremarket(root: string, opts: {
     const verifiedAt = clock();
     if (verifiedAt >= expires) return { session, status: "expired" };
     const native = originals.map(digest);
-    const review: Review = { method: policy, session, catalogue, minuteMap, approvedAt: verifiedAt, native };
+    const review: Review = { method: policy(session), session, catalogue, minuteMap, approvedAt: verifiedAt, native };
     const sample = replayTltPremarket(review, originals, verifiedAt);
     for (const [i, id] of native.entries()) {
       const common = await readResearchReceipt<Hours>(join(rootPath(root), "regular-session-ranges-v1", "objects", id + ".json"));

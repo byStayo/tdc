@@ -1,3 +1,9 @@
+## December 12 at 9:48 p.m. Eastern · Next-day TLT delivery verified
+
+The [provider’s current coverage notice](https://getmarkethistory.com/docs/coverage/) and live December 11 TLT catalog both confirm next-day delivery. This supersedes the 48-hour delay described in the previous entry for new US stock tapes only. The private premarket collector verified both boundary minutes, 215 active minutes, and agreement across all four hourly grids. The native source updated December 12 at 08:38:14 UTC. Receipt approval was December 13 at 02:46:30.697 UTC. The old timing rule remains in place for sessions before December 11. Fifteen checks including next-day admission, source-vintage mismatches and immutable premarket replay passed. A later public issue still needs Friday's independent regular range for the Monday TLT comparison.
+
+SEC MIDAS confirmed the unchanged third-quarter source for all five ETFs with an HTTP 304. The latest ETFIQ file still covers December 10 and its preceding NAV date is December 9. No new FINRA sample was attempted without an active configuration.
+
 ## December 12 at 9:40 p.m. Eastern · Revised index history
 
 An unchanged vendor delivery could previously reuse its old comparison without inspecting the latest Cboe file. The collector now rechecks the two current sources and preserves the old checked receipts for their original issues. Live verification found four VIX discrepancies, five VXN and ten RVX, all on dates with prior agreement. The latest affected session in each series is December 2. The December 11 Dow and TLT volatility ranks and S&P 500 term comparison passed. SPY's options study still requires all 61 VIX closes. The private board identifies the affected dates. The first window entirely past those dates ends March 3, 2027 if the feeds do not reconcile sooner. Eight source and preview tests passed. No vote, public issue or outcome changed.

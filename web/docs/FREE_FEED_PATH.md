@@ -1,5 +1,10 @@
 # Free feed access and alternatives
 
+## December 12 next-day consolidated delivery
+
+The delivery rule for the [US consolidated equity catalog](https://getmarkethistory.com/docs/coverage/) has changed since November. The [TLT catalog](https://getmarkethistory.com/api/v1/stocks/us/TLT) showed Friday, December 11 prices through 23:59 UTC, updated Saturday at 08:38:14 UTC. The matched daily preparation used the [extended-hours query](https://getmarkethistory.com/docs/bars/) for all four raw and split-only hourly grids, independent of regular-hours consumption. Both endpoint minutes were recorded. All 215 active minutes and the inactive intervals accounted for the full 330-minute premarket. The change allows an ordinary next-day check before entry whenever the vendor has actually delivered the tape. It does not alter earlier studies, archived feature clocks, the options-tape policy or regular-session settlement.
+
+
 ## November 24 independent daily price lead
 
 QuantQuote lists three years of split-adjusted daily prices, dividends and splits on its free Starter tier. Requests to its documented daily endpoint for the November 23 SPY, QQQ, IWM, DIA and TLT bars all returned HTTP 401 without a key. Its terms permit internal analysis and display, require separate consent for redistributing raw data and end use rights on termination. The published terms do not establish continued retention of this product’s immutable public evaluation archive. The price documentation describes split-adjusted daily aggregates without identifying the listing opening and closing executions. No five-fund comparison could be made. The captured statuses and request hashes remain in the publisher’s private evidence. [Price fields](https://quantquote.com/data/historical-stock/) · [API and Starter plan](https://quantquote.com/) · [Terms, sections 2, 3 and 11](https://quantquote.com/terms-of-service/)
