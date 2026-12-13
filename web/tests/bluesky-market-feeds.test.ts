@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { collectMarketFeedDiagnostic } from "../lib/consensus/bluesky-market-feeds.ts";
+import { collectMarketFeedDepth, collectMarketFeedDiagnostic } from "../lib/consensus/bluesky-market-feeds.ts";
 import { privateIdentifier } from "../lib/consensus/bluesky.ts";
 
 const now = Date.parse("2026-12-12T22:00:00.000Z");
@@ -74,4 +74,60 @@ test("a substituted generator or an incomplete HTTP delivery yields no diagnosti
   await assert.rejects(collectMarketFeedDiagnostic(optOuts, fixture([]).read, { stocks: ["bad-pin"] }), { reason: "stream_schema" });
   await assert.rejects(collectMarketFeedDiagnostic(optOuts, async () => new Response(null, { status: 503 }), pins),
     { reason: "provider_rejected" });
+});
+
+test("depth follows only per-feed cursors, rechecks posts and drops cross-account copies and opt-outs before thresholding",async t=>{
+  t.mock.timers.enable({apis:["Date"],now});
+  const entries=Array.from({length:16},(_,i)=>view(i,60,"$SPY bullish update "+i));
+  entries[12]=view(12,60,"$SPY bullish update 4 https://fixture.invalid");
+  const later=view(0,35,"$SPY bearish");
+  const rows=[...entries,later];
+  const plain=fixture(rows,rows.filter(r=>r!==entries[5]));
+  let calls=0;
+  const feed: typeof fetch = async (input,init)=>{
+    const u=new URL(String(input));
+    if (!u.pathname.endsWith("getFeed")) return plain.read(input,init);
+    calls++;
+    if (!u.searchParams.has("cursor")) return Response.json({feed:entries.slice(0,9).map(post=>({post})),cursor:"page?&next"});
+    assert.equal(u.searchParams.get("cursor"),"page?&next");
+    return Response.json({feed:[...entries.slice(8),later].map(post=>({post}))});
+  };
+  const result=await collectMarketFeedDepth({actors:[privateIdentifier(entries[3].author.did)],records:[]},feed,pins);
+  assert.equal(calls,2);
+  assert.equal(result.scope,"private-diagnostic");
+  assert.equal(result.published,false);
+  assert.equal(result.sampledRows,18);
+  assert.equal(result.copiesRemoved,2);
+  assert.equal(result.marketSyntaxComparison?.upward,11);
+  assert.equal(result.marketSyntaxComparison?.downward,1);
+  assert.equal(result.confirmedOriginals,15);
+  assert.equal(result.matchedRecords,13);
+  assert.equal(result.readings.find(x=>x.instrument==="SPY")!.participants,12);
+  assert.equal(result.readings.find(x=>x.instrument==="SPY")!.distribution?.downward,1);
+  assert.doesNotMatch(JSON.stringify(result),/fixture|bearish|bullish|page\?|did:|bafyre/);
+});
+
+test("repeated or malformed pagination cannot produce a diagnostic and never alters the single-page method",async t=>{
+  t.mock.timers.enable({apis:["Date"],now});
+  for(const cursor of ["loop",{},null,"bad\nvalue","a".repeat(2049)]){
+    const rows=[view(1)], original=fixture(rows);
+    const read: typeof fetch = async (input,init)=>String(input).includes("feed.getFeed?")
+      ? Response.json({feed:[{post:rows[0]}],cursor}) : original.read(input,init);
+    await assert.rejects(collectMarketFeedDepth(optOuts,read,pins));
+    assert.equal((await collectMarketFeedDiagnostic(optOuts,read,pins)).sampledRows,1);
+  }
+});
+
+test("even an unending ranking stops at 25 pages per feed and counts a repeated post once",async t=>{
+  t.mock.timers.enable({apis:["Date"],now});
+  const rows=[view(1)], original=fixture(rows);
+  let calls=0;
+  const read: typeof fetch = async (input,init)=>String(input).includes("feed.getFeed?")
+    ? Response.json({feed:[{post:rows[0]}],cursor:String(++calls)}) : original.read(input,init);
+  const r=await collectMarketFeedDepth(optOuts,read,pins);
+  assert.equal(calls,25);
+  assert.equal(r.matchedRecords,1);
+  assert.equal(r.marketSyntaxComparison,null);
+  assert.equal(r.status,"insufficient_sample");
+  assert.ok(r.readings.every(r=>r.distribution===null));
 });

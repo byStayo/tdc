@@ -184,7 +184,8 @@ test("TLT after an ordinary Friday replays its hourly originals, both boundary m
     const body = u.pathname === "/api/v1/stocks/us/TLT" ? {
       dataset: "stocks/us", ticker: "TLT", contract: { exchange: "NASDAQ", status: "active" },
       bars: { timeframes: [{ timeframe: "1m", feed: "consolidated", venue: "US consolidated tape", last: day + "T23:59:59.000Z", updated: at }] },
-    } : { ticker: "TLT", dataset: "stocks/us", feed: "consolidated", timeframe: "1m", reliable: true, witness: "iex",
+    } : { ticker: "TLT", dataset: "stocks/us", feed: "consolidated", timeframe: "1m", hours: u.searchParams.get("hours"),
+      reliable: true, witness: "iex",
       start: u.searchParams.get("start"), end: u.searchParams.get("end"), bars: 330, present: 330,
       missing: { venue_break: 0, market_wide: 0, this_ticker: 0, traded: 0 }, ranges: [] };
     return new Response(JSON.stringify(body), { headers: { date: new Date(at).toUTCString(), "content-type": "application/json" } });

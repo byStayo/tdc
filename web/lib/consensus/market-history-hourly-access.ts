@@ -1,11 +1,12 @@
 import { setTimeout as wait } from "node:timers/promises";
 import { createHash } from "node:crypto";
+import { exchangeSessions } from "./exchange-calendar.ts";
 import { sourceChunk, sourceResponse } from "./source-failure.ts";
 import { freeMarketHistoryBalance, MARKET_HISTORY_ETF_IDS, type MarketHistoryETF } from "./market-history-boundaries.ts";
 import type { DeliveredMarketHistoryHours, MarketHistoryGrid, MarketHistoryAdjustment } from "./market-history-closes.ts";
 
 export function etfHourSource(symbol: MarketHistoryETF, from: string, through: string, grid: MarketHistoryGrid,
-  adjustment: MarketHistoryAdjustment = "raw") {
+  adjustment: MarketHistoryAdjustment = "raw", hours?: "extended" | "regular") {
   if (!Object.hasOwn(MARKET_HISTORY_ETF_IDS, symbol)) throw new Error("Unsupported Market History ETF");
   const validDay = (day: string) => /^\d{4}-\d\d-\d\d$/.test(day) && Number.isFinite(Date.parse(day)) &&
     new Date(day).toISOString().slice(0, 10) === day;
@@ -14,6 +15,16 @@ export function etfHourSource(symbol: MarketHistoryETF, from: string, through: s
   const url = new URL(`https://getmarkethistory.com/query/v1/bars/stocks/us/${symbol}/1h`);
   url.search = new URLSearchParams({ start: from, end: through, feed: "consolidated", adjust: adjustment, tz: grid,
     limit: "5000", format: "jsonl" }).toString();
+  if (hours === "regular") {
+    const days = exchangeSessions(from, through);
+    if (days.length > 12 || days[0] !== from || days.at(-1) !== through) throw Error("Regular recovery exceeds the session bound");
+    // A regular day intersects seven hourly buckets on either grid. Bound the HTTP result as well.
+    url.searchParams.set("limit", "100");
+    url.searchParams.set("hours", hours);
+  } else if (hours !== undefined) {
+    if (hours !== "extended" || symbol !== "TLT" || from !== through) throw Error("Extended hours require one TLT session");
+    url.searchParams.set("hours", hours);
+  }
   return url.href;
 }
 
@@ -49,8 +60,9 @@ export function fetchFreeTltHours(from: string, through: string, grid: MarketHis
 
 /** Only authenticated read requests to the provider's official authority. It receives the key in the header. */
 export async function fetchFreeEtfHours(symbol: MarketHistoryETF, from: string, through: string, grid: MarketHistoryGrid,
-  account: FreeHourlyAccount, fetcher: typeof fetch = fetch, adjustment: MarketHistoryAdjustment = "raw"): Promise<DeliveredMarketHistoryHours> {
-  const source = etfHourSource(symbol, from, through, grid, adjustment);
+  account: FreeHourlyAccount, fetcher: typeof fetch = fetch, adjustment: MarketHistoryAdjustment = "raw",
+  hours?: "extended" | "regular"): Promise<DeliveredMarketHistoryHours> {
+  const source = etfHourSource(symbol, from, through, grid, adjustment, hours);
   if (typeof account.key !== "string" || !account.key.trim() || /[\r\n]/.test(account.key)) throw new Error("Invalid owner-provided Market History key");
   const authenticated = (url: string) => authenticatedFreeMarketHistoryResponse(url, account.key, fetcher, account.signal);
   if (account.remaining === undefined) {
@@ -58,7 +70,7 @@ export async function fetchFreeEtfHours(symbol: MarketHistoryETF, from: string, 
     const status = await authenticated("https://getmarkethistory.com/query/v1/fee-rules?dataset=stocks%2Fus&scheme=regulatory_levy&at=" + through);
     try { account.remaining = freeMarketHistoryBalance(status.headers); } finally { await status.body?.cancel(); }
   }
-  const maxBars = Math.ceil(((Date.parse(through) - Date.parse(from)) / 3_600_000 + 25) / 100) * 100;
+  const maxBars = hours === "regular" ? 100 : Math.ceil(((Date.parse(through) - Date.parse(from)) / 3_600_000 + 25) / 100) * 100;
   if (account.remaining < maxBars) throw new Error("Market History free allowance cannot cover this bounded hourly request");
   const response = await authenticated(source);
   const reader = response.body!.getReader(), chunks: Uint8Array[] = [];
@@ -74,7 +86,7 @@ export async function fetchFreeEtfHours(symbol: MarketHistoryETF, from: string, 
   } finally { await reader.cancel().catch(() => undefined); reader.releaseLock(); }
   const bytes = Buffer.concat(chunks);
   const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-  const headers = Object.fromEntries(["content-type", "date", "x-feed", "x-session", "x-row-count", "x-data-through",
+  const headers = Object.fromEntries(["x-hours", "content-type", "date", "x-feed", "x-session", "x-row-count", "x-data-through",
     "x-bars-charged", "x-bars-remaining", "x-bars-paid-remaining", "x-cap-remaining", "x-next-cursor", "x-limit-clamped", "link"]
     .flatMap(h => response.headers.has(h) ? [[h, response.headers.get(h)!]] : []));
   account.remaining = freeMarketHistoryBalance(response.headers);

@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { marketInstruments, marketStances, MINIMUM_PARTICIPANTS, privateIdentifier, type CueCounts, type Exclusions } from "./bluesky.ts";
+import { marketInstruments, marketStances, xStanceAnalysis, MINIMUM_PARTICIPANTS, privateIdentifier, type CueCounts, type Exclusions } from "./bluesky.ts";
 import { BlueskyFailure } from "./bluesky-failure.ts";
 import { publicBlueskyPost, socialObject } from "./social-annotation-source.ts";
 import { INSTRUMENTS } from "./types.ts";
@@ -16,6 +16,13 @@ const generators = {
     "9bc6a494994cd7e539d20c481b1eb0ce1396f0e76b12f55f626e101390427689",
     "51c1346c528f3ad9164b87a2512dd384cb300aab8a33c403b4043cd6983b21ae",
   ],
+};
+const etfGenerators = {
+  SPY: ["d912b3989e306246b2585097bcc582a1c0b054ce8d85e1e4b9b3cc55abb3aec0"],
+  QQQ: ["8942c691d33dec5cc580145a35edd2737c111dce6dc03ffcf04d5f3474f0349d"],
+  IWM: ["5863d870f36c6d2fdba102ec3bd55d1f8d8296def8231d1774497b20781d45cd"],
+  DIA: ["df4f17b6aa00d1bf5d71f3874a4349d399e18952f5aba7faa6eff703448a3a21"],
+  TLT: ["f5f5f1607bbeb2a828c603732c72ef74be8c38f75f9e16b3421a8441f4815af6"],
 };
 const source = "https://public.api.bsky.app/xrpc/app.bsky.";
 const typedTime = (s: unknown) => typeof s === "string" && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,9})?(?:Z|[+-]\d\d:\d\d)$/.test(s) ? Date.parse(s) : NaN;
@@ -35,6 +42,19 @@ export async function collectMarketFeedDay(exclusions: Exclusions, fetcher: type
     ...await collectFeedRows(exclusions, fetcher, generators, 86_400_000) };
 }
 
+/** Wider coverage trial only. It cannot become a first-page daily sample or a Jetstream receipt. */
+export async function collectMarketFeedDepth(exclusions: Exclusions, fetcher: typeof fetch = fetch,
+  pinned: Readonly<Record<string, readonly string[]>> = generators) {
+  return { method: "bluesky-market-feed-depth-v1", scope: "private-diagnostic",
+    ...await collectFeedRows(exclusions, fetcher, pinned, 86_400_000, true) };
+}
+
+/** A generator title is never a post label. Text must independently identify the fund. */
+export async function collectFundFeedDay(exclusions: Exclusions, fetcher: typeof fetch = fetch) {
+  return { method: "bluesky-five-fund-feeds-v1", scope: "private-diagnostic",
+    ...await collectFeedRows(exclusions, fetcher, etfGenerators, 86_400_000, true) };
+}
+
 export function publicMarketFeedDay(sample: Awaited<ReturnType<typeof collectMarketFeedDay>>, now = Date.now()): CommunitySample {
   const verified = Date.parse(sample.verifiedAt), lag = verified - Date.parse(sample.endedAt);
   if (sample.method !== MARKET_FEED_DAY || sample.scope !== "current-only" || sample.status !== "sampled" ||
@@ -52,7 +72,7 @@ export function publicMarketFeedDay(sample: Awaited<ReturnType<typeof collectMar
 }
 
 async function collectFeedRows(exclusions: Exclusions, fetcher: typeof fetch,
-  pinned: Readonly<Record<string, readonly string[]>>, lookback: 840_000 | 86_400_000) {
+  pinned: Readonly<Record<string, readonly string[]>>, lookback: 840_000 | 86_400_000, depth = false) {
   const cutoff = Date.now() - 15_000, start = cutoff - lookback;
   const deadline = AbortSignal.timeout(90_000);
   const digest = createHash("sha256");
@@ -77,16 +97,20 @@ async function collectFeedRows(exclusions: Exclusions, fetcher: typeof fetch,
     finally { reader.releaseLock(); }
     const payload = Buffer.concat(chunks);
     digest.update(payload).update("\n");
-    const list = socialObject(JSON.parse(new TextDecoder("utf-8", {fatal: true}).decode(payload)))[field];
+    const responseData = socialObject(JSON.parse(new TextDecoder("utf-8", {fatal: true}).decode(payload)));
+    const list = responseData[field];
+    const cursor = depth && field === "feed" ? responseData.cursor : undefined;
+    if (cursor !== undefined && (typeof cursor !== "string" || !cursor || cursor.length > 2048 || /[\u0000-\u001f]/.test(cursor)))
+      throw new BlueskyFailure("stream_schema");
     if (!Array.isArray(list) || list.length > limit) throw new BlueskyFailure("stream_schema");
     events += list.length;
     if (events > 100_000) throw new BlueskyFailure("event_limit");
-    return list.map(socialObject);
+    return { items: list.map(socialObject), cursor };
   }
 
   const feeds = new Set<string>();
   for (const [query, pins] of Object.entries(pinned)) {
-    const list = await page("unspecced.getPopularFeedGenerators", new URLSearchParams({ query, limit: "30" }), "feeds", 30);
+    const { items: list } = await page("unspecced.getPopularFeedGenerators", new URLSearchParams({ query, limit: "30" }), "feeds", 30);
     for (const pin of pins) {
       const entries = list.filter(row => typeof row.uri === "string" && privateIdentifier(row.uri) === pin);
       const uri = entries[0]?.uri;
@@ -96,7 +120,7 @@ async function collectFeedRows(exclusions: Exclusions, fetcher: typeof fetch,
       feeds.add(uri);
     }
   }
-  if (!feeds.size || feeds.size > 4) throw new BlueskyFailure("invalid_arguments");
+  if (!feeds.size || feeds.size > (pinned === etfGenerators ? 5 : 4)) throw new BlueskyFailure("invalid_arguments");
   function inspect(row: Record<string, unknown>) {
     const post = publicBlueskyPost(row);
     if (!post || post.uri.length > 180 || typeof row.cid !== "string" || !/^bafyre[a-z2-7]{53}$/.test(row.cid) ||
@@ -107,25 +131,42 @@ async function collectFeedRows(exclusions: Exclusions, fetcher: typeof fetch,
     const instruments = marketInstruments(post.text);
     if (!instruments.length) return;
     return { uri: post.uri, actor: privateIdentifier(post.did), cid: row.cid, created, indexed, instruments,
-      textHash: privateIdentifier(post.text), cues: marketStances(post.text) };
+      textHash: privateIdentifier(post.text), cues: marketStances(post.text),
+      shadow: depth ? xStanceAnalysis(post.text) : null,
+      copyHash: depth ? privateIdentifier(post.text.normalize("NFKC").toLowerCase().replace(/https?:\/\/\S+/gi," ").replace(/\s+/g," ").trim()) : "" };
   }
   type Candidate = NonNullable<ReturnType<typeof inspect>>;
   const candidates = new Map<string, Candidate>();
   const conflicts = new Set<string>();
-  let rows = 0;
+  const pageLimit = depth && pinned !== etfGenerators ? 25 : 1;
+  let rows = 0, pages = 0;
   for (const feed of feeds) {
-    const items = await page("feed.getFeed", new URLSearchParams({ feed, limit: "100" }), "feed", 100);
-    if (lookback === 86_400_000 && !items.length) throw new BlueskyFailure("stream_inactive");
-    rows += items.length;
-    for (const item of items) {
-      if (item.reason || item.reply) continue;
-      const candidate = inspect(socialObject(item.post));
-      if (!candidate || conflicts.has(candidate.uri)) continue;
-      const prior = candidates.get(candidate.uri);
-      if (prior && (prior.cid !== candidate.cid || prior.textHash !== candidate.textHash)) {
-        candidates.delete(candidate.uri);
-        conflicts.add(candidate.uri);
-      } else candidates.set(candidate.uri, candidate);
+    const used = new Set<string>();
+    const query = new URLSearchParams({ feed, limit: "100" });
+    // Ranked feeds need not be chronological. Never infer completeness from an old post.
+    for (let n = 0; n < pageLimit; n++) {
+      const {items,cursor} = await page("feed.getFeed", query, "feed", 100);
+      if (!items.length) {
+        if (n === 0 && lookback === 86_400_000) throw new BlueskyFailure("stream_inactive");
+        if (cursor) throw new BlueskyFailure("stream_schema");
+        break;
+      }
+      pages++;
+      rows += items.length;
+      for (const item of items) {
+        if (item.reason || item.reply) continue;
+        const candidate = inspect(socialObject(item.post));
+        if (!candidate || conflicts.has(candidate.uri)) continue;
+        const prior = candidates.get(candidate.uri);
+        if (prior && (prior.cid !== candidate.cid || prior.textHash !== candidate.textHash)) {
+          candidates.delete(candidate.uri);
+          conflicts.add(candidate.uri);
+        } else candidates.set(candidate.uri, candidate);
+      }
+      if (!cursor) break;
+      if (used.has(cursor)) throw new BlueskyFailure("stream_schema");
+      used.add(cursor);
+      query.set("cursor",cursor);
     }
   }
   if (!rows) throw new BlueskyFailure("stream_inactive");
@@ -134,7 +175,7 @@ async function collectFeedRows(exclusions: Exclusions, fetcher: typeof fetch,
   for (let i = 0; i < keys.length; i += 25) {
     const expected = new Set(keys.slice(i, i + 25)), query = new URLSearchParams();
     for (const uri of expected) query.append("uris", uri);
-    const posts = await page("feed.getPosts", query, "posts", 25);
+    const {items: posts} = await page("feed.getPosts", query, "posts", 25);
     for (const row of posts) {
       if (typeof row.uri !== "string" || !expected.delete(row.uri)) throw new BlueskyFailure("stream_schema");
       const candidate = inspect(row), original = candidates.get(row.uri)!;
@@ -143,20 +184,43 @@ async function collectFeedRows(exclusions: Exclusions, fetcher: typeof fetch,
     }
   }
   verified.sort((a,b) => b.created - a.created || b.indexed - a.indexed || a.uri.localeCompare(b.uri));
+  const copied = new Set<string>();
+  if (depth) {
+    const authors = new Map<string,string>();
+    for (const row of verified) {
+      const actor = authors.get(row.copyHash);
+      if (actor && actor !== row.actor) copied.add(row.copyHash);
+      authors.set(row.copyHash,row.actor);
+    }
+  }
+  const readable = depth ? verified.filter(row => !copied.has(row.copyHash)) : verified;
   const readings = INSTRUMENTS.map(instrument => {
     const actors = new Set<string>();
     const counts: CueCounts = { upward: 0, downward: 0, mixed: 0, unclassified: 0 };
-    for (const row of verified) {
+    for (const row of readable) {
       if (!row.instruments.includes(instrument) || actors.has(row.actor)) continue;
       actors.add(row.actor);
       counts[row.cues[instrument] ?? "unclassified"]++;
     }
     return { instrument, participants: actors.size, distribution: actors.size >= MINIMUM_PARTICIPANTS ? counts : null };
   });
+  // Compare the already frozen, more expressive syntax in memory. A Bluesky post is never an X example.
+  const shadow = { upward: 0, downward: 0, mixed: 0, guardedContext: 0, noSingleSubject: 0, noAttachedDirection: 0 };
+  if (depth && readings[0].distribution) {
+    const seen = new Set<string>();
+    for (const r of readable) {
+      if (seen.has(r.actor) || !r.shadow) continue;
+      seen.add(r.actor);
+      const cue = r.shadow.cues.MARKET;
+      if (cue && cue !== "unclassified") shadow[cue]++;
+      else shadow[r.shadow.abstentionReason ?? "noAttachedDirection"]++;
+    }
+  }
   if (deadline.aborted) throw new BlueskyFailure("cursor_timeout");
   return { published: false, rawContentSaved: false,
     status: readings[0].distribution ? "sampled" : "insufficient_sample", minimumParticipants: MINIMUM_PARTICIPANTS,
     startedAt: new Date(start).toISOString(), endedAt: new Date(cutoff).toISOString(), verifiedAt: new Date().toISOString(),
     expiresAt: new Date(cutoff + 86_400_000).toISOString(), feeds: feeds.size, sampledRows: rows,
-    matchedRecords: verified.length, readings, bytes, sourceDigest: digest.digest("hex") };
+    ...(depth && {pages, limitPerFeed: 100 * pageLimit, marketSyntaxComparison: readings[0].distribution ? shadow : null, confirmedOriginals: verified.length, copiesRemoved: verified.length - readable.length}),
+    matchedRecords: readable.length, readings, bytes, sourceDigest: digest.digest("hex") };
 }

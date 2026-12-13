@@ -3,7 +3,7 @@ import { join, resolve } from "node:path";
 import { acquirePublicationLock, finishPublicationLock } from "../publication-lock.ts";
 import { durableDirectory, durableJSON, syncDirectory } from "../publication-storage.ts";
 import { FIRST_PUBLIC_FORECAST } from "./cftc-release-clocks.ts";
-import { exchangeSession, trailingExchangeSessions } from "./exchange-calendar.ts";
+import { exchangeSession, exchangeSessions, trailingExchangeSessions } from "./exchange-calendar.ts";
 import { digest } from "./history.ts";
 import { freeMarketHistoryBalance, MARKET_HISTORY_ETF_IDS } from "./market-history-boundaries.ts";
 import {
@@ -521,7 +521,7 @@ async function trackingStart(dir: string, fund: RangeFund, target: string | unde
   return saved.recordedAt <= cutoff ? saved.session : undefined;
 }
 
-type RequestWindow = { from: string; through: string };
+type RequestWindow = { from: string; through: string; hours?: "regular" };
 type RangePlan = {
   fund: RangeFund;
   latest?: string;
@@ -530,8 +530,9 @@ type RangePlan = {
   missing: string[];
 };
 
-// A single native leg covers at most four UTC dates (<=97 buckets, one billing block).
-// A missing split pair can share a date with an earlier raw pair from a different window.
+// Default requests cover at most four UTC dates. Where several verified gaps would fall
+// outside that window, the provider's explicit regular-session filter and 100-row limit
+// can recover them together without a second daily claim or another billing block.
 function planRange(fund: RangeFund, dates: string[], known: Set<string>, started: string | undefined,
   delivered: string[], recent: string[], blocked: Set<string>): RangePlan {
   const latest = dates.find(day => known.has(day));
@@ -545,7 +546,11 @@ function planRange(fund: RangeFund, dates: string[], known: Set<string>, started
   // for settlement, even if a later range is already on display.
   plan.lastChance = fund === "TLT" && actionable.includes(start) &&
     Date.parse(through) - Date.parse(start) === 3 * DAY;
-  const oldest = actionable[0];
+  const oldest = actionable[0], newest = actionable.at(-1)!;
+  if (Date.parse(newest) - Date.parse(oldest) > 3 * DAY && exchangeSessions(oldest, newest).length <= 12) {
+    plan.request = { from: oldest, through: newest, hours: "regular" };
+    return plan;
+  }
   const fresh = latest && recent.includes(latest) && Date.parse(through) - Date.parse(latest) <= DAY;
   // Work through older holes when caught up or only one day behind. Otherwise
   // restore current coverage first. No second window spends the same daily claim.
@@ -717,7 +722,7 @@ export async function prepareMarketHistoryRanges(root: string, opts: Preparation
       if (active.remaining < 100) throw Error("Insufficient free bars for a bounded range request");
     }
     async function fetchBasis(fund: RangeFund, basis: MarketHistoryAdjustment, window: RequestWindow) {
-      const { from, through: day } = window;
+      const { from, through: day, hours } = window;
       const pair: Loaded[] = [];
       for (const grid of grids) {
         const stem = [fund, from, day, basis, side(grid)].join("-") + ".json",
@@ -729,7 +734,7 @@ export async function prepareMarketHistoryRanges(root: string, opts: Preparation
           if (slot.aborted) throw Error("Hourly collection window ended");
           await requireFreeBalance(account, day);
           if (slot.aborted) throw Error("Hourly collection window ended");
-          const url = etfHourSource(fund, from, day, grid, basis),
+          const url = etfHourSource(fund, from, day, grid, basis, hours),
             claim = join(dir, "requests", newYorkDate(clock()));
           await durableDirectory(claim, 0o700);
           // Reserve at most one billable call per fund, grid and basis on this NY day. A crash may
@@ -742,7 +747,7 @@ export async function prepareMarketHistoryRanges(root: string, opts: Preparation
             throw e;
           }
           if (slot.aborted) throw Error("Hourly collection window ended");
-          const fresh = await fetchFreeEtfHours(fund, from, day, grid, account, fetcher, basis);
+          const fresh = await fetchFreeEtfHours(fund, from, day, grid, account, fetcher, basis, hours);
           if (fresh.source !== url) throw Error("Unexpected signed hourly source");
           if (Number(fresh.headers["x-bars-charged"]) > 100) throw Error("Unexpected free range charge");
           await durableDirectory(legs, 0o700);
@@ -759,7 +764,7 @@ export async function prepareMarketHistoryRanges(root: string, opts: Preparation
         }
         const query = new URL(delivery.source);
         if (
-          delivery.source !== etfHourSource(fund, from, day, grid, basis) ||
+          delivery.source !== etfHourSource(fund, from, day, grid, basis, hours) ||
           query.searchParams.get("start") !== from
         )
           throw Error("Stored request changed");
@@ -771,8 +776,17 @@ export async function prepareMarketHistoryRanges(root: string, opts: Preparation
       if (!request) continue;
       const { from, through } = request;
       try {
-        const raw = await pairFor(fund, "raw", through) ?? await fetchBasis(fund, "raw", request);
-        const splits = await pairFor(fund, "splits", through) ?? await fetchBasis(fund, "splits", request);
+        const controls = async (basis: MarketHistoryAdjustment) => {
+          const pair = await pairFor(fund, basis, through);
+          if (pair && request.hours) {
+            for (const day of dates) {
+              if (day < from || day >= through || verified.get(fund)!.has(day) || blocked.get(fund)!.has(day)) continue;
+              if (!await pairFor(fund, basis, day)) return fetchBasis(fund, basis, request);
+            }
+          }
+          return pair ?? fetchBasis(fund, basis, request);
+        };
+        const raw = await controls("raw"), splits = await controls("splits");
         for (const day of dates) {
           if (day < from || day > through || verified.get(fund)!.has(day) || blocked.get(fund)!.has(day)) continue;
           const first = await pairFor(fund, "raw", day) ?? raw;

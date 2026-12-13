@@ -12,6 +12,12 @@ The command prints only aggregate diagnostics and leaves the Jetstream candidate
 
 To include the check in one weekday harvest, run `TDC_BLUESKY_MARKET_FEEDS=1 bash scripts/weekday-harvest.sh`. It runs last under the publication lock and reports only status to standard error. Its exit code leaves the preparation result intact. The check is off by default.
 
+### Wider private coverage checks
+
+Run `npm run consensus:bluesky-private -- --market-depth` to check up to 25 pages of 100 records per market feed over the preceding day. Use `--fund-day` separately to check the first 100 rows of one pinned feed each for SPY, QQQ, IWM, DIA and TLT. The five feed names never determine which fund a post mentions. Both commands stop on a repeated cursor or a failed page and share the original 90-second and 50 MB limits.
+
+The checks confirm each candidate again using [getPosts](https://github.com/bluesky-social/atproto/blob/main/packages/bsky/lexicons/app/bsky/feed/getPosts.json), exclude matching text shared by different authors after removing links and normalizing case and spacing, and count only the latest qualifying original per participant per subject. The separate market syntax comparison applies the existing X classifier in memory when at least ten participants qualify. Its abstention counts help distinguish a lack of explicit calls from a lack of posts. These diagnostics cannot provide manual labels, an X sample, a consensus vote or a public aggregate. They leave both the current-day candidate and the Jetstream candidate intact. No post text or user identifiers are saved.
+
 ### Current market-feed sample
 
 For one opt-in weekday harvest use `TDC_BLUESKY_MARKET_DAY=1 bash scripts/weekday-harvest.sh`. The script reports only status on standard error and leaves preparation's exit code unchanged. If both Bluesky options are enabled, the script runs only this sample. Neither check runs by default. Staging still requires a separate manual command.

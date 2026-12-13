@@ -26,15 +26,15 @@ const hash = (raw: string) => createHash("sha256").update(raw).digest("hex");
 const instant = (n: number) => new Date(n).toISOString();
 const validId = (s: unknown): s is string => typeof s === "string" && /^[a-f0-9]{64}$/.test(s);
 const clockNow = () => new Date().toISOString();
-type MapRow = { start: string; end: string; bars: number; kind: string; traded?: number };
+type MapRow = { start: string; end: string; bars: number; kind: string; traded?: number; reason?: string };
 type PublicOriginal = {
   source: string; status: number; contentType: string; charged: string | null;
   text: string; sha256: string; date: string; retrievedAt: string;
 };
 type Review = { method: typeof policy; session: string; approvedAt: string; catalogue: PublicOriginal; minuteMap: PublicOriginal; native: string[] };
-const coveragePath = (session: string) => {
+const coveragePath = (session: string, extended = true) => {
   const c = tltPremarketClocks(session);
-  return instrument + "/gaps?" + new URLSearchParams({ timeframe: "1m", start: instant(c.first), end: instant(c.last) });
+  return instrument + "/gaps?" + new URLSearchParams({ timeframe: "1m", start: instant(c.first), end: instant(c.last), ...(extended && {hours: "extended"}) });
 };
 
 function verifyOriginal(original: PublicOriginal, path: string, asOf: string) {
@@ -62,7 +62,11 @@ function sourceVintage(original: PublicOriginal, session: string, asOf: string) 
 }
 
 export function marketHistoryPremarketMinutes(original: PublicOriginal, session: string, asOf: string) {
-  const data = verifyOriginal(original, coveragePath(session), asOf);
+  // Replay previously sealed coverage under its original URL. New requests always specify extended hours.
+  const extended = original.source !== host + coveragePath(session, false);
+  const data = verifyOriginal(original, coveragePath(session, extended), asOf);
+  if (extended ? data.hours !== "extended" || data.witness !== "iex" : data.hours !== undefined && data.hours !== "extended")
+    throw Error("TLT coverage is not extended-hours data");
   const { first, last, earliest } = tltPremarketClocks(session);
   if (data.ticker !== "TLT" || data.dataset !== "stocks/us" || data.feed !== "consolidated" || data.timeframe !== "1m" ||
     data.reliable !== true || (data.witness !== undefined && data.witness !== "iex") || Date.parse(data.start) !== first || Date.parse(data.end) !== last ||
@@ -74,7 +78,8 @@ export function marketHistoryPremarketMinutes(original: PublicOriginal, session:
   for (const r of data.ranges as MapRow[]) {
     const a = Date.parse(r.start), b = Date.parse(r.end), count = (b - a) / minute;
     if (!Number.isInteger(count) || count < 1 || a % minute !== 0 || a < previous || a <= first || b > last ||
-      !tally.has(r.kind) || r.bars !== count || (r.traded !== undefined && r.traded !== 0))
+      !tally.has(r.kind) || r.bars !== count || r.reason === "missing_data" ||
+      (extended ? r.traded !== 0 : r.traded !== undefined && r.traded !== 0))
       throw Error("Missing boundary, witnessed missing trade or inconsistent premarket coverage");
     previous = b; missing += count; tally.set(r.kind, tally.get(r.kind)! + count);
   }
@@ -88,16 +93,18 @@ export function marketHistoryPremarketMinutes(original: PublicOriginal, session:
 export function marketHistoryPremarketChange(originals: Hours[], session: string, asOf: string) {
   const c = tltPremarketClocks(session);
   if (originals.length !== 4) throw Error("Expected raw and split-only TLT hourly grids");
+  const hours = new URL(originals[0].source).searchParams.get("hours") === "extended" ? "extended" : undefined;
   const native = originals.map((d, i) => {
     if (!d || Object.keys(d.headers).some(h => /^(authorization|cookie|set-cookie|x-api-key|proxy-authorization)$/i.test(h)))
       throw Error("Invalid private TLT headers");
     freeMarketHistoryBalance(new Headers(d.headers));
-    const [grid, basis] = positions[i], captured = importMarketHistoryHours(d, "TLT", asOf, grid, basis);
+    if (new Headers(d.headers).get("x-hours") === "regular") throw Error("Regular hours cannot measure TLT premarket");
+    const [grid, basis] = positions[i], captured = importMarketHistoryHours(d, "TLT", asOf, grid, basis, hours);
     const query = new URL(d.source).searchParams;
     const from = query.get("start")!, through = query.get("end")!;
     if (from > session || through < session || Date.parse(captured.through) < c.last || Date.parse(captured.capturedAt) < c.last)
       throw Error("Hourly grid does not cover this TLT premarket");
-    const bars = parseMarketHistoryHours(captured, "TLT", grid, basis);
+    const bars = parseMarketHistoryHours(captured, "TLT", grid, basis, hours);
     if (bars[0].symbol_id !== MARKET_HISTORY_ETF_IDS.TLT) throw Error("TLT hourly instrument changed");
     return { from, through, bars: new Map(bars.map(bar => [Date.parse(bar.timestamp), bar])), capturedAt: captured.capturedAt };
   });
@@ -210,7 +217,7 @@ export async function prepareTltPremarket(root: string, opts: {
       originals = [];
       // A failed four-leg comparison is left pending; a later source correction can be verified on retry.
       for (const [grid, basis] of positions)
-        originals.push(await fetchFreeEtfHours("TLT", session, session, grid, account, fetcher, basis));
+        originals.push(await fetchFreeEtfHours("TLT", session, session, grid, account, fetcher, basis, "extended"));
     }
     const verifiedAt = clock();
     if (verifiedAt >= expires) return { session, status: "expired" };

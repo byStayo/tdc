@@ -7,6 +7,7 @@ import test, { type TestContext } from "node:test";
 import { exchangeSession } from "../lib/consensus/exchange-calendar.ts";
 import { replaceFirstRatePremarket } from "../lib/consensus/firstrate-premarket.ts";
 import { prepareMarketHistoryRanges } from "../lib/consensus/market-history-ranges.ts";
+import { importMarketHistoryHours } from "../lib/consensus/market-history-closes.ts";
 import { etfHourSource } from "../lib/consensus/market-history-hourly-access.ts";
 import { durableJSON } from "../lib/publication-storage.ts";
 import { loadTltPremarket, prepareTltPremarket } from "../lib/consensus/market-history-premarket.ts";
@@ -16,7 +17,7 @@ import { missingSignals } from "../lib/consensus/registry.ts";
 const friday = "2026-11-27", monday = "2026-11-30T12:45:00.000Z", nextOpen = "2026-11-30T14:30:00.000Z";
 const privateDir = ".consensus/private-market-history/tlt-premarket-v1";
 const controls = () => ({
-  paid: false, late: false, missingFirst: false, witnessedGap: false,
+  paid: false, late: false, missingFirst: false, witnessedGap: false, reportedLoss: false,
   missingLast: false, badCount: false, differentSplit: false, differentInterior: false, partialHour: false, requests: [] as string[]
 });
 
@@ -38,13 +39,14 @@ function host(options = controls(), day = friday, at = monday) {
     }
     if (u.pathname.endsWith("/gaps")) {
       assert.equal(u.searchParams.get("timeframe"), "1m");
+      assert.equal(u.searchParams.get("hours"), "extended");
       const a = c.first + (options.missingFirst ? 0 : options.missingLast ? 329 : 50) * 60000;
       const start = new Date(a).toISOString(), end = new Date(a + 60000).toISOString();
       return json({
-        ticker: "TLT", dataset: "stocks/us", feed: "consolidated", timeframe: "1m", reliable: true, witness: "iex",
+        ticker: "TLT", dataset: "stocks/us", feed: "consolidated", timeframe: "1m", hours: "extended", reliable: true, witness: "iex",
         start: u.searchParams.get("start"), end: u.searchParams.get("end"), bars: 330, present: options.badCount ? 328 : 329,
         missing: { venue_break: 0, market_wide: 0, this_ticker: 1, traded: options.witnessedGap ? 1 : 0 },
-        ranges: [{ start, end, bars: 1, kind: "this_ticker", traded: options.witnessedGap ? 1 : 0 }]
+        ranges: [{ start, end, bars: 1, kind: "this_ticker", traded: options.witnessedGap ? 1 : 0, ...(options.reportedLoss && {reason:"missing_data"}) }]
       });
     }
     assert.equal(new Headers(init?.headers).get("authorization"), "Bearer fixture-key");
@@ -64,7 +66,7 @@ function host(options = controls(), day = friday, at = monday) {
     });
     return new Response(prices.map(x => JSON.stringify(x)).join("\n"), {
       status: 200, headers: {
-        ...balance, date,
+        ...balance, date, ...(u.searchParams.has("hours") && {"x-hours": u.searchParams.get("hours")!}),
         "content-type": "application/x-ndjson", "x-feed": "consolidated", "x-row-count": String(prices.length),
         "x-data-through": through, "x-bars-charged": "100", "x-session": half ? "Asia/Kolkata 00:00" : "exchange America/New_York 00:00"
       }
@@ -111,7 +113,7 @@ test("adjacent weekdays make zero network requests and a late discovery cannot b
 });
 
 test("a missing boundary minute, recorded source gap, inconsistent total or price basis suppresses only TLT", async t => {
-  for (const key of ["missingFirst", "missingLast", "witnessedGap", "badCount", "differentSplit", "differentInterior", "partialHour", "paid"] as const) {
+  for (const key of ["missingFirst", "missingLast", "witnessedGap", "reportedLoss", "badCount", "differentSplit", "differentInterior", "partialHour", "paid"] as const) {
     const root = await fixture(t), c = controls(); c[key] = true;
     await assert.rejects(prepareTltPremarket(root, options(host(c))));
     assert.equal(await loadTltPremarket(root, monday), null);
@@ -176,4 +178,48 @@ test("competing reviews share no price requests and an insufficient allowance se
   };
   await assert.rejects(prepareTltPremarket(empty, options(limited)), /insufficient/i);
   assert.equal(small.requests.some(k => k.startsWith("/query/v1/bars")), false);
+});
+
+test("the premarket requests all four extended grids and cannot inject them into ordinary price controls", async t => {
+  const root = await fixture(t), source = host();
+  const calls: string[] = [];
+  const fetcher: typeof fetch = async (url, init) => {
+    const u = new URL(String(url));
+    const response = await source(url,init);
+    if (u.pathname.endsWith("/1h")) {
+      assert.equal(u.searchParams.get("hours"),"extended");
+      calls.push(u.searchParams.get("tz") + "/" + u.searchParams.get("adjust"));
+    }
+    return response;
+  };
+  assert.equal((await prepareTltPremarket(root,options(fetcher))).status,"available");
+  assert.deepEqual(calls,["Asia/Kolkata/raw","exchange/raw","Asia/Kolkata/splits","exchange/splits"]);
+  const folder = join(root,privateDir,"objects");
+  for (const name of await readdir(folder)) {
+    const d = JSON.parse(await readFile(join(folder,name),"utf8"));
+    const q = new URL(d.source).searchParams;
+    const grid = q.get("tz") === "exchange" ? "exchange" : "Asia/Kolkata";
+    const basis = q.get("adjust") === "raw" ? "raw" : "splits";
+    assert.equal(d.headers["x-hours"],"extended");
+    assert.throws(() => importMarketHistoryHours(d,"TLT",monday,grid,basis));
+    d.headers["x-hours"] = "regular";
+    assert.throws(() => importMarketHistoryHours(d,"TLT",monday,grid,basis,"extended"));
+  }
+  assert.throws(() => etfHourSource("QQQ",friday,friday,"exchange","raw","extended"));
+  assert.throws(() => etfHourSource("TLT","2026-11-25",friday,"exchange","raw","extended"));
+});
+
+test("regular-only gap data or hourly data cannot be accepted as premarket", async t => {
+  for (const stage of ["gaps","1h"]) {
+    const root = await fixture(t), ordinary = host();
+    const fetcher: typeof fetch = async (input, init) => {
+      const res = await ordinary(input,init);
+      if (!new URL(String(input)).pathname.endsWith("/"+stage)) return res;
+      if (stage === "gaps") return new Response(JSON.stringify({ ...await res.json(), hours:"regular" }),{headers:res.headers});
+      res.headers.set("x-hours","regular");
+      return res;
+    };
+    await assert.rejects(prepareTltPremarket(root,options(fetcher)));
+    assert.equal(await loadTltPremarket(root,monday),null);
+  }
 });

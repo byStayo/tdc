@@ -296,6 +296,7 @@ function provider(opts: { paid?: boolean; missing?: RangeFund; capturedAt?: stri
         p.get("adjust")! as MarketHistoryAdjustment,
         { capturedAt: opts.capturedAt },
       );
+    if (p.has("hours")) actual.headers["x-hours"] = p.get("hours")!;
     return new Response(actual.text, { headers: actual.headers });
   };
   return { fetcher, publicCalls, signed, fees };
@@ -630,4 +631,32 @@ test("an invalid immutable review is reported without blocking another missing s
   assert.match(update.failures.TLT ?? "", /2026-12-01/);
   assert.deepEqual(update.pending.TLT, [bad]);
   assert.deepEqual(await readFile(filename), bytes);
+});
+
+test("one explicitly capped regular window restores ten TLT dates with four claims including the newest close", async t => {
+  const root = await temp(t), at = "2026-12-13T05:05:00.000Z", prior = "2026-11-25";
+  const from = "2026-11-30", through = "2026-12-11", dates = exchangeSessions(from,through);
+  await cached(root,"TLT",prior,prior,{capturedAt:at});
+  const providerState = provider({through,capturedAt:at});
+  const fetcher: typeof fetch = async (input, init) => {
+    const path = new URL(String(input)).pathname;
+    if (path.startsWith("/api/") && !path.endsWith("/TLT")) return new Response("offline",{status:503});
+    return providerState.fetcher(input,init);
+  };
+  const result = await prepareMarketHistoryRanges(root,{ live:true,fetcher,environmentKey:"fixture",clock:()=>at });
+  assert.deepEqual(result.verifiedSessions.TLT?.filter(s=>s>=from),dates);
+  assert.deepEqual(result.pending.TLT,[]);
+  assert.equal(providerState.signed.length,4);
+  for(const url of providerState.signed) {
+    const q = new URL(url).searchParams;
+    assert.equal(q.get("hours"),"regular");
+    assert.equal(q.get("limit"),"100");
+    assert.equal(q.get("start"),from);
+    assert.equal(q.get("end"),through);
+  }
+  const latest = await reviewedMarketHistoryRangeSources(root,"TLT",through,at);
+  assert.equal(latest?.row.session,through);
+  assert.equal(latest?.native.every(r => r.headers["x-hours"]==="regular"),true);
+  assert.equal((await readdir(join(root,privateRange,"requests/2026-12-13"))).length,4);
+  assert.throws(() => etfHourSource("TLT","2026-11-19",through,"exchange","splits","regular"));
 });

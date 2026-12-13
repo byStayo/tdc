@@ -5,6 +5,7 @@ import { acquirePublicationLock, finishPublicationLock } from "../lib/publicatio
 import { durableJSON } from "../lib/publication-storage.ts";
 import { digest } from "../lib/consensus/history.ts";
 import { TREASURY_CURVE_ID } from "../lib/treasury-curve-editorial.ts";
+import { completedListingWindow, reviewListingWindow } from "../lib/consensus/listing-comparison.ts";
 import { collectSessionMonitor } from "../lib/consensus/session-monitor.ts";
 import { prepareKibotPrimary } from "../lib/consensus/kibot-eod-primary.ts";
 import { prepareFirstRateRanges } from "../lib/consensus/firstrate-ranges.ts";
@@ -75,6 +76,13 @@ try {
   // Check both keyless sources in public-only mode too. Only the explicit
   // review command writes the public monitor, never daily preparation.
   const sessionMonitor = await collectSessionMonitor(PROJECT_ROOT).catch(() => null);
+  // Batch official closing executions once per completed week. Never feed the comparison to settlement or scoring.
+  const lastComplete = sessionMonitor?.funds[0]?.regular?.session;
+  const listingComparison = lastComplete && sessionMonitor.funds.every(f => f.regular?.session === lastComplete)
+    ? await Promise.resolve().then(() => reviewListingWindow(PROJECT_ROOT, completedListingWindow(lastComplete),
+        { live: mode.freePriceAccount, dailyCutoff: sessionMonitor.checkedAt, signal: AbortSignal.timeout(55_000) }))
+      .catch(() => ({ status: "listing_comparison_unavailable" }))
+    : { status: "regular_daily_unavailable" };
   const tltSettlementQualification = !mode.freePriceAccount ? { status: "skipped_public_only" } :
     await prepareTltBoundaryQualification(PROJECT_ROOT)
       .catch((error: Error) => ({ status: "unavailable", error: error.message.slice(0, 180) }));
@@ -102,6 +110,7 @@ try {
     firstRate,
     priorPremarket,
     sessionMonitor,
+    listingComparison,
     tltPremarket,
     tltClosingTrend,
     tltSettlementQualification,

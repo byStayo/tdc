@@ -1,5 +1,14 @@
 # The Daily Consensus completion plan
 
+### December 12 at 9:34 p.m. New York
+
+- [x] Restore the four equity sample downloads and approve 43 additional sessions. Publish the [reviewed edition](https://thedailyconsensus.com/consensus/2026-12-13T01-42-05-980Z.json) with 615 of 915 targets settled and 144 eligible forecast outcomes. Verify all 60 earlier archives, six published reports, and all 18 fund/market horizon combinations.
+- [x] Link every outstanding target to its actual missing price dates on the [roadmap](https://thedailyconsensus.com/roadmap#price-evidence). Add private input previews for 25 research cohorts and check the public edition before entry.
+- [x] Restore TLT extended-hour delivery, expand the bounded regular-session recovery window and verify both Nasdaq closing series plus the TLT split and dividend basis.
+- [ ] Obtain independent production-qualified controls for 14 TLT sessions, including evidence of the November 27 shortened session on both Nasdaq funds. The QQQ gap affects 51 forecasts and the TLT gaps affect 74. The other 175 open targets are future exits as of this update.
+- [ ] Qualify permitted social labels. Continue collecting point-in-time originals and prospective outcomes for eleven registered families. Only FX, rates and liquidity cast daily market votes. The independent readings are visible on the roadmap and do not qualify as votes.
+- [ ] Pass the strict audit after the actual gates are met and verify each of the fifteen eligible production models independently.
+
 ### November 24 at 1:44 p.m. New York
 
 - [x] Replay the requested November 19 pre-open edition and the November 20 edition separately. SPY, QQQ, IWM, DIA and TLT each have a verified eligible daily outcome on both dates. The owner-only report shows realized direction and the original decision. The public inventory shows the price status and original call for each fund.

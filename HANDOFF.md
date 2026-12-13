@@ -1,3 +1,12 @@
+## December 12 at 9:34 p.m. Eastern · Daily data repairs
+
+The latest public release remains the 8:42 p.m. edition below. These changes affect evidence collection. They do not amend the public forecast or previous settlements.
+
+- The daily collector now checks independent closing prints for QQQ and TLT plus the TLT split basis. The new listing comparison reproduced 32 executed Nasdaq closes and 16 TLT raw versus split-only pairs. Both funds had the expected early close on November 27. The comparison marks November 20 QQQ outside tolerance and preserves the previously reviewed regular-session evidence. All 16 TLT sessions agreed on direction. All 12 five-session comparisons agreed after the December 1 issuer payment. None of these checks certifies an executed listing opening trade.
+- Explicit extended hours restored the TLT premarket coverage map. Both last Friday's eligible endpoint minutes were present. A completed older four-grid trial passed and was rejected as stale for the coming session. The standard preparation routine still enforces the 48-hour delay. For an extended regular-session backlog, separate raw and split grids can now cover up to twelve exchange days per request window under the existing free cap.
+- Two new read-only Bluesky trials are documented in [the sample guide](web/docs/BLUESKY_SAMPLE.md). Both ran on actual public feeds. Neither established a directional distribution. No content, account identifiers, approvals or votes were retained.
+- Listing, regular-hour recovery, extended-hour and social checks passed, including focused replays of the affected cases. See [operations](web/docs/CONSENSUS_OPERATIONS.md) for the replay commands. No subscription, automation, production model, training split or archive was changed.
+
 ## December 12 at 8:42 p.m. Eastern · FirstRate restored and 153 outcomes settled
 
 [Edition 2026-12-13T01-42-05-980Z](https://thedailyconsensus.com/consensus/2026-12-13T01-42-05-980Z.json) is live at `32358ade3e5b587b30a89b9e31976e5db9a2659b`, Vercel production `dpl_8UAkLVBTHihSsQvjkf673fjuhR3e`. The checkout and remote matched at `86f8e00976673e286ee1cb4e08c96054e1de2b6d` before publication. The scoped technical collection cutoff was 01:36:13.798 UTC on December 13. Reviewed digest `e84eee3dd3f3476649064f5432939e36b7493a316169d846f4820f4c8b734c4a` used base `2026-12-13T00-14-03-125Z`. The locked publisher set the actual issue time to 01:42:05.980 UTC. Existing editorial reports and all 60 previous archives are byte-identical.

@@ -6,6 +6,8 @@ import { BlueskyFailure, blueskyFailureReport } from "../lib/consensus/bluesky-f
 async function operationFrom(args: string[]): Promise<PrivateBlueskyOperation> {
   if (args[0] === "--market-day" && args.length === 1) return { kind: "market-day" };
   if (args[0] === "--publish-market-day" && args.length === 1) return { kind: "publish-market-day" };
+  if (args[0] === "--fund-day" && args.length === 1) return { kind: "fund-day" };
+  if (args[0] === "--market-depth" && args.length === 1) return { kind: "market-depth" };
   if (args[0] === "--market-feeds" && args.length === 1) return { kind: "market-feeds" };
   if (args[0] === "--publish" && args.length === 1) return { kind: "publish" };
   if (args[0] === "--invalidate" && args.length === 1) return { kind: "invalidate" };

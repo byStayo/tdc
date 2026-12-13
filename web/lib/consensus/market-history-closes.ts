@@ -85,19 +85,25 @@ export async function fetchMarketHistoryHours(
   return capture;
 }
 
-function verifyDeliveredPage(capture: MarketHistoryCapture, url: URL, grid: MarketHistoryGrid, adjustment: MarketHistoryAdjustment) {
+function verifyDeliveredPage(capture: MarketHistoryCapture, url: URL, grid: MarketHistoryGrid,
+  adjustment: MarketHistoryAdjustment, hours?: "extended") {
   const query = url.searchParams, keys = [...query.keys()];
   const page = capture.pages?.[0], headers = page?.headers;
   const from = query.get("start"), end = query.get("end");
   const gridMatches = grid === "exchange" ? [null, "exchange"].includes(query.get("tz")) : query.get("tz") === grid;
   const session = headers?.["x-session"];
+  const regular = query.get("hours") === "regular" && headers?.["x-hours"] === "regular" &&
+    query.get("limit") === "100" && capture.count <= 100;
   // Market History treats venue and exchange clocks identically for US stocks.
   const sessionMatches = grid === "exchange"
     ? session === "exchange America/New_York 00:00" || session === "venue America/New_York 00:00"
     : session === "Asia/Kolkata 00:00";
   if (!from || !end || ![from, end].every(day => /^\d{4}-\d\d-\d\d$/.test(day) && instant(day + "T00:00:00Z")) ||
       from > end || Date.parse(end) - Date.parse(from) > 370 * 86_400_000 || url.hash ||
-      keys.length !== new Set(keys).size || keys.some(key => !["start", "end", "adjust", "feed", "limit", "format", "tz"].includes(key)) ||
+      keys.length !== new Set(keys).size || keys.some(key => !["start", "end", "adjust", "feed", "limit", "format", "tz", "hours"].includes(key)) ||
+      (hours === undefined ? (query.has("hours") && !regular) || (headers?.["x-hours"] != null && headers["x-hours"] !== "regular") :
+        hours !== "extended" || from !== end || url.pathname !== "/query/v1/bars/stocks/us/TLT/1h" ||
+        query.get("hours") !== hours || headers?.["x-hours"] !== hours) ||
       query.get("adjust") !== adjustment || query.get("feed") !== "consolidated" ||
       ![null, "jsonl"].includes(query.get("format")) || !gridMatches ||
       (query.has("limit") && (!/^[1-9]\d*$/.test(query.get("limit")!) || Number(query.get("limit")) < capture.count)) ||
@@ -114,12 +120,12 @@ function verifyDeliveredPage(capture: MarketHistoryCapture, url: URL, grid: Mark
 
 /** Normalize an owner's completed HTTP response. The provider's Date is the original retrieval clock. */
 export function importMarketHistoryHours(delivery: DeliveredMarketHistoryHours, symbol: string, cutoff: string,
-  grid: MarketHistoryGrid = "exchange", adjustment: MarketHistoryAdjustment = "raw"): MarketHistoryCapture {
+  grid: MarketHistoryGrid = "exchange", adjustment: MarketHistoryAdjustment = "raw", hours?: "extended"): MarketHistoryCapture {
   const source = new URL(delivery.source);
   if (source.pathname !== `/query/v1/bars/stocks/us/${symbol}/1h` || typeof delivery.text !== "string")
     throw new Error("Expected a delivered signed-in Market History hourly response");
   const supplied = new Headers(delivery.headers);
-  const headers = Object.fromEntries(["content-type", "date", "x-feed", "x-session", "x-row-count", "x-data-through",
+  const headers = Object.fromEntries([...(hours || supplied.has("x-hours") ? ["x-hours"] : []), "content-type", "date", "x-feed", "x-session", "x-row-count", "x-data-through",
     "x-bars-charged", "x-next-cursor", "x-limit-clamped", "link"].map(name => [name, supplied.get(name)]));
   const served = Date.parse(headers.date ?? "");
   if (!instant(cutoff) || !Number.isFinite(served) || served > Date.parse(cutoff)) throw new Error("Invalid Market History delivery date");
@@ -127,12 +133,12 @@ export function importMarketHistoryHours(delivery: DeliveredMarketHistoryHours, 
   const capture: MarketHistoryCapture = { source: delivery.source, text, sha256, count,
     capturedAt: new Date(served).toISOString(), through: headers["x-data-through"] ?? "",
     pages: [{ source: delivery.source, status: delivery.status, count, sha256, headers }] };
-  parseMarketHistoryHours(capture, symbol, grid, adjustment);
+  parseMarketHistoryHours(capture, symbol, grid, adjustment, hours);
   return capture;
 }
 
 export function parseMarketHistoryHours(capture: MarketHistoryCapture, symbol: string, grid: MarketHistoryGrid = "exchange",
-  adjustment: MarketHistoryAdjustment = "raw"): MarketHistoryHour[] {
+  adjustment: MarketHistoryAdjustment = "raw", hours?: "extended"): MarketHistoryHour[] {
   const url = new URL(capture.source);
   const delivered = url.pathname === `/query/v1/bars/stocks/us/${symbol}/1h`;
   if (url.origin !== "https://getmarkethistory.com" || url.username || url.password ||
@@ -143,7 +149,8 @@ export function parseMarketHistoryHours(capture: MarketHistoryCapture, symbol: s
       !instant(capture.capturedAt) || !instant(capture.through) || Date.parse(capture.through) > Date.parse(capture.capturedAt) ||
       !Number.isSafeInteger(capture.count) || capture.count < 1 || capture.count > 5000)
     throw new Error("Invalid Market History provenance");
-  if (delivered) verifyDeliveredPage(capture, url, grid, adjustment);
+  if (hours && !delivered) throw Error("Extended hours require a signed delivery");
+  if (delivered) verifyDeliveredPage(capture, url, grid, adjustment, hours);
   if (createHash("sha256").update(capture.text).digest("hex") !== capture.sha256)
     throw new Error("Market History body hash differs from its receipt");
   const from = url.searchParams.get("start"), through = url.searchParams.get("end");
