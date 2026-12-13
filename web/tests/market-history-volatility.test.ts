@@ -5,7 +5,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { exchangeSessions } from "../lib/consensus/exchange-calendar.ts";
 import { calculateConsensus } from "../lib/consensus/engines/v2.ts";
-import { collectMarketHistoryVolatility, validateMarketHistoryVolatility } from "../lib/consensus/market-history-volatility.ts";
+import { collectMarketHistoryVolatility, validateMarketHistoryVolatility, volatilityDisagreement } from "../lib/consensus/market-history-volatility.ts";
 
 const now = "2026-11-24T03:00:00.000Z";
 const through = "2026-11-20T00:00:00Z";
@@ -95,4 +95,53 @@ test("decimal curve boundaries are stable and a differing Cboe close withholds o
     assert.equal(signals[2].series.length,0);
     assert.equal(signals[0].status,"available");
   }
+});
+
+test("a later Cboe correction blocks even a cached vendor file and preserves the as-issued receipt", async t => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.parse(now) });
+  const dir = await mkdtemp(join(tmpdir(), "tdc-iv-correction-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const day = through.slice(0,10);
+  const original = await collectMarketHistoryVolatility(source(), dir);
+  const path = join(dir, day, "VIX-checked-" + original[0].source.sha256 + ".json");
+  const before = await readFile(path);
+  t.mock.timers.tick(60_000);
+  const asOf = new Date().toISOString();
+  const signals = await collectMarketHistoryVolatility(source(false,false,21,20,"VIX"), dir);
+  assert.equal(signals[0].failureKind, "validation");
+  assert.equal(signals[0].status, "unavailable");
+  assert.ok(signals.slice(1).every(s => s.status === "available"));
+  signals.forEach(validateMarketHistoryVolatility);
+  assert.deepEqual(await readFile(path), before);
+  assert.equal(await volatilityDisagreement(dir, "VIX", day, now), null);
+  const inspection = await volatilityDisagreement(dir, "VIX", day, asOf);
+  assert.deepEqual(inspection?.differences, ["2026-11-19"]);
+  assert.deepEqual(inspection?.earlierAgreement, ["2026-11-19"]);
+  assert.equal(exchangeSessions("2026-11-19", inspection!.outsideWindow!).length, 62);
+  assert.ok(!JSON.stringify(inspection).includes("close"));
+  const report = join(dir, "reviews", day, "VIX.json");
+  assert.equal((await stat(report)).mode & 0o777, 0o600);
+  assert.equal((await stat(join(dir,"reviews",day))).mode & 0o777, 0o700);
+  t.mock.timers.tick(60_000);
+  const restored = await collectMarketHistoryVolatility(source(), dir);
+  assert.deepEqual(restored, original);
+  assert.equal(await volatilityDisagreement(dir, "VIX", day, new Date().toISOString()), null);
+  assert.deepEqual(await readFile(path), before);
+});
+
+test("an unmatched first delivery never becomes a checked observation or a study input", async t => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.parse(now) });
+  const dir = await mkdtemp(join(tmpdir(), "tdc-iv-disagree-"));
+  t.after(() => rm(dir, { recursive:true, force:true }));
+  const day = through.slice(0,10), path = join(dir, "reviews", day, "VXN.json");
+  const signals = await collectMarketHistoryVolatility(source(false,false,21,20,"VXN"), dir);
+  assert.equal(signals[1].status,"unavailable");
+  assert.ok(!(await readdir(join(dir,day))).some(f => f.startsWith("VXN-checked-")));
+  const report = await volatilityDisagreement(dir, "VXN", day, now);
+  assert.deepEqual(report?.earlierAgreement, []);
+  assert.deepEqual(report?.differences, ["2026-11-19"]);
+  const stored = JSON.parse(await readFile(path, "utf8"));
+  stored.receipt.capture.bars += " ";
+  await writeFile(path, JSON.stringify(stored));
+  await assert.rejects(volatilityDisagreement(dir, "VXN", day, now), /modified/);
 });

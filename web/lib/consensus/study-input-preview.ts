@@ -10,6 +10,7 @@ import { outcomeWindowSessions } from "./evaluation.ts";
 import { availableExchangeSessions, exchangeSession, REVIEWED_EXCHANGE_THROUGH } from "./exchange-calendar.ts";
 import { latestFirstRateSession } from "./firstrate.ts";
 import { digest, validateSnapshot } from "./history.ts";
+import { volatilityDisagreement } from "./market-history-volatility.ts";
 import { readPreviousPremarketFeature } from "./previous-premarket-features.ts";
 import { PRIMARY_DEALER_POSITION_ID } from "./primary-dealer-positions.ts";
 import { previewFamilyInputs, type FeatureLane } from "./prospective-family-features.ts";
@@ -86,6 +87,22 @@ export async function previewStudyInputs(root: string, progress: Progress, editi
     if (lane) {
       if (!lanes.has(lane)) lanes.set(lane, previewFamilyInputs(root, snapshot, session, lane));
       const input = (await lanes.get(lane)!).find(row => row.instrument === instrument && row.family === family);
+      if (family === "options" && input?.reason === "as-issued-input-unavailable") {
+        const folder = join(root, ".consensus/private-volatility-indices");
+        const day = latestFirstRateSession(clock.openAt);
+        const issues = await Promise.all((["VIX", "VIX9D", "VIX3M"] as const).map(s =>
+          volatilityDisagreement(folder, s, day, asOf)));
+        const messages = issues.flatMap(item => {
+          if (!item) return [];
+          const prior = item.earlierAgreement.length;
+          const dates = item.differences.length <= 5 ? item.differences.join(", ") :
+            item.differences.length + " sessions from " + item.differences[0] + " to " + item.differences.at(-1);
+          return [item.symbol + " closes differ from Cboe on " + dates + ". " +
+            (prior ? "Earlier records agreed on " + prior + " of those dates. " : "") +
+            (item.outsideWindow ? "These dates leave the 61-session window on " + item.outsideWindow + "." : "")];
+        });
+        if (messages.length) return review(messages.join(" ") + " Recheck both feeds for corrections.");
+      }
       return input ? describe(input.reason) : failed;
     }
     const signal = (id: string) => snapshot.signals.find(s => s.id === id && s.status === "available");

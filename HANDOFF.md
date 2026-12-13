@@ -1,3 +1,7 @@
+## December 12 at 9:40 p.m. Eastern · Revised index history
+
+An unchanged vendor delivery could previously reuse its old comparison without inspecting the latest Cboe file. The collector now rechecks the two current sources and preserves the old checked receipts for their original issues. Live verification found four VIX discrepancies, five VXN and ten RVX, all on dates with prior agreement. The latest affected session in each series is December 2. The December 11 Dow and TLT volatility ranks and S&P 500 term comparison passed. SPY's options study still requires all 61 VIX closes. The private board identifies the affected dates. The first window entirely past those dates ends March 3, 2027 if the feeds do not reconcile sooner. Eight source and preview tests passed. No vote, public issue or outcome changed.
+
 ## December 12 at 9:34 p.m. Eastern · Daily data repairs
 
 The latest public release remains the 8:42 p.m. edition below. These changes affect evidence collection. They do not amend the public forecast or previous settlements.

@@ -1,8 +1,9 @@
 import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
+import { readdir } from "node:fs/promises";
 import { join } from "node:path";
 import { durableDirectory, durableJSON } from "../publication-storage.ts";
-import { exchangeSession, trailingExchangeSessions } from "./exchange-calendar.ts";
+import { exchangeSession, exchangeSessions, hasReviewedCalendarRange, trailingExchangeSessions } from "./exchange-calendar.ts";
 import { marketHistoryPreview } from "./market-history-preview.ts";
 import { readResearchReceipt } from "./research-price-capture.ts";
 import { sourceChunk, sourceFailureKind, sourceResponse } from "./source-failure.ts";
@@ -72,12 +73,18 @@ export function volatilityWindow(symbol: Index, capture: Capture, retrievedAt: s
 type CrossCheck = { through: string; rows: [string, number][]; sourceHash: string; rowsHash: string; verifiedAt: string };
 type Receipt = { retrievedAt: string; capture: Capture; comparison: CrossCheck };
 
-function verifyComparison(reading: Reading, check: CrossCheck) {
+function comparisonDifferences(reading: Reading, check: CrossCheck) {
   if (check.through !== reading.day || !instant(check.verifiedAt) || check.verifiedAt < reading.retrievedAt ||
       !/^[a-f0-9]{64}$/.test(check.sourceHash) || !Array.isArray(check.rows) ||
       check.rowsHash !== hash(check.rows) || check.rows.length !== reading.dates.length ||
-      check.rows.some(([date, close], i) => date !== reading.dates[i] || !Number.isFinite(close) ||
-        Math.abs(close - reading.closes[i]) > 1e-8))
+      check.rows.some((row, i) => !Array.isArray(row) || row.length !== 2 || row[0] !== reading.dates[i] ||
+        !Number.isFinite(row[1]) || row[1] <= 0))
+    throw new Error("Incomplete or invalid Cboe comparison");
+  return reading.dates.filter((_, i) => Math.abs(check.rows[i][1] - reading.closes[i]) > 1e-8);
+}
+
+function verifyComparison(reading: Reading, check: CrossCheck) {
+  if (comparisonDifferences(reading, check).length)
     throw new Error("Market History index closes differ from the Cboe source");
 }
 
@@ -117,7 +124,6 @@ async function compareOriginal(symbol: Index, reading: Reading, fetcher: Fetcher
   }
   const check = { through: reading.day, rows, sourceHash: createHash("sha256").update(bytes).digest("hex"),
     rowsHash: hash(rows), verifiedAt: new Date().toISOString() };
-  verifyComparison(reading, check);
   return check;
 }
 
@@ -142,8 +148,22 @@ async function collectIndex(symbol: Index, fetcher: Fetcher, directory?: string)
     return { ...original, retrievedAt: prior.comparison.verifiedAt };
   }
   const prior = await saved();
-  if (prior) return prior;
+  // A Cboe correction can land even when the vendor serves an identical bar file.
+  // A real refresh must compare both current deliveries. Historical checked proofs
+  // are immutable and are still replayed under their original clocks.
   const comparison = await compareOriginal(symbol, reading, fetcher);
+  const disputed = comparisonDifferences(reading, comparison);
+  if (directory) {
+    const review = join(directory, "reviews", reading.day);
+    const path = join(review, symbol + ".json");
+    if (disputed.length || await readResearchReceipt<VolatilityInspection>(path)) {
+      const receipt = { retrievedAt, capture, comparison };
+      await durableDirectory(review, 0o700);
+      await durableJSON(path, { receipt, sha256: hash(receipt) });
+    }
+  }
+  if (disputed.length) throw new Error("Market History index closes differ from the Cboe source");
+  if (prior) return prior;
   if (directory && file) {
     await durableDirectory(join(directory, reading.day), 0o700);
     try { await durableJSON(file, { retrievedAt, capture, comparison }, true); }
@@ -155,6 +175,52 @@ async function collectIndex(symbol: Index, fetcher: Fetcher, directory?: string)
     }
   }
   return { ...reading, retrievedAt: comparison.verifiedAt };
+}
+
+type VolatilityInspection = { receipt: Receipt; sha256: string };
+
+/** Private diagnostic only. A prior match explains a revision. It can never
+ * replace the current Cboe comparison or supply any rows to the model. */
+export async function volatilityDisagreement(directory: string, symbol: Index, day: string, asOf: string) {
+  if (!Object.hasOwn(indexes, symbol) || !exchangeSession(day) || !instant(asOf) || asOf > new Date().toISOString())
+    throw Error("Invalid volatility inspection");
+  const inspected = await readResearchReceipt<VolatilityInspection>(join(directory, "reviews", day, symbol + ".json"));
+  if (!inspected) return null;
+  if (inspected.sha256 !== hash(inspected.receipt)) throw Error("Volatility inspection was modified");
+  const { capture, retrievedAt, comparison } = inspected.receipt;
+  if (comparison.verifiedAt > asOf) return null;
+  const reading = volatilityWindow(symbol, capture, retrievedAt);
+  if (reading.day !== day) throw Error("Volatility inspection is for another session");
+  const dates = comparisonDifferences(reading, comparison);
+  if (!dates.length) return null;
+
+  const found = new Set<string>();
+  for (const prior of reading.dates.slice().reverse()) {
+    if (prior < dates[0] || found.size === dates.length) break;
+    const folder = join(directory, prior);
+    let names: string[];
+    try { names = await readdir(folder); }
+    catch (error) { if ((error as NodeJS.ErrnoException).code === "ENOENT") continue; throw error; }
+    for (const name of names) {
+      if (!name.startsWith(symbol + "-checked-") || !/^[A-Z0-9]+-checked-[a-f0-9]{64}\.json$/.test(name)) continue;
+      const saved = await readResearchReceipt<Receipt>(join(folder, name));
+      if (!saved || saved.comparison.verifiedAt >= comparison.verifiedAt) continue;
+      const original = volatilityWindow(symbol, saved.capture, saved.retrievedAt);
+      if (original.day !== prior || name !== symbol + "-checked-" + original.sha256 + ".json")
+        throw Error("Volatility inspection found an inconsistent prior source");
+      verifyComparison(original, saved.comparison);
+      for (const date of dates) {
+        const i = original.dates.indexOf(date);
+        if (i >= 0 && Math.abs(original.closes[i] - reading.closes[reading.dates.indexOf(date)]) <= 1e-8)
+          found.add(date);
+      }
+    }
+  }
+  const last = dates.at(-1)!;
+  const through = new Date(Date.parse(last) + 100 * dayMs).toISOString().slice(0, 10);
+  const outsideWindow = hasReviewedCalendarRange(last, through) ? exchangeSessions(last, through)[61] ?? null : null;
+  return { symbol, day, inspectedAt: comparison.verifiedAt, differences: dates,
+    earlierAgreement: dates.filter(date => found.has(date)), outsideWindow };
 }
 
 function signal(measure: Measure, retrievedAt: string, sample?: Evidence): Signal {
