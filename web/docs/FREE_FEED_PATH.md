@@ -1,5 +1,11 @@
 # Free feed access and alternatives
 
+## December 13 Nasdaq trade records
+
+- [The five-session replay](CONSENSUS_OPERATIONS.md#inspecting-the-five-missing-nasdaq-fund-dates) confirmed the five raw-versus-split daily comparisons, five independent issuer cash checks and five listing closes. Each listing close differed from the last regular minute's close. Using the common regular open, all five daily signs agreed. Both November 27 closing quantities matched the cross file. No license-qualified trade windows arrived. No new outcome followed.
+- [Massive](https://massive.com/knowledge-base/article/how-much-does-massives-feeds-handle-canceled-trades) describes historical marks on corrected and cancelled originals, including changes that arrive days later. One original row at the session time can already contain a replacement price. This supports looking for changes on the historical records themselves. It does not rule out independent corrected close messages, missing unreported trades or errors in another vendor's delivery.
+- [InsightSentry](https://www.insightsentry.com/docs/archive) includes exchange, tape and conditions but documents a seven-date trade window that excludes the dates in question. [Norgate](https://norgatedata.com/subscribe/eula.php) restricts the service and derived historical labels. [Sharadar](https://sharadar.com/blog/posts/sharadar-stock-prices-fund-prices-and-adjustments) reconstructs unadjusted opening prices. [Bigdata](https://bigdata.com/terms-and-conditions) does not provide the raw retention needed for reproducible checks under its ordinary grounding rights.
+
 ## December 13 option checks and Treasury curves
 
 The [December 7 Cboe correction notice](https://cdn.cboe.com/resources/release_notes/2026/Announcement_Regarding_Restated_Values_VIX_and_Related_Indices.pdf) explains the VIX, VXN and RVX discrepancies. [Cboe website terms](https://www.cboe.com/terms/) restrict verification of another feed. The [Market History data licence](https://getmarkethistory.com/docs/terms/) permits derivative indicators from that vendor. It does not grant access to exchange website materials for verification. Preserve prior archives. No new index or CFE comparison qualifies under those terms alone.

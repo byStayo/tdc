@@ -12,7 +12,7 @@ const header="Date,Symbol,ListingMarket,OpeningCross,ClosingCross,IntradayCross,
 // These official public statistics contain quantities, never auction prices.
 // Use them only to corroborate a dated closing execution, without disclosing
 // volumes or upgrading the existing price or corporate-action evidence.
-export function compareShortCrossVolume(c:Stats, listing:Closing, session:string, asOf:string) {
+export function verifiedShortCrossCounts(c:Stats, listing:Closing, session:string, asOf:string) {
   const clock=exchangeSession(session);
   const matches=listing.rows.filter(r=>r.session===session);
   const d=Date.parse(c.date);
@@ -40,7 +40,12 @@ export function compareShortCrossVolume(c:Stats, listing:Closing, session:string
   if (refs.length!==1 || refs[0][2]!=="" || !refs[0].slice(3,5).every(value=>
       /^[1-9]\d*$/.test(value) && Number.isSafeInteger(+value) && +value>=100))
     throw Error("Missing full-lot cross volumes");
-  return {fund:listing.symbol,session,openingVolumeConfirmed:true,closingVolumeMatches:+refs[0][4]===matches[0].shares,
+  return {opening:+refs[0][3],closing:+refs[0][4],closingVolumeMatches:+refs[0][4]===matches[0].shares};
+}
+
+export function compareShortCrossVolume(c:Stats, listing:Closing, session:string, asOf:string) {
+  const {closingVolumeMatches}=verifiedShortCrossCounts(c,listing,session,asOf);
+  return {fund:listing.symbol,session,openingVolumeConfirmed:true,closingVolumeMatches,
     openingPriceVerified:false,settlement:false,receivedAt:c.receivedAt};
 }
 
