@@ -91,3 +91,123 @@ test("the source document confirms all 14 columns, weekly differences and contra
       b.replace("0 0 0 5 0","1 0 0 4 0")])
     assert.throws(()=>comparePrintedWeeks(extractPrinted(bad,two,STUDY_CONTRACTS.SPY),x[0],one));
 });
+
+import { mkdtemp, rm, unlink } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { originalReportUrl } from "../lib/consensus/cftc-release-clocks.ts";
+import { positioning } from "../lib/consensus/collector.ts";
+import { applyScoringPolicy, calculateConsensus } from "../lib/consensus/engines/v2.ts";
+import { verifyCftcOriginal } from "../lib/consensus/cftc-originals.ts";
+import { validateFuturesAccounts } from "../lib/consensus/futures-evidence.ts";
+import { attachFuturesAccounts,verifyFuturesAccounts } from "../lib/consensus/futures-source.ts";
+import { observationDigest } from "../lib/consensus/history.ts";
+import { safeURL } from "../lib/consensus/public-source.ts";
+import { HORIZONS, INSTRUMENTS, type Signal, type Snapshot } from "../lib/consensus/types.ts";
+
+const mini=(signals:Signal[])=>({signals,cutoff:capture,engineVersion:"consensus-rules-2.0.0"} as Snapshot);
+async function fixture(run:(root:string)=>Promise<void>){
+  const root=await mkdtemp(join(tmpdir(),"tdc-futures-pair-"));
+  try {await run(root);} finally {await rm(root,{recursive:true,force:true});}
+}
+const table=(root:string,data=pair())=>positioning(async()=>new Response(JSON.stringify(data)),root);
+const pages=async (url:string)=>{
+  assert.ok([originalReportUrl(one),originalReportUrl(two)].includes(url));
+  return new Response(url===originalReportUrl(one)?print("20","13"):print("27","20",5));
+};
+const attach=async(root:string)=>{
+  const current=await table(root);
+  const calls:string[]=[];
+  const rows=await attachFuturesAccounts(root,current,async url=>{calls.push(url);return pages(url);});
+  assert.deepEqual(calls,[originalReportUrl(one),originalReportUrl(two)]);
+  return applyScoringPolicy(mini(rows)).signals;
+};
+
+test("only the exact dated CFTC futures-only file is a permitted public report",()=>{
+  const link=originalReportUrl(two);
+  assert.equal(safeURL(link),link);
+  for(const invalid of [link+"?test=1",link+"#source",link.replace("102726","102725"),link.replace("102726","023126"),
+      link.replace("futures/","combined/"),link.replace("/sites/","/files/../sites/"),"https://www.cftc.gov/"])
+    assert.throws(()=>safeURL(invalid));
+});
+
+test("two retained originals extend existing fields with no additional signal or altered votes",async t=>{
+  t.mock.timers.enable({apis:["Date"],now:Date.parse(capture)});
+  await fixture(async root=>{
+    const issued=await attach(root);
+    const plain=issued.map(({futuresAccounts,...signal})=>signal);
+    assert.equal(issued.filter(s=>s.futuresAccounts).length,5);
+    assert.equal(issued.length,12);
+    assert.deepEqual(issued.find(s=>s.futuresAccounts)!.futuresAccounts!.previous.netBps,[1000,500,-500,-1500,500]);
+    await verifyFuturesAccounts(root,issued,capture);
+    for(const fund of INSTRUMENTS){
+      assert.ok(await verifyCftcOriginal(root,mini(issued),fund));
+      for(const term of HORIZONS)assert.deepEqual(calculateConsensus(plain,fund,term,capture),
+        calculateConsensus(issued,fund,term,capture));
+    }
+    const before=observationDigest(mini(issued));
+    assert.notEqual(before,observationDigest(mini(plain)));
+    const changed=structuredClone(issued);
+    for(const s of changed)if(s.futuresAccounts){
+      s.futuresAccounts.current.retrievedAt="2026-11-03T00:01:00.000Z";
+      s.futuresAccounts.current.sha256="f".repeat(64);
+    }
+    assert.equal(observationDigest(mini(changed)),before);
+    assert.throws(()=>validateFuturesAccounts(changed,capture));
+    await assert.rejects(verifyFuturesAccounts(root,changed,"2026-11-03T00:01:00.000Z"));
+    const first=issued.find(s=>s.futuresAccounts)!.futuresAccounts!;
+    await unlink(join(root,".consensus/private-cftc-print/v1/bodies",first.previous.sha256+".json"));
+    await assert.rejects(verifyFuturesAccounts(root,issued,capture));
+  });
+});
+
+test("even balanced edits must match the exact report bytes at publication",async t=>{
+  t.mock.timers.enable({apis:["Date"],now:Date.parse(capture)});
+  await fixture(async root=>{
+    const good=await attach(root);
+    const mutations:((x:Signal)=>void)[]=[
+      s=>{delete s.futuresAccounts;}, s=>{s.instruments=["MARKET"];},
+      s=>{s.futuresAccounts!.previous.netBps[1]+=1;},s=>{s.futuresAccounts!.current.sha256="0".repeat(64);},
+      s=>{s.futuresAccounts!.current.netBps[0]+=5;},s=>{s.futuresAccounts!.previous.date="2026-10-21";},
+      s=>{Object.assign(s.futuresAccounts!.previous,{post:"omitted"});},s=>{s.futuresAccounts!.current.netBps[3]=0.1;},
+    ];
+    for(const edit of mutations){
+      const copy=structuredClone(good);
+      edit(copy.find(s=>s.futuresAccounts)!);
+      assert.throws(()=>validateFuturesAccounts(copy,capture));
+    }
+    const balanced=structuredClone(good);
+    const values=balanced.find(s=>s.futuresAccounts)!.futuresAccounts!.current.netBps;
+    values[3]++;values[4]--;
+    validateFuturesAccounts(balanced,capture);
+    assert.notEqual(observationDigest(mini(balanced)),observationDigest(mini(good)));
+    await assert.rejects(verifyFuturesAccounts(root,balanced,capture),/retained originals/);
+  });
+});
+
+test("reject uncorroborated dealer counts, incomplete fund coverage and a failed second request",async t=>{
+  t.mock.timers.enable({apis:["Date"],now:Date.parse(capture)});
+  await fixture(async root=>{
+    const bad=pair();
+    bad[0].dealer_positions_long_all="21";
+    await assert.rejects(attachFuturesAccounts(root,await table(root,bad),pages),/public table/);
+    await assert.rejects(attachFuturesAccounts(root,await table(root,pair().slice(1)),pages));
+    const current=await table(root);
+    await assert.rejects(attachFuturesAccounts(root,current,
+      async url=>url===originalReportUrl(two)?new Response(null,{status:503}):pages(url)));
+    assert.ok(current.every(s=>!s.futuresAccounts));
+  });
+});
+
+test("holiday capture is reviewable without relaxing the exact seven-day signed rule",async t=>{
+  t.mock.timers.enable({apis:["Date"],now:Date.parse(capture)});
+  await fixture(async root=>{
+    const shifted=[...rows("2026-10-19"),...rows(two,now,5)];
+    const current=await table(root,shifted);
+    const result=await attachFuturesAccounts(root,current,async url=>new Response(
+      url===originalReportUrl(two)?print("27","19",5):print("19","12")));
+    const issued=applyScoringPolicy(mini(result)).signals;
+    await verifyFuturesAccounts(root,issued,capture);
+    assert.equal(await verifyCftcOriginal(root,mini(issued),"SPY"),false);
+  });
+});

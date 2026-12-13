@@ -1,3 +1,5 @@
+import { publicDate } from "../public-normalization.ts";
+import { originalReportUrl } from "./cftc-release-clocks.ts";
 import {danishSourceURL} from "./danish-households.ts";
 import {savingsAPI} from "./treasury-savings-point.ts";
 import { createHash } from "node:crypto";
@@ -9,6 +11,7 @@ const HOSTS = new Set([
   "api.statbank.dk",
   "fred.stlouisfed.org",
   "publicreporting.cftc.gov",
+  "www.cftc.gov",
   "www.ecb.europa.eu",
   "data-api.ecb.europa.eu",
   "www.federalreserve.gov",
@@ -42,11 +45,18 @@ function savingsRequest(url:URL) {
   const match=/^record_date:gte:(20\d\d-\d\d-\d\d),record_date:lte:(20\d\d-\d\d-\d\d),/.exec(url.searchParams.get("filter")??"");
   return !!match && url.href===savingsAPI(match[1],match[2]);
 }
+function cftcPrint(input:string) {
+  const m=/\/(20\d{2})\/futures\/financial_lf(\d{2})(\d{2})\d{2}\.htm$/.exec(input);
+  if(!m)return false;
+  const day=m[1]+"-"+m[2]+"-"+m[3];
+  return publicDate(day)===day&&input===originalReportUrl(day);
+}
 export function safeURL(input: string): string {
   const url = new URL(input);
   if (
     url.protocol !== "https:" ||
     !HOSTS.has(url.hostname) ||
+    (url.hostname === "www.cftc.gov" && !cftcPrint(input)) ||
     (url.hostname === "api.statbank.dk" && !danishSourceURL(input)) ||
     (url.hostname === "api.fiscaldata.treasury.gov" && !savingsRequest(url) && (!/^\/services\/api\/fiscal_service\/v1\/accounting\/od\/buybacks_(operations|security_details)$/.test(url.pathname) ||
       url.hash || !url.search || url.search.length>360 || [...url.searchParams.keys()].some(k=>!["filter","sort","page[size]"].includes(k)))) ||

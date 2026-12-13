@@ -43,6 +43,7 @@ import {twEquityId,twBondId,validateTwInstitutions} from "./tw-institution-point
 import {FOREIGN_DURATION_ID,validateForeignDuration} from "./foreign-duration-point.ts";
 import {repoUseId,repoUseInput} from "./repo-use.ts";
 import {dailyRuleWindow,nextRuleTarget} from "./daily-rule-window.ts";
+import { accountObservations, validateFuturesAccounts } from "./futures-evidence.ts";
 import { MANAGER_FUNDS_ID, validateManagerFunds } from "./manager-funds.ts";
 import {JOLTS_ID,validateJolts} from "./jolts-signal.ts";
 import {FED_PROJECTIONS,validateProjections} from "./fed-projections.ts";
@@ -229,6 +230,7 @@ export function validateSnapshot(snapshot: Snapshot, mode: "candidate" | "archiv
   validateAnalystPanel(snapshot);
   validateDanishHouseholds(snapshot.signals,snapshot.cutoff);
   validateManagerFunds(snapshot.signals, snapshot.cutoff);
+  validateFuturesAccounts(snapshot.signals, snapshot.cutoff);
   validateJolts(snapshot.signals,snapshot.cutoff);
   validateProjections(snapshot.signals,snapshot.cutoff);
   validateRealYields(snapshot.signals,snapshot.cutoff);
@@ -460,6 +462,7 @@ export function observationDigest(snapshot: Snapshot): string {
         anchor: { ...signal.eventOdds.anchor,
           source: { ...signal.eventOdds.anchor.source, retrievedAt:null, sha256:null } },
       } : signal.eventOdds,
+      futuresAccounts: accountObservations(signal.futuresAccounts),
       twseMonthStart: signal.twseMonthStart?.method,
       etfFlowUpdate: signal.etfFlowUpdate && {
         date:signal.etfFlowUpdate.date, net:signal.etfFlowUpdate.net, roundTrip:signal.etfFlowUpdate.roundTrip,
@@ -681,6 +684,10 @@ export async function publishSnapshot(
     if(snapshot.signals.some(s=>s.id===repoUseId)){
       const {verifyRepoUseOriginal}=await import("./repo-use-source.ts");
       await verifyRepoUseOriginal(root,snapshot.signals,snapshot.cutoff);
+    }
+    if(snapshot.signals.some(s=>s.futuresAccounts)){
+      const {verifyFuturesAccounts}=await import("./futures-source.ts");
+      await verifyFuturesAccounts(root,snapshot.signals,snapshot.cutoff);
     }
     if (snapshot.signals.some(s=>s.id===MANAGER_FUNDS_ID)) {
       const { verifyManagerOriginals } = await import("./manager-source.ts");

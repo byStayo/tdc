@@ -56,3 +56,13 @@ test("the weekday board can read the pinned collection before its summary is com
   await save(pin.draft,{...draft,collectionErrors:["untrusted source"]});
   assert.deepEqual(await privateCollectionStatus(root,base.id,asOf),{status:"unverified"});
 });
+
+test("losing a verified account comparison counts even if the main series is still available",()=>{
+  const prior=structuredClone(base);
+  const row=prior.signals.find(s=>s.id==="cftc-13874A-asset")!;
+  const week={date:"2026-12-01",sha256:"1".repeat(64),retrievedAt:base.cutoff,netBps:[1,0,0,0,-1]};
+  row.futuresAccounts={previous:week,current:{...week,date:"2026-12-08",sha256:"2".repeat(64)}};
+  const r=collectionCounts(prior,draft,pin,asOf);
+  assert.equal(r.lost,1);
+  assert.deepEqual(r.losses,[{id:row.id,family:row.family,state:"missing account breakdown"}]);
+});

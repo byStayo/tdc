@@ -1,7 +1,6 @@
 import {STUDY_CONTRACTS,STUDY_ETFS,releaseRow,verifyOriginalReport,type StudyEtf} from "./cftc-release-clocks.ts";
 import {originalInstant} from "./public-original-receipt.ts";
 
-export const accountNames=["Dealers","Asset managers","Leveraged funds","Other reportables","Nonreportable"] as const;
 export const termNames={
   SPY:["E-MINI S&P 500 - CHICAGO MERCANTILE EXCHANGE","($50 X S&P 500 INDEX)"],
   QQQ:["NASDAQ MINI - CHICAGO MERCANTILE EXCHANGE","(NASDAQ 100 STOCK INDEX X $20)"],

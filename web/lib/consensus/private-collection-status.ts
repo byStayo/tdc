@@ -25,14 +25,15 @@ export function collectionCounts(base:Snapshot, draft:Snapshot, pin:CollectionPi
     const inputs=draft.signals.filter(s=>s.family===id);
     const available=inputs.filter(s=>effectiveStatus(s,draft.cutoff)==="available");
     const prior=base.signals.filter(s=>s.family===id && effectiveStatus(s,base.cutoff)==="available");
-    const currentIds=new Set(available.map(s=>s.id));
+    const current=new Map(available.map(s=>[s.id,s]));
     const previous=new Map(prior.map(s=>[s.id,s]));
-    const missing=prior.filter(s=>!currentIds.has(s.id));
+    const missing=prior.filter(s=>!current.has(s.id)||(s.futuresAccounts&&!current.get(s.id)?.futuresAccounts));
     for(const s of missing) {
       // Report only the identifier of a previously issued input. Never
       // include provider responses, raw errors or private evidence here.
       const row=inputs.find(r=>r.id===s.id);
-      losses.push({family:id,id:s.id,state:row ? effectiveStatus(row,draft.cutoff) : "absent"});
+      const state=current.has(s.id)?"missing account breakdown":row?effectiveStatus(row,draft.cutoff):"absent";
+      losses.push({family:id,id:s.id,state});
     }
     return {
       family:id, available:available.length, total:inputs.length,

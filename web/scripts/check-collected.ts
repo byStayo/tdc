@@ -35,6 +35,8 @@ if(draft.signals.some(s=>s.etfFlowUpdate)){
 }
 const {verifyManagerOriginals}=await import("../lib/consensus/manager-source.ts");
 await verifyManagerOriginals(root,draft.signals,draft.cutoff);
+const {verifyFuturesAccounts}=await import("../lib/consensus/futures-source.ts");
+await verifyFuturesAccounts(root,draft.signals,draft.cutoff);
 const {verifyJoltsOriginals}=await import("../lib/consensus/jolts-source.ts");
 await verifyJoltsOriginals(root,draft.signals,draft.cutoff);
 const {verifyProjectionOriginals}=await import("../lib/consensus/fed-projections-source.ts");

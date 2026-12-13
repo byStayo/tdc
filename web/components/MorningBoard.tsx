@@ -55,6 +55,7 @@ import DirectionalPanel from "./DirectionalPanel";
 import { directionalPanel } from "@/lib/consensus/directional-panel";
 import CommunityPanel from "./CommunityPanel";
 import ManagerPositions from "./ManagerPositions";
+import FuturesPositions from "./FuturesPositions";
 import RetailOutlook from "./RetailOutlook";
 import GuidancePanel from "./GuidancePanel";
 import ReportedEpsComparison from "./ReportedEpsComparison";
@@ -627,7 +628,8 @@ function SourceDrawer({
                 stepped={signal.source.frequency === "daily policy level"}
               />
             )}
-            {signal.managerFunds ? <ManagerPositions panel={signal.managerFunds} instrument={instrument} /> :
+            {signal.futuresAccounts ? <FuturesPositions panel={signal.futuresAccounts} market={signal.title.split(" · ")[0]} /> :
+             signal.managerFunds ? <ManagerPositions panel={signal.managerFunds} instrument={instrument} /> :
              signal.issuerMargin ? <EarningsMarginTable evidence={signal.issuerMargin} /> :
              signal.fedProjections ? <FedProjectionTable evidence={signal.fedProjections}
                dealer={snapshot.signals.find(s => s.dealerPolicy && s.instruments.includes(instrument) && effectiveStatus(s,now)==="available")} /> :

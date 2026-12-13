@@ -882,7 +882,16 @@ export async function collectSnapshot(
   ] = await Promise.all([
     macro(fetcher, treasuryDocuments, archiveRoot),
     currencies(fetcher, archiveRoot),
-    positioning(fetcher, archiveRoot),
+    positioning(fetcher, archiveRoot).then(async signals=>{
+      if(!archiveRoot)return signals;
+      try{
+        const {attachFuturesAccounts}=await import("./futures-source.ts");
+        return await attachFuturesAccounts(archiveRoot,signals,fetcher);
+      }catch{
+        console.warn("CFTC account comparison withheld. Check the public table and both original weekly reports.");
+        return signals;
+      }
+    }),
     centralBanks(fetcher),
     calendar(fetcher),
     earnings(fetcher),

@@ -34,15 +34,18 @@ function funds(instrument: Instrument) {
 
 // The row decoder validates native Futures Only identity, counts and both Socrata clocks.
 // A conflict, absent clock or future revision cannot be skipped to expose an earlier pair.
-function nativeSeries(rows: unknown, fund: Fund, receivedAt: string) {
+function nativeSeries(rows: unknown, fund: Fund, receivedAt: string, purpose: "capture" | "vote" = "vote") {
   if (!Array.isArray(rows) || !rows.length || rows.length > 300) throw Error("Invalid TFF delivery size");
   const [code] = contractsForSymbol(fund);
   const series = rows.filter(row => row?.cftc_contract_market_code === code).map(releaseRow)
     .sort((a,b) => a.date.localeCompare(b.date));
+  // The agency sometimes moves a Tuesday observation for a holiday. Retain
+  // that delivery for the published comparison. Keep the signed seven-day rule.
+  const gap=series.length<2?0:(Date.parse(series.at(-1)!.date)-Date.parse(series.at(-2)!.date))/86_400_000;
   if (series.length < 2 || series.some((row,i) => row.contract !== code || row.updatedAt > receivedAt ||
       (i && series[i-1].date === row.date)) ||
       series.at(-2)!.createdAt > series.at(-1)!.createdAt ||
-      Date.parse(series.at(-1)!.date) - Date.parse(series.at(-2)!.date) !== 7 * 86_400_000)
+      (purpose==="vote" ? gap!==7 : gap<5 || gap>9))
     throw Error("Invalid TFF delivery observations");
   return series;
 }
@@ -50,7 +53,7 @@ function nativeSeries(rows: unknown, fund: Fund, receivedAt: string) {
 /** Called only by the authored collector after a bounded public response, never by replay. */
 export async function retainCftcOriginal(root: string, doc: PublicDocument, rows: unknown[]) {
   if (!managerFunds.some(fund => {
-    try { return nativeSeries(rows, fund, doc.retrievedAt).length >= 2; } catch { return false; }
+    try { return nativeSeries(rows, fund, doc.retrievedAt, "capture").length >= 2; } catch { return false; }
   })) return;
   await retainPublicOriginal(root, provider, positioningURL(), doc);
 }

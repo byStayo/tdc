@@ -75,6 +75,8 @@ export interface Signal {
   issuerMargin?: typeof import("./issuer-margin-review.ts").MARGIN_FACTS;
   /** Same three SEC filing groups, five fund identities and both reported quarters. */
   managerFunds?: import("./manager-identity.ts").ManagerFunds;
+  /** Two adjacent futures-only reports, in basis points of each week’s open interest. */
+  futuresAccounts?: import("./futures-evidence.ts").FuturesAccounts;
   jolts?: import("./jolts-signal.ts").JoltsEvidence;
   /** Consecutive official projection releases for one calendar year. */
   fedProjections?: import("./fed-projections.ts").ProjectionEvidence;
