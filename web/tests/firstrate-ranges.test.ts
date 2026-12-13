@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test, { type TestContext } from "node:test";
 import { strToU8, zipSync } from "fflate";
+import { isFirstRateSampleURL } from "../lib/consensus/firstrate-technicals.ts";
 import { observationDigest } from "../lib/consensus/history.ts";
 import type { Snapshot } from "../lib/consensus/types.ts";
 import { exchangeSession } from "../lib/consensus/exchange-calendar.ts";
@@ -161,4 +162,20 @@ test("v1 fingerprints stay stable; a changed v2 source or method is material and
   assert.notEqual(observationDigest(original), sourceDigest("market-history"));
   assert.notEqual(sourceDigest("market-history"), sourceDigest("firstrate"));
   assert.equal(sourceDigest("firstrate"), sourceDigest("firstrate", { receiptSha256: "c".repeat(64), verifiedAt: cutoff }));
+});
+
+test("the current FirstRate host replays alongside original S3 captures and cannot substitute another ticker", async t => {
+  const root = await fixture(t);
+  const url = "https://x01.frd-data.com/frd_sample_etf_SPY.zip";
+  await capture(root,"SPY",fri);
+  await capture(root,"SPY",mon,{ receiptUrl:url });
+  assert.match((await replayFirstRateRange(root,"SPY",fri,cutoff)).source,/frd001\.s3/);
+  assert.equal((await replayFirstRateRange(root,"SPY",mon,cutoff)).source,url);
+  assert.equal(isFirstRateSampleURL(url,"SPY"),true);
+  for (const wrong of [url + "?copy=1",url.replace("x01.", "other."),url.replace("SPY","DIA"),url.replace("https","http")]) {
+    assert.equal(isFirstRateSampleURL(wrong,"SPY"),false);
+    await capture(root,"SPY",mon,{receiptUrl:wrong});
+    await assert.rejects(replayFirstRateRange(root,"SPY",mon,cutoff));
+  }
+  assert.equal(isFirstRateSampleURL(url.replace("SPY","TLT"),"TLT"),false);
 });

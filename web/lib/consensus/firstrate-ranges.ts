@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { immutableSourceReceipt } from "../publication-storage.ts";
 import { exchangeSession } from "./exchange-calendar.ts";
-import { FIRST_RATE_SYMBOLS } from "./firstrate-technicals.ts";
+import { FIRST_RATE_SYMBOLS, FIRST_RATE_LOCAL_REPLAY_MS, isFirstRateSampleURL } from "./firstrate-technicals.ts";
 import { digest } from "./history.ts";
 import { loadMarketHistoryRanges, recentRangeSessions } from "./market-history-ranges.ts";
 import {
@@ -37,10 +37,10 @@ export async function replayFirstRateRange(root: string, fund: Fund, session: st
     throw Error("A completed ordinary FirstRate session is required");
   const { stdout } = await exec("python3", ["-B", decoder, session, "--cached-regular-range", fund,
     "--capture-root", join(home(root), "captures"), "--expected-close", clock.closeAt.replace(/Z$/, "+00:00")],
-    { timeout: 12_000, maxBuffer: 4096 });
+    { timeout: FIRST_RATE_LOCAL_REPLAY_MS, maxBuffer: 4096 });
   const native: NativeRange = JSON.parse(stdout);
   if (native.symbol !== fund || native.session !== session ||
-      native.source !== "https://frd001.s3.us-east-2.amazonaws.com/frd_sample_etf_" + fund + ".zip" ||
+      !isFirstRateSampleURL(native.source, fund) ||
       !sha.test(native.nativeSha256) || !rangeInstant(native.vintageAt) || !rangeInstant(native.capturedAt) ||
       native.vintageAt < clock.closeAt || native.capturedAt < native.vintageAt || native.capturedAt > at ||
       !Number.isInteger(native.activeMinutes) || native.activeMinutes < 78 || native.activeMinutes > 390 ||

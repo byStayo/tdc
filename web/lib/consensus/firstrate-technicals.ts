@@ -7,6 +7,17 @@ import type { Signal } from "./types.ts";
 
 export const FIRST_RATE_SOURCE = "https://firstratedata.com/stock-data";
 export const FIRST_RATE_SYMBOLS = ["SPY", "QQQ", "IWM", "DIA"] as const;
+// Local replay only. On a busy publisher a Python startup can outlast the
+// HTTP deadline. Retain a finite bound without extending any network request.
+export const FIRST_RATE_LOCAL_REPLAY_MS = 60_000;
+// The download page now links to x01. Only an exact ticker-specific
+// receipt from either official location may be replayed across the move.
+export function isFirstRateSampleURL(url: string, symbol: string) {
+  if (!FIRST_RATE_SYMBOLS.some(fund => fund === symbol)) return false;
+  const file = "/frd_sample_etf_" + symbol + ".zip";
+  return url === "https://x01.frd-data.com" + file ||
+    url === "https://frd001.s3.us-east-2.amazonaws.com" + file;
+}
 const prefix = "firstrate-technical-";
 type ETF = typeof FIRST_RATE_SYMBOLS[number];
 type Scope = ETF | "MARKET";

@@ -34,7 +34,7 @@ const scopes = {
 } satisfies Record<Entry["name"], readonly StudyFund[]>;
 const familyOf = (name: Entry["name"]) => name === "fund-flows" ? "capital" : name;
 const inactive = (name: Entry["name"], instrument: StudyFund, stage = "private_evidence_needs_review") => ({
-  family: familyOf(name), instrument, horizon: "daily" as const, stage,
+  family: familyOf(name), instrument, horizon: "daily" as const, stage, registeredAt: null as string | null,
   enrolled: null, confirmed: null, train: null, validation: null, test: null, remaining: null,
   blockers: [stage === "not_registered" ? "Register the policy before the first eligible opening bell."
     : "Verify the original private registration, witnesses, admissions and phase seals before review."],
@@ -144,7 +144,7 @@ async function studyRows(root: string, entry: Entry) {
       if (!cohort || cohort.stage === "private_evidence_needs_review") return inactive(name, instrument);
       try {
         const counts = progress(cohort, r.policy);
-        const row = { ...inactive(name, instrument), ...counts, stage: cohort.stage };
+        const row = { ...inactive(name, instrument), ...counts, stage: cohort.stage, registeredAt: r.registeredAt };
         if (cohort.stage !== "evaluated_privately") return row;
         if (counts.blockers.length || Object.values(counts.remaining).some(n => n !== 0))
           return { ...row, stage: "private_evidence_needs_review", blockers: [...counts.blockers, "Confirm every locked phase before review."] };

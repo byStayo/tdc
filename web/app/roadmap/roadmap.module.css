@@ -119,6 +119,23 @@
 .matrix th:first-child { text-align: left; }
 .matrix thead { background: var(--panel); color: var(--text-secondary); }
 .matrix td { color: var(--text-muted); }
+.gaps { margin-top: 26px; }
+.gaps h3 { font-size: 21px; }
+.gaps p { font-size: 14px; line-height: 1.55; max-width: 74ch; margin: 8px 0 16px; }
+.gapFund { border-top: 1px solid var(--border); }
+.gapFund:last-of-type { border-bottom: 1px solid var(--border); }
+.gapFund summary { display: grid; grid-template-columns: 60px 1fr auto 16px; align-items: center; gap: 14px; min-height: 48px; font-size: 14px; }
+.gapFund summary span { color: var(--text-secondary); }
+.gapFund[open] svg { transform: rotate(180deg); }
+.gapFund ul { padding: 0 0 14px; margin: 0; list-style: none; }
+.gapFund li { display: grid; grid-template-columns: 108px 1fr 38px; gap: 12px; font-size: 13px; line-height: 28px; align-items: center; }
+.gapFund li span { background: var(--panel); }
+.gapFund li i { display: block; height: 6px; background: var(--accent); }
+.gapFund li b { text-align: right; }
+@media(max-width: 520px) {
+  .gapFund summary { grid-template-columns: 40px 1fr auto 16px; gap: 8px; font-size: 12px; }
+  .gapFund li { grid-template-columns: 92px 1fr 30px; gap: 8px; font-size: 12px; }
+}
 .foot { gap: 14px 24px; flex-wrap: wrap; margin-top: 38px; color: var(--text-secondary); font-size: 13px; }
 .foot span { margin-right: auto; }
 @media(max-width: 1000px) {

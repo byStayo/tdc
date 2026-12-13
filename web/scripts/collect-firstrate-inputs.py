@@ -23,7 +23,10 @@ from issuer_corporate_actions import ISSUERS, SYMBOLS, issuer_cash
 
 
 EQUITY_SAMPLES = ("SPY", "QQQ", "IWM", "DIA")
-STORAGE = "https://frd001.s3.us-east-2.amazonaws.com/"
+# FirstRate moved the rolling ETF files. The original S3 objects stopped
+# updating on 2026-11-27. Keep their exact addresses for offline replay.
+STORAGE = "https://x01.frd-data.com/"
+LEGACY_STORAGE = "https://frd001.s3.us-east-2.amazonaws.com/"
 SAMPLE_SIZE, ISSUER_SIZE = 1_000_000, 4_000_000
 HEADERS = ("timestamp", "open", "high", "low", "close", "volume")
 ROOT = Path(__file__).resolve().parents[1]
@@ -62,6 +65,10 @@ def capture(folder, name, url, maximum, cached_only, session=None, expected_clos
             raise SourceUnavailable(f"Missing private original for {name}")
         meta = json.loads(owner_read(receipt, 4000))
         raw = owner_read(source, maximum)
+        if name.startswith("sample-") and name[7:] in EQUITY_SAMPLES:
+            filename = f"frd_sample_etf_{name[7:]}.zip"
+            if url == STORAGE + filename and meta.get("url") == LEGACY_STORAGE + filename:
+                url = LEGACY_STORAGE + filename
     else:
         request = Request(url, headers={"User-Agent": "DailyConsensusResearch/1.0 (+https://thedailyconsensus.com)"})
         try:

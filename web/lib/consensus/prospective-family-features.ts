@@ -296,6 +296,20 @@ function verifyRegistration(r: Registration, now: string, lane: Lane) {
     bad("Prospective feature registration differs from its original policy or pre-open clock");
   return r;
 }
+/** Source-only preview for the local study board. This never creates a feature
+ * registration, pre-open witness or observation and never returns input values. */
+export async function previewFamilyInputs(root: string, snapshot: Snapshot, session: string, which: FeatureLane) {
+  const lane = lanes[which];
+  const saved = await readResearchReceipt<Registration>(join(root, lane.file));
+  const registration = saved && verifyRegistration(saved, wall(), lane);
+  return Promise.all(lane.policy.rules.map(async rule => {
+    const key = { family: rule.family, instrument: rule.instrument };
+    if (!registration) return { ...key, reason: "missing-feature-registration" as const };
+    const result = await reading(root, snapshot, rule, session, registration.registeredAt);
+    return { ...key, reason: "reason" in result ? result.reason : null };
+  }));
+}
+
 const draftFile = (root: string, session: string, edition: string, lane: Lane) => join(root, lane.directory, "sessions", session, edition + ".json");
 const sealFile = (root: string, session: string, edition: string, lane: Lane) => join(root, lane.directory, "sessions", session, edition + ".seal.json");
 async function assertLedgerClock(root: string, session: string, now: string, lane: Lane) {

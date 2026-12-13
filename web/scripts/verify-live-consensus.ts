@@ -58,11 +58,16 @@ async function verify(snapshot: Snapshot, session?: string) {
     reports.forEach((matched, i) => { if (!matched) mismatches.push(`${symbol}/${HORIZONS[i]}`); });
   }
   if (mismatches.length) throw new Error("Live consensus differs from the saved edition for " + mismatches.join(", "));
+  const observedAt = new Date().toISOString();
   const preopen = session ? await recordPreopenReceipt(root, session, snapshot.id,
-    verified.get(snapshot.id + ".json")!, verified.get("index.json")!, new Date().toISOString()) : undefined;
+    verified.get(snapshot.id + ".json")!, verified.get("index.json")!, observedAt) : undefined;
+  // A weekend or evening deployment proves the archive was public. It cannot
+  // substitute for the independent check on the target New York morning.
+  const capture = !session ? undefined : scheduledPreopenSession(snapshot.issuedAt, observedAt) === session
+    ? "same_day_preopen" : "awaiting_same_day_confirmation";
   let familyFeatures, retailFeatures, earningsFeatures, jointRetail, priorPremarket, fundFlows;
   const secondaryFamilies: Record<string, {status: string; enrolled: number}> = {};
-  if (session && preopen) {
+  if (session && preopen && capture === "same_day_preopen") {
     try {
       familyFeatures = await recordProspectiveFamilyFeatures(root, session, snapshot.id);
     } catch (error) {
@@ -124,7 +129,7 @@ async function verify(snapshot: Snapshot, session?: string) {
     }
   }
   console.log(JSON.stringify({ edition: snapshot.id, health: health.status, reports: INSTRUMENTS.length,
-    matchedPublicFiles: session ? 4 : 5, matchedConsensusViews: INSTRUMENTS.length * HORIZONS.length, preopen, familyFeatures, retailFeatures, earningsFeatures, jointRetail, priorPremarket, fundFlows, secondaryFamilies }));
+    matchedPublicFiles: session ? 4 : 5, matchedConsensusViews: INSTRUMENTS.length * HORIZONS.length, preopen, capture, familyFeatures, retailFeatures, earningsFeatures, jointRetail, priorPremarket, fundFlows, secondaryFamilies }));
 }
 
 const readCurrent = async (): Promise<Snapshot> => JSON.parse((await file("lib/consensus/current.json")).toString());

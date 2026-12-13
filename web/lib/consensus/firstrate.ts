@@ -19,14 +19,13 @@ import { OUTCOME_PRICE_BASIS } from "./price-basis.ts";
 import { collectResearchPrices, readResearchReceipt } from "./research-price-capture.ts";
 import { SourceMissingError, SourceTransportError } from "./source-failure.ts";
 import { newYorkDate } from "./time.ts";
-import { FIRST_RATE_SOURCE, FIRST_RATE_SYMBOLS, technicalSignals } from "./firstrate-technicals.ts";
+import { FIRST_RATE_SOURCE, FIRST_RATE_SYMBOLS, FIRST_RATE_LOCAL_REPLAY_MS, isFirstRateSampleURL, technicalSignals } from "./firstrate-technicals.ts";
 import { firstRatePremarketSignal, type PremarketSample } from "./firstrate-premarket.ts";
 import { NASDAQ_WEBSITE_PRICE_PERMISSION } from "./nasdaq-website-access.ts";
 import { readQqqAuction, validQqqAuction, type QqqAuction } from "./firstrate-nasdaq-auction.ts";
 
 export { FIRST_RATE_SOURCE, FIRST_RATE_SYMBOLS, replaceTechnicalSignals } from "./firstrate-technicals.ts";
 export { replaceFirstRatePremarket } from "./firstrate-premarket.ts";
-const FIRST_RATE_SAMPLE_HOST = "https://frd001.s3.us-east-2.amazonaws.com/";
 const FIRST_EDITION_DAY = "2026-11-03";
 const BASIS_POINTS = 10_000;
 const SHA256 = /^[a-f0-9]{64}$/;
@@ -66,7 +65,6 @@ type Approval = {
 type StoredApproval = { approval: Approval; sha256: string };
 
 const directoryName = ".consensus/private-firstrate";
-const sourceURL = (symbol: Symbol) => `${FIRST_RATE_SAMPLE_HOST}frd_sample_etf_${symbol}.zip`;
 
 export function latestFirstRateSession(now: string): string {
   const observed = Date.parse(now);
@@ -294,7 +292,7 @@ function firstRateFundPrices(approval: Approval, dates: string[], { symbol, rows
     throw new Error(`FirstRate approval has invalid sessions for ${symbol}`);
   if (new Set(repairs.map(repair => repair.session)).size !== repairs.length || repairs.some(repair =>
     !byDate.has(repair.session) || repair.captureSession < repair.session || repair.captureSession > reviewedThrough ||
-    repair.source.symbol !== symbol || repair.source.url !== sourceURL(symbol) ||
+    repair.source.symbol !== symbol || !isFirstRateSampleURL(repair.source.url, symbol) ||
     !validMinuteWitness(repair, symbol, byDate.get(repair.session)!, approval.approvedAt) ||
     (repair.minutes !== undefined && repair.minutes !== sessionMinutes(byDate.get(repair.session)!)) ||
     ![repair.source.sha256, repair.rawSha256, repair.splitSha256].every(hash => SHA256.test(hash))))
@@ -425,7 +423,7 @@ export function firstRateTechnicalSignals(approval: Approval, cutoff: string) {
   return technicalSignals(approval.symbols.map(({ symbol, proof, reviewedThrough }, i) => {
     const { source } = proof;
     const issuer = approval.issuers.find(row => row.symbol === symbol)!;
-    if (source.symbol !== symbol || source.url !== sourceURL(symbol) || source.basis !== "split-adjusted" ||
+    if (source.symbol !== symbol || !isFirstRateSampleURL(source.url, symbol) || source.basis !== "split-adjusted" ||
         !SHA256.test(source.sha256) || !Number.isFinite(Date.parse(source.capturedAt)) ||
         new Date(source.capturedAt).toISOString() !== source.capturedAt || source.capturedAt > approval.approvedAt ||
         source.capturedAt < source.modifiedAt)
@@ -453,9 +451,9 @@ async function capturedPremarket(root: string, symbol: Symbol, day: string, comp
   if (!clock) throw new Error("Expected an exchange session for the premarket archive");
   const { stdout } = await promisify(execFile)("python3", ["-B", resolve(root, "scripts/collect-firstrate-inputs.py"),
     day, "--cached-premarket", symbol, "--expected-close", clock.closeAt.replace(/Z$/, "+00:00"),
-    ...(compareGrids ? ["--compare-premarket-grids"] : [])], { timeout: 15_000, maxBuffer: 4096 });
+    ...(compareGrids ? ["--compare-premarket-grids"] : [])], { timeout: FIRST_RATE_LOCAL_REPLAY_MS, maxBuffer: 4096 });
   const sample: CapturedPremarket = JSON.parse(stdout);
-  if (sample.symbol !== symbol || sample.session !== day || sample.url !== sourceURL(symbol) ||
+  if (sample.symbol !== symbol || sample.session !== day || !isFirstRateSampleURL(sample.url, symbol) ||
       (compareGrids && !(Number.isInteger(sample.verifiedBuckets) && sample.verifiedBuckets! >= 2 && sample.verifiedBuckets! <= 66)))
     throw new Error("Premarket sample differs from the requested source or window");
   return sample;
@@ -516,7 +514,7 @@ export async function loadFirstRatePremarket(root: string, cutoff: string) {
       const day = entry.reviewedThrough ?? approval.through;
       const clock = exchangeSession(day);
       // Approval pins the archive. Its regular-session settlement is independent of the premarket boundary prices.
-      if (!clock || day < approval.from || day > approval.through || source.symbol !== symbol || source.url !== sourceURL(symbol) ||
+      if (!clock || day < approval.from || day > approval.through || source.symbol !== symbol || !isFirstRateSampleURL(source.url, symbol) ||
           source.basis !== "split-adjusted" || !SHA256.test(source.sha256) ||
           ![entry.proof.comparison, entry.proof.splitComparison].every(refs => refs.length && refs.every(hash => SHA256.test(hash)))) return [];
       const sample = await capturedPremarket(root, symbol, day, false);
@@ -542,7 +540,7 @@ async function reviewSample(directory: string, sample: Sample, through: string, 
   const rows = delivered.filter(bar => bar.session >= dates[0]);
   const closingAt = exchangeSession(through)!.closeAt;
   if (!dates.length || delivered.some((bar, i) => i > 0 && bar.session <= delivered[i - 1].session) ||
-      dates.join() !== rows.map(row => row.session).join() || source.url !== sourceURL(symbol) ||
+      dates.join() !== rows.map(row => row.session).join() || !isFirstRateSampleURL(source.url, symbol) ||
       source.basis !== "split-adjusted" || !SHA256.test(source.sha256) ||
       !(closingAt <= source.modifiedAt && source.modifiedAt <= source.capturedAt && source.capturedAt <= observed))
     throw new Error(`FirstRate ${symbol} sample is stale or differs from the reviewed calendar or source`);

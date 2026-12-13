@@ -125,6 +125,11 @@ test("a real morning public recheck can supplement an evening witness without ch
 test("weekday capture only checks the saved edition's live target before entry", async () => {
   const { scheduledPreopenSession } = await import("../lib/consensus/preopen-receipt.ts");
   const target = "2026-11-24", morning = target + "T12:48:00.000Z";
+  const weekend = "2026-12-13T00:14:03.125Z";
+  assert.equal(scheduledPreopenSession(weekend, "2026-12-13T05:00:00.000Z"), null);
+  assert.equal(scheduledPreopenSession(weekend, "2026-12-14T04:59:59.999Z"), null);
+  assert.equal(scheduledPreopenSession(weekend, "2026-12-14T12:48:00.000Z"), "2026-12-14");
+  assert.equal(scheduledPreopenSession(weekend, "2026-12-14T14:30:00.000Z"), null);
   assert.equal(scheduledPreopenSession("2026-11-23T23:00:00.000Z", morning), target);
   assert.equal(scheduledPreopenSession("2026-11-24T09:39:00.000Z", morning), target);
   assert.equal(scheduledPreopenSession("2026-11-23T09:39:00.000Z", morning), null);

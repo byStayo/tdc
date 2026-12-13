@@ -60,6 +60,34 @@ function Checks({ monitor }: { monitor: SessionMonitor }) {
   </section>;
 }
 
+function PriceGaps({ report }: { report: Roadmap["priceGaps"] }) {
+  if (!report || (!report.records && !report.awaitingReview)) return null;
+  const missing = report.rows.filter(row => row.missing.length);
+  const peak = Math.max(1, ...missing.flatMap(row => row.missing.map(m => m.affected)));
+  const label = new Intl.DateTimeFormat("en-US", { month:"short", day:"numeric", year:"numeric", timeZone:"UTC" });
+  return <div className={s.gaps} id="price-evidence">
+    <h3>{report.records ? `${report.records} missing ETF ${report.records === 1 ? "record" : "records"}` : "Price review pending"}</h3>
+    {report.records > 0 && <p>Each record covers one ETF on one trading day. The bars count forecasts that need that date.
+      Some forecasts need several dates, so the counts overlap.</p>}
+    {missing.map(row => {
+      const days = [...row.missing].sort((a,b) => b.affected - a.affected || a.session.localeCompare(b.session));
+      return <details key={row.instrument} className={s.gapFund}>
+        <summary><b>{row.instrument}</b><span>{days.length === 1 ? label.format(new Date(days[0].session)) :
+          days.length + " dates"}</span><span>{row.due - row.windowReview} {row.due - row.windowReview === 1 ? "forecast" : "forecasts"}</span>
+          <ChevronDown size={16} aria-hidden="true"/></summary>
+        <ul aria-label={row.instrument + " forecasts affected by date"}>
+          {days.map(day => <li key={day.session}>
+            <time dateTime={day.session}>{label.format(new Date(day.session))}</time>
+            <span aria-hidden="true"><i style={{width: (day.affected / peak * 100) + "%"}}/></span>
+            <b>{day.affected}</b>
+          </li>)}
+        </ul>
+      </details>;
+    })}
+    {report.awaitingReview > 0 && <p>{report.awaitingReview} more {report.awaitingReview === 1 ? "forecast needs" : "forecasts need"} a complete, independently checked price window from one approved source.</p>}
+  </div>;
+}
+
 function Validation({ data }: { data: Roadmap }) {
   return <section className={s.section} id="validation">
     <div className={s.heading}><div><span className={s.kicker}>Evaluation · {date(data.evaluated, true)}</span>
@@ -79,6 +107,7 @@ function Validation({ data }: { data: Roadmap }) {
     </table>
     <p className={s.note}>Only eligible, distinct sessions count. Each model needs training, validation and an untouched final test.
       The minimum applies to the model. Each new voting rule requires its own review.</p>
+    <PriceGaps report={data.priceGaps}/>
   </section>;
 }
 

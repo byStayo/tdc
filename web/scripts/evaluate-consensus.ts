@@ -8,6 +8,7 @@ import { resolve, dirname, isAbsolute } from "node:path";
 import { fileURLToPath } from "node:url";
 import { acquirePublicationLock, finishPublicationLock } from "../lib/publication-lock.ts";
 import { commitEvaluationTransaction, recoverEvaluationTransaction, type EvaluationWrite } from "../lib/consensus/evaluation-transaction.ts";
+import { summarizePriceGaps, type PendingPriceWindow } from "../lib/consensus/price-gaps.ts";
 import { OUTCOME_PRICE_BASIS } from "../lib/consensus/price-basis.ts";
 import { assertCommittedReservations, prospectiveAttemptBudget } from "../lib/consensus/learning-audit.ts";
 import { digest, indexedPublications } from "../lib/consensus/history.ts";
@@ -86,6 +87,7 @@ try {
     await assertCommittedReservations(root);
     const { history, snapshots } = await indexedPublications(root, true);
     const writes: EvaluationWrite[] = [];
+    const missingWindows: PendingPriceWindow[] = [];
     const pending: NonNullable<PerformanceReport["pending"]> = [];
     for (const snapshot of snapshots)
       for (const instrument of INSTRUMENTS.filter(symbol => symbol !== "MARKET"))
@@ -101,10 +103,13 @@ try {
             if (row) break;
           }
           if (row) outcomes.push(row);
-          else pending.push({ ...target, reason: selectedDay && damagedChoice ? "Awaiting restoration of the owner’s source choice and private approvals."
-            : selectedDay ? "Awaiting the preselected Kibot subscriber and its independent daily controls." : sources.length
-            ? "Awaiting verified prices or independently reviewed calendar coverage."
-            : "No verified price evidence supplied for this instrument." });
+          else {
+            missingWindows.push({ issuedAt: snapshot.issuedAt, instrument, horizon, sources });
+            pending.push({ ...target, reason: selectedDay && damagedChoice ? "Awaiting restoration of the owner’s source choice and private approvals."
+              : selectedDay ? "Awaiting the preselected Kibot subscriber and its independent daily controls." : sources.length
+              ? "Awaiting verified prices or independently reviewed calendar coverage."
+              : "No verified price evidence supplied for this instrument." });
+          }
         }
     const incompleteSubscriberCohorts = new Set<string>();
     for (const row of outcomes) {
@@ -313,6 +318,7 @@ try {
       scoringPolicy: selection.policy,
       superseded: metrics.superseded,
       pending,
+      priceGaps: summarizePriceGaps(missingWindows, modelAsOf),
       cohorts,
       learning,
       note: "The private evaluation ledger retains the original outcome values. The public outcome index records resolved edition identities. Scoring and training select the last edition before each entry open, separately per instrument and horizon. Superseded editions are retained. Performance is separated by engine version and training and activation require one version. Alpha budgets and consumed windows never restart on a methodology change. Promotion requires 100 non-overlapping, previously uninspected test labels, a durable reservation even for failures, baseline improvement and a paired block-bootstrap gate adjusted across cohorts and repeated attempts. Overlapping horizons are not a portfolio." +

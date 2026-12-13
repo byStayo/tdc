@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { isDeepStrictEqual, promisify } from "node:util";
 import { exchangeSession } from "./exchange-calendar.ts";
 import { latestFirstRateSession } from "./firstrate.ts";
+import { FIRST_RATE_LOCAL_REPLAY_MS, isFirstRateSampleURL } from "./firstrate-technicals.ts";
 import { firstRatePremarketSignal, type PremarketSample } from "./firstrate-premarket.ts";
 import { replayFirstRateRange } from "./firstrate-ranges.ts";
 import { digest } from "./history.ts";
@@ -49,10 +50,10 @@ async function equityTape(root: string, symbol: Equity, session: string, cutoff:
   // These are the same tracked decoder and fixed, cached-only CLI used to create the review on this installation.
   const { stdout } = await execute("python3", ["-B", join(root, "scripts/collect-firstrate-inputs.py"), session,
     "--cached-premarket", symbol, "--compare-premarket-grids", "--expected-close",
-    exchangeSession(session)!.closeAt.replace(/Z$/, "+00:00")], { timeout: 15_000, maxBuffer: 4096 });
+    exchangeSession(session)!.closeAt.replace(/Z$/, "+00:00")], { timeout: FIRST_RATE_LOCAL_REPLAY_MS, maxBuffer: 4096 });
   const sample = JSON.parse(stdout) as PremarketSample & { url: string; verifiedBuckets: number };
   if (sample.symbol !== symbol || sample.session !== session ||
-      sample.url !== "https://frd001.s3.us-east-2.amazonaws.com/frd_sample_etf_" + symbol + ".zip" ||
+      !isFirstRateSampleURL(sample.url, symbol) ||
       !Number.isInteger(sample.verifiedBuckets) || sample.verifiedBuckets < 2 || sample.verifiedBuckets > 66 ||
       digest(sample) !== review.sampleDigest)
     throw Error("Minute and five-minute tape differs from review");

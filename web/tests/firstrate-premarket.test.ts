@@ -41,7 +41,8 @@ async function fixture(t: TestContext, modifications: Partial<Record<typeof symb
       ...(five && { [symbol + "_5min_sample.csv"]: strToU8(["timestamp,open,high,low,close,volume", ...five.map(row => day + " " + row)].join("\n")),
         [symbol + "_1day_sample.csv"]: strToU8("timestamp,open,high,low,close,volume\n" + day + ",100,110,90,103,90000") }) });
     const sha256 = createHash("sha256").update(bytes).digest("hex");
-    const url = "https://frd001.s3.us-east-2.amazonaws.com/frd_sample_etf_" + symbol + ".zip";
+    const host = symbol === "SPY" ? "x01.frd-data.com" : "frd001.s3.us-east-2.amazonaws.com";
+    const url = "https://" + host + "/frd_sample_etf_" + symbol + ".zip";
     await writeFile(join(captures, "sample-" + symbol + ".bin"), bytes, { mode: 0o600 });
     await writeFile(join(captures, "sample-" + symbol + ".json"), JSON.stringify({ url, sha256, lastModified: vintage, capturedAt }), { mode: 0o600 });
     symbolsApproved.push({ symbol, rows: [{ ...exchangeSession(day)!, open: 999, close: 995 }], withheld: [],
@@ -104,7 +105,7 @@ test("approved sparse premarket samples join each ETF's premarket family only fo
     assert.equal(s.source.retrievedAt, capturedAt);
     assert.equal(s.source.vintageAt, new Date(vintage).toISOString());
     assert.equal(s.source.approvedAt, approvedAt);
-    assert.doesNotMatch(JSON.stringify(s), /113\.2589|117\.1472|private-firstrate|frd001/);
+    assert.doesNotMatch(JSON.stringify(s), /113\.2589|117\.1472|private-firstrate|frd001|x01\.frd-data/);
   }
   const all = firstRate.replaceFirstRatePremarket(missingSignals(approvedAt), signals, approvedAt);
   checkSnapshot(all, approvedAt);
