@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import { readSourceCoverage } from "./sentisense-social.ts";
 import { readResearchReceipt } from "./research-price-capture.ts";
+import { OUTLOOK_METHOD } from "./fund-outlook.ts";
 import { MINIMUM_PARTICIPANTS } from "./bluesky.ts";
 import { INSTRUMENTS } from "./types.ts";
 
@@ -22,8 +23,23 @@ const delivery = new Map([
   ["rate_limited","Rate limit"],["invalid","Source check failed"],["skipped","Skipped"],
 ]);
 type Digest = {cutoff:string;expiresAt:string;x?:{status:string};instagram?:{status:string}};
-type Coverage = {method:string; privateOnly:boolean; cutoff:string;expiresAt:string;minimum:number;
-  readings:{instrument:string;state:string;taggedParticipants:number|null;tagVsText:object|null}[]};
+type Delivery = {instrument:string;state:string;taggedParticipants:number|null;tagVsText:object|null;
+  complete?:boolean;participants?:number|null;outlook?:{text?:Record<string,number>}|null};
+type Coverage = {method:string;outlookMethod?:string; privateOnly:boolean; cutoff:string;expiresAt:string;minimum:number;
+  readings:Delivery[]};
+
+function outlookStatus(r:Delivery|null, method?:string) {
+  if (!r?.complete || !(r.state==="window" || r.state==="end")) return "Withheld";
+  if (method!==OUTLOOK_METHOD) return "No check";
+  const n=r.participants;
+  if (typeof n!=="number" || !Number.isSafeInteger(n) || n<0) return "Withheld";
+  if (n<MINIMUM_PARTICIPANTS) return "Below minimum";
+  const totals=r.outlook?.text;
+  if (!totals) return "Withheld";
+  const counts=["upward","downward","mixed","unclassified"].map(k=>totals[k]);
+  if (counts.some(x=>!Number.isSafeInteger(x) || x<0) || counts.reduce((a,b)=>a+b,0)!==n) return "Withheld";
+  return totals.upward+totals.downward>0 ? "Explicit views found" : "No clear views";
+}
 
 /** Private operational states only. Never copy counts, account details,
  * arbitrary provider messages, directions or individual annotations. */
@@ -44,6 +60,7 @@ export async function socialStatus(root:string,asOf:string) {
     const checked = usable && Number.isSafeInteger(r.taggedParticipants) && r.taggedParticipants!>=0;
     const threshold = checked && r.taggedParticipants!>=MINIMUM_PARTICIPANTS && !!r.tagVsText;
     return {fund,delivery:r ? delivery.get(r.state) ?? "Check delivery" : "No current check",
+      outlook:outlookStatus(r,valid ? stock.outlookMethod : undefined),
       tags:!checked ? "Withheld" : threshold ? "Self-tag check available" : "Below tag minimum"};
   });
   const platforms=await readSourceCoverage(root,asOf).catch(()=>null);

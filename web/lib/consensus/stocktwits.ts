@@ -4,6 +4,7 @@ import { acquirePublicationLock, finishPublicationLock } from "../publication-lo
 import { durableJSON } from "../publication-storage.ts";
 import { marketInstruments, MINIMUM_PARTICIPANTS, X_STANCE_METHOD, xStanceAnalysis,
   type CueCounts, type LanguageCue, type XAbstentionReason } from "./bluesky.ts";
+import { fundOutlook, OUTLOOK_METHOD, outlookGroups, type Outlook } from "./fund-outlook.ts";
 import { readResearchReceipt } from "./research-price-capture.ts";
 
 // The provider's public MCP uses /streams/symbol/{symbol}.json with
@@ -17,7 +18,7 @@ const funds=Object.keys(listings) as Fund[];
 const day=86_400_000, limit=30, requestLimit=100;
 const method="stocktwits-native-single-fund-v2";
 type Stance="upward"|"downward";
-type Contribution={ author:number; at:number; id:number; text:string; tag:Stance|null; cue:LanguageCue; comparison:LanguageCue; reason:XAbstentionReason|null };
+type Contribution={ author:number; at:number; id:number; text:string; tag:Stance|null; cue:LanguageCue; comparison:LanguageCue; outlook:Outlook; reason:XAbstentionReason|null };
 type State="window"|"end"|"page_limit"|"timeout"|"transport"|"access"|"rate_limited"|"invalid"|"skipped";
 type Frame={ symbol:Fund; cursor:number|null; received:number; pages:number; inside:number;
   observations:Contribution[]; state:State|null; lastAt:number };
@@ -81,7 +82,8 @@ function original(row:Record<string,unknown>,fund:Fund,post:number,at:number):Co
   const cue=result.cues[fund] ?? "unclassified";
   // An explicit market-wide view may coexist with no call on this fund.
   const reason=cue==="unclassified" ? (result.abstentionReason ?? "noAttachedDirection") : null;
-  return { author:account,at,id:post,text:normalized,tag:tag==="Bullish"?"upward":tag==="Bearish"?"downward":null,cue,reason,comparison:explicitCall(text,fund) };
+  return { author:account,at,id:post,text:normalized,tag:tag==="Bullish"?"upward":tag==="Bearish"?"downward":null,cue,reason,
+    comparison:explicitCall(text,fund),outlook:fundOutlook(text,fund) };
 }
 
 function accept(frame:Frame,data:unknown,cutoff:number,observedAt:number) {
@@ -129,6 +131,9 @@ function summarize(frame:Frame) {
   const people=new Set<number>();
   const predicted=counts(), cross={upward:counts(),downward:counts()};
   const compared=counts(), taggedComparison={upward:counts(),downward:counts()};
+  const outlook=counts(), taggedOutlook={upward:counts(),downward:counts()}, groups=outlookGroups();
+  const change={additional:0,dropped:0,same:0,opposite:0};
+  const clear=(cue:LanguageCue)=>cue==="upward" || cue==="downward";
   const reasons:Record<XAbstentionReason,number>={guardedContext:0,noSingleSubject:0,noAttachedDirection:0};
   let tagged=0,duplicates=0;
   if (usable) for (const r of frame.observations) {
@@ -139,6 +144,15 @@ function summarize(frame:Frame) {
     people.add(r.author);
     predicted[r.cue]++;
     compared[r.comparison]++;
+    const {cue,group}=r.outlook;
+    outlook[cue]++;
+    groups[group]++;
+    if (clear(cue)) {
+      if (!clear(r.cue)) change.additional++;
+      else if (cue===r.cue) change.same++;
+      else change.opposite++;
+    } else if (clear(r.cue)) change.dropped++;
+    if (r.tag) taggedOutlook[r.tag][cue]++;
     if (r.reason) reasons[r.reason]++;
     if (r.tag) { tagged++;cross[r.tag][r.cue]++;taggedComparison[r.tag][r.comparison]++; }
   }
@@ -153,6 +167,15 @@ function summarize(frame:Frame) {
     // This is disagreement with self-applied tags, never the blind benchmark.
     comparison:people.size>=MINIMUM_PARTICIPANTS
       ? {text:compared,tagVsText:tagged>=MINIMUM_PARTICIPANTS ? taggedComparison : null} : null,
+    // Never compare the new method against a partially paged sample.
+    outlook:complete && people.size>=MINIMUM_PARTICIPANTS ? {
+      text:outlook, change,
+      methods:outlook.upward+outlook.downward>=MINIMUM_PARTICIPANTS ?
+        {stance:groups.stance,forecast:groups.forecast,timed:groups.timed} : null,
+      abstentions:outlook.unclassified>=MINIMUM_PARTICIPANTS ?
+        {guarded:groups.guarded,subject:groups.subject,ambiguous:groups.ambiguous,noView:groups.noView} : null,
+      tagVsText:tagged>=MINIMUM_PARTICIPANTS ? taggedOutlook : null,
+    } : null,
     tagVsText:tagged>=MINIMUM_PARTICIPANTS ? cross : null };
 }
 
@@ -218,7 +241,7 @@ export async function collectStocktwits(cutoff:string,fetcher:typeof fetch=fetch
   const readings=frames.map(summarize);
   const served=readings.filter(r=>r.participants!==null).length;
   const status=readings.every(r=>r.complete)?"ok":served?"partial":"unavailable";
-  return {method,attempts,status,cutoff,expiresAt:new Date(end+day).toISOString(),textMethod:X_STANCE_METHOD,comparisonMethod,
+  return {method,attempts,status,cutoff,expiresAt:new Date(end+day).toISOString(),textMethod:X_STANCE_METHOD,comparisonMethod,outlookMethod:OUTLOOK_METHOD,
     privateOnly:true,minimum:MINIMUM_PARTICIPANTS,readings} as const;
 }
 

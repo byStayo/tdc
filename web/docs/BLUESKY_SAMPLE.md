@@ -26,6 +26,10 @@ The free digest records aggregate reasons when the text classifier abstains on p
 
 The private collector also runs `single-etf-explicit-call-v1` on those same contributors. This comparison accepts a short, complete statement with one explicit fund ticker and attached personal view or expected move. It can read a ticker heading followed by a first-person call. Text and self-tag counts each require ten qualifying authors. The frozen X method remains the baseline. The comparison has no access to the author, market return or platform label when interpreting the text. Agreement with a self-tag is a diagnostic only.
 
+The `single-etf-forward-clauses-v2` comparison reads a short, self-contained view, a forward verb or a timed prediction. It accepts a ticker in a heading or at the end of a message. Questions, quotes, options, other assets, conditions, reported speech and negation are excluded. Conflicting explicit directions count as mixed. It sees neither the author tag nor the outcome. The live X method and first comparison stay unchanged.
+
+Only a completed window with at least ten eligible authors can return this comparison. Separate ten-author minimums protect attribution by text pattern, abstention breakdowns and tag cross-checks. The [owner board](../.consensus/private-research/study-progress.html#social-connections) reports whether a clear view was present, with no account, wording, counts or side. Refresh the board for a new timestamp. Discard the sample at the displayed expiry.
+
 ## Collection and interpretation
 
 ### Private check of market feeds

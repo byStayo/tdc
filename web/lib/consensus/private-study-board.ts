@@ -189,11 +189,11 @@ export function renderStudyBoard(progress: Progress, replay: Replay, preview?: I
     @media(max-width:720px){.study{grid-template-columns:1fr;gap:6px}table{font-size:12px}}
     </style><main><small>THE DAILY CONSENSUS · PRIVATE · CHECKED ${text(when)} ET</small>
     ${renderMonitor(progress, replay, intake, collection, prices, international)}
-    ${social ? `<h2>Social connections</h2>
+    ${social ? `<h2 id="social-connections">Social connections</h2>
     <p>X · ${text(social.x)} &nbsp; Instagram · ${text(social.instagram)}.
-    Stocktwits checks a post’s own tag against the text parser. A tag cannot substitute for independent review.</p>
-    <table aria-label="Private Stocktwits delivery"><thead><tr><th>ETF</th><th>Stocktwits</th><th>Tag check</th></tr></thead>
-    <tbody>${social.stocktwits.map(row=>`<tr><th scope="row">${text(row.fund)}</th><td>${text(row.delivery)}</td><td>${text(row.tags)}</td></tr>`).join("")}</tbody></table>
+    The text check looks for a clear outlook in a complete Stocktwits sample. The tag check separately compares the language with authors’ own labels. Neither check measures forecast accuracy.</p>
+    <table aria-label="Private Stocktwits delivery"><thead><tr><th>ETF</th><th>Stocktwits</th><th>Text check</th><th>Tag check</th></tr></thead>
+    <tbody>${social.stocktwits.map(row=>`<tr><th scope="row">${text(row.fund)}</th><td>${text(row.delivery)}</td><td>${text(row.outlook)}</td><td>${text(row.tags)}</td></tr>`).join("")}</tbody></table>
     ${social.stocktwitsExpiresAt ? `<p>Stocktwits check expires ${text(new Date(social.stocktwitsExpiresAt).toLocaleString("en-US",{timeZone:"America/New_York",dateStyle:"medium",timeStyle:"short"}))} ET.</p>` : ""}` : ""}
     ${social ? renderPlatformCoverage(social.platforms) : ""}
     ${renderPriceComparison(prices)}

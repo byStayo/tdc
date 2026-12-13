@@ -272,3 +272,65 @@ test("single-fund comparison cannot turn unqualified prose or a small cohort int
     }
   }
 });
+
+test("compare complete forward clauses on identical contributors and keep the tag independent",async t=>{
+  const root=await mkdtemp(join(tmpdir(),"tdc-outlook-"));
+  t.after(()=>rm(root,{force:true,recursive:true}));
+  const file=join(root,".editorial","stocktwits-current.json");
+  const sample=await collectStocktwits(cutoff,async url=>{
+    const d=fixture(url),fund="$"+d.symbol.symbol;
+    for(const [i,m] of d.messages.entries()) {
+      m.body=fund+".\nSession "+i+". "+(i%2 ? "I expect a green open on Monday." : "I expect red tomorrow.");
+      if(d.symbol.symbol==="QQQ" && i<3) m.entities.sentiment=null;
+    }
+    return response(d);
+  });
+  assert.equal(sample.outlookMethod,"single-etf-forward-clauses-v2");
+  for(const r of sample.readings) {
+    assert.deepEqual(r.text,{upward:0,downward:0,mixed:0,unclassified:12});
+    assert.equal(r.comparison?.text.unclassified,12);
+    assert.deepEqual(r.outlook?.text,{upward:6,downward:6,mixed:0,unclassified:0});
+    assert.deepEqual(r.outlook?.change,{additional:12,dropped:0,same:0,opposite:0});
+    assert.deepEqual(r.outlook?.methods,{stance:0,forecast:12,timed:0});
+    assert.equal(r.outlook?.abstentions,null);
+    if(r.instrument==="QQQ")assert.equal(r.outlook?.tagVsText,null);
+    else assert.equal(r.outlook?.tagVsText?.upward.downward,6);
+  }
+  assert.doesNotMatch(JSON.stringify(sample),/on Monday|Session|81000|94000|private-name|red tomorrow/i);
+  await durableJSON(file,sample);
+  const ready=await socialStatus(root,cutoff);
+  assert.ok(ready.stocktwits.every(s=>s.outlook==="Explicit views found"));
+  assert.equal(ready.stocktwits[1].tags,"Below tag minimum");
+  assert.doesNotMatch(JSON.stringify(ready),/upward|downward|unclassified|12 authors/);
+  assert.ok((await socialStatus(root,sample.expiresAt)).stocktwits.every(s=>s.outlook==="Withheld"));
+  const [a,b,c,d,e]=sample.readings;
+  a.outlook!.text.upward=-1;
+  b.outlook!.text.downward=11;
+  c.participants=9;
+  d.complete=false;
+  e.state="page_limit";
+  await durableJSON(file,sample);
+  assert.deepEqual((await socialStatus(root,cutoff)).stocktwits.map(s=>s.outlook),
+    ["Withheld","Withheld","Below minimum","Withheld","Withheld"]);
+});
+
+test("small, partial or undirected sets have independent thresholds for the clause comparison",async()=>{
+  const sample=await collectStocktwits(cutoff,async url=>{
+    const off=new URL(String(url)).searchParams.get("max");
+    const d=fixture(url,12);
+    if (d.symbol.symbol==="SPY") return response(fixture(url,1,off?810001-Number(off):0,true));
+    if (d.symbol.symbol==="TLT") return response(fixture(url,9));
+    for (const [i,m] of d.messages.entries()) {
+      m.body="$"+d.symbol.symbol+(i===0?". I am bullish.":" daily chart "+i);
+    }
+    return response(d);
+  });
+  assert.equal(sample.readings[0].state,"page_limit");
+  assert.equal(sample.readings[0].outlook,null);
+  assert.equal(sample.readings.at(-1)?.outlook,null);
+  for(const r of sample.readings.slice(1,4)) {
+    assert.equal(r.outlook?.methods,null);
+    assert.deepEqual(r.outlook?.abstentions,{guarded:0,ambiguous:0,noView:11,subject:0});
+    assert.equal(r.outlook?.text.upward,1);
+  }
+});
