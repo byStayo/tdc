@@ -452,6 +452,7 @@ export function renderStudyBoard(progress: Progress, replay: Replay, preview?: I
     The first text check looks for short, explicit views. The second also reads calls with reasons and needs ten distinct authors with clear views in a complete sample. A match requires ten such authors who also supplied their own tags. The tone check includes descriptions of current moves. Run <code>npm run consensus:check-social-tone</code> for coverage and agreement with authors’ tags on at least ten pairs. None of these measures establish forecast accuracy.</p>
     <table aria-label="Private Stocktwits delivery"><thead><tr><th>ETF</th><th>Stocktwits</th><th>Short views</th><th>Calls with reasons</th><th>Self-tags</th><th>Tone vs. tags</th></tr></thead>
     <tbody>${social.stocktwits.map(row=>`<tr><th scope="row">${text(row.fund)}</th><td>${text(row.delivery)}</td><td>${text(row.outlook)}</td><td>${text(row.claims)}</td><td>${text(row.tags)}</td><td>${text(row.tone)}</td></tr>`).join("")}</tbody></table>
+    ${social.stocktwitsCheck ? `<p><strong>Text check across funds</strong> · ${text(social.stocktwitsCheck)}. Each person counts once across all five streams. Market directions stay separate.</p>` : ""}
     ${social.stocktwitsExpiresAt ? `<p>Stocktwits check expires ${text(new Date(social.stocktwitsExpiresAt).toLocaleString("en-US",{timeZone:"America/New_York",dateStyle:"medium",timeStyle:"short"}))} ET.</p>` : ""}` : ""}
     ${social ? renderPlatformCoverage(social.platforms) : ""}
     ${social ? renderSocialContinuity(social.continuity) : ""}

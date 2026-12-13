@@ -44,6 +44,12 @@ The [tone check](../lib/consensus/fund-tone.ts) reads a single fund's text witho
 
 Coverage divides the number of tagged authors whose text has one clear direction by all tagged authors. Agreement divides matching tags by the number of these clear readings. For example, if ten of twenty tagged texts have one direction and nine agree, coverage is 50% and agreement is 90%. Ignore untagged posts in both denominators. Require a complete fund window and ten distinct pairs to print agreement. The private board shows whether a comparison passed those checks, with no sentiment distribution. This diagnostic cannot replace the independent annotation benchmark or enter a forecast.
 
+### Comparing language across all five funds
+
+The same check also measures agreement across funds, using a single latest author contribution for the whole 24-hour period. Require five complete streams, reject a repeated post identifier across streams and exclude copied language before choosing a contribution. Resolve same-second ties by message ID. Keep an untagged latest contribution in the sample even if an earlier one has a tag. Selection never depends on whether a forecast or tag was correct.
+
+The result contains no direction. Withhold agreement unless at least ten independent authors each supply a clear text and a native tag on the same message. Count agreeing pairs only after checking that threshold. `npm run consensus:check-social-tone` validates the counts before showing percentages. The private board only reports whether the check cleared the sample floor. Prior digests without the live comparison cannot establish a cross-fund denominator. Do not add per-fund counts. This comparison never replaces the independent benchmark or supplies a model outcome.
+
 ### Private Stocktwits classifier diagnostics
 
 The free digest records aggregate reasons when the text classifier abstains on posts from at least ten distinct authors. The reasons distinguish guarded text, an ambiguous subject and a missing directional call tied to the subject. They help locate what the parser missed without retaining a message or author in the diagnostic. Native tags stay separate from text predictions. They never supply a missing prediction. These private measurements do not enter the public social reading, archive or consensus.

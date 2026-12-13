@@ -122,6 +122,36 @@ function accept(frame:Frame,data:unknown,cutoff:number,observedAt:number) {
   frame.state=lastAt<=cutoff-day ? "window" : !cursor.more ? "end" : null;
 }
 
+// This compares language with an author's own tag across all five streams.
+// Only tag agreement is pooled. Combining fund directions would change the
+// question, especially for TLT. Never pool partial streams or stored counts.
+function pooledAgreement(frames:Frame[]) {
+  if (frames.some(f=>f.state!=="window" && f.state!=="end")) return null;
+  const rows=frames.flatMap(f=>f.observations);
+  if (new Set(rows.map(r=>r.id)).size!==rows.length) return null;
+  const byText=new Map<string,number>();
+  for(const r of rows) {
+    const seen=byText.get(r.text);
+    byText.set(r.text,seen===undefined || seen===r.author ? r.author : -1);
+  }
+  const people=new Set<number>();
+  let tagged=0,covered=0,matched=0,strict=0;
+  for (const r of rows.sort((a,b)=>b.at-a.at || b.id-a.id)) {
+    if (byText.get(r.text)!==r.author || people.has(r.author)) continue;
+    people.add(r.author);
+    if (!r.tag) continue;
+    tagged++;
+    if (r.cue==="upward" || r.cue==="downward") strict++;
+    if (r.tone==="upward" || r.tone==="downward") {
+      covered++;
+      if (r.tone===r.tag) matched++;
+    }
+  }
+  if (tagged<MINIMUM_PARTICIPANTS) return null;
+  return {method:"stocktwits-latest-author-v1",participants:people.size,tagged,strict,covered,
+    matched:covered>=MINIMUM_PARTICIPANTS ? matched : null} as const;
+}
+
 function summarize(frame:Frame) {
   const state=frame.state ?? "skipped";
   const complete=state==="window" || state==="end";
@@ -265,7 +295,7 @@ export async function collectStocktwits(cutoff:string,fetcher:typeof fetch=fetch
   const served=readings.filter(r=>r.participants!==null).length;
   const status=readings.every(r=>r.complete)?"ok":served?"partial":"unavailable";
   return {method,attempts,status,cutoff,expiresAt:new Date(end+day).toISOString(),textMethod:X_STANCE_METHOD,toneMethod:FUND_TONE_METHOD,comparisonMethod,outlookMethod:OUTLOOK_METHOD,claimMethod:CLAIM_METHOD,
-    privateOnly:true,minimum:MINIMUM_PARTICIPANTS,readings} as const;
+    privateOnly:true,minimum:MINIMUM_PARTICIPANTS,readings,pooledAgreement:pooledAgreement(frames)} as const;
 }
 
 // Call only with the following-digest lock held. A crashed or aborted visit

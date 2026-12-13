@@ -382,3 +382,47 @@ test("direct ETF claims require complete streams, distinct clear authors and a s
   assert.ok((await socialStatus(root,cutoff)).stocktwits.slice(0,3).every(r=>r.claims==="Withheld"));
   assert.ok((await socialStatus(root,sample.expiresAt)).stocktwits.every(r=>r.claims==="Withheld"));
 });
+
+test("text agreement pools one latest author across five complete feeds without pooling any stance",async()=>{
+  const run=(count:number,skip=false,broken=false)=>collectStocktwits(cutoff,async url=>{
+    const index=funds.findIndex(([ticker])=>String(url).includes("/"+ticker+".json"));
+    if (broken && index===3) return new Response(null,{status:403});
+    const page=fixture(url,count);
+    for(const r of page.messages) r.id+=index*1000;
+    if (index===4 && skip) page.messages[0].entities.sentiment=null;
+    return response(page);
+  });
+  const a=await run(12,true);
+  assert.deepEqual(a.pooledAgreement,{method:"stocktwits-latest-author-v1",participants:12,tagged:11,covered:11,strict:11,matched:11});
+  assert.equal((await run(10,true)).pooledAgreement,null);
+  assert.equal((await run(12,false,true)).pooledAgreement,null);
+  assert.equal((await collectStocktwits(cutoff,async url=>response(fixture(url)))).pooledAgreement,null);
+});
+
+test("across-fund agreement requires consistent, fresh anonymous counts, even for individually small streams",async t=>{
+  const root=await mkdtemp(join(tmpdir(),"tdc-pooled-"));
+  t.after(()=>rm(root,{recursive:true,force:true}));
+  const capture=(masked:number)=>collectStocktwits(cutoff,async url=>{
+    const index=funds.findIndex(([ticker])=>String(url).includes("/"+ticker+".json"));
+    const page=fixture(url,3,index*3);
+    if (index<masked) page.messages[0].body="$"+page.symbol.symbol+" chart. "+index;
+    if (index===4) page.messages[1].entities.sentiment={basic:"Bullish"};
+    return response(page);
+  });
+  const path=join(root,".editorial","stocktwits-current.json");
+  const a=await capture(2);
+  assert.equal(a.pooledAgreement?.participants,15);
+  await durableJSON(path,a);
+  const result=await checkSocialTone(root,cutoff);
+  assert.deepEqual(result?.acrossFunds,{tagged:15,strictCovered:13,toneCovered:13,coveragePct:87,agreementPct:92});
+  assert.ok(result?.readings.every(r=>r.result==="Below minimum"));
+  assert.equal((await socialStatus(root,cutoff)).stocktwitsCheck,"Tag comparison available");
+  assert.equal((await socialStatus(root,a.expiresAt)).stocktwitsCheck,null);
+  assert.equal(await checkSocialTone(root,a.expiresAt),null);
+  for(const patch of [{matched:14},{strict:16},{participants:16},{covered:9},{tagged:16},{method:"wrong"}]){
+    await durableJSON(path,{...a,pooledAgreement:{...a.pooledAgreement,...patch}});
+    assert.equal((await checkSocialTone(root,cutoff))?.acrossFunds,null);
+  }
+  await durableJSON(path,{...a,readings:a.readings.map((r,i)=>i?r:{...r,complete:false})});
+  assert.equal((await checkSocialTone(root,cutoff))?.acrossFunds,null);
+});
