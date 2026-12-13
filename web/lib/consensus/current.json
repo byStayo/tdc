@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "id": "2026-12-13T15-50-07-725Z",
-  "issuedAt": "2026-12-13T15:50:07.725Z",
-  "cutoff": "2026-12-13T15:48:38.597Z",
+  "id": "2026-12-13T17-02-56-152Z",
+  "issuedAt": "2026-12-13T17:02:56.152Z",
+  "cutoff": "2026-12-13T17:01:40.771Z",
   "origin": "prospective",
   "engineVersion": "consensus-rules-2.0.0",
   "signals": [
@@ -30,7 +30,7 @@
         "sha256": "ea264ad3cfe070727becdefdc6ccb379012de7db38b55bdd6ccb16f22a5b8599",
         "name": "U.S. Department of the Treasury · Daily Treasury Par Yield Curve Rates",
         "url": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_yield_curve",
-        "retrievedAt": "2026-12-13T15:48:23.709Z"
+        "retrievedAt": "2026-12-13T17:01:13.968Z"
       },
       "methodology": "Published daily changes scaled by 0.2 % and capped to [-1,1]. Falls are a declared supportive equity prior, not measured predictive accuracy. Daily series use 1/5/21 observations for daily/weekly/monthly; weekly series vote only weekly/monthly using 1/4 reports; monthly series vote only monthly using 1 report. TLT receives only the 10-year and 30-year yield-change priors (falling yields supportive); funding, dollar, liquidity and credit series remain nonvoting TLT context. These lagged context windows are not forward return forecasts.",
       "limitation": "Macro relationships change by regime. Latest-vintage observations may be revised; historical values are not an as-known backtest.",
@@ -1037,7 +1037,7 @@
         "sha256": "ea264ad3cfe070727becdefdc6ccb379012de7db38b55bdd6ccb16f22a5b8599",
         "name": "U.S. Department of the Treasury · Daily Treasury Par Yield Curve Rates",
         "url": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_yield_curve",
-        "retrievedAt": "2026-12-13T15:48:23.709Z"
+        "retrievedAt": "2026-12-13T17:01:13.968Z"
       },
       "methodology": "Published daily changes scaled by 0.2 % and capped to [-1,1]. Falls are a declared supportive equity prior, not measured predictive accuracy. Daily series use 1/5/21 observations for daily/weekly/monthly; weekly series vote only weekly/monthly using 1/4 reports; monthly series vote only monthly using 1 report. TLT receives only the 10-year and 30-year yield-change priors (falling yields supportive); funding, dollar, liquidity and credit series remain nonvoting TLT context. These lagged context windows are not forward return forecasts.",
       "limitation": "Macro relationships change by regime. Latest-vintage observations may be revised; historical values are not an as-known backtest.",
@@ -2045,7 +2045,7 @@
         "sha256": "ea264ad3cfe070727becdefdc6ccb379012de7db38b55bdd6ccb16f22a5b8599",
         "name": "U.S. Department of the Treasury · Daily Treasury Par Yield Curve Rates",
         "url": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_yield_curve",
-        "retrievedAt": "2026-12-13T15:48:23.709Z"
+        "retrievedAt": "2026-12-13T17:01:13.968Z"
       },
       "methodology": "Published daily changes scaled by 0.2 % and capped to [-1,1]. Falls are a declared supportive equity prior, not measured predictive accuracy. Daily series use 1/5/21 observations for daily/weekly/monthly; weekly series vote only weekly/monthly using 1/4 reports; monthly series vote only monthly using 1 report. TLT receives only the 10-year and 30-year yield-change priors (falling yields supportive); funding, dollar, liquidity and credit series remain nonvoting TLT context. These lagged context windows are not forward return forecasts.",
       "limitation": "Macro relationships change by regime. Latest-vintage observations may be revised; historical values are not an as-known backtest.",
@@ -3053,7 +3053,7 @@
         "sha256": "b434c88f8272d6c1194f50800e67109f1d7374caab9bee99295ae83e805a861a",
         "name": "Federal Reserve Bank of New York · SOFR",
         "url": "https://www.newyorkfed.org/markets/reference-rates/sofr",
-        "retrievedAt": "2026-12-13T15:48:29.874Z"
+        "retrievedAt": "2026-12-13T17:01:21.443Z"
       },
       "methodology": "Published daily changes scaled by 0.2 % and capped to [-1,1]. Falls are a declared supportive equity prior, not measured predictive accuracy. Daily series use 1/5/21 observations for daily/weekly/monthly; weekly series vote only weekly/monthly using 1/4 reports; monthly series vote only monthly using 1 report. TLT receives only the 10-year and 30-year yield-change priors (falling yields supportive); funding, dollar, liquidity and credit series remain nonvoting TLT context. These lagged context windows are not forward return forecasts.",
       "limitation": "Macro relationships change by regime. Latest-vintage observations may be revised; historical values are not an as-known backtest.",
@@ -4152,7 +4152,7 @@
         "sha256": "2474eff6c235f6a6cc08762798b835e210a295296939047587692cb4d1731ba8",
         "name": "Federal Reserve Bank of New York · EFFR",
         "url": "https://www.newyorkfed.org/markets/reference-rates/effr",
-        "retrievedAt": "2026-12-13T15:48:29.923Z"
+        "retrievedAt": "2026-12-13T17:01:21.236Z"
       },
       "methodology": "Published daily changes scaled by 0.25 % and capped to [-1,1]. Falls are a declared supportive equity prior, not measured predictive accuracy. Daily series use 1/5/21 observations for daily/weekly/monthly; weekly series vote only weekly/monthly using 1/4 reports; monthly series vote only monthly using 1 report. TLT receives only the 10-year and 30-year yield-change priors (falling yields supportive); funding, dollar, liquidity and credit series remain nonvoting TLT context. These lagged context windows are not forward return forecasts.",
       "limitation": "Macro relationships change by regime. Latest-vintage observations may be revised; historical values are not an as-known backtest.",
@@ -5248,10 +5248,10 @@
         "frequency": "weekly",
         "attribution": "Board of Governors of the Federal Reserve System.",
         "usage": "Wednesday total assets in H.4.1 Table 5, in USD millions.",
-        "sha256": "d092bff998f10c5b0773cf3b7db56e36b5aeb11fd59c4bca511d0d870f57185b",
+        "sha256": "0b5da3ba3c122ddcd4137c6bd1385cb9a852c751b69798cb1f19be7b771e0420",
         "name": "Federal Reserve Board · H.4.1",
         "url": "https://www.federalreserve.gov/releases/h41/current/default.htm",
-        "retrievedAt": "2026-12-13T15:48:29.816Z"
+        "retrievedAt": "2026-12-13T17:01:21.419Z"
       },
       "methodology": "Published weekly changes scaled by 200000 $m and capped to [-1,1]. Rises are a declared supportive equity prior, not measured predictive accuracy. Daily series use 1/5/21 observations for daily/weekly/monthly; weekly series vote only weekly/monthly using 1/4 reports; monthly series vote only monthly using 1 report. TLT receives only the 10-year and 30-year yield-change priors (falling yields supportive); funding, dollar, liquidity and credit series remain nonvoting TLT context. These lagged context windows are not forward return forecasts.",
       "limitation": "Macro relationships change by regime. Latest-vintage observations may be revised; historical values are not an as-known backtest.",
@@ -5327,10 +5327,10 @@
         "frequency": "weekly",
         "attribution": "Board of Governors of the Federal Reserve System.",
         "usage": "Week-average Treasury General Account balance in H.4.1 Table 1, in USD millions.",
-        "sha256": "d092bff998f10c5b0773cf3b7db56e36b5aeb11fd59c4bca511d0d870f57185b",
+        "sha256": "0b5da3ba3c122ddcd4137c6bd1385cb9a852c751b69798cb1f19be7b771e0420",
         "name": "Federal Reserve Board · H.4.1",
         "url": "https://www.federalreserve.gov/releases/h41/current/default.htm",
-        "retrievedAt": "2026-12-13T15:48:29.816Z"
+        "retrievedAt": "2026-12-13T17:01:21.419Z"
       },
       "methodology": "Published weekly changes scaled by 100000 $m and capped to [-1,1]. Falls are a declared supportive equity prior, not measured predictive accuracy. Daily series use 1/5/21 observations for daily/weekly/monthly; weekly series vote only weekly/monthly using 1/4 reports; monthly series vote only monthly using 1 report. TLT receives only the 10-year and 30-year yield-change priors (falling yields supportive); funding, dollar, liquidity and credit series remain nonvoting TLT context. These lagged context windows are not forward return forecasts.",
       "limitation": "Macro relationships change by regime. Latest-vintage observations may be revised; historical values are not an as-known backtest.",
@@ -5409,7 +5409,7 @@
         "sha256": "b19158c785f6d0918e42c6cf0fc77040e8cd665f4f9aaee58c4c6eecd3798ae2",
         "name": "Federal Reserve Bank of New York · Overnight Reverse Repo",
         "url": "https://www.newyorkfed.org/markets/desk-operations/reverse-repo",
-        "retrievedAt": "2026-12-13T15:48:29.631Z"
+        "retrievedAt": "2026-12-13T17:01:21.412Z"
       },
       "methodology": "Published daily changes scaled by 100 $bn and capped to [-1,1]. Falls are a declared supportive equity prior, not measured predictive accuracy. Daily series use 1/5/21 observations for daily/weekly/monthly; weekly series vote only weekly/monthly using 1/4 reports; monthly series vote only monthly using 1 report. TLT receives only the 10-year and 30-year yield-change priors (falling yields supportive); funding, dollar, liquidity and credit series remain nonvoting TLT context. These lagged context windows are not forward return forecasts.",
       "limitation": "Macro relationships change by regime. Latest-vintage observations may be revised; historical values are not an as-known backtest.",
@@ -6505,10 +6505,10 @@
         "frequency": "weekly",
         "attribution": "Board of Governors of the Federal Reserve System.",
         "usage": "Week-average reserve balances in H.4.1 Table 1, in USD millions.",
-        "sha256": "d092bff998f10c5b0773cf3b7db56e36b5aeb11fd59c4bca511d0d870f57185b",
+        "sha256": "0b5da3ba3c122ddcd4137c6bd1385cb9a852c751b69798cb1f19be7b771e0420",
         "name": "Federal Reserve Board · H.4.1",
         "url": "https://www.federalreserve.gov/releases/h41/current/default.htm",
-        "retrievedAt": "2026-12-13T15:48:29.816Z"
+        "retrievedAt": "2026-12-13T17:01:21.419Z"
       },
       "methodology": "Published weekly changes scaled by 200000 $m and capped to [-1,1]. Rises are a declared supportive equity prior, not measured predictive accuracy. Daily series use 1/5/21 observations for daily/weekly/monthly; weekly series vote only weekly/monthly using 1/4 reports; monthly series vote only monthly using 1 report. TLT receives only the 10-year and 30-year yield-change priors (falling yields supportive); funding, dollar, liquidity and credit series remain nonvoting TLT context. These lagged context windows are not forward return forecasts.",
       "limitation": "Macro relationships change by regime. Latest-vintage observations may be revised; historical values are not an as-known backtest.",
@@ -6584,10 +6584,10 @@
         "frequency": "daily",
         "attribution": "Board of Governors of the Federal Reserve System.",
         "usage": "Daily nominal Broad Dollar Index, January 2006 = 100. History includes revisions available at capture.",
-        "sha256": "455dd8cb2466368abe7e4fee8a7f4a627bfe789d2218f4f41476973079845f16",
+        "sha256": "fc72ef2d01f8d85f09d0c18a52892fa0525b20b53a0fa7f3a253975eaa3b47b2",
         "name": "Federal Reserve Board · H.10",
         "url": "https://www.federalreserve.gov/releases/h10/current/default.htm",
-        "retrievedAt": "2026-12-13T15:48:29.483Z"
+        "retrievedAt": "2026-12-13T17:01:21.217Z"
       },
       "methodology": "Published daily changes scaled by 2 index and capped to [-1,1]. Falls are a declared supportive equity prior, not measured predictive accuracy. Daily series use 1/5/21 observations for daily/weekly/monthly; weekly series vote only weekly/monthly using 1/4 reports; monthly series vote only monthly using 1 report. TLT receives only the 10-year and 30-year yield-change priors (falling yields supportive); funding, dollar, liquidity and credit series remain nonvoting TLT context. These lagged context windows are not forward return forecasts.",
       "limitation": "Macro relationships change by regime. Latest-vintage observations may be revised; historical values are not an as-known backtest.",
@@ -7683,10 +7683,10 @@
         "frequency": "monthly",
         "attribution": "Board of Governors of the Federal Reserve System.",
         "usage": "Seasonally adjusted Table 2, in USD billions at the published 0.1-billion precision.",
-        "sha256": "2c996918d7b1120c422680bed6866c9ae2d58c1a72c4beeda0de3e9f889ec080",
+        "sha256": "9040d5462b2fede37dd2383c5665fdb580f9eaca8135af0a1fad5b4ac09887be",
         "name": "Federal Reserve Board · H.8",
         "url": "https://www.federalreserve.gov/releases/h8/current/default.htm",
-        "retrievedAt": "2026-12-13T15:48:31.729Z"
+        "retrievedAt": "2026-12-13T17:01:23.204Z"
       },
       "methodology": "Published monthly changes scaled by 60 $bn and capped to [-1,1]. Rises are a declared supportive equity prior, not measured predictive accuracy. Daily series use 1/5/21 observations for daily/weekly/monthly; weekly series vote only weekly/monthly using 1/4 reports; monthly series vote only monthly using 1 report. TLT receives only the 10-year and 30-year yield-change priors (falling yields supportive); funding, dollar, liquidity and credit series remain nonvoting TLT context. These lagged context windows are not forward return forecasts.",
       "limitation": "Macro relationships change by regime. Latest-vintage observations may be revised; historical values are not an as-known backtest.",
@@ -7774,10 +7774,10 @@
         "frequency": "weekly",
         "attribution": "Board of Governors of the Federal Reserve System.",
         "usage": "Seasonally adjusted Table 2, in USD billions at the published 0.1-billion precision.",
-        "sha256": "2c996918d7b1120c422680bed6866c9ae2d58c1a72c4beeda0de3e9f889ec080",
+        "sha256": "9040d5462b2fede37dd2383c5665fdb580f9eaca8135af0a1fad5b4ac09887be",
         "name": "Federal Reserve Board · H.8",
         "url": "https://www.federalreserve.gov/releases/h8/current/default.htm",
-        "retrievedAt": "2026-12-13T15:48:31.729Z"
+        "retrievedAt": "2026-12-13T17:01:23.204Z"
       },
       "methodology": "Published weekly changes scaled by 150 $bn and capped to [-1,1]. Rises are a declared supportive equity prior, not measured predictive accuracy. Daily series use 1/5/21 observations for daily/weekly/monthly; weekly series vote only weekly/monthly using 1/4 reports; monthly series vote only monthly using 1 report. TLT receives only the 10-year and 30-year yield-change priors (falling yields supportive); funding, dollar, liquidity and credit series remain nonvoting TLT context. These lagged context windows are not forward return forecasts.",
       "limitation": "Macro relationships change by regime. Latest-vintage observations may be revised; historical values are not an as-known backtest.",
@@ -7860,7 +7860,7 @@
         "sha256": "21b5d6569e144c20e1e0c5d82bab525d03ba5993e253c2e204449aca967d6ff1",
         "name": "European Central Bank",
         "url": "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist-90d.xml",
-        "retrievedAt": "2026-12-13T15:48:30.026Z"
+        "retrievedAt": "2026-12-13T17:01:21.615Z"
       },
       "methodology": "ECB units per euro are converted into USD per unit of the selected currency using same-date USD/EUR. Published reference fixes are not executable quotes. Currency moves remain context, not extra equity-direction votes.",
       "limitation": "Daily reference fix; no live or intraday currency prices.",
@@ -8172,7 +8172,7 @@
         "sha256": "21b5d6569e144c20e1e0c5d82bab525d03ba5993e253c2e204449aca967d6ff1",
         "name": "European Central Bank",
         "url": "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist-90d.xml",
-        "retrievedAt": "2026-12-13T15:48:30.026Z"
+        "retrievedAt": "2026-12-13T17:01:21.615Z"
       },
       "methodology": "ECB units per euro are converted into USD per unit of the selected currency using same-date USD/EUR. Published reference fixes are not executable quotes. Currency moves remain context, not extra equity-direction votes.",
       "limitation": "Daily reference fix; no live or intraday currency prices.",
@@ -8484,7 +8484,7 @@
         "sha256": "21b5d6569e144c20e1e0c5d82bab525d03ba5993e253c2e204449aca967d6ff1",
         "name": "European Central Bank",
         "url": "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist-90d.xml",
-        "retrievedAt": "2026-12-13T15:48:30.026Z"
+        "retrievedAt": "2026-12-13T17:01:21.615Z"
       },
       "methodology": "ECB units per euro are converted into USD per unit of the selected currency using same-date USD/EUR. Published reference fixes are not executable quotes. Currency moves remain context, not extra equity-direction votes.",
       "limitation": "Daily reference fix; no live or intraday currency prices.",
@@ -8796,7 +8796,7 @@
         "sha256": "21b5d6569e144c20e1e0c5d82bab525d03ba5993e253c2e204449aca967d6ff1",
         "name": "European Central Bank",
         "url": "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist-90d.xml",
-        "retrievedAt": "2026-12-13T15:48:30.026Z"
+        "retrievedAt": "2026-12-13T17:01:21.615Z"
       },
       "methodology": "ECB units per euro are converted into USD per unit of the selected currency using same-date USD/EUR. Published reference fixes are not executable quotes. Currency moves remain context, not extra equity-direction votes.",
       "limitation": "Daily reference fix; no live or intraday currency prices.",
@@ -9108,7 +9108,7 @@
         "sha256": "21b5d6569e144c20e1e0c5d82bab525d03ba5993e253c2e204449aca967d6ff1",
         "name": "European Central Bank",
         "url": "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist-90d.xml",
-        "retrievedAt": "2026-12-13T15:48:30.026Z"
+        "retrievedAt": "2026-12-13T17:01:21.615Z"
       },
       "methodology": "ECB units per euro are converted into USD per unit of the selected currency using same-date USD/EUR. Published reference fixes are not executable quotes. Currency moves remain context, not extra equity-direction votes.",
       "limitation": "Daily reference fix; no live or intraday currency prices.",
@@ -9420,7 +9420,7 @@
         "sha256": "21b5d6569e144c20e1e0c5d82bab525d03ba5993e253c2e204449aca967d6ff1",
         "name": "European Central Bank",
         "url": "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist-90d.xml",
-        "retrievedAt": "2026-12-13T15:48:30.026Z"
+        "retrievedAt": "2026-12-13T17:01:21.615Z"
       },
       "methodology": "ECB units per euro are converted into USD per unit of the selected currency using same-date USD/EUR. Published reference fixes are not executable quotes. Currency moves remain context, not extra equity-direction votes.",
       "limitation": "Daily reference fix; no live or intraday currency prices.",
@@ -9732,7 +9732,7 @@
         "sha256": "21b5d6569e144c20e1e0c5d82bab525d03ba5993e253c2e204449aca967d6ff1",
         "name": "European Central Bank",
         "url": "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist-90d.xml",
-        "retrievedAt": "2026-12-13T15:48:30.026Z"
+        "retrievedAt": "2026-12-13T17:01:21.615Z"
       },
       "methodology": "ECB units per euro are converted into USD per unit of the selected currency using same-date USD/EUR. Published reference fixes are not executable quotes. Currency moves remain context, not extra equity-direction votes.",
       "limitation": "Daily reference fix; no live or intraday currency prices.",
@@ -10040,7 +10040,7 @@
         "sha256": "ed00242d877a7321355d3a9cb3a2f534dc3fedfd1923291aeb98aa38b5009cd7",
         "name": "CFTC · TFF futures only",
         "url": "https://publicreporting.cftc.gov/resource/gpe5-46if.json?id=261208124603F&%24select=id%2Ccftc_contract_market_code%2Creport_date_as_yyyy_mm_dd%2Copen_interest_all%2Casset_mgr_positions_long%2Casset_mgr_positions_short%2Clev_money_positions_long%2Clev_money_positions_short%2C%3Acreated_at%2C%3Aupdated_at",
-        "retrievedAt": "2026-12-13T15:48:30.004Z",
+        "retrievedAt": "2026-12-13T17:01:25.799Z",
         "vintageAt": "2026-12-11T20:30:10.527Z"
       },
       "methodology": "Futures-only net contracts divided by open interest. Standing net levels are context only and never a daily vote. Weekly/monthly use 1/4-report changes scaled by 10/15 percentage points, capped [-1,1]; these are declared priors, not measured predictive accuracy. Equity contracts apply to their named ETF and MARKET. Treasury bond futures apply only to TLT. The 10-year Treasury contract is intermediate-duration context only, with no TLT or MARKET directional vote.",
@@ -10283,7 +10283,7 @@
         "sha256": "ed00242d877a7321355d3a9cb3a2f534dc3fedfd1923291aeb98aa38b5009cd7",
         "name": "CFTC · TFF futures only",
         "url": "https://publicreporting.cftc.gov/resource/gpe5-46if.json?id=261208124603F&%24select=id%2Ccftc_contract_market_code%2Creport_date_as_yyyy_mm_dd%2Copen_interest_all%2Casset_mgr_positions_long%2Casset_mgr_positions_short%2Clev_money_positions_long%2Clev_money_positions_short%2C%3Acreated_at%2C%3Aupdated_at",
-        "retrievedAt": "2026-12-13T15:48:30.004Z",
+        "retrievedAt": "2026-12-13T17:01:25.799Z",
         "vintageAt": "2026-12-11T20:30:10.527Z"
       },
       "methodology": "Futures-only net contracts divided by open interest. Standing net levels are context only and never a daily vote. Weekly/monthly use 1/4-report changes scaled by 10/15 percentage points, capped [-1,1]; these are declared priors, not measured predictive accuracy. Equity contracts apply to their named ETF and MARKET. Treasury bond futures apply only to TLT. The 10-year Treasury contract is intermediate-duration context only, with no TLT or MARKET directional vote.",
@@ -10526,7 +10526,7 @@
         "sha256": "ed00242d877a7321355d3a9cb3a2f534dc3fedfd1923291aeb98aa38b5009cd7",
         "name": "CFTC · TFF futures only",
         "url": "https://publicreporting.cftc.gov/resource/gpe5-46if.json?id=261208209742F&%24select=id%2Ccftc_contract_market_code%2Creport_date_as_yyyy_mm_dd%2Copen_interest_all%2Casset_mgr_positions_long%2Casset_mgr_positions_short%2Clev_money_positions_long%2Clev_money_positions_short%2C%3Acreated_at%2C%3Aupdated_at",
-        "retrievedAt": "2026-12-13T15:48:30.004Z",
+        "retrievedAt": "2026-12-13T17:01:25.799Z",
         "vintageAt": "2026-12-11T20:30:10.527Z"
       },
       "methodology": "Futures-only net contracts divided by open interest. Standing net levels are context only and never a daily vote. Weekly/monthly use 1/4-report changes scaled by 10/15 percentage points, capped [-1,1]; these are declared priors, not measured predictive accuracy. Equity contracts apply to their named ETF and MARKET. Treasury bond futures apply only to TLT. The 10-year Treasury contract is intermediate-duration context only, with no TLT or MARKET directional vote.",
@@ -10769,7 +10769,7 @@
         "sha256": "ed00242d877a7321355d3a9cb3a2f534dc3fedfd1923291aeb98aa38b5009cd7",
         "name": "CFTC · TFF futures only",
         "url": "https://publicreporting.cftc.gov/resource/gpe5-46if.json?id=261208209742F&%24select=id%2Ccftc_contract_market_code%2Creport_date_as_yyyy_mm_dd%2Copen_interest_all%2Casset_mgr_positions_long%2Casset_mgr_positions_short%2Clev_money_positions_long%2Clev_money_positions_short%2C%3Acreated_at%2C%3Aupdated_at",
-        "retrievedAt": "2026-12-13T15:48:30.004Z",
+        "retrievedAt": "2026-12-13T17:01:25.799Z",
         "vintageAt": "2026-12-11T20:30:10.527Z"
       },
       "methodology": "Futures-only net contracts divided by open interest. Standing net levels are context only and never a daily vote. Weekly/monthly use 1/4-report changes scaled by 10/15 percentage points, capped [-1,1]; these are declared priors, not measured predictive accuracy. Equity contracts apply to their named ETF and MARKET. Treasury bond futures apply only to TLT. The 10-year Treasury contract is intermediate-duration context only, with no TLT or MARKET directional vote.",
@@ -11012,7 +11012,7 @@
         "sha256": "ed00242d877a7321355d3a9cb3a2f534dc3fedfd1923291aeb98aa38b5009cd7",
         "name": "CFTC · TFF futures only",
         "url": "https://publicreporting.cftc.gov/resource/gpe5-46if.json?id=261208239742F&%24select=id%2Ccftc_contract_market_code%2Creport_date_as_yyyy_mm_dd%2Copen_interest_all%2Casset_mgr_positions_long%2Casset_mgr_positions_short%2Clev_money_positions_long%2Clev_money_positions_short%2C%3Acreated_at%2C%3Aupdated_at",
-        "retrievedAt": "2026-12-13T15:48:30.004Z",
+        "retrievedAt": "2026-12-13T17:01:25.799Z",
         "vintageAt": "2026-12-11T20:30:10.527Z"
       },
       "methodology": "Futures-only net contracts divided by open interest. Standing net levels are context only and never a daily vote. Weekly/monthly use 1/4-report changes scaled by 10/15 percentage points, capped [-1,1]; these are declared priors, not measured predictive accuracy. Equity contracts apply to their named ETF and MARKET. Treasury bond futures apply only to TLT. The 10-year Treasury contract is intermediate-duration context only, with no TLT or MARKET directional vote.",
@@ -11255,7 +11255,7 @@
         "sha256": "ed00242d877a7321355d3a9cb3a2f534dc3fedfd1923291aeb98aa38b5009cd7",
         "name": "CFTC · TFF futures only",
         "url": "https://publicreporting.cftc.gov/resource/gpe5-46if.json?id=261208239742F&%24select=id%2Ccftc_contract_market_code%2Creport_date_as_yyyy_mm_dd%2Copen_interest_all%2Casset_mgr_positions_long%2Casset_mgr_positions_short%2Clev_money_positions_long%2Clev_money_positions_short%2C%3Acreated_at%2C%3Aupdated_at",
-        "retrievedAt": "2026-12-13T15:48:30.004Z",
+        "retrievedAt": "2026-12-13T17:01:25.799Z",
         "vintageAt": "2026-12-11T20:30:10.527Z"
       },
       "methodology": "Futures-only net contracts divided by open interest. Standing net levels are context only and never a daily vote. Weekly/monthly use 1/4-report changes scaled by 10/15 percentage points, capped [-1,1]; these are declared priors, not measured predictive accuracy. Equity contracts apply to their named ETF and MARKET. Treasury bond futures apply only to TLT. The 10-year Treasury contract is intermediate-duration context only, with no TLT or MARKET directional vote.",
@@ -11498,7 +11498,7 @@
         "sha256": "ed00242d877a7321355d3a9cb3a2f534dc3fedfd1923291aeb98aa38b5009cd7",
         "name": "CFTC · TFF futures only",
         "url": "https://publicreporting.cftc.gov/resource/gpe5-46if.json?id=26120813874AF&%24select=id%2Ccftc_contract_market_code%2Creport_date_as_yyyy_mm_dd%2Copen_interest_all%2Casset_mgr_positions_long%2Casset_mgr_positions_short%2Clev_money_positions_long%2Clev_money_positions_short%2C%3Acreated_at%2C%3Aupdated_at",
-        "retrievedAt": "2026-12-13T15:48:30.004Z",
+        "retrievedAt": "2026-12-13T17:01:25.799Z",
         "vintageAt": "2026-12-11T20:30:10.527Z"
       },
       "methodology": "Futures-only net contracts divided by open interest. Standing net levels are context only and never a daily vote. Weekly/monthly use 1/4-report changes scaled by 10/15 percentage points, capped [-1,1]; these are declared priors, not measured predictive accuracy. Equity contracts apply to their named ETF and MARKET. Treasury bond futures apply only to TLT. The 10-year Treasury contract is intermediate-duration context only, with no TLT or MARKET directional vote.",
@@ -11741,7 +11741,7 @@
         "sha256": "ed00242d877a7321355d3a9cb3a2f534dc3fedfd1923291aeb98aa38b5009cd7",
         "name": "CFTC · TFF futures only",
         "url": "https://publicreporting.cftc.gov/resource/gpe5-46if.json?id=26120813874AF&%24select=id%2Ccftc_contract_market_code%2Creport_date_as_yyyy_mm_dd%2Copen_interest_all%2Casset_mgr_positions_long%2Casset_mgr_positions_short%2Clev_money_positions_long%2Clev_money_positions_short%2C%3Acreated_at%2C%3Aupdated_at",
-        "retrievedAt": "2026-12-13T15:48:30.004Z",
+        "retrievedAt": "2026-12-13T17:01:25.799Z",
         "vintageAt": "2026-12-11T20:30:10.527Z"
       },
       "methodology": "Futures-only net contracts divided by open interest. Standing net levels are context only and never a daily vote. Weekly/monthly use 1/4-report changes scaled by 10/15 percentage points, capped [-1,1]; these are declared priors, not measured predictive accuracy. Equity contracts apply to their named ETF and MARKET. Treasury bond futures apply only to TLT. The 10-year Treasury contract is intermediate-duration context only, with no TLT or MARKET directional vote.",
@@ -11983,7 +11983,7 @@
         "sha256": "ed00242d877a7321355d3a9cb3a2f534dc3fedfd1923291aeb98aa38b5009cd7",
         "name": "CFTC · TFF futures only",
         "url": "https://publicreporting.cftc.gov/resource/gpe5-46if.json?id=261208020601F&%24select=id%2Ccftc_contract_market_code%2Creport_date_as_yyyy_mm_dd%2Copen_interest_all%2Casset_mgr_positions_long%2Casset_mgr_positions_short%2Clev_money_positions_long%2Clev_money_positions_short%2C%3Acreated_at%2C%3Aupdated_at",
-        "retrievedAt": "2026-12-13T15:48:30.004Z",
+        "retrievedAt": "2026-12-13T17:01:25.799Z",
         "vintageAt": "2026-12-11T20:30:10.527Z"
       },
       "methodology": "Futures-only net contracts divided by open interest. Standing net levels are context only and never a daily vote. Weekly/monthly use 1/4-report changes scaled by 10/15 percentage points, capped [-1,1]; these are declared priors, not measured predictive accuracy. Equity contracts apply to their named ETF and MARKET. Treasury bond futures apply only to TLT. The 10-year Treasury contract is intermediate-duration context only, with no TLT or MARKET directional vote.",
@@ -12225,7 +12225,7 @@
         "sha256": "ed00242d877a7321355d3a9cb3a2f534dc3fedfd1923291aeb98aa38b5009cd7",
         "name": "CFTC · TFF futures only",
         "url": "https://publicreporting.cftc.gov/resource/gpe5-46if.json?id=261208020601F&%24select=id%2Ccftc_contract_market_code%2Creport_date_as_yyyy_mm_dd%2Copen_interest_all%2Casset_mgr_positions_long%2Casset_mgr_positions_short%2Clev_money_positions_long%2Clev_money_positions_short%2C%3Acreated_at%2C%3Aupdated_at",
-        "retrievedAt": "2026-12-13T15:48:30.004Z",
+        "retrievedAt": "2026-12-13T17:01:25.799Z",
         "vintageAt": "2026-12-11T20:30:10.527Z"
       },
       "methodology": "Futures-only net contracts divided by open interest. Standing net levels are context only and never a daily vote. Weekly/monthly use 1/4-report changes scaled by 10/15 percentage points, capped [-1,1]; these are declared priors, not measured predictive accuracy. Equity contracts apply to their named ETF and MARKET. Treasury bond futures apply only to TLT. The 10-year Treasury contract is intermediate-duration context only, with no TLT or MARKET directional vote.",
@@ -12467,7 +12467,7 @@
         "sha256": "ed00242d877a7321355d3a9cb3a2f534dc3fedfd1923291aeb98aa38b5009cd7",
         "name": "CFTC · TFF futures only",
         "url": "https://publicreporting.cftc.gov/resource/gpe5-46if.json?id=261208043602F&%24select=id%2Ccftc_contract_market_code%2Creport_date_as_yyyy_mm_dd%2Copen_interest_all%2Casset_mgr_positions_long%2Casset_mgr_positions_short%2Clev_money_positions_long%2Clev_money_positions_short%2C%3Acreated_at%2C%3Aupdated_at",
-        "retrievedAt": "2026-12-13T15:48:30.004Z",
+        "retrievedAt": "2026-12-13T17:01:25.799Z",
         "vintageAt": "2026-12-11T20:30:10.527Z"
       },
       "methodology": "Futures-only net contracts divided by open interest. Standing net levels are context only and never a daily vote. Weekly/monthly use 1/4-report changes scaled by 10/15 percentage points, capped [-1,1]; these are declared priors, not measured predictive accuracy. Equity contracts apply to their named ETF and MARKET. Treasury bond futures apply only to TLT. The 10-year Treasury contract is intermediate-duration context only, with no TLT or MARKET directional vote.",
@@ -12709,7 +12709,7 @@
         "sha256": "ed00242d877a7321355d3a9cb3a2f534dc3fedfd1923291aeb98aa38b5009cd7",
         "name": "CFTC · TFF futures only",
         "url": "https://publicreporting.cftc.gov/resource/gpe5-46if.json?id=261208043602F&%24select=id%2Ccftc_contract_market_code%2Creport_date_as_yyyy_mm_dd%2Copen_interest_all%2Casset_mgr_positions_long%2Casset_mgr_positions_short%2Clev_money_positions_long%2Clev_money_positions_short%2C%3Acreated_at%2C%3Aupdated_at",
-        "retrievedAt": "2026-12-13T15:48:30.004Z",
+        "retrievedAt": "2026-12-13T17:01:25.799Z",
         "vintageAt": "2026-12-11T20:30:10.527Z"
       },
       "methodology": "Futures-only net contracts divided by open interest. Standing net levels are context only and never a daily vote. Weekly/monthly use 1/4-report changes scaled by 10/15 percentage points, capped [-1,1]; these are declared priors, not measured predictive accuracy. Equity contracts apply to their named ETF and MARKET. Treasury bond futures apply only to TLT. The 10-year Treasury contract is intermediate-duration context only, with no TLT or MARKET directional vote.",
@@ -12956,7 +12956,7 @@
         "sha256": "542076575293f16977f10e32de2ee14679b312c20cf47f5faa8eb8d9405056da",
         "name": "Federal Reserve",
         "url": "https://www.federalreserve.gov/feeds/press_all.xml",
-        "retrievedAt": "2026-12-13T15:48:29.414Z"
+        "retrievedAt": "2026-12-13T17:01:21.017Z"
       },
       "methodology": "Deduplicated official RSS release headlines. Date is the publisher timestamp. No headline-only sentiment is silently converted into a market forecast.",
       "limitation": "Selected official releases, not the full news cycle. Publication sentiment and policy impact require separate reviewed analysis.",
@@ -13001,7 +13001,7 @@
         "sha256": "3cd7cb74df3c57a18679efb07a3a95e735fce9093373308f1c53036e162099da",
         "name": "European Central Bank",
         "url": "https://www.ecb.europa.eu/rss/press.html",
-        "retrievedAt": "2026-12-13T15:48:29.814Z"
+        "retrievedAt": "2026-12-13T17:01:21.404Z"
       },
       "methodology": "Deduplicated official RSS release headlines. Date is the publisher timestamp. No headline-only sentiment is silently converted into a market forecast.",
       "limitation": "Selected official releases, not the full news cycle. Publication sentiment and policy impact require separate reviewed analysis.",
@@ -13046,7 +13046,7 @@
         "sha256": "43fa8797cee8092fada20a8de0767978ebcdbb55d1cc2fd34dfe9570c7983060",
         "name": "Bank of Japan",
         "url": "https://www.boj.or.jp/en/rss/whatsnew.xml",
-        "retrievedAt": "2026-12-13T15:48:29.671Z"
+        "retrievedAt": "2026-12-13T17:01:21.235Z"
       },
       "methodology": "Deduplicated official RSS release headlines. Date is the publisher timestamp. No headline-only sentiment is silently converted into a market forecast.",
       "limitation": "Selected official releases, not the full news cycle. Publication sentiment and policy impact require separate reviewed analysis.",
@@ -13091,7 +13091,7 @@
         "sha256": "baf3426a8689130a0ea9c5e33cccc32fde0f378a541b0504dbab9b487f04f880",
         "name": "Bank of England",
         "url": "https://www.bankofengland.co.uk/rss/news",
-        "retrievedAt": "2026-12-13T15:48:29.814Z"
+        "retrievedAt": "2026-12-13T17:01:21.405Z"
       },
       "methodology": "Deduplicated official RSS release headlines. Date is the publisher timestamp. No headline-only sentiment is silently converted into a market forecast.",
       "limitation": "Selected official releases, not the full news cycle. Publication sentiment and policy impact require separate reviewed analysis.",
@@ -13128,7 +13128,7 @@
       "status": "available",
       "summary": "Producer Price Index is the next scheduled release.",
       "source": {
-        "observedAt": "2026-12-13T15:48:29.617Z",
+        "observedAt": "2026-12-13T17:01:21.204Z",
         "releasedAt": null,
         "frequency": "scheduled events",
         "attribution": "US Bureau of Labor Statistics",
@@ -13136,7 +13136,7 @@
         "sha256": "92a350111ace106deaab5584e4084366bd367b594a0d0bad116008d82d63e501",
         "name": "US Bureau of Labor Statistics",
         "url": "https://www.bls.gov/schedule/news_release/bls.ics",
-        "retrievedAt": "2026-12-13T15:48:29.617Z"
+        "retrievedAt": "2026-12-13T17:01:21.204Z"
       },
       "methodology": "Official BLS iCalendar, filtered to the next 35 days. US Eastern timestamps are converted with America/New_York daylight-saving rules. Event presence does not cast a directional vote.",
       "limitation": "Schedules can change. This calendar does not include every central-bank meeting, earnings release or geopolitical event.",
@@ -13146,7 +13146,7 @@
           "label": "Upcoming releases · 35 days",
           "value": 7,
           "unit": "events",
-          "date": "2026-12-13T15:48:29.617Z"
+          "date": "2026-12-13T17:01:21.204Z"
         }
       ],
       "scores": {
@@ -13319,7 +13319,7 @@
         "sha256": "c89f2e65c510a428b153c8cdfb4d75ee49efce2a3bd1315e83ff9a4fed212707",
         "name": "SEC XBRL · NVDA",
         "url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001045810/us-gaap/Revenues.json",
-        "retrievedAt": "2026-12-13T15:48:29.636Z"
+        "retrievedAt": "2026-12-13T17:01:21.207Z"
       },
       "methodology": "Reported quarterly financial figures and year-over-year comparisons are context only. Revenue growth is not a surprise against expectations or evidence of the next daily, weekly or monthly price direction. No directional vote until matched expectations and a reviewed response model are available. Original source, period and any restatement limitations remain attached.",
       "limitation": "Three selected mega-cap companies, not all index constituents. Revenue growth is not an earnings surprise, EPS result, analyst revision or guidance assessment. Prior periods can be restated.",
@@ -13429,13 +13429,13 @@
       "source": {
         "name": "Bank of England",
         "url": "https://www.bankofengland.co.uk/monetary-policy/upcoming-mpc-dates",
-        "retrievedAt": "2026-12-13T15:48:29.864Z",
-        "observedAt": "2026-12-13T15:48:29.864Z",
+        "retrievedAt": "2026-12-13T17:01:21.443Z",
+        "observedAt": "2026-12-13T17:01:21.443Z",
         "releasedAt": null,
         "frequency": "scheduled events",
         "attribution": "Bank of England",
         "usage": "Selected public schedule facts with attribution and direct source link.",
-        "sha256": "58af52684f8567343a689551d3bb60b4cf6f2ba07ae8c4db21168ae797885111"
+        "sha256": "60466a749b92e908fa3cdc5a9831b1274cd29852ba4ff5d0706954388b4f39c9"
       },
       "methodology": "Dated official schedule, filtered to the next 70 days. Exact auction times use America/New_York. Date-only schedules retain date precision. No directional vote.",
       "limitation": "Official local calendar dates, not predicted decisions. Date-only events keep their London, Frankfurt or Tokyo date. Japan's minutes and opinions are labelled separately from policy decisions; exact release times are not inferred from a general convention.",
@@ -13445,7 +13445,7 @@
           "label": "Upcoming events · 70 days",
           "value": 2,
           "unit": "events",
-          "date": "2026-12-13T15:48:29.864Z"
+          "date": "2026-12-13T17:01:21.443Z"
         }
       ],
       "scores": {
@@ -13474,13 +13474,13 @@
       "source": {
         "name": "European Central Bank",
         "url": "https://www.ecb.europa.eu/press/calendars/mgcgc/html/index.en.html",
-        "retrievedAt": "2026-12-13T15:48:30.150Z",
-        "observedAt": "2026-12-13T15:48:30.150Z",
+        "retrievedAt": "2026-12-13T17:01:21.829Z",
+        "observedAt": "2026-12-13T17:01:21.829Z",
         "releasedAt": null,
         "frequency": "scheduled events",
         "attribution": "European Central Bank",
         "usage": "Selected public schedule facts with attribution and direct source link.",
-        "sha256": "22742015c447bf9690e6157c209936e0443a16695bdd9bf46ed2815d237f5d7c"
+        "sha256": "fcca5f921ccf5692ffd857d2f463762a071f2a0cbff3b4c109425f3f8336e246"
       },
       "methodology": "Dated official schedule, filtered to the next 70 days. Exact auction times use America/New_York. Date-only schedules retain date precision. No directional vote.",
       "limitation": "Official local calendar dates, not predicted decisions. Date-only events keep their London, Frankfurt or Tokyo date. Japan's minutes and opinions are labelled separately from policy decisions; exact release times are not inferred from a general convention.",
@@ -13490,7 +13490,7 @@
           "label": "Upcoming events · 70 days",
           "value": 2,
           "unit": "events",
-          "date": "2026-12-13T15:48:30.150Z"
+          "date": "2026-12-13T17:01:21.829Z"
         }
       ],
       "scores": {
@@ -13519,8 +13519,8 @@
       "source": {
         "name": "Bank of Japan",
         "url": "https://www.boj.or.jp/en/mopo/mpmsche_minu/index.htm",
-        "retrievedAt": "2026-12-13T15:48:30.041Z",
-        "observedAt": "2026-12-13T15:48:30.041Z",
+        "retrievedAt": "2026-12-13T17:01:21.732Z",
+        "observedAt": "2026-12-13T17:01:21.732Z",
         "releasedAt": null,
         "frequency": "scheduled events",
         "attribution": "Bank of Japan",
@@ -13535,7 +13535,7 @@
           "label": "Upcoming events · 70 days",
           "value": 6,
           "unit": "events",
-          "date": "2026-12-13T15:48:30.041Z"
+          "date": "2026-12-13T17:01:21.732Z"
         }
       ],
       "scores": {
@@ -13564,13 +13564,13 @@
       "source": {
         "name": "Federal Reserve",
         "url": "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm",
-        "retrievedAt": "2026-12-13T15:48:29.876Z",
-        "observedAt": "2026-12-13T15:48:29.876Z",
+        "retrievedAt": "2026-12-13T17:01:21.476Z",
+        "observedAt": "2026-12-13T17:01:21.476Z",
         "releasedAt": null,
         "frequency": "scheduled events",
         "attribution": "Federal Reserve",
         "usage": "Selected public schedule facts with attribution and direct source link.",
-        "sha256": "c60836b16d1efa83777739ecbb6d0ee796a7347e0762776d00f3381918dd3800"
+        "sha256": "db37712311a0c5cafad1f3bc26c5c7b43a5b163aab3ababe929eaf1b9beab258"
       },
       "methodology": "Dated official schedule, filtered to the next 70 days. Exact auction times use America/New_York. Date-only schedules retain date precision. No directional vote.",
       "limitation": "Meeting dates, not a predicted rate decision. A date-only event does not imply a confirmed announcement time.",
@@ -13580,7 +13580,7 @@
           "label": "Upcoming events · 70 days",
           "value": 1,
           "unit": "events",
-          "date": "2026-12-13T15:48:29.876Z"
+          "date": "2026-12-13T17:01:21.476Z"
         }
       ],
       "scores": {
@@ -13609,8 +13609,8 @@
       "source": {
         "name": "US Treasury",
         "url": "https://www.treasurydirect.gov/TA_WS/securities/announced?format=json",
-        "retrievedAt": "2026-12-13T15:48:30.941Z",
-        "observedAt": "2026-12-13T15:48:30.941Z",
+        "retrievedAt": "2026-12-13T17:01:22.449Z",
+        "observedAt": "2026-12-13T17:01:22.449Z",
         "releasedAt": null,
         "frequency": "scheduled events",
         "attribution": "US Treasury",
@@ -13625,7 +13625,7 @@
           "label": "Upcoming events · 70 days",
           "value": 3,
           "unit": "events",
-          "date": "2026-12-13T15:48:30.941Z"
+          "date": "2026-12-13T17:01:22.449Z"
         }
       ],
       "scores": {
@@ -13654,8 +13654,8 @@
       "source": {
         "name": "OCC / Options Industry Council",
         "url": "https://www.optionseducation.org/referencelibrary/expiration-calendar",
-        "retrievedAt": "2026-12-13T15:48:30.139Z",
-        "observedAt": "2026-12-13T15:48:30.139Z",
+        "retrievedAt": "2026-12-13T17:01:21.731Z",
+        "observedAt": "2026-12-13T17:01:21.731Z",
         "releasedAt": null,
         "frequency": "scheduled events",
         "attribution": "OCC / Options Industry Council",
@@ -13670,7 +13670,7 @@
           "label": "Upcoming events · 70 days",
           "value": 10,
           "unit": "events",
-          "date": "2026-12-13T15:48:30.139Z"
+          "date": "2026-12-13T17:01:21.731Z"
         }
       ],
       "scores": {
@@ -13697,7 +13697,7 @@
         "url": "https://www.treasurydirect.gov/auctions/announcements-data-results/",
         "observedAt": null,
         "releasedAt": null,
-        "retrievedAt": "2026-12-13T15:48:30.960Z",
+        "retrievedAt": "2026-12-13T17:01:22.468Z",
         "sha256": null,
         "frequency": "per competitive nominal note or bond auction",
         "attribution": "U.S. Department of the Treasury, Bureau of the Fiscal Service.",
@@ -13729,17 +13729,17 @@
         "TLT"
       ],
       "status": "available",
-      "summary": "4 finance stories from 4 publishers in the 15:30 UTC batch. News tone is descriptive, not a trading call.",
+      "summary": "1 finance stories from 1 publishers in the 17:00 UTC batch. News tone is descriptive, not a trading call.",
       "source": {
         "name": "The GDELT Project",
         "url": "https://www.gdeltproject.org/",
-        "retrievedAt": "2026-12-13T15:48:32.238Z",
-        "observedAt": "2026-12-13T15:30:00.000Z",
+        "retrievedAt": "2026-12-13T17:01:23.613Z",
+        "observedAt": "2026-12-13T17:00:00.000Z",
         "releasedAt": null,
         "frequency": "15-minute batch",
         "attribution": "The GDELT Project · https://www.gdeltproject.org/",
         "usage": "Open GDELT metadata, redistributed with citation and source link. Original articles remain with their publishers.",
-        "sha256": "0c16460015f9a89cbcbe7e0d7db08c9874af24f3dbd998daeb25e144a7229d31"
+        "sha256": "1a567efd49ff5904a7faf7403b56aedb367855ccd544302c8869ad8c0572433f"
       },
       "methodology": "Bounded public GKG batch, finance-theme and headline filters, syndicated headline deduplication, publisher-balanced tone. No directional score inferred from tone.",
       "limitation": "Sampled English-language global finance coverage with possible topic errors and residual syndication. This is not the full daily news cycle or sentiment toward an individual ETF.",
@@ -13747,21 +13747,21 @@
       "metrics": [
         {
           "label": "Distinct sampled stories",
-          "value": 4,
+          "value": 1,
           "unit": "stories",
-          "date": "2026-12-13T15:30:00.000Z"
+          "date": "2026-12-13T17:00:00.000Z"
         },
         {
           "label": "Publishers represented",
-          "value": 4,
+          "value": 1,
           "unit": "publishers",
-          "date": "2026-12-13T15:30:00.000Z"
+          "date": "2026-12-13T17:00:00.000Z"
         },
         {
           "label": "Publisher-balanced tone",
-          "value": -1.5910184092002275,
+          "value": 0.815217391304348,
           "unit": "−100 to +100",
-          "date": "2026-12-13T15:30:00.000Z"
+          "date": "2026-12-13T17:00:00.000Z"
         }
       ],
       "scores": {
@@ -13990,7 +13990,7 @@
       "source": {
         "name": "US Treasury · TIC",
         "url": "https://ticdata.treasury.gov/resource-center/data-chart-center/tic/Documents/slt_table1.txt",
-        "retrievedAt": "2026-12-13T15:48:38.346Z",
+        "retrievedAt": "2026-12-13T17:01:32.020Z",
         "observedAt": "2026-09-30",
         "releasedAt": null,
         "frequency": "monthly · published with a lag",
@@ -14224,7 +14224,7 @@
       "source": {
         "name": "US Treasury · TIC",
         "url": "https://ticdata.treasury.gov/resource-center/data-chart-center/tic/Documents/slt_table1.txt",
-        "retrievedAt": "2026-12-13T15:48:38.346Z",
+        "retrievedAt": "2026-12-13T17:01:32.020Z",
         "observedAt": "2026-09-30",
         "releasedAt": null,
         "frequency": "monthly · published with a lag",
@@ -14458,7 +14458,7 @@
       "source": {
         "name": "US Treasury · TIC",
         "url": "https://ticdata.treasury.gov/resource-center/data-chart-center/tic/Documents/slt_table1.txt",
-        "retrievedAt": "2026-12-13T15:48:38.346Z",
+        "retrievedAt": "2026-12-13T17:01:32.020Z",
         "observedAt": "2026-09-30",
         "releasedAt": null,
         "frequency": "monthly · published with a lag",
@@ -14692,7 +14692,7 @@
       "source": {
         "name": "US Treasury · TIC",
         "url": "https://ticdata.treasury.gov/resource-center/data-chart-center/tic/Documents/slt_table1.txt",
-        "retrievedAt": "2026-12-13T15:48:38.346Z",
+        "retrievedAt": "2026-12-13T17:01:32.020Z",
         "observedAt": "2026-09-30",
         "releasedAt": null,
         "frequency": "monthly · published with a lag",
@@ -14926,7 +14926,7 @@
       "source": {
         "name": "US Treasury · TIC",
         "url": "https://ticdata.treasury.gov/resource-center/data-chart-center/tic/Documents/slt_table1.txt",
-        "retrievedAt": "2026-12-13T15:48:38.346Z",
+        "retrievedAt": "2026-12-13T17:01:32.020Z",
         "observedAt": "2026-09-30",
         "releasedAt": null,
         "frequency": "monthly · published with a lag",
@@ -15160,7 +15160,7 @@
       "source": {
         "name": "US Treasury · TIC",
         "url": "https://ticdata.treasury.gov/resource-center/data-chart-center/tic/Documents/slt_table2.txt",
-        "retrievedAt": "2026-12-13T15:48:38.559Z",
+        "retrievedAt": "2026-12-13T17:01:31.767Z",
         "observedAt": "2026-09-30",
         "releasedAt": null,
         "frequency": "monthly · published with a lag",
@@ -15469,7 +15469,7 @@
         "url": "https://www.oregon.gov/treasury/invested-for-oregon/Documents/Invested-for-OR-Performance-and-Holdings/2026/OPERF-Private-Equity-Portfolio-Quarter-2-2026.pdf",
         "observedAt": "2026-06-30",
         "releasedAt": null,
-        "retrievedAt": "2026-12-13T15:48:31.771Z",
+        "retrievedAt": "2026-12-13T17:01:23.187Z",
         "frequency": "quarterly",
         "attribution": "Oregon State Treasury, Oregon Public Employees Retirement Fund. Calculations by The Daily Consensus.",
         "usage": "Two independently calculated aggregate facts from the publicly posted schedules. Partnership tables, valuations and performance measures are excluded.",
@@ -15539,7 +15539,7 @@
       "source": {
         "name": "Federal Reserve · target lower bound",
         "url": "https://fred.stlouisfed.org/series/DFEDTARL",
-        "retrievedAt": "2026-12-13T15:48:30.377Z",
+        "retrievedAt": "2026-12-13T17:01:21.923Z",
         "observedAt": "2026-12-13",
         "releasedAt": null,
         "frequency": "daily policy level",
@@ -18515,7 +18515,7 @@
       "source": {
         "name": "Federal Reserve · target upper bound",
         "url": "https://fred.stlouisfed.org/series/DFEDTARU",
-        "retrievedAt": "2026-12-13T15:48:30.385Z",
+        "retrievedAt": "2026-12-13T17:01:21.633Z",
         "observedAt": "2026-12-13",
         "releasedAt": null,
         "frequency": "daily policy level",
@@ -24447,7 +24447,8 @@
         "daily": null,
         "weekly": null,
         "monthly": null
-      }
+      },
+      "collectionNote": "Refresh unavailable. Showing the last verified observation with its original dates; normal stale-data limits still apply."
     },
     {
       "id": "policy-boe-bank",
@@ -24467,7 +24468,7 @@
       "source": {
         "name": "Bank of England · Bank Rate",
         "url": "https://www.bankofengland.co.uk/boeapps/database/Bank-Rate.asp",
-        "retrievedAt": "2026-12-13T15:48:30.336Z",
+        "retrievedAt": "2026-12-13T17:01:22.254Z",
         "observedAt": "2026-12-10",
         "releasedAt": null,
         "frequency": "daily policy level",
@@ -26535,7 +26536,7 @@
       "source": {
         "name": "Bank of Canada · overnight target",
         "url": "https://www.bankofcanada.ca/rates/interest-rates/canadian-interest-rates/",
-        "retrievedAt": "2026-12-13T15:48:30.205Z",
+        "retrievedAt": "2026-12-13T17:01:21.928Z",
         "observedAt": "2026-12-10",
         "releasedAt": null,
         "frequency": "daily policy level",
@@ -28647,7 +28648,7 @@
       "source": {
         "name": "Bank of Canada · Market Participants Survey",
         "url": "https://www.bankofcanada.ca/2026/11/market-participants-survey-third-quarter-of-2026/",
-        "retrievedAt": "2026-12-13T15:48:30.353Z",
+        "retrievedAt": "2026-12-13T17:01:22.264Z",
         "observedAt": "2026-10-01",
         "releasedAt": "2026-11-09",
         "frequency": "quarterly survey",
@@ -28709,13 +28710,13 @@
       "source": {
         "name": "New York Fed · Survey of Consumer Expectations",
         "url": "https://www.newyorkfed.org/newsevents/news/research/2026/20261207",
-        "retrievedAt": "2026-12-13T15:48:30.735Z",
+        "retrievedAt": "2026-12-13T17:01:22.550Z",
         "observedAt": "2026-11-30",
         "releasedAt": "2026-12-07",
         "frequency": "monthly survey",
         "attribution": "Source: Survey of Consumer Expectations, ©2013-2020 Federal Reserve Bank of New York. The SCE data are available without charge at https://www.newyorkfed.org/microeconomics/sce and may be used subject to license terms posted there. The New York Fed disclaims any responsibility for this analysis and interpretation of Survey of Consumer Expectations data.",
         "usage": "Terms: https://www.newyorkfed.org/privacy/termsofuse. The Daily Consensus extracted and reformatted the published reading.",
-        "sha256": "630c23420cd4ab9e53d159d436e3388276a7471ad1213d11262396cf70a174d3"
+        "sha256": "163154bbdab16e93dc2c03e0c3f50a4e1c364f15e8072d3246c6fd03de119741"
       },
       "methodology": "Use the published mean household probability of higher U.S. stock prices in 12 months. The reference month ends on the observation date. Record the separately dated press release and include the reported monthly change when stated.",
       "limitation": "A monthly household survey about a 12-month expectation. It does not measure ETF positions or next-session direction.",
@@ -28757,7 +28758,7 @@
         "url": "https://www.newyorkfed.org/medialibrary/media/markets/survey/2026/oct-2026-sme-results.pdf",
         "observedAt": "2026-10-19",
         "releasedAt": "2026-11-19",
-        "retrievedAt": "2026-12-13T15:48:31.380Z",
+        "retrievedAt": "2026-12-13T17:01:22.823Z",
         "frequency": "FOMC cycle",
         "attribution": "© 2026 Federal Reserve Bank of New York. Content from the New York Fed subject to the Terms of Use at newyorkfed.org. Markets Group, Survey of Market Expectations.",
         "usage": "Content from the New York Fed subject to the Terms of Use at newyorkfed.org. https://www.newyorkfed.org/privacy/termsofuse",
@@ -28902,6 +28903,208 @@
       }
     },
     {
+      "id": "nyfed-dealer-policy-revision",
+      "family": "analysts",
+      "title": "Primary dealers’ policy rate estimates",
+      "shortLabel": "Policy rate revisions",
+      "instruments": [
+        "TLT"
+      ],
+      "directionalInstruments": [],
+      "scores": {
+        "daily": null,
+        "weekly": null,
+        "monthly": null
+      },
+      "summary": "The median dealer estimate for the federal funds rate at the end of 2027 rose 75 basis points, from 3.63% to 4.38%. The two surveys included 26 and 25 dealers.",
+      "methodology": "Compare the two latest New York Fed surveys for the same fourth quarter of the year after the latest survey. Each dealer reports the most likely federal funds target or target range midpoint. Check the combined quartiles and respondent counts against each published report. The workbook identifies dealers separately.",
+      "limitation": "Respondents can change. Dealers forecast the policy rate. Long Treasury yields and TLT returns can move differently. Dates mark response deadlines, and publication follows the corresponding FOMC minutes by one business day.",
+      "series": [
+        {
+          "date": "2026-10-19",
+          "value": 75
+        }
+      ],
+      "unit": "bp",
+      "status": "available",
+      "staleAfterDays": 90,
+      "metrics": [
+        {
+          "label": "Primary dealers",
+          "date": "2026-09-08",
+          "value": 26,
+          "unit": "respondents"
+        },
+        {
+          "label": "Dealers · 25th percentile",
+          "date": "2026-09-08",
+          "value": 3.19,
+          "unit": "%"
+        },
+        {
+          "label": "Dealers · median",
+          "date": "2026-09-08",
+          "value": 3.63,
+          "unit": "%"
+        },
+        {
+          "label": "Dealers · 75th percentile",
+          "date": "2026-09-08",
+          "value": 3.88,
+          "unit": "%"
+        },
+        {
+          "label": "Other participants · median",
+          "date": "2026-09-08",
+          "value": 3.63,
+          "unit": "%"
+        },
+        {
+          "label": "Combined panel · median",
+          "date": "2026-09-08",
+          "value": 3.63,
+          "unit": "%"
+        },
+        {
+          "label": "Combined panel",
+          "date": "2026-09-08",
+          "value": 62,
+          "unit": "respondents"
+        },
+        {
+          "label": "Primary dealers",
+          "date": "2026-10-19",
+          "value": 25,
+          "unit": "respondents"
+        },
+        {
+          "label": "Dealers · 25th percentile",
+          "date": "2026-10-19",
+          "value": 4.13,
+          "unit": "%"
+        },
+        {
+          "label": "Dealers · median",
+          "date": "2026-10-19",
+          "value": 4.38,
+          "unit": "%"
+        },
+        {
+          "label": "Dealers · 75th percentile",
+          "date": "2026-10-19",
+          "value": 4.38,
+          "unit": "%"
+        },
+        {
+          "label": "Other participants · median",
+          "date": "2026-10-19",
+          "value": 4.13,
+          "unit": "%"
+        },
+        {
+          "label": "Combined panel · median",
+          "date": "2026-10-19",
+          "value": 4.38,
+          "unit": "%"
+        },
+        {
+          "label": "Combined panel",
+          "date": "2026-10-19",
+          "value": 63,
+          "unit": "respondents"
+        }
+      ],
+      "dealerPolicy": {
+        "version": 1,
+        "previous": {
+          "distributed": "2026-09-02",
+          "responsesDue": "2026-09-08",
+          "meeting": "2026-09-16",
+          "minutes": "2026-10-07",
+          "posted": "2026-10-08",
+          "year": 2027,
+          "panels": [
+            [
+              338,
+              363,
+              388,
+              62
+            ],
+            [
+              319,
+              363,
+              388,
+              26
+            ],
+            [
+              338,
+              363,
+              388,
+              36
+            ]
+          ]
+        },
+        "current": {
+          "distributed": "2026-10-14",
+          "responsesDue": "2026-10-19",
+          "meeting": "2026-10-28",
+          "minutes": "2026-11-18",
+          "posted": "2026-11-19",
+          "year": 2027,
+          "panels": [
+            [
+              388,
+              438,
+              438,
+              63
+            ],
+            [
+              413,
+              438,
+              438,
+              25
+            ],
+            [
+              388,
+              413,
+              438,
+              38
+            ]
+          ]
+        },
+        "documents": [
+          {
+            "url": "https://www.newyorkfed.org/medialibrary/media/markets/survey/2026/oct-2026-sme-results.pdf",
+            "sha256": "38c0c20e010c4652fe4d8f4af78b44ab8f3ff082568d13a43939dbd71c1aab84"
+          },
+          {
+            "url": "https://www.newyorkfed.org/medialibrary/media/markets/survey/2026/oct-2026-data.xlsx",
+            "sha256": "1cceb9bf327b9de1ae7007dc38b9e11a39ba016d898578b8eacdc185d40e2487"
+          },
+          {
+            "url": "https://www.newyorkfed.org/medialibrary/media/markets/survey/2026/sep-2026-sme-results.pdf",
+            "sha256": "7f532bbf3fed67acc21daa4d5a69e2150e8a67948905a81eac61b4b16a0477a0"
+          },
+          {
+            "url": "https://www.newyorkfed.org/medialibrary/media/markets/survey/2026/sep-2026-data.xlsx",
+            "sha256": "eec6790e64761b925b3d9306f198b26e94eff60c0d3fb514ded4f640b0e979df"
+          }
+        ],
+        "firstVerifiedAt": "2026-12-13T17:01:23.552Z"
+      },
+      "source": {
+        "name": "Federal Reserve Bank of New York · Survey of Market Expectations",
+        "url": "https://www.newyorkfed.org/markets/market-intelligence/survey-of-market-expectations",
+        "attribution": "© 2026 Federal Reserve Bank of New York. Content from the New York Fed subject to the Terms of Use at newyorkfed.org. Markets Group, Survey of Market Expectations.",
+        "usage": "The Daily Consensus calculation from the dealer panel.",
+        "frequency": "FOMC cycle",
+        "retrievedAt": "2026-12-13T17:01:23.552Z",
+        "observedAt": "2026-10-19",
+        "releasedAt": "2026-11-19",
+        "sha256": "197f7afbc6a4039a9b73e23699b1dc02f0014c7141e68667b7b5c07d29d6ad4d"
+      }
+    },
+    {
       "id": "japan-mof-equity-flows",
       "title": "Japan · cross-border equity flows",
       "shortLabel": "Japan equity flows",
@@ -28917,7 +29120,7 @@
         "url": "https://www.mof.go.jp/policy/international_policy/reference/itn_transactions_in_securities/week.csv",
         "observedAt": "2026-12-05",
         "releasedAt": null,
-        "retrievedAt": "2026-12-13T15:48:32.653Z",
+        "retrievedAt": "2026-12-13T17:01:23.697Z",
         "sha256": "30ee4508361421dacfb8b01d41bcf6dd524128b08f86cc0d7a39404247877254",
         "frequency": "weekly designated-investor transactions",
         "attribution": "Ministry of Finance Japan, International Transactions in Securities. Dates and rows selected and labels adapted by The Daily Consensus.",
@@ -28969,7 +29172,7 @@
       "source": {
         "name": "U.S. Census Bureau and BEA · FT900",
         "url": "https://www.bea.gov/news/2026/us-international-trade-goods-and-services-october-2026",
-        "retrievedAt": "2026-12-13T15:48:31.974Z",
+        "retrievedAt": "2026-12-13T17:01:23.298Z",
         "observedAt": "2026-10-31",
         "releasedAt": "2026-12-08T13:30:00.000Z",
         "frequency": "monthly",
@@ -29022,7 +29225,7 @@
       "source": {
         "name": "Office for National Statistics · UK consumer prices",
         "url": "https://www.ons.gov.uk/releases/consumerpriceinflationukoctober2026",
-        "retrievedAt": "2026-12-13T15:48:31.905Z",
+        "retrievedAt": "2026-12-13T17:01:22.972Z",
         "observedAt": "2026-10-31",
         "releasedAt": "2026-11-18T07:00:00.000Z",
         "sha256": "874fe18ee8bce06cb5748e1a91d7802d92bb8190f93aa3d66392a41e3879e6fd",
@@ -29144,7 +29347,7 @@
       "source": {
         "name": "Federal Reserve Board · H.6 Money Stock Measures",
         "url": "https://www.federalreserve.gov/releases/h6/20261124/",
-        "retrievedAt": "2026-12-13T15:48:31.127Z",
+        "retrievedAt": "2026-12-13T17:01:22.686Z",
         "observedAt": "2026-10-31",
         "releasedAt": "2026-11-24",
         "frequency": "monthly",
@@ -29248,7 +29451,7 @@
         "url": "https://www.sec.gov/Archives/edgar/data/1067983/000119312526463399/0001193125-26-463399-index.html",
         "observedAt": "2026-09-30",
         "releasedAt": "2026-11-16",
-        "retrievedAt": "2026-12-13T15:48:32.031Z",
+        "retrievedAt": "2026-12-13T17:01:23.364Z",
         "frequency": "quarterly holdings",
         "sha256": "4579dc1c9fb82c51579f5b5a12043c47f8034ccea84dfbc5b731edf59d24c7e7",
         "attribution": "Berkshire Hathaway; original filing via SEC EDGAR",
@@ -29313,7 +29516,7 @@
         "url": "https://www.sec.gov/Archives/edgar/data/1350694/000135069426000004/0001350694-26-000004-index.html",
         "observedAt": "2026-09-30",
         "releasedAt": "2026-11-16",
-        "retrievedAt": "2026-12-13T15:48:33.376Z",
+        "retrievedAt": "2026-12-13T17:01:24.872Z",
         "frequency": "quarterly holdings",
         "sha256": "9bd54870ef66256ef156fdf7751fd25fc34f4557b1842f4017747b939aaf8b9e",
         "attribution": "Bridgewater Associates; original filing via SEC EDGAR",
@@ -29465,7 +29668,7 @@
       "source": {
         "name": "Not connected",
         "url": "https://docs.x.com/",
-        "retrievedAt": "2026-12-13T15:48:38.597Z",
+        "retrievedAt": "2026-12-13T17:01:40.771Z",
         "observedAt": null,
         "releasedAt": null,
         "frequency": "unavailable",
@@ -29505,7 +29708,7 @@
       "source": {
         "name": "Not connected",
         "url": "https://developers.facebook.com/docs/instagram-platform/",
-        "retrievedAt": "2026-12-13T15:48:38.597Z",
+        "retrievedAt": "2026-12-13T17:01:40.771Z",
         "observedAt": null,
         "releasedAt": null,
         "frequency": "unavailable",
@@ -29545,7 +29748,7 @@
       "source": {
         "name": "Not connected",
         "url": "https://thedailyconsensus.com/methodology",
-        "retrievedAt": "2026-12-13T15:48:38.597Z",
+        "retrievedAt": "2026-12-13T17:01:40.771Z",
         "observedAt": null,
         "releasedAt": null,
         "frequency": "unavailable",
@@ -29911,7 +30114,7 @@
       "source": {
         "name": "Not connected",
         "url": "https://thedailyconsensus.com/research-desk",
-        "retrievedAt": "2026-12-13T15:48:38.597Z",
+        "retrievedAt": "2026-12-13T17:01:40.771Z",
         "observedAt": null,
         "releasedAt": null,
         "frequency": "unavailable",
@@ -29951,7 +30154,7 @@
       "source": {
         "name": "Not connected",
         "url": "https://thedailyconsensus.com/research-desk",
-        "retrievedAt": "2026-12-13T15:48:38.597Z",
+        "retrievedAt": "2026-12-13T17:01:40.771Z",
         "observedAt": null,
         "releasedAt": null,
         "frequency": "unavailable",
@@ -30202,7 +30405,7 @@
       "source": {
         "name": "Not connected",
         "url": "https://firstratedata.com/stock-data",
-        "retrievedAt": "2026-12-13T15:48:38.597Z",
+        "retrievedAt": "2026-12-13T17:01:40.771Z",
         "observedAt": null,
         "releasedAt": null,
         "frequency": "unavailable",
@@ -30242,7 +30445,7 @@
       "source": {
         "name": "Not connected",
         "url": "https://www.sec.gov/data-research/investment-management-data/division-investment-management-private-fund-statistics",
-        "retrievedAt": "2026-12-13T15:48:38.597Z",
+        "retrievedAt": "2026-12-13T17:01:40.771Z",
         "observedAt": null,
         "releasedAt": null,
         "frequency": "unavailable",
@@ -30266,7 +30469,7 @@
       "source": {
         "name": "CFTC · Traders in Financial Futures",
         "url": "https://publicreporting.cftc.gov/resource/udgc-27he.json?%24where=cftc_contract_market_code+in+%28%2713874A%27%2C%27209742%27%2C%27239742%27%2C%27124603%27%2C%27020601%27%2C%27043602%27%29&%24select=cftc_contract_market_code%2Creport_date_as_yyyy_mm_dd%2Cmarket_and_exchange_names%2Ccontract_units%2Copen_interest_all%2Cfutonly_or_combined&%24order=report_date_as_yyyy_mm_dd+DESC%2Ccftc_contract_market_code%2Cfutonly_or_combined&%24limit=120",
-        "retrievedAt": "2026-12-13T15:48:30.662Z",
+        "retrievedAt": "2026-12-13T17:01:22.260Z",
         "observedAt": "2026-12-08",
         "releasedAt": null,
         "frequency": "weekly",
@@ -30325,7 +30528,7 @@
       "source": {
         "name": "CFTC · Traders in Financial Futures",
         "url": "https://publicreporting.cftc.gov/resource/udgc-27he.json?%24where=cftc_contract_market_code+in+%28%2713874A%27%2C%27209742%27%2C%27239742%27%2C%27124603%27%2C%27020601%27%2C%27043602%27%29&%24select=cftc_contract_market_code%2Creport_date_as_yyyy_mm_dd%2Cmarket_and_exchange_names%2Ccontract_units%2Copen_interest_all%2Cfutonly_or_combined&%24order=report_date_as_yyyy_mm_dd+DESC%2Ccftc_contract_market_code%2Cfutonly_or_combined&%24limit=120",
-        "retrievedAt": "2026-12-13T15:48:30.662Z",
+        "retrievedAt": "2026-12-13T17:01:22.260Z",
         "observedAt": "2026-12-08",
         "releasedAt": null,
         "frequency": "weekly",
@@ -30384,7 +30587,7 @@
       "source": {
         "name": "CFTC · Traders in Financial Futures",
         "url": "https://publicreporting.cftc.gov/resource/udgc-27he.json?%24where=cftc_contract_market_code+in+%28%2713874A%27%2C%27209742%27%2C%27239742%27%2C%27124603%27%2C%27020601%27%2C%27043602%27%29&%24select=cftc_contract_market_code%2Creport_date_as_yyyy_mm_dd%2Cmarket_and_exchange_names%2Ccontract_units%2Copen_interest_all%2Cfutonly_or_combined&%24order=report_date_as_yyyy_mm_dd+DESC%2Ccftc_contract_market_code%2Cfutonly_or_combined&%24limit=120",
-        "retrievedAt": "2026-12-13T15:48:30.662Z",
+        "retrievedAt": "2026-12-13T17:01:22.260Z",
         "observedAt": "2026-12-08",
         "releasedAt": null,
         "frequency": "weekly",
@@ -30443,7 +30646,7 @@
       "source": {
         "name": "CFTC · Traders in Financial Futures",
         "url": "https://publicreporting.cftc.gov/resource/udgc-27he.json?%24where=cftc_contract_market_code+in+%28%2713874A%27%2C%27209742%27%2C%27239742%27%2C%27124603%27%2C%27020601%27%2C%27043602%27%29&%24select=cftc_contract_market_code%2Creport_date_as_yyyy_mm_dd%2Cmarket_and_exchange_names%2Ccontract_units%2Copen_interest_all%2Cfutonly_or_combined&%24order=report_date_as_yyyy_mm_dd+DESC%2Ccftc_contract_market_code%2Cfutonly_or_combined&%24limit=120",
-        "retrievedAt": "2026-12-13T15:48:30.662Z",
+        "retrievedAt": "2026-12-13T17:01:22.260Z",
         "observedAt": "2026-12-08",
         "releasedAt": null,
         "frequency": "weekly",
@@ -30502,7 +30705,7 @@
       "source": {
         "name": "CFTC · Traders in Financial Futures",
         "url": "https://publicreporting.cftc.gov/resource/udgc-27he.json?%24where=cftc_contract_market_code+in+%28%2713874A%27%2C%27209742%27%2C%27239742%27%2C%27124603%27%2C%27020601%27%2C%27043602%27%29&%24select=cftc_contract_market_code%2Creport_date_as_yyyy_mm_dd%2Cmarket_and_exchange_names%2Ccontract_units%2Copen_interest_all%2Cfutonly_or_combined&%24order=report_date_as_yyyy_mm_dd+DESC%2Ccftc_contract_market_code%2Cfutonly_or_combined&%24limit=120",
-        "retrievedAt": "2026-12-13T15:48:30.662Z",
+        "retrievedAt": "2026-12-13T17:01:22.260Z",
         "observedAt": "2026-12-08",
         "releasedAt": null,
         "frequency": "weekly",
@@ -30561,7 +30764,7 @@
       "source": {
         "name": "CFTC · Traders in Financial Futures",
         "url": "https://publicreporting.cftc.gov/resource/udgc-27he.json?%24where=cftc_contract_market_code+in+%28%2713874A%27%2C%27209742%27%2C%27239742%27%2C%27124603%27%2C%27020601%27%2C%27043602%27%29&%24select=cftc_contract_market_code%2Creport_date_as_yyyy_mm_dd%2Cmarket_and_exchange_names%2Ccontract_units%2Copen_interest_all%2Cfutonly_or_combined&%24order=report_date_as_yyyy_mm_dd+DESC%2Ccftc_contract_market_code%2Cfutonly_or_combined&%24limit=120",
-        "retrievedAt": "2026-12-13T15:48:30.662Z",
+        "retrievedAt": "2026-12-13T17:01:22.260Z",
         "observedAt": "2026-12-08",
         "releasedAt": null,
         "frequency": "weekly",
@@ -30622,7 +30825,7 @@
         "url": "https://getmarkethistory.com/docs/guides/vix-historical-data/",
         "observedAt": null,
         "releasedAt": null,
-        "retrievedAt": "2026-12-13T15:48:29.179Z",
+        "retrievedAt": "2026-12-13T17:01:20.778Z",
         "sha256": null,
         "frequency": "daily index close",
         "attribution": "Cboe volatility indices supplied by Market History. Calculations by The Daily Consensus.",
@@ -30656,7 +30859,7 @@
         "url": "https://getmarkethistory.com/docs/guides/vix-historical-data/",
         "observedAt": null,
         "releasedAt": null,
-        "retrievedAt": "2026-12-13T15:48:29.179Z",
+        "retrievedAt": "2026-12-13T17:01:20.778Z",
         "sha256": null,
         "frequency": "daily index close",
         "attribution": "Cboe volatility indices supplied by Market History. Calculations by The Daily Consensus.",
@@ -30690,7 +30893,7 @@
         "url": "https://getmarkethistory.com/docs/guides/vix-historical-data/",
         "observedAt": null,
         "releasedAt": null,
-        "retrievedAt": "2026-12-13T15:48:29.179Z",
+        "retrievedAt": "2026-12-13T17:01:20.778Z",
         "sha256": null,
         "frequency": "daily index close",
         "attribution": "Cboe volatility indices supplied by Market History. Calculations by The Daily Consensus.",
@@ -30724,7 +30927,7 @@
         "url": "https://getmarkethistory.com/docs/guides/vix-historical-data/",
         "observedAt": null,
         "releasedAt": null,
-        "retrievedAt": "2026-12-13T15:48:29.179Z",
+        "retrievedAt": "2026-12-13T17:01:20.778Z",
         "sha256": null,
         "frequency": "daily index close",
         "attribution": "Cboe volatility indices supplied by Market History. Calculations by The Daily Consensus.",
@@ -30758,7 +30961,7 @@
         "url": "https://getmarkethistory.com/docs/guides/vix-historical-data/",
         "observedAt": null,
         "releasedAt": null,
-        "retrievedAt": "2026-12-13T15:48:29.179Z",
+        "retrievedAt": "2026-12-13T17:01:20.778Z",
         "sha256": null,
         "frequency": "daily index close",
         "attribution": "Cboe volatility indices supplied by Market History. Calculations by The Daily Consensus.",
@@ -30793,7 +30996,7 @@
         "url": "https://getmarkethistory.com/docs/guides/vix-historical-data/",
         "observedAt": null,
         "releasedAt": null,
-        "retrievedAt": "2026-12-13T15:48:29.179Z",
+        "retrievedAt": "2026-12-13T17:01:20.778Z",
         "sha256": null,
         "frequency": "daily index close",
         "attribution": "Cboe volatility indices supplied by Market History. Calculations by The Daily Consensus.",
@@ -30825,7 +31028,7 @@
       "source": {
         "name": "ETFIQ · computed daily fund flows",
         "url": "https://etfiq.com/data/flows/daily/latest.json",
-        "retrievedAt": "2026-12-13T15:48:30.712Z",
+        "retrievedAt": "2026-12-13T17:01:22.338Z",
         "observedAt": "2026-12-10",
         "releasedAt": null,
         "frequency": "daily fund creations/redemptions; dated issuer counts",
@@ -30895,7 +31098,7 @@
       "source": {
         "name": "ETFIQ · computed daily fund flows",
         "url": "https://etfiq.com/data/flows/daily/latest.json",
-        "retrievedAt": "2026-12-13T15:48:30.712Z",
+        "retrievedAt": "2026-12-13T17:01:22.338Z",
         "observedAt": "2026-12-10",
         "releasedAt": null,
         "frequency": "daily fund creations/redemptions; dated issuer counts",
@@ -30964,7 +31167,7 @@
       "source": {
         "name": "ETFIQ · computed daily fund flows",
         "url": "https://etfiq.com/data/flows/daily/latest.json",
-        "retrievedAt": "2026-12-13T15:48:30.712Z",
+        "retrievedAt": "2026-12-13T17:01:22.338Z",
         "observedAt": "2026-12-10",
         "releasedAt": null,
         "frequency": "daily fund creations/redemptions; dated issuer counts",
@@ -31033,7 +31236,7 @@
       "source": {
         "name": "ETFIQ · computed daily fund flows",
         "url": "https://etfiq.com/data/flows/daily/latest.json",
-        "retrievedAt": "2026-12-13T15:48:30.712Z",
+        "retrievedAt": "2026-12-13T17:01:22.338Z",
         "observedAt": "2026-12-10",
         "releasedAt": null,
         "frequency": "daily fund creations/redemptions; dated issuer counts",
@@ -31102,7 +31305,7 @@
       "source": {
         "name": "ETFIQ · computed daily fund flows",
         "url": "https://etfiq.com/data/flows/daily/latest.json",
-        "retrievedAt": "2026-12-13T15:48:30.712Z",
+        "retrievedAt": "2026-12-13T17:01:22.338Z",
         "observedAt": "2026-12-10",
         "releasedAt": null,
         "frequency": "daily fund creations/redemptions; dated issuer counts",
@@ -31171,7 +31374,7 @@
       "source": {
         "name": "ETFIQ · computed daily fund flows",
         "url": "https://etfiq.com/data/flows/daily/latest.json",
-        "retrievedAt": "2026-12-13T15:48:30.712Z",
+        "retrievedAt": "2026-12-13T17:01:22.338Z",
         "observedAt": "2026-12-10",
         "releasedAt": null,
         "frequency": "daily fund creations/redemptions; dated issuer counts",
@@ -31240,7 +31443,7 @@
       "source": {
         "name": "Quantisnow · monthly analyst ratings",
         "url": "https://www.quantisnow.com/data/analyst-ratings.json",
-        "retrievedAt": "2026-12-13T15:48:30.741Z",
+        "retrievedAt": "2026-12-13T17:01:22.030Z",
         "observedAt": "2026-12-13T06:15:36.000Z",
         "releasedAt": "2026-12-13T06:15:36.000Z",
         "frequency": "monthly counts; current month to date",
@@ -31631,7 +31834,7 @@
       "source": {
         "name": "Taiwan Stock Exchange · TAIEX price index",
         "url": "https://openapi.twse.com.tw/v1/indicesReport/MI_5MINS_HIST",
-        "retrievedAt": "2026-12-13T15:48:31.802Z",
+        "retrievedAt": "2026-12-13T17:01:23.304Z",
         "observedAt": "2026-12-11",
         "releasedAt": null,
         "frequency": "daily Taiwan end of day",
@@ -31738,7 +31941,7 @@
       "source": {
         "name": "Taiwan Stock Exchange · TAIEX total-return index",
         "url": "https://openapi.twse.com.tw/v1/indicesReport/MFI94U",
-        "retrievedAt": "2026-12-13T15:48:31.904Z",
+        "retrievedAt": "2026-12-13T17:01:23.305Z",
         "observedAt": "2026-12-11",
         "releasedAt": null,
         "frequency": "daily Taiwan end of day",
@@ -31886,13 +32089,13 @@
       "source": {
         "name": "Federal Reserve · Financial Accounts S124.8.t",
         "url": "https://www.federalreserve.gov/releases/z1/20261210/html/S124_8_t.htm",
-        "retrievedAt": "2026-12-13T15:48:30.141Z",
+        "retrievedAt": "2026-12-13T17:01:21.735Z",
         "observedAt": "2026-09-30",
         "releasedAt": "2026-12-10",
         "frequency": "quarterly",
         "attribution": "Board of Governors of the Federal Reserve System, Financial Accounts of the United States",
         "usage": "Federal Reserve Board-produced public-domain data, with source attribution. No third-party microdata is redistributed.",
-        "sha256": "aae42d264bef2d7320396786e7775cc38083a7d7994923e05f189ddc927784c4"
+        "sha256": "0f3d20a5afce9ba572b00040c24d4b46b5a199d150caac42fe4d9b3fbdf9e32f"
       },
       "methodology": "Net acquisition of private-credit loans by private debt funds (FA443067205). Quarterly figures are billions of dollars at a seasonally adjusted annual rate (SAAR), not the cash amount moved during the quarter. Financial-asset acquisition includes these loans; net fund share issues is a distinct funding measure. No directional vote.",
       "limitation": "Lagged private-credit context, not daily private-equity investment flows, capital calls, distributions or known investor intent. Figures may be revised. Each release's units and input availability require review. The 2026-12-10 release has underlying private-debt inputs only through 2026-06-30; later quarters are estimates, not newly reported fund activity.",
@@ -31972,7 +32175,7 @@
       "source": {
         "name": "ETFIQ · retail order activity estimate",
         "url": "https://etfiq.com/funds/spy/trading/",
-        "retrievedAt": "2026-12-13T15:48:30.663Z",
+        "retrievedAt": "2026-12-13T17:01:22.256Z",
         "observedAt": "2026-10-31",
         "releasedAt": null,
         "frequency": "monthly SEC Rule 605 reports",
@@ -32031,7 +32234,7 @@
       "source": {
         "name": "ETFIQ · retail order activity estimate",
         "url": "https://etfiq.com/funds/qqq/trading/",
-        "retrievedAt": "2026-12-13T15:48:30.665Z",
+        "retrievedAt": "2026-12-13T17:01:22.257Z",
         "observedAt": "2026-10-31",
         "releasedAt": null,
         "frequency": "monthly SEC Rule 605 reports",
@@ -32090,7 +32293,7 @@
       "source": {
         "name": "ETFIQ · retail order activity estimate",
         "url": "https://etfiq.com/funds/iwm/trading/",
-        "retrievedAt": "2026-12-13T15:48:30.665Z",
+        "retrievedAt": "2026-12-13T17:01:22.325Z",
         "observedAt": "2026-10-31",
         "releasedAt": null,
         "frequency": "monthly SEC Rule 605 reports",
@@ -32149,7 +32352,7 @@
       "source": {
         "name": "ETFIQ · retail order activity estimate",
         "url": "https://etfiq.com/funds/dia/trading/",
-        "retrievedAt": "2026-12-13T15:48:30.665Z",
+        "retrievedAt": "2026-12-13T17:01:22.326Z",
         "observedAt": "2026-10-31",
         "releasedAt": null,
         "frequency": "monthly SEC Rule 605 reports",
@@ -32208,7 +32411,7 @@
       "source": {
         "name": "ETFIQ · retail order activity estimate",
         "url": "https://etfiq.com/funds/tlt/trading/",
-        "retrievedAt": "2026-12-13T15:48:30.664Z",
+        "retrievedAt": "2026-12-13T17:01:22.325Z",
         "observedAt": "2026-10-31",
         "releasedAt": null,
         "frequency": "monthly SEC Rule 605 reports",
@@ -33856,13 +34059,13 @@
       "source": {
         "name": "Federal Reserve · Financial Accounts S1M.t",
         "url": "https://www.federalreserve.gov/releases/z1/20261210/html/S1M_t.htm",
-        "retrievedAt": "2026-12-13T15:48:30.344Z",
+        "retrievedAt": "2026-12-13T17:01:22.020Z",
         "observedAt": "2026-09-30",
         "releasedAt": "2026-12-10",
         "frequency": "quarterly",
         "attribution": "Board of Governors of the Federal Reserve System, Financial Accounts of the United States",
         "usage": "Board-produced public-domain data, with source attribution. No third-party microdata, Board seal or endorsement is reproduced.",
-        "sha256": "34024d1e5c83f46b3c29c36edc304cba1f68552df289c2dd5ead55e198cf793c"
+        "sha256": "4f4099f09c5c92e8a0f06d945c2801e0cc6a3dbec1009ff9174960ab1f9421a8"
       },
       "methodology": "FA153064105.Q: household-and-nonprofit net corporate-equity asset transactions, calculated residually from total equity assets less other identified sectors. Billions of dollars at a seasonally adjusted annual rate (SAAR), not cash moved during the quarter or a change in market value. Only the latest quarter of the reviewed original release is admitted. No directional vote.",
       "limitation": "Combined households and nonprofit institutions, private-equity funds and personal trusts; a residual national-account estimate, not retail brokerage orders, all individual investors or ETF clicks. Includes directly held corporate equities and the fund shares defined by the Fed. The September 11, 2026 release separates hedge funds and revises the household definition from 2012Q4. Earlier current-vintage rows are not earlier publication observations.",
@@ -33934,7 +34137,7 @@
         "usage": "Factual amounts derived from cited public filings.",
         "observedAt": "2026-09-26",
         "releasedAt": "2026-11-04",
-        "retrievedAt": "2026-12-13T15:48:31.027Z",
+        "retrievedAt": "2026-12-13T17:01:22.570Z",
         "sha256": "b2c1a6d38f59a7c42bd21a462f318232a40f75ab329773f8ae5533c5af698790"
       },
       "methodology": "Compares the original management revenue range with consolidated US GAAP revenue for the same fiscal quarter. Two SEC earnings exhibits establish guidance and reported revenue. The entity-wide USD fact in a separate Form 10-Q must match the reported amount. EDGAR supplies a filing day for public release. The end of that New York day or an earlier verified public capture bounds availability.",
@@ -34038,7 +34241,7 @@
         "usage": "Factual amounts derived from cited public filings.",
         "observedAt": "2026-10-25",
         "releasedAt": "2026-12-09",
-        "retrievedAt": "2026-12-13T15:48:31.427Z",
+        "retrievedAt": "2026-12-13T17:01:22.815Z",
         "sha256": "fea2eb3243ae760bcdd2a97468b5055ee9c14537899900241a5a4866a02f3e56"
       },
       "methodology": "Compares the original management revenue range with consolidated US GAAP revenue for the same fiscal quarter. Two SEC earnings exhibits establish guidance and reported revenue. The entity-wide USD fact in a separate Form 10-Q must match the reported amount. EDGAR supplies a filing day for public release. The end of that New York day or an earlier verified public capture bounds availability.",
@@ -34132,7 +34335,7 @@
       "source": {
         "name": "SEC EDGAR · Schwab Prime Advantage Money Fund",
         "url": "https://www.sec.gov/Archives/edgar/data/857156/000141036826127728/0001410368-26-127728-index.htm",
-        "retrievedAt": "2026-12-13T15:48:30.813Z",
+        "retrievedAt": "2026-12-13T17:01:22.391Z",
         "observedAt": "2026-11-30",
         "releasedAt": "2026-12-07",
         "frequency": "monthly",
@@ -34220,7 +34423,7 @@
         "usage": "Derived indicator under the Market History data licence. https://getmarkethistory.com/docs/terms/",
         "observedAt": null,
         "releasedAt": null,
-        "retrievedAt": "2026-12-13T15:48:29.180Z",
+        "retrievedAt": "2026-12-13T17:01:20.779Z",
         "sha256": null
       },
       "series": [],
@@ -34243,7 +34446,7 @@
         "url": "https://www.newyorkfed.org/markets/counterparties/primary-dealers-statistics",
         "observedAt": "2026-12-02",
         "releasedAt": null,
-        "retrievedAt": "2026-12-13T15:48:33.542Z",
+        "retrievedAt": "2026-12-13T17:01:25.396Z",
         "sha256": "3b1191c7ff3c0fc0a08759d9567dbf30f16cb3ff556c8c522f770d86cbabd560",
         "frequency": "weekly",
         "attribution": "Federal Reserve Bank of New York, Primary Dealer Statistics.",
@@ -34293,7 +34496,7 @@
       "source": {
         "name": "U.S. Bureau of Labor Statistics · Employment Situation",
         "url": "https://www.bls.gov/news.release/archives/empsit_12042026.htm",
-        "retrievedAt": "2026-12-13T15:48:30.923Z",
+        "retrievedAt": "2026-12-13T17:01:22.585Z",
         "observedAt": "2026-11-30",
         "releasedAt": "2026-12-04T13:30:00.000Z",
         "frequency": "monthly",
@@ -35496,35 +35699,35 @@
           "threshold": 2.9
         },
         "contract": "KXCPICOREYOY-26DEC-T2.9",
-        "probability": 0.18,
-        "volume24h": 13
+        "probability": 0.27,
+        "volume24h": 1907
       },
       "id": "pmp-core-cpi-yoy",
       "title": "December 2026 core inflation odds",
       "shortLabel": "Core inflation odds",
-      "summary": "Kalshi implied a 18% chance that U.S. core CPI would exceed 2.9% year over year in December 2026. The prior reading was 2.9%.",
+      "summary": "Kalshi implied a 27% chance that U.S. core CPI would exceed 2.9% year over year in December 2026. The prior reading was 2.9%.",
       "metrics": [
         {
           "label": "Above 2.9%",
-          "value": 18,
+          "value": 27,
           "unit": "%",
-          "date": "2026-12-13T14:00:10.652Z"
+          "date": "2026-12-13T16:00:11.802Z"
         },
         {
           "label": "24-hour volume",
-          "value": 13,
+          "value": 1907,
           "unit": "contracts",
-          "date": "2026-12-13T14:00:10.652Z"
+          "date": "2026-12-13T16:00:11.802Z"
         }
       ],
       "methodology": "KXCPICOREYOY-26DEC-T2.9 asks whether the first reported 12-month change in CPI excluding food and energy exceeds 2.9%. We select the threshold equal to the previous BLS reading. An unchanged reading does not count as an increase.",
       "limitation": "Volume measures trading activity. It does not show bid depth, the spread or the direction of an ETF.",
       "source": {
         "name": "PredictionMarketsPicks",
-        "retrievedAt": "2026-12-13T15:48:29.097Z",
-        "observedAt": "2026-12-13T14:00:10.652Z",
+        "retrievedAt": "2026-12-13T17:01:20.737Z",
+        "observedAt": "2026-12-13T16:00:11.802Z",
         "releasedAt": null,
-        "sha256": "784e1585d322b9cfd0445345ba477fd18362b8b5d2583b125d6c0a8c0b8766da",
+        "sha256": "bf747d26dcb067dff47dc59ca73c0d8f8e25b306b25ec307b01bbc0f6b74b21f",
         "usage": "CC BY 4.0 · https://creativecommons.org/licenses/by/4.0/ · Selected probabilities converted to percentages by The Daily Consensus.",
         "url": "https://predictionmarketspicks.com/tools/inflation-tracker",
         "frequency": "Dated contract snapshot",
@@ -35611,10 +35814,10 @@
       ],
       "source": {
         "name": "PredictionMarketsPicks",
-        "retrievedAt": "2026-12-13T15:48:29.141Z",
+        "retrievedAt": "2026-12-13T17:01:20.685Z",
         "observedAt": "2026-12-11",
         "releasedAt": null,
-        "sha256": "de6a8a494aec28bf031a443f0512ca308adf3ae9dd649c645d4acc48daa9188c",
+        "sha256": "5876cc70497adcb7886518a4855f2412034b031b97cfc1dea66b5300dbd4469e",
         "usage": "CC BY 4.0 · https://creativecommons.org/licenses/by/4.0/ · Selected probabilities converted to percentages by The Daily Consensus.",
         "url": "https://predictionmarketspicks.com/tools/fed-rate-tracker/divergence",
         "frequency": "Daily close",
@@ -36182,41 +36385,6 @@
       }
     },
     {
-      "id": "analyst-revisions",
-      "family": "analysts",
-      "title": "Analyst estimates & revisions",
-      "reason": "Analyst estimate and revision observations are unavailable. Reported results alone cannot establish an earnings beat.",
-      "url": "https://thedailyconsensus.com/methodology",
-      "shortLabel": "Analyst estimates & revisions",
-      "instruments": [
-        "TLT"
-      ],
-      "status": "unavailable",
-      "summary": "Analyst estimate and revision observations are unavailable. Reported results alone cannot establish an earnings beat.",
-      "methodology": "No observation or directional vote until a permitted source passes validation.",
-      "limitation": "Analyst estimate and revision observations are unavailable. Reported results alone cannot establish an earnings beat.",
-      "series": [],
-      "metrics": [],
-      "scores": {
-        "daily": null,
-        "weekly": null,
-        "monthly": null
-      },
-      "staleAfterDays": 3,
-      "unit": "",
-      "source": {
-        "name": "Not connected",
-        "url": "https://thedailyconsensus.com/methodology",
-        "retrievedAt": "2026-12-13T15:48:38.597Z",
-        "observedAt": null,
-        "releasedAt": null,
-        "frequency": "unavailable",
-        "attribution": "",
-        "usage": "Not integrated",
-        "sha256": null
-      }
-    },
-    {
       "id": "earnings-expectations",
       "family": "earnings",
       "title": "Earnings versus expectations",
@@ -36247,7 +36415,7 @@
       "source": {
         "name": "Not connected",
         "url": "https://www.sec.gov/edgar/search/",
-        "retrievedAt": "2026-12-13T15:48:38.597Z",
+        "retrievedAt": "2026-12-13T17:01:40.771Z",
         "observedAt": null,
         "releasedAt": null,
         "frequency": "unavailable",
@@ -38462,7 +38630,7 @@
       "source": {
         "name": "Not connected",
         "url": "https://thedailyconsensus.com/methodology",
-        "retrievedAt": "2026-12-13T15:48:38.597Z",
+        "retrievedAt": "2026-12-13T17:01:40.771Z",
         "observedAt": null,
         "releasedAt": null,
         "frequency": "unavailable",
@@ -39478,7 +39646,7 @@
         "name": "New York Fed · Overnight reverse repo results",
         "url": "https://www.newyorkfed.org/markets/desk-operations/reverse-repo",
         "observedAt": "2026-12-11",
-        "retrievedAt": "2026-12-13T15:48:29.631Z",
+        "retrievedAt": "2026-12-13T17:01:21.412Z",
         "releasedAt": "2026-12-11T18:15:51.000Z",
         "sha256": "b19158c785f6d0918e42c6cf0fc77040e8cd665f4f9aaee58c4c6eecd3798ae2",
         "attribution": "© 2026 Federal Reserve Bank of New York. Content from the New York Fed subject to the Terms of Use at newyorkfed.org.",
@@ -39687,7 +39855,7 @@
         "url": "https://etfiq.com/data/flows/daily/latest.json",
         "observedAt": "2026-12-10",
         "releasedAt": null,
-        "retrievedAt": "2026-12-13T15:48:30.712Z",
+        "retrievedAt": "2026-12-13T17:01:22.338Z",
         "sha256": "2bedaac62c0ed46db0ac1f2d6d4fdf43a9b59fad8d0cfe07792253a980e08964",
         "frequency": "completed exchange sessions",
         "attribution": "Source: ETFIQ (https://etfiq.com/flows/). Computed figures selected by The Daily Consensus; no endorsement implied.",
@@ -39797,7 +39965,7 @@
         "url": "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist-90d.xml",
         "observedAt": "2026-12-11",
         "releasedAt": null,
-        "retrievedAt": "2026-12-13T15:48:30.026Z",
+        "retrievedAt": "2026-12-13T17:01:21.615Z",
         "sha256": "70364743079c6596fcb2c79d384481e19c19c32dd3dfe6d1972dfbff000685ff",
         "frequency": "completed exchange sessions",
         "attribution": "Sources: ECB reference rates, Market History Nasdaq closing auctions and iShares TLT distributions. Conversion by The Daily Consensus.",
@@ -40388,74 +40556,28 @@
     }
   ],
   "news": {
-    "batchAt": "2026-12-13T15:30:00.000Z",
-    "sourceUrl": "https://data.gdeltproject.org/gdeltv2/20261213153000.gkg.csv.zip",
-    "sourceHash": "0c16460015f9a89cbcbe7e0d7db08c9874af24f3dbd998daeb25e144a7229d31",
-    "rowsScanned": 657,
-    "matchedArticles": 4,
-    "storyCount": 4,
-    "publishers": 4,
+    "batchAt": "2026-12-13T17:00:00.000Z",
+    "sourceUrl": "https://data.gdeltproject.org/gdeltv2/20261213170000.gkg.csv.zip",
+    "sourceHash": "1a567efd49ff5904a7faf7403b56aedb367855ccd544302c8869ad8c0572433f",
+    "rowsScanned": 520,
+    "matchedArticles": 1,
+    "storyCount": 1,
+    "publishers": 1,
     "positive": 0,
-    "negative": 4,
-    "balanced": 0,
-    "meanTone": -1.5910184092002275,
+    "negative": 0,
+    "balanced": 1,
+    "meanTone": 0.815217391304348,
     "stories": [
       {
-        "id": "007cd4254b00d1f6d620",
-        "title": "Inflation data, crude oil prices, FII flows likely to drive stock market this week",
-        "url": "https://www.morungexpress.com/inflation-data-crude-oil-prices-fii-flows-likely-to-drive-stock-market-this-week",
-        "domain": "morungexpress.com",
-        "batchAt": "2026-12-13T15:30:00.000Z",
-        "publishedAt": "2026-12-13T13:24:00.000Z",
-        "tone": -1.10192837465565,
+        "id": "8cd056dd354f2d77c799",
+        "title": "Union Jack hats take over London as tourists snap them up and shops struggle to keep them in stock",
+        "url": "https://albeu.com/english/union-jack-hats-take-over-london-as-tourists-snap-them-up-and-shops-struggle-to-keep-them-in-stock/1139506/",
+        "domain": "albeu.com",
+        "batchAt": "2026-12-13T17:00:00.000Z",
+        "publishedAt": "2026-12-13T16:07:00.000Z",
+        "tone": 0.815217391304348,
         "themes": [
-          "ECON_STOCKMARKET",
-          "ECON_INFLATION",
-          "ECON_CENTRALBANK",
-          "ECON_WORLDCURRENCIES",
-          "WB_332_CAPITAL_MARKETS"
-        ],
-        "mentions": 1
-      },
-      {
-        "id": "017615bd5858cd2364c3",
-        "title": "Colorado nursing homes abuse, negligence investigated in Profit & Peril",
-        "url": "https://www.journal-advocate.com/2026/12/13/colorado-nursing-home-abuse-negligence/",
-        "domain": "journal-advocate.com",
-        "batchAt": "2026-12-13T15:30:00.000Z",
-        "publishedAt": "2026-12-13T11:00:00.000Z",
-        "tone": -2.38095238095238,
-        "themes": [
-          "ECON_WORLDCURRENCIES"
-        ],
-        "mentions": 1
-      },
-      {
-        "id": "1b82b55d3f0903dce4d1",
-        "title": "Airline Industry: Net Profit to Go Down in 2027",
-        "url": "https://www.tourism-review.com/the-net-profit-airlines-expected-to-fall-news15760",
-        "domain": "tourism-review.com",
-        "batchAt": "2026-12-13T15:30:00.000Z",
-        "publishedAt": null,
-        "tone": -1.32275132275132,
-        "themes": [
-          "ECON_INTEREST_RATES"
-        ],
-        "mentions": 1
-      },
-      {
-        "id": "9aa829f9556afbcfc411",
-        "title": "Stock markets to track inflation data, oil prices, trading activity of foreign investors: Analysts",
-        "url": "https://www.thehindubusinessline.com/markets/stock-markets-to-track-inflation-data-oil-prices-trading-activity-of-foreign-investors-analysts/article71810451.ece",
-        "domain": "thehindubusinessline.com",
-        "batchAt": "2026-12-13T15:30:00.000Z",
-        "publishedAt": "2026-12-13T10:33:00.000Z",
-        "tone": -1.55844155844156,
-        "themes": [
-          "ECON_INFLATION",
-          "ECON_STOCKMARKET",
-          "ECON_CENTRALBANK",
-          "ECON_WORLDCURRENCIES"
+          "ECON_STOCKMARKET"
         ],
         "mentions": 1
       }
@@ -40474,7 +40596,7 @@
         "url": "https://www.sec.gov/Archives/edgar/data/1067983/000119312526463399/0001193125-26-463399-index.html",
         "coverUrl": "https://www.sec.gov/Archives/edgar/data/1067983/000119312526463399/primary_doc.xml",
         "tableUrl": "https://www.sec.gov/Archives/edgar/data/1067983/000119312526463399/60471.xml",
-        "retrievedAt": "2026-12-13T15:48:32.031Z",
+        "retrievedAt": "2026-12-13T17:01:23.364Z",
         "hashes": {
           "submissions": "a606a971fbcf45df3afa5175e865b09e375adb7bd3d1b39997b34aca05f0891e",
           "index": "fe45889c3baf82b76e020ae8e8a2e75829b98fcac597c31d800725a4f35249bf",
@@ -40528,7 +40650,7 @@
         "url": "https://www.sec.gov/Archives/edgar/data/1067983/000119312526352200/0001193125-26-352200-index.html",
         "coverUrl": "https://www.sec.gov/Archives/edgar/data/1067983/000119312526352200/primary_doc.xml",
         "tableUrl": "https://www.sec.gov/Archives/edgar/data/1067983/000119312526352200/56757.xml",
-        "retrievedAt": "2026-12-13T15:48:32.665Z",
+        "retrievedAt": "2026-12-13T17:01:24.020Z",
         "hashes": {
           "submissions": "a606a971fbcf45df3afa5175e865b09e375adb7bd3d1b39997b34aca05f0891e",
           "index": "55b791cd90a12c4fe10c0d13471853e3e53ccbede45157b4264092aa0f5674f9",
@@ -40587,7 +40709,7 @@
         "url": "https://www.sec.gov/Archives/edgar/data/1350694/000135069426000004/0001350694-26-000004-index.html",
         "coverUrl": "https://www.sec.gov/Archives/edgar/data/1350694/000135069426000004/primary_doc.xml",
         "tableUrl": "https://www.sec.gov/Archives/edgar/data/1350694/000135069426000004/infotable.xml",
-        "retrievedAt": "2026-12-13T15:48:33.376Z",
+        "retrievedAt": "2026-12-13T17:01:24.872Z",
         "hashes": {
           "submissions": "39d809159a865e57e037db0a50b4416567b031f01a2649836f044efe233f4ebc",
           "index": "45fe1b717824909afa29114617c95b6c7564fe8f022596bea569d5a021407782",
@@ -40641,7 +40763,7 @@
         "url": "https://www.sec.gov/Archives/edgar/data/1350694/000135069426000003/0001350694-26-000003-index.html",
         "coverUrl": "https://www.sec.gov/Archives/edgar/data/1350694/000135069426000003/primary_doc.xml",
         "tableUrl": "https://www.sec.gov/Archives/edgar/data/1350694/000135069426000003/infotable.xml",
-        "retrievedAt": "2026-12-13T15:48:34.063Z",
+        "retrievedAt": "2026-12-13T17:01:25.438Z",
         "hashes": {
           "submissions": "39d809159a865e57e037db0a50b4416567b031f01a2649836f044efe233f4ebc",
           "index": "011280fc4b3fbb1565fe5bfa3b8d5cdf61ca3fda4f282f4a8f1b9ef769a1d628",
@@ -40727,9 +40849,10 @@
       }
     ]
   },
-  "sourcesAttempted": 125,
+  "sourcesAttempted": 126,
   "collectionErrors": [
     "treasury-competitive-auction-results: A matching Treasury result and complete three-auction comparison are unavailable for the next full trading session.",
+    "policy-ecb-deposit: No usable official policy-rate observation returned.",
     "retail-positioning: Representative net retail positions are unavailable. Survey responses and order activity measure different parts of retail behavior.",
     "private-capital: Market-wide private-equity calls and distributions await a verified source. Oregon pension schedules cover one limited partner.",
     "market-history-iv-vix: An independent comparison requires permission to use the exchange website for verification.",
@@ -40742,7 +40865,6 @@
     "daily-prices: TLT. TLT’s closing trend and close within its regular-session range are available. Its opening price still needs independent verification.",
     "premarket-bars: MARKET, SPY, QQQ, IWM, DIA, TLT. The current session’s premarket gap, range and volume await a verified extended-hours feed.",
     "previous-premarket-bars: DIA. The preceding exchange session needs verified 4:00 a.m. and 9:29 a.m. New York bars for this ETF.",
-    "analyst-revisions: TLT. Analyst estimate and revision observations are unavailable. Reported results alone cannot establish an earnings beat.",
     "earnings-expectations: MARKET, SPY, QQQ, IWM, DIA, TLT. Forward estimates are available for selected companies. A comparison with reported results needs a later filing for that same fiscal quarter.",
     "options-chain: MARKET, SPY, QQQ, IWM, DIA, TLT. Fund-level option activity and relative volatility are available. A complete strike-by-strike chain and verified dealer positions are still missing."
   ],
@@ -43066,7 +43188,7 @@
       "instrument": "TLT",
       "horizon": "daily",
       "score": 0.22499999999999964,
-      "coverage": 0.7715384615384616,
+      "coverage": 0.7937606837606839,
       "directionalCoverage": 0.06666666666666667,
       "agreement": 1,
       "bullish": 1,
@@ -43147,7 +43269,7 @@
           "label": "Analyst revisions",
           "weight": 1,
           "expected": 3,
-          "available": 2,
+          "available": 3,
           "score": null,
           "status": "available"
         },
@@ -43221,7 +43343,7 @@
       "instrument": "TLT",
       "horizon": "weekly",
       "score": 0.291397107554429,
-      "coverage": 0.7715384615384616,
+      "coverage": 0.7937606837606839,
       "directionalCoverage": 0.13333333333333333,
       "agreement": 1,
       "bullish": 1,
@@ -43302,7 +43424,7 @@
           "label": "Analyst revisions",
           "weight": 1,
           "expected": 3,
-          "available": 2,
+          "available": 3,
           "score": null,
           "status": "available"
         },
@@ -43376,7 +43498,7 @@
       "instrument": "TLT",
       "horizon": "monthly",
       "score": 0.2251318740097514,
-      "coverage": 0.7715384615384616,
+      "coverage": 0.7937606837606839,
       "directionalCoverage": 0.13333333333333333,
       "agreement": 1,
       "bullish": 1,
@@ -43457,7 +43579,7 @@
           "label": "Analyst revisions",
           "weight": 1,
           "expected": 3,
-          "available": 2,
+          "available": 3,
           "score": null,
           "status": "available"
         },
