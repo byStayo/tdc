@@ -299,16 +299,21 @@ export function renderSocialContinuity(report:Awaited<ReturnType<typeof socialSt
     This checks delivery. It gives no account access, author count or vote.</p>`;
 }
 
-export function renderPlatformCoverage(p:Awaited<ReturnType<typeof socialStatus>>["platforms"]){
-  if(!p) return `<p>No current SentiSense check. The weekday collector needs a configured free API key.</p>`;
+export function renderPlatformCoverage(p:Awaited<ReturnType<typeof socialStatus>>["platforms"],session=false){
+  if(!p) return session?"":`<p>No current SentiSense check. The weekday collector needs a configured free API key.</p>`;
   const status={checked:"Matched", no_activity:"No daily reading",no_social_pair:"No paired sources", unavailable:"Delivery failed", invalid:"Unverified",
     access:"Check access",rate_limit:"Rate limit",skipped:"Skipped",timeout:"Timed out"};
   const fmt=new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",dateStyle:"medium",timeStyle:"short"});
   const count=p.rows.filter(r=>r.status==="checked").length;
-  return `<h3 id="platform-coverage">Social sources · ${count} of 5 ETFs</h3>
-    <p>SentiSense · ${text(p.day)} in New York. Each named platform returned a share of mentions and a sentiment reading for the same day. News is excluded. The feed does not verify distinct authors, so these readings stay outside the vote.</p>
-    <table aria-label="Daily social sources"><thead><tr><th>ETF</th><th>Sources with both readings</th><th>Check</th></tr></thead>
-    <tbody>${p.rows.map(row=>`<tr><th scope="row">${text(row.fund)}</th><td>${text(row.sources.join(", ")||"—")}</td><td>${text(status[row.status])}</td></tr>`).join("")}</tbody></table>
+  const check={mentions:"mention total",day:"observation date",share:"source share",mean:"sentiment average"};
+  const caption=session?"Trading date source delivery":"Daily social sources";
+  const label=session?"Last trading date":"Social sources";
+  const note=session?"This checks delivery for that entire trading date. It supplies no current sentiment or vote.":
+    "News is excluded. The feed does not verify distinct authors, so these readings stay outside the vote.";
+  return `<h3 id="${session?"trading-date-coverage":"platform-coverage"}">${label} · ${count} of 5 ETFs</h3>
+    <p>SentiSense · ${text(p.day)} in New York. Each named platform returned a share of mentions and a sentiment reading for the same day. ${note}</p>
+    <table aria-label="${caption}"><thead><tr><th>ETF</th><th>Sources with both readings</th><th>Check</th></tr></thead>
+    <tbody>${p.rows.map(row=>`<tr><th scope="row">${text(row.fund)}</th><td>${text(row.sources.join(", ")||"—")}</td><td>${text(status[row.status])}${row.failedCheck?" · "+text(check[row.failedCheck]):""}</td></tr>`).join("")}</tbody></table>
     <p>Checked ${text(fmt.format(new Date(p.checkedAt)))} ET. Expires ${text(fmt.format(new Date(p.expiresAt)))} ET.</p>`;
 }
 
@@ -598,6 +603,7 @@ export function renderStudyBoard(progress: Progress, replay: Replay, preview?: I
     ${social.earlierTags ? `<p><strong>Earlier tagged posts</strong> · A separate comparison is available for authors whose latest post had no tag. Only their most recent tagged original enters this check.</p>` : ""}
     ${social.stocktwitsExpiresAt ? `<p>Stocktwits check expires ${text(new Date(social.stocktwitsExpiresAt).toLocaleString("en-US",{timeZone:"America/New_York",dateStyle:"medium",timeStyle:"short"}))} ET.</p>` : ""}` : ""}
     ${social ? renderPlatformCoverage(social.platforms) : ""}
+    ${social ? renderPlatformCoverage(social.tradingPlatforms,true) : ""}
     ${social ? renderSocialContinuity(social.continuity) : ""}
     ${social ? renderXToneDelivery(social.xTone) : ""}
     ${renderArchivePrices(archive)}

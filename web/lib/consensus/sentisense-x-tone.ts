@@ -185,7 +185,7 @@ export async function captureXTone(root:string,key:string,options:Options={}){
     const prior=await readResearchReceipt<{at:string;day:string}>(join(dir,reservation));
     if(prior&&(!safeTime(prior.at)||coverageWindow(prior.at).day!==prior.day))throw Error("Invalid X source reservation");
     if(prior&&prior.day>=day)return {status:"already_checked",day};
-    for(const check of [await readSourceCoverage(root,at),await readSocialContinuity(root,at)]){
+    for(const check of [await readSourceCoverage(root,at),await readSourceCoverage(root,at,"session"),await readSocialContinuity(root,at)]){
       if(check?.rows.some(s=>s.status==="access"||s.status==="rate_limit"))return {status:"unavailable",day};
     }
     if(Date.parse(coverageWindow(at).expiresAt)-Date.parse(at)<budgetMs)return {status:"closing",day};

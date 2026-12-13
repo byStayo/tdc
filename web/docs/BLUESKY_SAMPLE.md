@@ -10,6 +10,14 @@ For each ETF the preceding day's exact midnight observation must have positive m
 
 Only the platform names, delivery states and check times survive in the private coverage record. The provider does not establish distinct contributors in this response. Keep the check separate from the author-level digest, benchmark labels and all voting logic. A platform listed here describes the provider's coverage. It does not establish that an owner's social account is linked.
 
+### Delivery on the previous trading date
+
+When the last full New York calendar day was a weekend or exchange holiday, `npm run consensus:collect-sentisense-social-private -- --session` checks the most recent **trading date** as a separate delivery diagnostic. The scheduled collector runs it after the ordinary daily check on configured free access. A normal weekday following a trading day adds zero requests. Otherwise the cap is fifteen calls and 145 seconds per completed New York date, including failures. Access and rate-limit refusals stop later reads. Use the reviewed US exchange calendar, including early closes. Query the entire local date, not an intraday range.
+
+The private board keeps each date and its checked source names in a separate table. The trading-date receipt expires with the current coverage check. It includes no individual records, directions, text, counts or price information. It cannot refresh old sentiment or change the social vote. An incomplete check reports whether the issue arose at the mention total, observation date, source share or sentiment average. A source may therefore show up on Friday and have no matched reading on Saturday.
+
+The December 13 check matched all five [December 11 source distributions](https://sentisense.ai/docs/api/metrics/). SPY, QQQ and IWM each had X, Reddit and YouTube. DIA had Reddit. TLT had Reddit and YouTube. Only three funds passed the December 12 check. An independent two-day read included a December 11 mention point and no December 12 point for both IWM and TLT. Neither check establishes direct account access or the number of contributors.
+
 ### Check for repeated coverage
 
 The scheduled run also checks two consecutive, non-overlapping 14-day New York windows ending yesterday. The separate `--continuity` option runs this part alone with the existing access. The reservation limits it to one attempt per completed day, ten reads and 135 seconds. When the daily collection encounters an access or quota refusal the second check stands down. A saved result must pass its digest, window and expiry checks before the board shows it.

@@ -5,6 +5,7 @@ import { acquirePublicationLock, finishPublicationLock } from "../publication-lo
 import { durableJSON } from "../publication-storage.ts";
 import { readResearchReceipt } from "./research-price-capture.ts";
 import { newYorkDate, newYorkTimestamp } from "./time.ts";
+import { exchangeSession, hasReviewedCalendar } from "./exchange-calendar.ts";
 
 // A source check only. No mention count establishes distinct contributors.
 // No polarity, account identifiers, news, text, URLs or individual data retained.
@@ -14,9 +15,14 @@ const states = ["checked","no_activity","no_social_pair","unavailable","invalid"
 type Fund = typeof funds[number];
 type State = typeof states[number];
 type Channel = typeof channels[number];
-type Row = {fund:Fund; status:State; sources:Channel[]};
+const checks = ["mentions","day","share","mean"] as const;
+type Check = typeof checks[number];
+type Row = {fund:Fund; status:State; sources:Channel[]; failedCheck?:Check};
 type Options = {fetcher?:typeof fetch; clock?:()=>string; pause?:()=>Promise<void>};
+type Scope="daily"|"session";
 const version="sentisense-source-coverage-v1";
+const sessionVersion="sentisense-trading-date-delivery-v1";
+const sessionFile="sentisense-trading-date-current.json",sessionAttempt="sentisense-trading-date-attempt.json";
 const current="sentisense-social-current.json",attempt="sentisense-social-check.json";
 const time=()=>new Date().toISOString();
 const hash=(value:unknown)=>createHash("sha256").update(JSON.stringify(value)).digest("hex");
@@ -32,6 +38,23 @@ export function coverageWindow(cutoff:string){
   const tomorrow=new Date(Date.parse(today)+86400000).toISOString().slice(0,10);
   return {day,start:midnight(day),end,
     expiresAt:new Date(Math.min(end+1+86400000,midnight(tomorrow))).toISOString()};
+}
+
+// The diagnostic checks the entire New York calendar date with trading,
+// not just exchange hours. Retain only which sources supplied both metrics.
+// A delivery check expires with today's coverage report. It cannot extend
+// the life of any underlying post, social reading or earlier digest.
+export function tradingCoverageWindow(cutoff:string) {
+  const window=coverageWindow(cutoff);
+  for (let n=0;n<=7;n++) {
+    const day=new Date(Date.parse(window.day)-n*86_400_000).toISOString().slice(0,10);
+    if (!hasReviewedCalendar(day)) throw Error("Missing exchange calendar for the source check");
+    if (exchangeSession(day)) {
+      const after=new Date(Date.parse(day)+86_400_000).toISOString().slice(0,10);
+      return {day,start:midnight(day),end:midnight(after)-1,expiresAt:window.expiresAt};
+    }
+  }
+  throw Error("No recent trading date for the source check");
 }
 
 type Point = {timestamp:number; metricType:string; value:number};
@@ -75,9 +98,9 @@ async function socialData(url: URL, key: string, fetcher: typeof fetch, deadline
 
 /** Three bounded reads per fund. Start and end are actual local midnights.
  * The time of computation in a distribution is not the data's observation day. */
-export async function requestSourceCoverage(key:string,{fetcher=fetch,clock=time,pause=async()=>{await wait(6500);}}:Options={}){
+export async function requestSourceCoverage(key:string,{fetcher=fetch,clock=time,pause=async()=>{await wait(6500);}}:Options={},scope:Scope="daily"){
   if(!/^ss_live_[a-zA-Z0-9_-]+$/.test(key)) throw Error("SentiSense access unavailable");
-  const cutoff=clock(), window=coverageWindow(cutoff), deadline=AbortSignal.timeout(145000);
+  const cutoff=clock(), window=scope==="session"?tradingCoverageWindow(cutoff):coverageWindow(cutoff), deadline=AbortSignal.timeout(145000);
   const rows:Row[]=[];
   let stop=false, attempts=0;
   async function request(fund:Fund,endpoint:"metric/mentions"|"distribution/mentions"|"distribution/sentiment"){
@@ -92,6 +115,7 @@ export async function requestSourceCoverage(key:string,{fetcher=fetch,clock=time
   }
   for(const fund of funds){
     if(stop || deadline.aborted){rows.push({fund,status:"skipped",sources:[]});continue;}
+    let failedCheck:Check="mentions";
     try{
       const daily=await request(fund,"metric/mentions") as Point[];
       if(Array.isArray(daily) && daily.length===0){
@@ -99,12 +123,16 @@ export async function requestSourceCoverage(key:string,{fetcher=fetch,clock=time
         continue;
       }
       if(!Array.isArray(daily) || daily.length!==1 || daily[0]?.metricType!=="MENTIONS" ||
-          daily[0].timestamp!==window.start || !Number.isSafeInteger(daily[0].value) || daily[0].value<0) invalid();
+          !Number.isSafeInteger(daily[0].value) || daily[0].value<0) invalid();
+      failedCheck="day";
+      if(daily[0].timestamp!==window.start) invalid();
       if(!daily[0].value){
         rows.push({fund,status:"no_activity",sources:[]});
         continue;
       }
+      failedCheck="share";
       const shares=checkedSources(await request(fund,"distribution/mentions") as Breakdown,"mentions",Date.parse(cutoff),Date.parse(clock()));
+      failedCheck="mean";
       const means=checkedSources(await request(fund,"distribution/sentiment") as Breakdown,"sentiment",Date.parse(cutoff),Date.parse(clock()));
       const sources=shares.filter(ch=>means.includes(ch));
       rows.push({fund,sources,status:sources.length?"checked":"no_social_pair"});
@@ -112,47 +140,62 @@ export async function requestSourceCoverage(key:string,{fetcher=fetch,clock=time
       const message=e instanceof Error?e.message:"";
       const status:State=message==="access"||message==="rate_limit"||message==="timeout"||message==="unavailable"?message:"invalid";
       stop=status==="access"||status==="rate_limit";
-      rows.push({fund,status,sources:[]});
+      rows.push({fund,status,sources:[],failedCheck});
     }
   }
   const checkedAt=clock();
   if(!iso(checkedAt) || checkedAt<cutoff || checkedAt>=window.expiresAt) throw Error("SentiSense day changed during check");
-  return {method:version,privateOnly:true as const,day:window.day,cutoff,checkedAt,expiresAt:window.expiresAt,rows};
+  return {method:scope==="session"?sessionVersion:version,privateOnly:true as const,day:window.day,cutoff,checkedAt,expiresAt:window.expiresAt,rows};
 }
 
 type Review = Awaited<ReturnType<typeof requestSourceCoverage>>;
-export async function readSourceCoverage(root:string,asOf:string){
-  const record=await readResearchReceipt<{data:Review;sha256:string}>(join(root,".editorial",current));
+export async function readSourceCoverage(root:string,asOf:string,scope:Scope="daily"){
+  const record=await readResearchReceipt<{data:Review;sha256:string}>(join(root,".editorial",scope==="session"?sessionFile:current));
   if(!record || !iso(asOf))return null;
   const v=record.data;
-  if(v?.method!==version || v.privateOnly!==true || !iso(v.cutoff) || !iso(v.checkedAt) ||
+  if(v?.method!==(scope==="session"?sessionVersion:version) || v.privateOnly!==true || !iso(v.cutoff) || !iso(v.checkedAt) ||
      v.checkedAt<v.cutoff || v.checkedAt>asOf || hash(v)!==record.sha256)return null;
-  const w=coverageWindow(v.cutoff);
+  const w=scope==="session"?tradingCoverageWindow(v.cutoff):coverageWindow(v.cutoff);
+  if(scope==="session" && w.day===coverageWindow(v.cutoff).day)return null;
   if(v.day!==w.day || v.expiresAt!==w.expiresAt || asOf>=v.expiresAt ||
     !Array.isArray(v.rows) || v.rows.length!==funds.length ||
     v.rows.some((r,i)=>r?.fund!==funds[i] || !states.includes(r.status) || !Array.isArray(r.sources) ||
       (r.status==="checked")!==!!r.sources.length ||
+      (r.failedCheck!==undefined && (!checks.includes(r.failedCheck) ||
+        !["access","rate_limit","timeout","invalid","unavailable"].includes(r.status))) ||
       JSON.stringify(r.sources)!==JSON.stringify(channels.filter(ch=>r.sources.includes(ch)))))return null;
   return {day:v.day,checkedAt:v.checkedAt,expiresAt:v.expiresAt,
-    rows:v.rows.map(({fund,status,sources})=>({fund,status,sources}))};
+    rows:v.rows.map(({fund,status,sources,failedCheck})=>({fund,status,sources,...(failedCheck && {failedCheck})}))};
 }
 
 /** One reservation per completed day even after a partial or failed check. */
-export async function captureSourceCoverage(root:string,key:string,options:Options={}){
+export async function captureSourceCoverage(root:string,key:string,options:Options={},scope:Scope="daily"){
   const release=await acquirePublicationLock(root,"social-source-availability","following-digest.lock");
   let failure;
   try{
-    const clock=options.clock??time, now=clock(), {day}=coverageWindow(now);
-    const dir=join(root,".editorial");
-    const last=await readResearchReceipt<{day:string;at:string}>(join(dir,attempt));
+    const clock=options.clock??time, now=clock(), daily=coverageWindow(now), session=scope==="session";
+    const {day}=daily;
+    const observed=session ? tradingCoverageWindow(now).day : day;
+    if(session && observed===day)return {status:"same_trading_date",day};
+    const dir=join(root,".editorial"), path=join(dir,session?sessionAttempt:attempt);
+    const last=await readResearchReceipt<{day:string;at:string}>(path);
     if(last && (!iso(last.at)||last.day!==coverageWindow(last.at).day))throw Error("Invalid provider reservation");
-    if(last && last.day>=day)return {status:"already_checked",day};
-    await durableJSON(join(dir,attempt),{day,at:now});
-    const data=await requestSourceCoverage(key,options);
-    if(data.day!==day)throw Error("Social source day changed");
-    await durableJSON(join(dir,current),{data,sha256:hash(data)});
+    if(last && last.day>=day)return {status:"already_checked",day:observed};
+    if(session){
+      const prior=await readSourceCoverage(root,now);
+      const continuity=await readSocialContinuity(root,now);
+      if(!prior || prior.day!==day || [prior,continuity].some(c=>c?.rows.some(r=>r.status==="access"||r.status==="rate_limit")))
+        return {status:"unavailable",day:observed};
+    }
+    if(Date.parse(daily.expiresAt)-Date.parse(now)<=145000)return {status:"closing",day:observed};
+    await durableJSON(path,{day,at:now});
+    const data=await requestSourceCoverage(key,options,scope);
+    if(data.day!==observed || data.expiresAt!==daily.expiresAt)throw Error("Social source day changed");
+    await durableJSON(join(dir,session?sessionFile:current),{data,sha256:hash(data)});
     const checked=data.rows.filter(r=>r.status==="checked").length;
-    return {status:checked===5?"checked":checked?"partial":"unavailable",day,checked};
+    return {status:checked===5?"checked":checked?"partial":"unavailable",day:observed,checked,
+      ...(session && {scope:"trading-date-delivery"}),
+      ...(checked!==5 && {gaps:data.rows.filter(r=>r.status!=="checked").map(({fund,status,failedCheck})=>({fund,status,failedCheck}))})};
   }catch(error){failure={error};throw error;}
   finally{await finishPublicationLock(release,failure);}
 }
@@ -239,9 +282,9 @@ export async function captureSocialContinuity(root:string,key:string,options:Opt
     const last=await readResearchReceipt<{at:string;day:string}>(join(dir,reservation));
     if(last && (!iso(last.at) || continuityWindow(last.at).day!==last.day))throw Error("Invalid continuity reservation");
     if(last && last.day>=day)return {status:"already_checked",day};
-    const today=await readSourceCoverage(root,now);
-    if(today?.rows.some(r=>r.status==="access"||r.status==="rate_limit"))
-      return {status:"unavailable",day};
+    for(const today of [await readSourceCoverage(root,now),await readSourceCoverage(root,now,"session")])
+      if(today?.rows.some(r=>r.status==="access"||r.status==="rate_limit"))
+        return {status:"unavailable",day};
     await durableJSON(join(dir,reservation),{day,at:now});
     const data=await requestSocialContinuity(key,options);
     if(data.day!==day)throw Error("Date changed during source check");

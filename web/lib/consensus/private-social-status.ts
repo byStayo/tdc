@@ -132,6 +132,7 @@ export async function socialStatus(root:string,asOf:string) {
       tags:!checked ? "Withheld" : threshold ? "Self-tag check available" : "Below tag minimum"};
   });
   const platforms=await readSourceCoverage(root,asOf).catch(()=>null);
+  const tradingPlatforms=await readSourceCoverage(root,asOf,"session").catch(()=>null);
   const continuity=await readSocialContinuity(root,asOf).catch(()=>null);
   const xTone=await xToneDelivery(root,asOf).catch(()=>null);
   const pooled=valid && stock.method==="stocktwits-native-single-fund-v2" ? crossFundCheck(stock) : null;
@@ -140,7 +141,7 @@ export async function socialStatus(root:string,asOf:string) {
     "Tag and majority comparisons available";
   const stocktwitsFinance=!pooled?.finance?null:typeof pooled.finance==="string"?"Fewer than ten paired texts":
     pooled.finance.paired?"Direct comparison available":"Check available against author tags only";
-  return {platforms,continuity,xTone,stocktwitsCheck,stocktwitsMood,stocktwitsFinance,
+  return {platforms,tradingPlatforms,continuity,xTone,stocktwitsCheck,stocktwitsMood,stocktwitsFinance,
     earlierTags:!!pooled?.earlier,x:account("x"),instagram:account("instagram"),stocktwits:rows,
     stocktwitsExpiresAt:valid ? stock.expiresAt : null};
 }

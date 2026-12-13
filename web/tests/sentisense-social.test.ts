@@ -3,7 +3,7 @@ import test from "node:test";
 import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { continuityWindow, captureSocialContinuity, requestSocialContinuity, readSocialContinuity, coverageWindow, readSourceCoverage, requestSourceCoverage, captureSourceCoverage } from "../lib/consensus/sentisense-social.ts";
+import { continuityWindow, captureSocialContinuity, requestSocialContinuity, readSocialContinuity, coverageWindow, tradingCoverageWindow, readSourceCoverage, requestSourceCoverage, captureSourceCoverage } from "../lib/consensus/sentisense-social.ts";
 import { renderPlatformCoverage, renderSocialContinuity } from "../lib/consensus/private-study-board.ts";
 import { socialStatus } from "../lib/consensus/private-social-status.ts";
 
@@ -11,7 +11,7 @@ const at="2026-12-13T06:00:00.000Z";
 const clock=()=>at;
 const key="ss_live_synthetic_test";
 const noPause=async()=>{};
-function mockAPI(status=200,alter?:(o:Record<string,unknown>,u:URL)=>void){
+function mockAPI(status=200,alter?:(o:Record<string,unknown>,u:URL)=>void,session=false){
   const visits:string[]=[];
   const fetcher:typeof fetch=async(input,init)=>{
     const u=new URL(String(input));visits.push(u.pathname);
@@ -19,8 +19,9 @@ function mockAPI(status=200,alter?:(o:Record<string,unknown>,u:URL)=>void){
     assert.equal(init?.credentials,"omit");
     assert.equal(init?.redirect,"error");
     assert.equal(new Headers(init?.headers).get("X-SentiSense-API-Key"),key);
-    assert.equal(u.searchParams.get("startTime"),String(Date.parse("2026-12-12T05:00:00Z")));
-    assert.equal(u.searchParams.get("endTime"),String(Date.parse("2026-12-13T05:00:00Z")-1));
+    const start=Date.parse(session?"2026-12-11T05:00:00Z":"2026-12-12T05:00:00Z");
+    assert.equal(u.searchParams.get("startTime"),String(start));
+    assert.equal(u.searchParams.get("endTime"),String(start+86_400_000-1));
     const count=u.pathname.endsWith("/mentions");
     const stamp=Date.parse(at);
     const daily=u.pathname.includes("/metric/");
@@ -60,6 +61,11 @@ test("a missing or malformed fund never inherits another ticker or a forecast",a
   const r=await requestSourceCoverage(key,{fetcher,clock,pause:noPause});
   assert.deepEqual(r.rows.map(r=>r.status),["checked","invalid","invalid","invalid","no_social_pair"]);
   assert.ok(r.rows.slice(1).every(row=>!row.sources.length));
+  assert.deepEqual(r.rows.map(row=>row.failedCheck),[undefined,"day","mean","share",undefined]);
+  const display=renderPlatformCoverage(r);
+  assert.match(display,/Unverified · observation date/);
+  assert.match(display,/Unverified · sentiment average/);
+  assert.match(display,/Unverified · source share/);
 });
 test("quiet days have no observation and a prior active day cannot fill them",async()=>{
   const api=mockAPI();
@@ -165,4 +171,90 @@ test("a failed second window clears the pair, and a rate or access refusal stops
     assert.equal(result.rows[0].status,status===429?"rate_limit":"access");
     assert.ok(result.rows.slice(1).every(x=>x.status==="skipped"&&!x.recent.length&&!x.prior.length));
   }
+});
+
+test("the source check uses full New York dates across weekends, a holiday, early closes and daylight saving",()=>{
+  const cases=[
+    ["2026-12-14T13:00:00.000Z","2026-12-11","05:00"],
+    ["2026-11-27T13:00:00.000Z","2026-11-25","05:00"],
+    ["2026-11-30T13:00:00.000Z","2026-11-27","05:00"],
+    ["2026-03-09T12:00:00.000Z","2026-03-06","05:00"],
+    ["2026-11-02T13:00:00.000Z","2026-10-30","04:00"],
+    ["2026-12-15T13:00:00.000Z","2026-12-14","05:00"],
+  ];
+  for(const [asOf,day,hour] of cases){
+    const span=tradingCoverageWindow(asOf);
+    assert.equal(span.day,day);
+    assert.equal(span.start,Date.parse(day+"T"+hour+":00Z"));
+    assert.equal(span.end-span.start+1,86_400_000);
+    assert.equal(span.expiresAt,coverageWindow(asOf).expiresAt);
+  }
+  assert.throws(()=>tradingCoverageWindow("2099-12-14T12:00:00.000Z"),/calendar/);
+});
+
+test("a trading-date diagnostic never fills a quiet calendar day, saves sentiment, or changes the existing receipt",async t=>{
+  const root=await mkdtemp(join(tmpdir(),"tdc-date-check-"));
+  t.after(()=>rm(root,{recursive:true,force:true}));
+  const quiet=mockAPI(200,(d,u)=>{
+    if(u.pathname.includes("/metric/")&&["IWM","TLT"].some(f=>u.pathname.includes("/"+f+"/")))d.value=0;
+  });
+  const opts={fetcher:quiet.fetcher,clock,pause:noPause};
+  const calendar=await captureSourceCoverage(root,key,opts);
+  assert.ok("checked" in calendar);
+  assert.equal(calendar.checked,3);
+  const src=join(root,".editorial/sentisense-social-current.json");
+  const before=await readFile(src);
+  const friday=mockAPI(200,undefined,true);
+  const separate={...opts,fetcher:friday.fetcher};
+  const delivery=await captureSourceCoverage(root,key,separate,"session");
+  assert.equal(delivery.day,"2026-12-11");
+  assert.ok("checked" in delivery);
+  assert.equal(delivery.checked,5);
+  assert.equal((await captureSourceCoverage(root,key,separate,"session")).status,"already_checked");
+  assert.equal(friday.visits.length,15);
+  assert.equal((await readSourceCoverage(root,at))?.rows[2].status,"no_activity");
+  assert.deepEqual(before,await readFile(src));
+  const report=await socialStatus(root,at);
+  assert.equal(report.tradingPlatforms?.rows.length,5);
+  assert.match(renderPlatformCoverage(report.platforms),/3 of 5 ETFs/);
+  const html=renderPlatformCoverage(report.tradingPlatforms,true);
+  assert.match(html,/Last trading date · 5 of 5 ETFs/);
+  assert.match(html,/2026-12-11/);
+  assert.equal(renderPlatformCoverage(null,true),"");
+  assert.equal(await readSourceCoverage(root,"2026-12-14T05:00:00.000Z","session"),null);
+  const file=join(root,".editorial/sentisense-trading-date-current.json");
+  const saved=await readFile(file,"utf8");
+  assert.doesNotMatch(saved,/synthetic_test|0\.125|0\.25|News|positive|negative|bullish|bearish|user|value|https/);
+  assert.equal((await stat(file)).mode&0o777,0o600);
+  await writeFile(file,before);
+  assert.equal(await readSourceCoverage(root,at,"session"),null);
+});
+
+test("no additional trading-day requests on a normal weekday, absent daily access, or after a rate limit",async t=>{
+  const root=await mkdtemp(join(tmpdir(),"tdc-date-rejection-"));
+  t.after(()=>rm(root,{recursive:true,force:true}));
+  const api=mockAPI(429);
+  const opts={fetcher:api.fetcher,clock,pause:noPause};
+  assert.equal((await captureSourceCoverage(root,key,{...opts,clock:()=>"2026-12-15T13:00:00.000Z"},"session")).status,"same_trading_date");
+  assert.equal((await captureSourceCoverage(root,key,opts,"session")).status,"unavailable");
+  assert.equal(api.visits.length,0);
+  assert.equal((await captureSourceCoverage(root,key,opts)).status,"unavailable");
+  assert.equal((await captureSourceCoverage(root,key,opts,"session")).status,"unavailable");
+  assert.equal(api.visits.length,1);
+});
+
+test("rate-limited trading-day delivery also halts the following provider checks",async t=>{
+  const root=await mkdtemp(join(tmpdir(),"tdc-date-limits-"));
+  t.after(()=>rm(root,{recursive:true,force:true}));
+  const api=mockAPI();
+  await captureSourceCoverage(root,key,{fetcher:api.fetcher,clock,pause:noPause});
+  const friday=mockAPI(429,undefined,true);
+  const opts={fetcher:friday.fetcher,clock,pause:noPause};
+  assert.equal((await captureSourceCoverage(root,key,opts,"session")).status,"unavailable");
+  assert.equal((await captureSocialContinuity(root,key,opts)).status,"unavailable");
+  assert.equal(friday.visits.length,1);
+  const receipt=await readSourceCoverage(root,at,"session");
+  assert.equal(receipt?.rows[0].status,"rate_limit");
+  assert.equal(receipt?.rows[0].failedCheck,"mentions");
+  assert.ok(receipt?.rows.slice(1).every(x=>x.status==="skipped" && !x.failedCheck));
 });
