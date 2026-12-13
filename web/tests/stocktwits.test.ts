@@ -393,7 +393,8 @@ test("text agreement pools one latest author across five complete feeds without 
     return response(page);
   });
   const a=await run(12,true);
-  assert.deepEqual(a.pooledAgreement,{method:"stocktwits-latest-author-v1",participants:12,tagged:11,covered:11,strict:11,matched:11});
+  assert.deepEqual(a.pooledAgreement,{method:"stocktwits-latest-author-v1",participants:12,tagged:11,covered:11,strict:11,matched:11,
+    affect:{method:"vader-sentiment-1.1.3-compound-005-v1",covered:0,matched:null,majority:null}});
   assert.equal((await run(10,true)).pooledAgreement,null);
   assert.equal((await run(12,false,true)).pooledAgreement,null);
   assert.equal((await collectStocktwits(cutoff,async url=>response(fixture(url)))).pooledAgreement,null);
@@ -425,4 +426,44 @@ test("across-fund agreement requires consistent, fresh anonymous counts, even fo
   }
   await durableJSON(path,{...a,readings:a.readings.map((r,i)=>i?r:{...r,complete:false})});
   assert.equal((await checkSocialTone(root,cutoff))?.acrossFunds,null);
+});
+
+test("VADER checks general mood independently of explicit calls and the native majority, with no retained language",async t=>{
+  const root=await mkdtemp(join(tmpdir(),"tdc-affect-"));
+  t.after(()=>rm(root,{recursive:true,force:true}));
+  const file=join(root,".editorial","stocktwits-current.json");
+  const run=(n:number)=>collectStocktwits(cutoff,async url=>{
+    const index=funds.findIndex(([ticker])=>String(url).includes("/"+ticker+".json"));
+    const page=fixture(url,3,index*3);
+    for (const [i,m] of page.messages.entries()) {
+      const id=index*3+i;
+      const phrase=id>=n ? "chart @hate https://example.org/love" : id%2===0?"Fantastic results!":"The worst results!";
+      m.body="$"+page.symbol.symbol+" "+phrase+" "+id;
+      if (id===0 || id===2) m.entities.sentiment={basic:"Bearish"};
+    }
+    return response(page);
+  });
+  const a=await run(11);
+  assert.equal(a.pooledAgreement?.covered,0);
+  const mood=a.pooledAgreement?.affect;
+  assert.deepEqual(mood,{method:"vader-sentiment-1.1.3-compound-005-v1",covered:11,matched:9,majority:7});
+  assert.doesNotMatch(JSON.stringify(a),/Fantastic|worst|private-name|example.org|94000|81000/);
+  await durableJSON(file,a);
+  const status=await socialStatus(root,cutoff);
+  assert.equal(status.stocktwitsMood,"Tag and majority comparisons available");
+  assert.equal((await checkSocialTone(root,cutoff))?.acrossFunds,"Too few paired views");
+  assert.deepEqual((await checkSocialTone(root,cutoff))?.generalMood,
+    {tagged:15,covered:11,matched:9,majority:7,coveragePct:73,agreementPct:82,majorityPct:64});
+  assert.equal((await socialStatus(root,a.expiresAt)).stocktwitsMood,null);
+  const b=await run(9);
+  assert.equal(b.pooledAgreement?.affect?.matched,null);
+  assert.equal(b.pooledAgreement?.affect?.majority,null);
+  await durableJSON(file,b);
+  assert.equal((await checkSocialTone(root,cutoff))?.generalMood,"Too few paired views");
+  for(const patch of [{majority:5},{majority:12},{matched:12},{matched:null},{covered:9},{covered:16},{method:"wrong"}]) {
+    await durableJSON(file,{...a,pooledAgreement:{...a.pooledAgreement,affect:{...mood,...patch}}});
+    assert.equal((await checkSocialTone(root,cutoff))?.generalMood,null);
+  }
+  await durableJSON(file,{...a,readings:a.readings.map((r,i)=>i?r:{...r,complete:false})});
+  assert.equal((await checkSocialTone(root,cutoff))?.generalMood,null);
 });

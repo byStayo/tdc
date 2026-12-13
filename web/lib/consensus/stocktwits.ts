@@ -5,6 +5,7 @@ import { durableJSON } from "../publication-storage.ts";
 import { marketInstruments, MINIMUM_PARTICIPANTS, X_STANCE_METHOD, xStanceAnalysis,
   type CueCounts, type LanguageCue, type XAbstentionReason } from "./bluesky.ts";
 import { CLAIM_METHOD, directFundClaim } from "./direct-fund-claims.ts";
+import { AFFECT_METHOD, fundAffect } from "./fund-affect.ts";
 import { fundTone, FUND_TONE_METHOD, toneCheck } from "./fund-tone.ts";
 import { languageAudit, languageShape } from "./language-audit.ts";
 import { fundOutlook, OUTLOOK_METHOD, outlookGroups, type Outlook } from "./fund-outlook.ts";
@@ -21,7 +22,7 @@ const funds=Object.keys(listings) as Fund[];
 const day=86_400_000, limit=30, requestLimit=100;
 const method="stocktwits-native-single-fund-v2";
 type Stance="upward"|"downward";
-type Contribution={ author:number; at:number; id:number; text:string; tag:Stance|null; cue:LanguageCue; tone:LanguageCue; comparison:LanguageCue; claim:LanguageCue; outlook:Outlook; reason:XAbstentionReason|null };
+type Contribution={ author:number; at:number; id:number; text:string; affect:ReturnType<typeof fundAffect>; tag:Stance|null; cue:LanguageCue; tone:LanguageCue; comparison:LanguageCue; claim:LanguageCue; outlook:Outlook; reason:XAbstentionReason|null };
 type State="window"|"end"|"page_limit"|"timeout"|"transport"|"access"|"rate_limited"|"invalid"|"skipped";
 type Frame={ symbol:Fund; cursor:number|null; received:number; pages:number; inside:number;
   observations:Contribution[]; state:State|null; lastAt:number };
@@ -85,7 +86,7 @@ function original(row:Record<string,unknown>,fund:Fund,post:number,at:number):Co
   const cue=result.cues[fund] ?? "unclassified";
   // An explicit market-wide view may coexist with no call on this fund.
   const reason=cue==="unclassified" ? (result.abstentionReason ?? "noAttachedDirection") : null;
-  return { author:account,at,id:post,text:normalized,tag:tag==="Bullish"?"upward":tag==="Bearish"?"downward":null,cue,reason,
+  return { author:account,at,id:post,text:normalized,affect:fundAffect(text),tag:tag==="Bullish"?"upward":tag==="Bearish"?"downward":null,cue,reason,
     tone:fundTone(text,fund),comparison:explicitCall(text,fund),claim:directFundClaim(text,fund),outlook:fundOutlook(text,fund) };
 }
 
@@ -136,11 +137,19 @@ function pooledAgreement(frames:Frame[]) {
   }
   const people=new Set<number>();
   let tagged=0,covered=0,matched=0,strict=0;
+  let affected=0,agree=0,firstTag=0,failed=false;
   for (const r of rows.sort((a,b)=>b.at-a.at || b.id-a.id)) {
     if (byText.get(r.text)!==r.author || people.has(r.author)) continue;
     people.add(r.author);
     if (!r.tag) continue;
     tagged++;
+    const mood=r.affect;
+    if (mood===null) failed=true;
+    if (mood==="positive" || mood==="negative") {
+      affected++;
+      if (r.tag==="upward") firstTag++;
+      if ((r.tag==="upward")===(mood==="positive")) agree++;
+    }
     if (r.cue==="upward" || r.cue==="downward") strict++;
     if (r.tone==="upward" || r.tone==="downward") {
       covered++;
@@ -149,7 +158,11 @@ function pooledAgreement(frames:Frame[]) {
   }
   if (tagged<MINIMUM_PARTICIPANTS) return null;
   return {method:"stocktwits-latest-author-v1",participants:people.size,tagged,strict,covered,
-    matched:covered>=MINIMUM_PARTICIPANTS ? matched : null} as const;
+    matched:covered>=MINIMUM_PARTICIPANTS ? matched : null,
+    affect:failed ? null : {method:AFFECT_METHOD,covered:affected,
+      matched:affected>=MINIMUM_PARTICIPANTS ? agree : null,
+      majority:affected>=MINIMUM_PARTICIPANTS ? Math.max(firstTag,affected-firstTag) : null}
+  } as const;
 }
 
 function summarize(frame:Frame) {

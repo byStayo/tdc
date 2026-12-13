@@ -3,6 +3,7 @@ import {xToneDelivery} from "./sentisense-x-tone.ts";
 import { readSocialContinuity, readSourceCoverage } from "./sentisense-social.ts";
 import { readResearchReceipt } from "./research-price-capture.ts";
 import { FUND_TONE_METHOD, toneResult, toneStatus, type SavedToneCheck } from "./fund-tone.ts";
+import { AFFECT_METHOD } from "./fund-affect.ts";
 import { CLAIM_METHOD } from "./direct-fund-claims.ts";
 import { OUTLOOK_METHOD } from "./fund-outlook.ts";
 import { MINIMUM_PARTICIPANTS } from "./bluesky.ts";
@@ -30,7 +31,8 @@ type Delivery = SavedToneCheck & {instrument:string;
   claims?:{direct?:Record<string,number>;tagVsClaim?:Record<string,Record<string,number>>|null}|null;
   outlook?:{text?:Record<string,number>}|null};
 type Coverage = {method:string;toneMethod?:string;outlookMethod?:string;claimMethod?:string; privateOnly:boolean; cutoff:string;expiresAt:string;minimum:number;
-  pooledAgreement?:{method:string;participants:number;tagged:number;strict:number;covered:number;matched:number|null}|null;
+  pooledAgreement?:{method:string;participants:number;tagged:number;strict:number;covered:number;matched:number|null;
+    affect?:{method:string;covered:number;matched:number|null;majority:number|null}|null}|null;
   readings:Delivery[]};
 
 function crossFundCheck(d:Coverage) {
@@ -47,10 +49,23 @@ function crossFundCheck(d:Coverage) {
   const {participants,tagged,strict,covered,matched}=p;
   if (![participants,tagged,strict,covered].every(count) || participants>perFund || tagged>perFundTagged ||
     tagged<MINIMUM_PARTICIPANTS || tagged>participants || strict>tagged || covered>tagged) return null;
-  if (covered<MINIMUM_PARTICIPANTS) return matched===null ? "Too few paired views" : null;
-  if (matched===null || !Number.isSafeInteger(matched) || matched<0 || matched>covered) return null;
-  return {tagged,strictCovered:strict,toneCovered:covered,coveragePct:Math.round(100*covered/tagged),
+
+  if (covered<MINIMUM_PARTICIPANTS ? matched!==null : !count(matched) || matched>covered) return null;
+  const tone=matched===null ? "Too few paired views" :
+    {tagged,strictCovered:strict,toneCovered:covered,coveragePct:Math.round(100*covered/tagged),
     agreementPct:Math.round(100*matched/covered)};
+  const a=p.affect;
+  function affectCheck() {
+    if (!a || a.method!==AFFECT_METHOD || !count(a.covered) || a.covered>tagged) return null;
+    if (a.covered<MINIMUM_PARTICIPANTS)
+      return a.matched===null && a.majority===null ? "Too few paired views" : null;
+    if (!count(a.matched) || a.matched>a.covered || !count(a.majority) ||
+        a.majority<Math.ceil(a.covered/2) || a.majority>a.covered) return null;
+    return {tagged,covered:a.covered,matched:a.matched,majority:a.majority,
+      coveragePct:Math.round(100*a.covered/tagged),agreementPct:Math.round(100*a.matched/a.covered),
+      majorityPct:Math.round(100*a.majority/a.covered)};
+  }
+  return {tone,affect:affectCheck()};
 }
 
 function outlookStatus(r:Delivery|null, method?:string) {
@@ -114,8 +129,10 @@ export async function socialStatus(root:string,asOf:string) {
   const continuity=await readSocialContinuity(root,asOf).catch(()=>null);
   const xTone=await xToneDelivery(root,asOf).catch(()=>null);
   const pooled=valid && stock.method==="stocktwits-native-single-fund-v2" ? crossFundCheck(stock) : null;
-  const stocktwitsCheck=pooled===null ? null : typeof pooled==="string" ? "Fewer than ten matched texts" : "Tag comparison available";
-  return {platforms,continuity,xTone,stocktwitsCheck,x:account("x"),instagram:account("instagram"),stocktwits:rows,
+  const stocktwitsCheck=!pooled ? null : typeof pooled.tone==="string" ? "Fewer than ten matched texts" : "Tag comparison available";
+  const stocktwitsMood=!pooled?.affect ? null : typeof pooled.affect==="string" ? "Fewer than ten paired texts" :
+    "Tag and majority comparisons available";
+  return {platforms,continuity,xTone,stocktwitsCheck,stocktwitsMood,x:account("x"),instagram:account("instagram"),stocktwits:rows,
     stocktwitsExpiresAt:valid ? stock.expiresAt : null};
 }
 
@@ -127,6 +144,7 @@ export async function checkSocialTone(root:string,asOf=new Date().toISOString())
   if (!d || !fresh(d,asOf) || d.method!=="stocktwits-native-single-fund-v2" || d.privateOnly!==true ||
     d.minimum!==MINIMUM_PARTICIPANTS || !Array.isArray(d.readings) || d.readings.length!==funds.length ||
     !funds.every((f,i)=>d.readings[i]?.instrument===f)) return null;
+  const check=crossFundCheck(d);
   return {privateOnly:true,cutoff:d.cutoff,expiresAt:d.expiresAt,
-    reference:"Author sentiment tags",acrossFunds:crossFundCheck(d),readings:funds.map((fund,i)=>({fund,result:toneResult(d.readings[i],d.toneMethod)}))};
+    reference:"Author sentiment tags",acrossFunds:check?.tone ?? null,generalMood:check?.affect ?? null,readings:funds.map((fund,i)=>({fund,result:toneResult(d.readings[i],d.toneMethod)}))};
 }

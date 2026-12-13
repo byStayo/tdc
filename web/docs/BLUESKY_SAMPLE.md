@@ -50,6 +50,12 @@ The same check also measures agreement across funds, using a single latest autho
 
 The result contains no direction. Withhold agreement unless at least ten independent authors each supply a clear text and a native tag on the same message. Count agreeing pairs only after checking that threshold. `npm run consensus:check-social-tone` validates the counts before showing percentages. The private board only reports whether the check cleared the sample floor. Prior digests without the live comparison cannot establish a cross-fund denominator. Do not add per-fund counts. This comparison never replaces the independent benchmark or supplies a model outcome.
 
+### General mood and the most common tag
+
+Run the [VADER JavaScript port](https://github.com/vaderSentiment/vaderSentiment-js) locally with the private feed job. The diagnostic uses the default compound cutoffs of +0.05 and −0.05, without tuning to author tags. Strip handles, cash tags and URLs. Abstain on longer posts, missing English letters and neutral scores. An analyzer error disables this particular comparison. A missing development dependency must never block the rest of the digest.
+
+On that same complete, deduplicated set, compare positive and negative wording with the author's own tag. For the posts with both, count agreement and the size of the larger tag group. The latter measures what selecting the most common tag in hindsight would achieve. Require ten pairs before showing either count or rate. Keep the two tag directions, word scores and all source text out of this result. A general mood can be about anything in a post. The private board shows availability only. The command reports sample agreement until expiry. Neither supplies an ETF return, independent annotation or vote.
+
 ### Private Stocktwits classifier diagnostics
 
 The free digest records aggregate reasons when the text classifier abstains on posts from at least ten distinct authors. The reasons distinguish guarded text, an ambiguous subject and a missing directional call tied to the subject. They help locate what the parser missed without retaining a message or author in the diagnostic. Native tags stay separate from text predictions. They never supply a missing prediction. These private measurements do not enter the public social reading, archive or consensus.
