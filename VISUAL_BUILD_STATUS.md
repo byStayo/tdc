@@ -1,5 +1,9 @@
 # Visual Daily Consensus — active build
 
+## December 13, 1:25 p.m. New York
+
+[The new edition](https://thedailyconsensus.com/consensus/2026-12-13T18-22-01-797Z.json) adds the three operating-margin comparisons in the SPY and QQQ earnings sources and the five Fed projection revisions under rates. Both tables and their original-source links passed Chrome in eight widths and two color themes. The private **Revenue checks** section opens the four company notices. The private social comparison now fits at 320 px. Commit `1ac6591a47b3f958665532909008c9ce8e2254e7`, deployment `dpl_211T1GkVViEZd7CpUK1auF7Z1dbF`. The roadmap still shows three market votes. Source comparisons carry no vote without a passing trial.
+
 ## December 13, 12:05 p.m. New York
 
 [TLT → Every signal → Analyst revisions](https://thedailyconsensus.com/) shows the two primary dealer surveys, including the combined cross-checks, response dates and four original sources. The [price checklist](https://thedailyconsensus.com/roadmap#price-evidence) accepts any combination of missing fund dates and counts the affected forecasts once per window.

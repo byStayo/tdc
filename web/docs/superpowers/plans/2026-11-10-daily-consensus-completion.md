@@ -1,5 +1,13 @@
 # The Daily Consensus completion plan
 
+### December 13 at 1:25 p.m. New York
+
+- [x] Verify three quarters of issuer earnings and two sets of Fed forecasts, issue the [reviewed edition](https://thedailyconsensus.com/consensus/2026-12-13T18-22-01-797Z.json), confirm the public files and check the deployed tables on phones and desktops.
+- [x] Fix the company list before fetching estimates. Check six SEC positions. Seal all four matches with no recapture. Add receipt checks and an owner-only notice panel.
+- [x] Run the private language comparison across five streams and compare the result with choosing the most common author tag. Keep weak and undersized readings outside the score.
+- [ ] Compare each sealed revenue estimate with its original quarterly announcement and the SEC filing. Check both quarterly and annual reporters.
+- [ ] Obtain the two Monday feeds and subsequent morning confirmation. Verify the missing prices behind 125 overdue targets and complete the forward tests. No retroactive activation.
+
 ### December 13 at 12:05 p.m. New York
 
 - [x] Replay the two newest dealer rate surveys and 14 historical comparisons. Publish the TLT source table and test it on small screens.
