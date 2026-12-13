@@ -3,6 +3,7 @@ import { marketInstruments, marketStances, MINIMUM_PARTICIPANTS, privateIdentifi
 import { BlueskyFailure } from "./bluesky-failure.ts";
 import { publicBlueskyPost, socialObject } from "./social-annotation-source.ts";
 import { INSTRUMENTS } from "./types.ts";
+import { currentCommunity, MARKET_FEED_DAY, type CommunitySample } from "../community.ts";
 
 // Pin the reviewed generator URIs without persisting any profile identifiers.
 // Discovery rank, title and recommendation changes must never silently replace a source.
@@ -23,7 +24,36 @@ const typedTime = (s: unknown) => typeof s === "string" && /^\d{4}-\d\d-\d\dT\d\
  * diagnostic neither certifies a Jetstream cursor nor generates a publishable sample. */
 export async function collectMarketFeedDiagnostic(exclusions: Exclusions, fetcher: typeof fetch = fetch,
   pinned: Readonly<Record<string, readonly string[]>> = generators) {
-  const cutoff = Date.now() - 15_000, start = cutoff - 840_000;
+  return { method: "bluesky-appview-market-feeds-v1", scope: "private-diagnostic",
+    ...await collectFeedRows(exclusions, fetcher, pinned, 840_000) };
+}
+
+/** A separate selected AppView sample, never a fallback claim of cursor completion.
+ * Only the four reviewed generators are eligible for this daily sample. */
+export async function collectMarketFeedDay(exclusions: Exclusions, fetcher: typeof fetch = fetch) {
+  return { method: MARKET_FEED_DAY, scope: "current-only" as const,
+    ...await collectFeedRows(exclusions, fetcher, generators, 86_400_000) };
+}
+
+export function publicMarketFeedDay(sample: Awaited<ReturnType<typeof collectMarketFeedDay>>, now = Date.now()): CommunitySample {
+  const verified = Date.parse(sample.verifiedAt), lag = verified - Date.parse(sample.endedAt);
+  if (sample.method !== MARKET_FEED_DAY || sample.scope !== "current-only" || sample.status !== "sampled" ||
+      sample.feeds !== 4 || sample.rawContentSaved !== false || sample.published !== false ||
+      !Number.isInteger(sample.bytes) || sample.bytes <= 0 || sample.bytes > 50_000_000 ||
+      !Number.isInteger(sample.matchedRecords) || sample.matchedRecords > sample.sampledRows ||
+      sample.matchedRecords < sample.readings[0].participants ||
+      !Number.isFinite(verified) || verified > now || lag < 15_000 || lag > 105_000)
+    throw new BlueskyFailure("stream_schema");
+  const approved = currentCommunity({ schemaVersion: 1, method: MARKET_FEED_DAY, id: sample.sourceDigest,
+    startedAt: sample.startedAt, endedAt: sample.endedAt, expiresAt: sample.expiresAt, receivedEvents: sample.sampledRows,
+    minimumParticipants: sample.minimumParticipants, readings: sample.readings }, now);
+  if (!approved) throw new BlueskyFailure("stream_inactive");
+  return approved;
+}
+
+async function collectFeedRows(exclusions: Exclusions, fetcher: typeof fetch,
+  pinned: Readonly<Record<string, readonly string[]>>, lookback: 840_000 | 86_400_000) {
+  const cutoff = Date.now() - 15_000, start = cutoff - lookback;
   const deadline = AbortSignal.timeout(90_000);
   const digest = createHash("sha256");
   let bytes = 0, events = 0;
@@ -85,6 +115,7 @@ export async function collectMarketFeedDiagnostic(exclusions: Exclusions, fetche
   let rows = 0;
   for (const feed of feeds) {
     const items = await page("feed.getFeed", new URLSearchParams({ feed, limit: "100" }), "feed", 100);
+    if (lookback === 86_400_000 && !items.length) throw new BlueskyFailure("stream_inactive");
     rows += items.length;
     for (const item of items) {
       if (item.reason || item.reply) continue;
@@ -123,7 +154,7 @@ export async function collectMarketFeedDiagnostic(exclusions: Exclusions, fetche
     return { instrument, participants: actors.size, distribution: actors.size >= MINIMUM_PARTICIPANTS ? counts : null };
   });
   if (deadline.aborted) throw new BlueskyFailure("cursor_timeout");
-  return { method: "bluesky-appview-market-feeds-v1", scope: "private-diagnostic", published: false, rawContentSaved: false,
+  return { published: false, rawContentSaved: false,
     status: readings[0].distribution ? "sampled" : "insufficient_sample", minimumParticipants: MINIMUM_PARTICIPANTS,
     startedAt: new Date(start).toISOString(), endedAt: new Date(cutoff).toISOString(), verifiedAt: new Date().toISOString(),
     expiresAt: new Date(cutoff + 86_400_000).toISOString(), feeds: feeds.size, sampledRows: rows,

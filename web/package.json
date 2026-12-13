@@ -10,6 +10,8 @@
     "start": "next start --hostname 127.0.0.1 --port 3107",
     "typecheck": "tsc --noEmit",
     "test": "node --experimental-strip-types --test tests/*.test.ts",
+    "consensus:study-readiness": "node --experimental-strip-types scripts/study-readiness.ts",
+    "consensus:evaluate-directions": "node --experimental-strip-types scripts/evaluate-directional-panel.ts",
     "consensus:session-monitor": "node --experimental-strip-types scripts/collect-session-monitor.ts",
     "consensus:daily-reference": "node --experimental-strip-types scripts/check-tlt-daily-reference.ts",
     "consensus:regular-daily": "node --experimental-strip-types scripts/collect-free-regular-daily.ts",

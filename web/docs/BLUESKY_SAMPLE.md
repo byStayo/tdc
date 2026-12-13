@@ -12,6 +12,16 @@ The command prints only aggregate diagnostics and leaves the Jetstream candidate
 
 To include the check in one weekday harvest, run `TDC_BLUESKY_MARKET_FEEDS=1 bash scripts/weekday-harvest.sh`. It runs last under the publication lock and reports only status to standard error. Its exit code leaves the preparation result intact. The check is off by default.
 
+### Current market-feed sample
+
+For one opt-in weekday harvest use `TDC_BLUESKY_MARKET_DAY=1 bash scripts/weekday-harvest.sh`. The script reports only status on standard error and leaves preparation's exit code unchanged. If both Bluesky options are enabled, the script runs only this sample. Neither check runs by default. Staging still requires a separate manual command.
+
+Run `npm run consensus:bluesky-private -- --market-day` for a separate, manually requested AppView sample. The method `bluesky-market-feeds-day-v1` uses the first 100 ranked feed rows from each of the same four pinned feeds. All four must respond with nonempty pages. Creation and indexing must both fall in the preceding 24 hours ending 15 seconds before the request. Acquisition has a 90-second deadline and a 50 MB cap. The sample covers selected posts on those pages only. It cannot establish a complete cursor or estimate all-day activity.
+
+The collector checks eligibility and the private opt-out list twice, including a final public [post lookup](https://github.com/bluesky-social/atproto/blob/main/packages/bsky/lexicons/app/bsky/feed/getPosts.json). An absent, changed, restricted or newly labelled record cannot contribute. Each view keeps the latest qualifying post per account. The market view needs at least ten distinct accounts, with the same threshold independently applied to every ETF distribution. A sample with only unclassified language establishes participation and supplies no stance.
+
+Only a qualifying aggregate is written to `.consensus/bluesky-private/market-day.json` with mode 0600. A fresh attempt clears that candidate first, preserving the Jetstream candidate and any deployed view. Review the anonymous totals and expiry before using `npm run consensus:bluesky-private -- --publish-market-day` to stage the separate current view. The API uses `receivedEvents` for the number of ranked rows returned, including duplicates and nonmatches. The display expires 24 hours after the observation cutoff. Exclusion and invalidation withdraw both private candidates and the shared public view under the publication lock. No raw posts, author identifiers, training data, directional votes or consensus archive entries are created.
+
 ### Jetstream
 
 The [Jetstream subscription](https://bsky.network/docs/jetstream/) requests post commits and account events. Account removals, post edits and deletions still apply. Identity and sync notifications are excluded at the provider. The 50 MB and 100,000 event limits still apply. A shorter diagnostic cannot certify the full requested window.

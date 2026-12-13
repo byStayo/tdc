@@ -1,0 +1,221 @@
+import { asIssuedConsensus } from "./as-issued.ts";
+import { effectiveStatus, signalScore, ENGINE_VERSION } from "./engines/v2.ts";
+import { FAMILIES } from "./registry.ts";
+import { currentOptionActivity } from "./option-activity-clock.ts";
+import { newYorkDate } from "./time.ts";
+import { INSTRUMENTS, type Family, type Instrument, type Signal, type Snapshot } from "./types.ts";
+
+// Research comparisons only. This module never writes into a Snapshot, invokes a
+// fitted model or changes any production vote. A revision needs a new policy ID.
+export const PANEL_VERSION = "daily-evidence-balance-v1";
+export type PanelScore = -1 | 0 | 1 | null;
+export type PanelRow = {
+  id: Family;
+  label: string;
+  score: PanelScore;
+  kind: "observed" | "issued" | "pending";
+  rule: string;
+  reason: string;
+  sources: { id: string; title: string; observed: string; url: string; attribution: string }[];
+};
+type Comparison = Pick<PanelRow,"rule"|"reason"|"sources"|"kind"|"score">;
+const sign = (n: number): -1 | 0 | 1 => n > 0 ? 1 : n < 0 ? -1 : 0;
+const format = (n: number, digits = 2) => n.toLocaleString("en-US", { maximumFractionDigits: digits });
+const symbols = { SPY:"13874A", QQQ:"209742", IWM:"239742", DIA:"124603" } as const;
+const pending = (reason: string): Comparison => ({ score:null, kind:"pending", rule:"unavailable", reason, sources:[] });
+const finite = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n);
+const metric = (s: Signal, label: string) => s.metrics.find(m => m.label === label)?.value;
+const source = (s: Signal) => ({ id:s.id, title:s.title, observed:s.source.observedAt!, url:s.source.url, attribution:s.source.attribution });
+function measured(rule: string, n: number, reason: string, ...signals: Signal[]): Comparison {
+  if (!finite(n) || !signals.length) return pending("The required figures are incomplete.");
+  return { rule, score:sign(n), reason, kind:"observed", sources:signals.map(source) };
+}
+
+function known(s: Signal, at: string) {
+  const t = Date.parse(at), p = s.source;
+  return effectiveStatus(s,at) === "available" && !!p.sha256 &&
+    !/^(?:fred|alfred)\.stlouisfed\.org$/.test(new URL(p.url).hostname) &&
+    [p.retrievedAt,p.observedAt,...[p.releasedAt,p.vintageAt,p.approvedAt].filter(v=>v!=null)]
+      .every(d => !!d && Date.parse(d) <= t) &&
+    s.series.every(point => finite(point.value) && Date.parse(point.date) <= t) &&
+    s.metrics.every(m => finite(m.value) && Date.parse(m.date) <= t);
+}
+
+// Expects a publisher-verified edition. Only observations inside the original
+// instrument scope and cutoff participate, even when replaying an older edition.
+export function directionalPanel(snapshot: Snapshot, instrument: Instrument, entryAt?: string): PanelRow[] {
+  if ((entryAt !== undefined && !(Date.parse(entryAt) > Date.parse(snapshot.issuedAt))) ||
+      snapshot.engineVersion !== ENGINE_VERSION || !INSTRUMENTS.includes(instrument) ||
+      !(Date.parse(snapshot.cutoff) <= Date.parse(snapshot.issuedAt))) throw Error("Unsupported panel edition or scope");
+  const at = snapshot.cutoff;
+  const market = instrument === "MARKET", bond = instrument === "TLT";
+  const scoped = snapshot.signals.filter(s => s.instruments.includes(instrument) && known(s,at));
+  const index = new Map(scoped.map(s => [s.id,s]));
+  if (index.size !== scoped.length) throw Error("Duplicate panel input");
+  const issued = asIssuedConsensus(snapshot,instrument,"daily");
+  function evaluate(id: Family): Comparison {
+    const read = (key: string) => index.get(key)?.family === id ? index.get(key) : undefined;
+    const signals = scoped.filter(r => r.family === id);
+    const live = issued.families.find(f => f.id === id);
+    if (!live) throw Error("Missing archived family");
+    if (id === "social") return pending("Social samples expire separately and stay outside the archived balance.");
+    if (live.score !== null) {
+      const members = signals.filter(s => signalScore(s,instrument,"daily") !== null);
+      if (!members.length || !finite(live.score) ||
+          Math.abs(members.reduce((sum,s) => sum + signalScore(s,instrument,"daily")!,0)/members.length - live.score) > 1e-12)
+        return pending("Unable to reproduce the published inputs for this scope.");
+      return { ...measured("daily-prior", Math.abs(live.score) <= 0.1 ? 0 : live.score,
+        "Published daily score " + format(live.score,4) + ". Scores from −0.10 to +0.10 are neutral.", ...members), kind:"issued" };
+    }
+    switch (id) {
+      case "retail": {
+        const s = read("nyfed-sce-stock-outlook");
+        const n = s && metric(s, "Reported monthly change");
+        return s && finite(n) ? measured("household-outlook-change",n,
+          "Households’ probability of higher stock prices in one year changed by " + format(n) + " percentage points in the latest survey month.",s)
+          : pending("Requires a reported monthly change in the household stock outlook.");
+      }
+      case "institutions": {
+        if (instrument === "TLT") {
+          const s = read("nyfed-dealer-long-treasury-positions");
+          const delta = s && metric(s,"Weekly change in net dealer positions");
+          return s && finite(delta) ? measured("dealer-inventory",-delta,
+            "Long Treasury dealer inventory changed by " + format(delta) + " million dollars. The study treats rising inventory as pressure.",s)
+            : pending("Requires the weekly long Treasury dealer inventory change.");
+        }
+        const codes = instrument === "MARKET" ? Object.values(symbols) : [symbols[instrument]];
+        const rows: Signal[] = [], moves: number[] = [];
+        for (const code of codes) {
+          const s = read("cftc-" + code + "-asset"), a = s?.series.at(-2), b = s?.series.at(-1);
+          if (!s || !a || !b || Date.parse(b.date)-Date.parse(a.date)!==604800000 ||
+              b.date!==s.source.observedAt?.slice(0,10) || (rows.length && rows[0].source.observedAt!==s.source.observedAt))
+            return pending("Requires consecutive, aligned weekly CFTC asset manager reports.");
+          rows.push(s); moves.push(sign(b.value-a.value));
+        }
+        return measured("cftc-manager-breadth",moves.reduce<number>((n,m)=>n+m,0),
+          "Asset manager net positioning as a share of open interest rose in " + moves.filter(n=>n>0).length +
+          " and fell in " + moves.filter(n=>n<0).length + " of " + rows.length + " futures markets from the previous week.",...rows);
+      }
+      case "options": {
+        const s = read("market-history-iv-spx-term"), n = s?.series.at(-1)?.value;
+        if (s && finite(n) && [-1,0,1].includes(n)) return measured("spx-term-band",-n,
+          "Nine-day implied volatility was " + (n === 0 ? "within 5% of" : n > 0 ? "more than 5% above" : "more than 5% below") +
+          " three-month volatility. Higher near-term risk counts negatively.",s);
+        const sample=snapshot.optionActivity;
+        const pair=sample?.rows.find(p=>p.symbol===instrument);
+        if (sample && pair?.status==="observed" && currentOptionActivity(sample.session,at) &&
+            (!entryAt || currentOptionActivity(sample.session,entryAt)) && pair.capturedAt <= at &&
+            finite(pair.putPercent) && pair.putPercent >= 0 && pair.putPercent <= 100)
+          return { rule:"matched-options-volume", score:sign(50-pair.putPercent), kind:"observed",
+            reason:"Puts accounted for " + pair.putPercent + "% of volume in one matched pair. Call-heavy volume counts positively. Buyer intent is unknown.",
+            sources:[{id:"opra-"+instrument,title:instrument+" matched options",observed:sample.session,url:sample.source,attribution:"Market History · matched OPRA volume, calculated by The Daily Consensus."}] };
+        return pending("No current term spread or matched put and call volumes for this scope.");
+      }
+      case "technicals":
+      case "premarket": {
+        const early = id === "premarket";
+        const session = read("mh-session-" + (early ? "premarket-" : "regular-") + instrument);
+        const s = session ?? read(early ? "firstrate-premarket-" + (market ? "equity-breadth" : instrument)
+          : "firstrate-technical-" + instrument);
+        if (s && market) {
+          const up = metric(s,"Advancing") ?? metric(s,"Advancing ETFs");
+          const down = metric(s,"Declining") ?? metric(s,"Declining ETFs");
+          const flat = metric(s,"Flat") ?? metric(s,"Flat at reported precision") ?? metric(s,"Unchanged ETFs");
+          if (finite(up) && finite(down) && finite(flat) && up+down+flat===4 &&
+              [up,down,flat].every(v=>Number.isInteger(v) && v>=0))
+            return measured(early ? "premarket-breadth" : session ? "regular-breadth" : "closing-breadth",up-down,
+              up + " equity ETFs advanced and " + down + " declined " + (early ? "in the preceding premarket." :
+                session ? "from open to close." : "from the previous close."),s);
+        }
+        if (s && !market) {
+          const n=metric(s,early ? "Premarket change" : session ? "Regular-session direction" : "Regular-session change");
+          if (finite(n) && (early || !session || [-1,0,1].includes(n))) return measured(early ? "prior-premarket" : "prior-regular",n,
+            early ? "The previous premarket move was " + format(n) + "%." :
+              "The fund closed " + (n===0 ? "level with" : n>0 ? "above" : "below") + " its regular-session open.",s);
+        }
+        return pending(early ? "Needs a verified previous premarket window." : "Needs a verified completed session.");
+      }
+      case "events": {
+        const auction=read("treasury-competitive-auction-results");
+        const gap=auction && metric(auction,"High minus median accepted yield");
+        const prior=auction && metric(auction,"Median yield gap at previous three auctions");
+        if (bond && auction && finite(gap) && finite(prior)) return measured("auction-dispersion",prior-gap,
+          "The auction yield spread was " + format(gap) + " bp against " + format(prior) + " bp for prior auctions. A wider gap counts negatively.",auction);
+        const desk=read("nyfed-desk-year-end-policy-expectations");
+        const effr=index.get("fred-EFFR"), rate=effr?.series.at(-1)?.value;
+        if (market && desk && effr && finite(rate)) {
+          const bands=desk.metrics.filter(m=>m.unit==="% probability");
+          if (bands.length===10 && Math.abs(bands.reduce((n,b)=>n+b.value,0)-100)<=3) {
+            const modal = bands.filter(m=>m.value===Math.max(...bands.map(b=>b.value)));
+            const range = modal.length===1 && /^Year-end policy midpoint (\d+\.\d+) - (\d+\.\d+)%$/.exec(modal[0].label);
+            if (range && +range[1]<+range[2]) {
+              const n=rate>+range[2] ? 1 : rate<+range[1] ? -1 : 0;
+              return measured("year-end-range",n,"The most likely year-end target midpoint range was " + range[1]+"–"+range[2]+
+                "%. The effective rate of "+format(rate)+"% is a reference. Lower expected rates count positively.",desk,effr);
+            }
+          }
+        }
+        return pending("An event date alone carries no direction. Needs measured auction or rate expectations.");
+      }
+      case "analysts": {
+        const s=read("quantisnow-monthly-ratings"), latest=s?.series.at(-1);
+        return market && s && latest && latest.date.slice(0,7)<newYorkDate(at).slice(0,7) && latest.value>=0 && latest.value<=100 ?
+          measured("ratings-breadth",latest.value-50,format(latest.value)+"% of upgrades and downgrades in " + latest.date.slice(0,7) + " were upgrades. Above half counts positively.",s)
+          : pending("Requires completed monthly ratings in this scope. Broad ratings cannot stand in for ETF coverage.");
+      }
+      case "news": {
+        if (bond) {
+          const s=read("bls-payroll-revision-news"), revision=s?.series.at(-1)?.value;
+          if (s && finite(revision)) return measured("payroll-revisions",-revision,
+            "Payroll estimates changed by " + format(revision) + " jobs across two months. Downward revisions count positively for bonds.",s);
+        }
+        const s=read("gdelt-finance-news");
+        const tone=s && metric(s,"Publisher-balanced tone"), publishers=s && metric(s,"Publishers represented");
+        if (market && s && finite(tone) && finite(publishers) && publishers>0 && snapshot.news?.publishers===publishers &&
+            snapshot.news.batchAt===s.source.observedAt && snapshot.news.meanTone===tone)
+          return measured("financial-news-tone",tone,"Mean financial news tone was " + format(tone) +
+            " across " + publishers + (publishers===1 ? " publisher. This is a single-source sample." : " publishers, weighted equally."),s);
+        return pending("No qualifying news measurement for this scope.");
+      }
+      case "earnings": {
+        const rows=signals.filter(s=>/^sec-issuer-guidance-(amd|nvda)$/.test(s.id) && s.issuerGuidance);
+        const moves:number[]=[];
+        for (const s of rows) {
+          const lo=metric(s,"Original guidance low"), hi=metric(s,"Original guidance high"), value=metric(s,"Filed quarterly revenue");
+          if (!finite(lo) || !finite(hi) || !finite(value) || !(lo>0 && hi>lo && value>0)) return pending("Incomplete original guidance range.");
+          moves.push(value>hi ? 1 : value<lo ? -1 : 0);
+        }
+        return moves.length ? measured("guidance-breadth",moves.reduce((n,v)=>n+v,0),
+          "Filed revenue was above guidance for " + moves.filter(n=>n>0).length + ", below for " + moves.filter(n=>n<0).length +
+          " and in range for " + moves.filter(n=>n===0).length + " of the covered issuers.",...rows) :
+          pending("Requires filed revenue matched to original guidance for this scope.");
+      }
+      case "international": {
+        const spread=read("taiwan-semiconductor-relative"), relative=spread && metric(spread,"Semiconductor minus TAIEX");
+        if (instrument==="QQQ" && spread && finite(relative)) return measured("twse-relative",relative,
+          "Taiwan semiconductors moved " + format(relative) + " percentage points relative to the broad index.",spread);
+        const s=read("twse-taiex-return"), n=s && metric(s,"Observed-session change");
+        return !bond && s && finite(n) ? measured("taiex-total-return",n,
+          "Taiwan’s total-return index changed by " + format(n) + "% in its latest session.",s) :
+          pending("No eligible international comparison for this scope.");
+      }
+      case "capital": {
+        const s=read("etfiq-flow-"+instrument), n=s && metric(s,"Net creations / redemptions");
+        return s && finite(n) ? measured("net-creations",n,"ETFIQ measured " + format(n/1e6) +
+          " million dollars in net creations. Redemptions count negatively. Flows do not identify buyers.",s) :
+          pending("Needs a dated ETFIQ net flow measurement.");
+      }
+      default: return pending("No applicable published rule for this instrument.");
+    }
+  }
+  return FAMILIES.map(({id,label})=>({id,label,...evaluate(id)}));
+}
+
+export function panelBalance(rows: readonly PanelRow[]) {
+  if (rows.length !== FAMILIES.length || FAMILIES.some(({id})=>rows.filter(r=>r.id===id).length!==1) ||
+      rows.some(r=>![null,-1,0,1].includes(r.score) || (r.id==="social" && r.score!==null)))
+    throw Error("Invalid family balance");
+  const positive=rows.filter(r=>r.score===1).length, negative=rows.filter(r=>r.score===-1).length;
+  const neutral=rows.filter(r=>r.score===0).length, measured=positive+negative+neutral;
+  return { positive,negative,neutral,measured,pending:rows.length-measured,net:measured ? positive-negative : null };
+}

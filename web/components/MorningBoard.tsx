@@ -47,6 +47,8 @@ import styles from "./MorningBoard.module.css";
 import MorningMarket from "./MorningMarket";
 import PublicationHeader from "./PublicationHeader";
 import ResearchSection from "./ResearchSection";
+import DirectionalPanel from "./DirectionalPanel";
+import { directionalPanel } from "@/lib/consensus/directional-panel";
 import CommunityPanel from "./CommunityPanel";
 import RetailOutlook from "./RetailOutlook";
 import GuidancePanel from "./GuidancePanel";
@@ -1748,6 +1750,10 @@ export default function MorningBoard({
         >
           {tab === "morning" && (
             <>
+              {!historical && horizon === "daily" && (
+                <DirectionalPanel key={instrument} instrument={instrument} cutoff={snapshot.cutoff}
+                  rows={directionalPanel(snapshot, instrument)} />
+              )}
               {overview}
               <section
                 className={styles.catalystStrip}

@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { asIssuedConsensus } from "../lib/consensus/as-issued.ts";
 import { newYorkDate } from "../lib/consensus/time.ts";
 import { FAMILIES } from "../lib/consensus/registry.ts";
+import { directionalPanel, PANEL_VERSION } from "../lib/consensus/directional-panel.ts";
 import { HORIZONS, INSTRUMENTS, type Consensus, type FamilyReading, type Snapshot, type SignalStatus } from "../lib/consensus/types.ts";
 import type { PerformanceReport } from "../lib/consensus/performance-types.ts";
 import type { connectionProductStatus } from "./connection-product-status.ts";
@@ -75,6 +76,8 @@ export async function productRoadmap(root: string, snapshot: Snapshot, history: 
   if (models.filter(m => m.active).length !== product.activeModels) throw new Error("Model registry changed during roadmap build");
   return {
     sessionCheck: issuedSessionCheck(snapshot, history),
+    directions: { version: PANEL_VERSION, instruments: INSTRUMENTS.map(instrument =>
+      ({ instrument, rows: directionalPanel(snapshot, instrument) })) },
     previous: prior ? { id: prior.id, issued: prior.issuedAt } : null,
     edition: snapshot.id, issued: snapshot.issuedAt, cutoff: snapshot.cutoff, evaluated: product.asOf, engine: snapshot.engineVersion,
     dates: series.map(s => ({ id: s.id, issued: s.issuedAt })),

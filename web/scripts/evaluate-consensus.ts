@@ -20,6 +20,7 @@ import { auditProspectiveRetailOutcomes } from "../lib/consensus/prospective-ret
 import { RETAIL_REGISTRATION } from "../lib/consensus/prospective-retail.ts";
 import { nativeStudyIntake, publisherSecondaryStudies } from "../lib/consensus/secondary-studies.ts";
 import { FAMILY_FEATURE_REGISTRATION } from "../lib/consensus/prospective-family-features.ts";
+import { refreshStudyBoard } from "../lib/consensus/private-study-board.ts";
 import { auditProspectiveFamilyOutcomes } from "../lib/consensus/prospective-family-outcomes.ts";
 import { MARKETPARQUET_SOURCE } from "../lib/consensus/marketparquet.ts";
 import { defaultEvaluationPrices } from "../lib/consensus/marketparquet-settlement.ts";
@@ -371,6 +372,7 @@ try {
   if (registered) {
     const audit = await auditProspectiveFamilyOutcomes(root);
     console.error("Private prospective family research", JSON.stringify(audit));
+    console.error("Private study checks", JSON.stringify(await refreshStudyBoard(root)));
   }
 } catch (error) {
   console.error("Private prospective family outcome audit failed.", error instanceof Error ? error.message : String(error));

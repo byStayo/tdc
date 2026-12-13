@@ -1,12 +1,13 @@
 import { mkdir, readFile, writeFile, rename, lstat, unlink } from "node:fs/promises";
 import { resolve } from "node:path";
-import { publicCommunity } from "./community.ts";
+import { currentCommunity, MARKET_FEED_DAY, publicCommunity } from "./community.ts";
 import { acquirePublicationLock, finishPublicationLock } from "./publication-lock.ts";
 import { collectBlueskySample, privateIdentifier, type Exclusions, type BlueskySample } from "./consensus/bluesky.ts";
 import { BlueskyFailure, blueskyFailureReport } from "./consensus/bluesky-failure.ts";
-import { collectMarketFeedDiagnostic } from "./consensus/bluesky-market-feeds.ts";
+import { collectMarketFeedDay, collectMarketFeedDiagnostic, publicMarketFeedDay } from "./consensus/bluesky-market-feeds.ts";
 
-export type PrivateBlueskyOperation = { kind: "collect"; seconds?: number; recentSeconds?: number } | { kind: "market-feeds" } | { kind: "publish" } | { kind: "invalidate" } | { kind: "exclude"; identifier: string };
+export type PrivateBlueskyOperation = { kind: "collect"; seconds?: number; recentSeconds?: number } | { kind: "market-feeds" }
+  | { kind: "market-day" } | { kind: "publish-market-day" } | { kind: "publish" } | { kind: "invalidate" } | { kind: "exclude"; identifier: string };
 async function privatePath(path: string, folder = false) {
   const stat = await lstat(path);
   if (stat.isSymbolicLink() || (folder ? !stat.isDirectory() : !stat.isFile()) || (!folder && (stat.nlink !== 1 || stat.size > 1_000_000))) {
@@ -44,7 +45,8 @@ async function savePrivate(directory: string, name: string, data: unknown) {
   await writeFile(temporary, JSON.stringify(data, null, 2) + "\n", { mode: 0o600, flag: "wx" });
   try { await rename(temporary, path); } catch (error) { await unlink(temporary).catch(() => {}); throw error; }
 }
-export async function runPrivateBluesky(root: string, operation: PrivateBlueskyOperation, collect: typeof collectBlueskySample = collectBlueskySample) {
+export async function runPrivateBluesky(root: string, operation: PrivateBlueskyOperation, collect: typeof collectBlueskySample = collectBlueskySample,
+  collectDay: typeof collectMarketFeedDay = collectMarketFeedDay) {
   const directory = resolve(root, ".consensus/bluesky-private");
   await mkdir(directory, { recursive: true, mode: 0o700 }); await privatePath(directory, true);
   const release = await acquirePublicationLock(root, "bluesky-private").catch((error: unknown) => {
@@ -57,9 +59,19 @@ export async function runPrivateBluesky(root: string, operation: PrivateBlueskyO
   let failure: { error: unknown } | undefined;
   try {
     const candidate = resolve(directory, "candidate.json");
-    const removeCandidate = () => unlink(candidate).catch((e) => { if (e.code !== "ENOENT") throw e; });
+    const daily = resolve(directory, "market-day.json");
+    const remove = (path: string) => unlink(path).catch((e) => { if (e.code !== "ENOENT") throw e; });
+    const removeCandidate = async () => { await remove(candidate); await remove(daily); };
     const exclusions = await loadExclusions(directory);
     if (operation.kind === "market-feeds") return await collectMarketFeedDiagnostic(exclusions);
+    if (operation.kind === "market-day") {
+      await remove(daily);
+      const sample = await collectDay(exclusions);
+      if (sample.status === "sampled") await savePrivate(directory, "market-day.json", publicMarketFeedDay(sample));
+      return { status: sample.status, method: sample.method, sampledRows: sample.sampledRows,
+        matchedRecords: sample.matchedRecords, participants: sample.readings.map(({ instrument, participants }) => ({ instrument, participants })),
+        endedAt: sample.endedAt, expiresAt: sample.expiresAt, published: false, rawContentSaved: false };
+    }
     const publicPath = resolve(root, "lib/community-current.json");
     const writeCurrent = async (value: unknown) => {
       const temporary = `${publicPath}.${process.pid}.tmp`;
@@ -72,6 +84,14 @@ export async function runPrivateBluesky(root: string, operation: PrivateBlueskyO
       try { await lstat(publicPath); await writeCurrent(null); }
       catch (error) { if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error; }
     };
+    if (operation.kind === "publish-market-day") {
+      await privatePath(daily);
+      const aggregate = currentCommunity(JSON.parse(await readFile(daily, "utf8")));
+      if (!aggregate || aggregate.method !== MARKET_FEED_DAY || Date.parse(aggregate.endedAt) > Date.now() - 15_000)
+        throw new BlueskyFailure("stream_schema");
+      await writeCurrent(aggregate);
+      return { status: "aggregate-staged", sampleId: aggregate.id, deploymentRequired: true, published: false };
+    }
     if (operation.kind === "publish") {
       await privatePath(candidate);
       const sample = JSON.parse(await readFile(candidate, "utf8"));

@@ -1,31 +1,31 @@
 {
   "schemaVersion": 1,
-  "method": "bluesky-market-stance-v2",
-  "id": "829994ef73abcd575012e78be24b990470c6c87eb275c94a2c0d5a92b58fc8fa",
-  "startedAt": "2026-11-23T12:49:14.736Z",
-  "endedAt": "2026-11-23T13:03:14.736Z",
-  "expiresAt": "2026-11-24T13:03:14.736Z",
-  "receivedEvents": 39292,
+  "method": "bluesky-market-feeds-day-v1",
+  "id": "7c5a53df0472bdc3612b4de9b3e1a4b797a955673f53dbe845014b3c7e036b42",
+  "startedAt": "2026-12-12T00:53:53.591Z",
+  "endedAt": "2026-12-13T00:53:53.591Z",
+  "expiresAt": "2026-12-14T00:53:53.591Z",
+  "receivedEvents": 395,
   "minimumParticipants": 10,
   "readings": [
     {
       "instrument": "MARKET",
-      "participants": 12,
+      "participants": 15,
       "distribution": {
         "upward": 0,
         "downward": 0,
         "mixed": 0,
-        "unclassified": 12
+        "unclassified": 15
       }
     },
     {
       "instrument": "SPY",
-      "participants": 1,
+      "participants": 2,
       "distribution": null
     },
     {
       "instrument": "QQQ",
-      "participants": 0,
+      "participants": 3,
       "distribution": null
     },
     {
@@ -35,7 +35,7 @@
     },
     {
       "instrument": "DIA",
-      "participants": 0,
+      "participants": 1,
       "distribution": null
     },
     {

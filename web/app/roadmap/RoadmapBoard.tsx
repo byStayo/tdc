@@ -1,5 +1,6 @@
 "use client";
 
+import DirectionalPanel from "@/components/DirectionalPanel";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { ChevronDown, ArrowUpRight, ArrowRight } from "lucide-react";
@@ -112,6 +113,8 @@ export default function RoadmapBoard({ data, monitor }: { data: Roadmap; monitor
         </div>
       </div>
     </div>
+    {horizon === "daily" && <DirectionalPanel key={instrument} instrument={instrument} cutoff={data.cutoff}
+      rows={data.directions.instruments.find(item => item.instrument === instrument)!.rows} />}
     <section className={s.overview} aria-label="Progress for selected forecast">
       <div>
         <div className={s.total} aria-live="polite"><strong>{view.voting}<span> / {view.families.length}</span></strong> families voting</div>
