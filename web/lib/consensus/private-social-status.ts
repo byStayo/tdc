@@ -1,4 +1,5 @@
 import { join } from "node:path";
+import { readSourceCoverage } from "./sentisense-social.ts";
 import { readResearchReceipt } from "./research-price-capture.ts";
 import { MINIMUM_PARTICIPANTS } from "./bluesky.ts";
 import { INSTRUMENTS } from "./types.ts";
@@ -45,6 +46,7 @@ export async function socialStatus(root:string,asOf:string) {
     return {fund,delivery:r ? delivery.get(r.state) ?? "Check delivery" : "No current check",
       tags:!checked ? "Withheld" : threshold ? "Self-tag check available" : "Below tag minimum"};
   });
-  return {x:account("x"),instagram:account("instagram"),stocktwits:rows,
+  const platforms=await readSourceCoverage(root,asOf).catch(()=>null);
+  return {platforms,x:account("x"),instagram:account("instagram"),stocktwits:rows,
     stocktwitsExpiresAt:valid ? stock.expiresAt : null};
 }

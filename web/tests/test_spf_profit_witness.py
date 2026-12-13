@@ -257,6 +257,8 @@ class SurveyTests(unittest.TestCase):
             for name in ("check-publisher-checkout.py", "collect-sec-etf-flows.py", "reconcile-sec-etfiq-flows.py",
                          "verify-live-consensus.ts", "research-occ-volume.ts", "collect-sentisense-options-private.ts"):
                 (scripts / name).write_text("")
+            (scripts / "collect-sentisense-social-private.ts").write_text(
+                'if(process.argv[2] !== "--scheduled") process.exit(3); console.log("social fixture pending"); process.exit(2);')
             (scripts / "prepare-daily-data.ts").write_text(
                 'console.log("ordinary fixture prepared"); process.exit(Number(process.env.SYNTHETIC_PREPARATION));')
             (scripts / "qualify_spf_profits.py").write_text(
@@ -270,6 +272,8 @@ class SurveyTests(unittest.TestCase):
                 self.assertEqual(result.stdout.strip(), "ordinary fixture prepared")
                 self.assertIn("private fixture pending", result.stderr)
                 self.assertIn("share-count fixture pending", result.stderr)
+                self.assertIn("social fixture pending", result.stderr)
+                self.assertIn("Private platform check incomplete", result.stderr)
                 self.assertIn("Private corporate-profits comparison remains pending", result.stderr)
 
 

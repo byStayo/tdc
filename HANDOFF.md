@@ -1,3 +1,10 @@
+## December 13 at 12:55 a.m. Eastern · Private options and platform delivery
+
+- Verified and retained the December 11 options session across SPY, QQQ, IWM, DIA and TLT. The second run reused the receipt. The [free preview](https://sentisense.ai/docs/api/keys/) expires on December 16 at 12:31 a.m. Eastern. The owner has the private keep link. A newly validated five-fund response after the owner keeps the key recognizes the change. See [access and fallback](web/docs/CONSENSUS_OPERATIONS.md).
+- The [private board](web/.consensus/private-research/study-progress.html#platform-coverage) records a separate source check for the prior day. December 12 had paired readings on X and Reddit for SPY and QQQ and on Reddit for DIA. No IWM or TLT reading qualified. No Instagram source or distinct-author proof was returned. No social vote was added. The weekday script checks configured access once per day.
+- The free Stocktwits read checked 1,110 messages across the five funds. The active stream stopped at its original page limit. Quiet streams can now release unused capacity to active ones within the same total budget. Private diagnostics distinguish self-tags from explicit text calls.
+- Targeted delivery, retention, board and shell checks passed. Chrome verified both tables, 26 study rows and 10 matched inputs at 320, 390, 768 and 1280 pixels. These private changes leave the public edition and models unchanged.
+
 ## December 13 at 12:23 a.m. Eastern · Five regular ranges and the new event markets
 
 The [05:19 UTC archive](https://thedailyconsensus.com/consensus/2026-12-13T05-19-25-787Z.json) is live from `72e6bfd05d37a490a8c759a3a627e8408676fe10` on `dpl_eXNY7iyLCQc6BRyyE4TnLY641Sm1`. The reviewed collection used base `2026-12-13T01-42-05-980Z` and digest `1ac784a6386ecc858bf5253f5faacd6e011451d707b242800d953d42e9ed8936`. The draft cutoff was 05:18:57 UTC, issue 05:19:25 UTC. Earlier archives and all price anchors were preserved.

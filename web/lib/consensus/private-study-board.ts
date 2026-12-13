@@ -18,6 +18,19 @@ const text = (v: unknown) => String(v ?? "—").replaceAll("&","&amp;").replaceA
 const label = (family: string) => FAMILIES.find(f => f.id === family)?.label ?? family;
 const ratio = (n: number | null, d: number) => d && n !== null ? n + " / " + d : "—";
 
+export function renderPlatformCoverage(p:Awaited<ReturnType<typeof socialStatus>>["platforms"]){
+  if(!p) return `<p>No current SentiSense check. The weekday collector needs a configured free API key.</p>`;
+  const status={checked:"Matched", no_activity:"No daily reading",no_social_pair:"No paired sources", unavailable:"Delivery failed", invalid:"Unverified",
+    access:"Check access",rate_limit:"Rate limit",skipped:"Skipped",timeout:"Timed out"};
+  const fmt=new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",dateStyle:"medium",timeStyle:"short"});
+  const count=p.rows.filter(r=>r.status==="checked").length;
+  return `<h3 id="platform-coverage">Social sources · ${count} of 5 ETFs</h3>
+    <p>SentiSense · ${text(p.day)} in New York. Each named platform returned a share of mentions and a sentiment reading for the same day. News is excluded. The feed does not verify distinct authors, so these readings stay outside the vote.</p>
+    <table aria-label="Daily social sources"><thead><tr><th>ETF</th><th>Sources with both readings</th><th>Check</th></tr></thead>
+    <tbody>${p.rows.map(row=>`<tr><th scope="row">${text(row.fund)}</th><td>${text(row.sources.join(", ")||"—")}</td><td>${text(status[row.status])}</td></tr>`).join("")}</tbody></table>
+    <p>Checked ${text(fmt.format(new Date(p.checkedAt)))} ET. Expires ${text(fmt.format(new Date(p.expiresAt)))} ET.</p>`;
+}
+
 const stageName = { vote:"Vote", comparison:"Comparison", input:"Input only", absent:"No input", "current-only":"Temporary" };
 
 function renderCollection(c: PendingCollection) {
@@ -143,6 +156,7 @@ export function renderStudyBoard(progress: Progress, replay: Replay, preview?: I
     <table aria-label="Private Stocktwits delivery"><thead><tr><th>ETF</th><th>Stocktwits</th><th>Tag check</th></tr></thead>
     <tbody>${social.stocktwits.map(row=>`<tr><th scope="row">${text(row.fund)}</th><td>${text(row.delivery)}</td><td>${text(row.tags)}</td></tr>`).join("")}</tbody></table>
     ${social.stocktwitsExpiresAt ? `<p>Stocktwits check expires ${text(new Date(social.stocktwitsExpiresAt).toLocaleString("en-US",{timeZone:"America/New_York",dateStyle:"medium",timeStyle:"short"}))} ET.</p>` : ""}` : ""}
+    ${social ? renderPlatformCoverage(social.platforms) : ""}
     <h2 id="scores">Daily evidence replay</h2>
     <p>${replay.approvedFundSessions} eligible ETF outcomes. The balance got ${ratio(correct,n)} directions right. Always up got ${ratio(baseline,n)} on the same calls. Ties sit out. Several ETFs can share one date. This retrospective check supplies no training credit.</p>
     <table><thead><tr><th>ETF</th><th>Paired</th><th>Ties</th><th>Correct</th><th>Always up</th></tr></thead><tbody>${scores}</tbody></table>

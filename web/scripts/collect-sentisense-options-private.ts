@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { publicDate } from "../lib/public-normalization.ts";
 import { durableJSON } from "../lib/publication-storage.ts";
 import { EXCHANGE_CALENDAR, trailingExchangeSessions } from "../lib/consensus/exchange-calendar.ts";
-import { sentisenseCredential, sentisenseResponse } from "../lib/consensus/sentisense.ts";
+import { recognizeKeptAccess, sentisenseCredential, sentisenseResponse } from "../lib/consensus/sentisense.ts";
 import { newYorkDate } from "../lib/consensus/time.ts";
 import { INSTRUMENTS } from "../lib/consensus/types.ts";
 
@@ -23,7 +23,7 @@ function parseSession(row: Record<string, unknown>, expected: string) {
 }
 
 async function capture(symbol: typeof SYMBOLS[number], reportDate: string, apiKey: unknown) {
-  const { body, retrievedAt, sha256 } = await sentisenseResponse(`stocks/${symbol}/options/history?window=1y`, apiKey);
+  const { body, retrievedAt, sha256, temporary } = await sentisenseResponse(`stocks/${symbol}/options/history?window=1y`, apiKey);
   const data = JSON.parse(body.toString("utf8")).data;
   const series: Record<string, unknown>[] = data?.series;
   if (data?.ticker !== symbol || data?.window !== "1y" || !Array.isArray(series) || !series.length ||
@@ -34,7 +34,7 @@ async function capture(symbol: typeof SYMBOLS[number], reportDate: string, apiKe
   if (series.at(-1)?.date !== reportDate)
     throw new Error(`${symbol} latest options date does not match the required prior session ${reportDate}`);
   return {
-    symbol, retrievedAt, sha256,
+    symbol, retrievedAt, sha256, temporary,
     rows: series.length, session: parseSession(series.at(-1)!, reportDate),
   };
 }
@@ -77,7 +77,13 @@ async function main() {
   // Three dates are distinct: the reported session, the actual retrieval
   // time, and any forecast cutoff that might later use this capture.
   const reports = [];
-  for (const symbol of SYMBOLS) reports.push(await capture(symbol, prior, apiKey));
+  const headers:boolean[]=[];
+  for (const symbol of SYMBOLS) {
+    const {temporary,...report}=await capture(symbol,prior,apiKey);
+    headers.push(temporary);
+    reports.push(report);
+  }
+  if(access==="temporary")await recognizeKeptAccess(directory,apiKey,headers);
   const capturedAt = new Date().toISOString();
   try {
     await durableJSON(path, { schemaVersion: 1, reportDate: prior, startedAt, capturedAt, reports }, true);

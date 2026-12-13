@@ -1,0 +1,22 @@
+import { fileURLToPath } from "node:url";
+import { join } from "node:path";
+import { setTimeout as wait } from "node:timers/promises";
+import { sentisenseCredential } from "../lib/consensus/sentisense.ts";
+import { captureSourceCoverage } from "../lib/consensus/sentisense-social.ts";
+
+const root=fileURLToPath(new URL("../",import.meta.url));
+const scheduled=process.argv.length===3 && process.argv[2]==="--scheduled";
+if(!scheduled && process.argv.length!==2)throw Error("Use collect-sentisense-social-private.ts [--scheduled]");
+
+// The daily runner never provisions an account or uses a temporary preview.
+const credential=await sentisenseCredential(join(root,".consensus/private-sentisense"));
+if(!credential.apiKey || (scheduled && credential.access!=="configured")){
+  console.log(JSON.stringify({status:"no_configured_social_access"}));
+  if(!scheduled)process.exitCode=2;
+} else {
+  // Leave room for the concurrent options feed within the free 30/minute limit.
+  const pace=credential.access==="configured" ? 2600 : 6500;
+  const result=await captureSourceCoverage(root,credential.apiKey,{pause:async()=>{await wait(pace);}});
+  console.log(JSON.stringify(result));
+  if(result.status==="partial"||result.status==="unavailable")process.exitCode=2;
+}

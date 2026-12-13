@@ -2,6 +2,14 @@
 
 The free [Jetstream v2 live tail](https://bsky.network/docs/jetstream/) is a separate community source. It is not X, Instagram, all Bluesky or representative retail positioning. The [developer guidelines](https://bsky.network/docs/developer-guidelines/) require deletion/report handling and an accessible monitored contact. The owner explicitly selected **support@thedailyconsensus.com**. No email was sent and inbox delivery/monitoring has not been tested by Codex.
 
+## Social source availability
+
+The private study board includes a [daily source check](https://sentisense.ai/docs/api/metrics/). Run `npm run consensus:collect-sentisense-social-private` from `web` for an authorized manual check. The weekday harvester uses `--scheduled` with configured access only. The command does not provision credentials. At most one attempt per completed New York calendar day uses the existing following lock, a 145-second deadline and up to 15 reads. A refusal or rate limit stops the run. Official collection proceeds independently.
+
+For each ETF the preceding day's exact midnight observation must have positive mentions. The same platform must have both a positive share of mentions and a sentiment mean in that day's interval. A real zero mean is valid. A missing measurement stays missing. News is excluded. Empty days are common on weekends. The latest status expires at the next New York midnight or 24 hours after the observation window ends, whichever comes first. Regenerate the private display with `npm run consensus:evaluate-directions -- --board` to see the current eligible rows.
+
+Only the platform names, delivery states and check times survive in the private coverage record. The provider does not establish distinct contributors in this response. Keep the check separate from the author-level digest, benchmark labels and all voting logic. A platform listed here describes the provider's coverage. It does not establish that an owner's social account is linked.
+
 ## Stocktwits private coverage
 
 `npm run editorial:feeds -- --free-only` includes a separate Stocktwits source. The normal following digest includes it. The existing weekday harvester checks this public API in parallel with other evidence, without loading the account configuration, using X credits, or overwriting the following digest. Public-only preparation omits private social checks. The [official public MCP](https://github.com/stocktwits/stocktwits-mcp/blob/main/src/index.ts) documents a 30-row limit on the developer API. The [service terms](https://stocktwits.com/terms) govern use. Keep this as a private, current-only text check. Use no login or paid endpoint. No redistribution, training or live call is enabled by this integration.

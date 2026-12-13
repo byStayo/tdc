@@ -22,6 +22,9 @@ fi
 if ! "$node_bin" --experimental-strip-types scripts/collect-sentisense-options-private.ts; then
   printf '%s\n' 'Private options capture did not complete. Continuing with official collection.' >&2
 fi
+if ! "$node_bin" --experimental-strip-types scripts/collect-sentisense-social-private.ts --scheduled >&2; then
+  printf '%s\n' 'Private platform check incomplete. Continuing with official collection.' >&2
+fi
 preparation_status=0
 "$node_bin" --experimental-strip-types scripts/prepare-daily-data.ts --weekday || preparation_status=$?
 if ! PATH="${node_bin%/*}:$PATH" /usr/bin/python3 -B scripts/research-tlt-share-counts.py --scheduled >&2; then
