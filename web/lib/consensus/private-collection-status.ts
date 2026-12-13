@@ -1,0 +1,59 @@
+import { readFile } from "node:fs/promises";
+import { resolve } from "node:path";
+import { effectiveStatus } from "./engine.ts";
+import { digest, validateSnapshot } from "./history.ts";
+import { FAMILIES } from "./registry.ts";
+import { readResearchReceipt } from "./research-price-capture.ts";
+import type { Snapshot } from "./types.ts";
+
+export type CollectionPin = { baseEdition:string; sha256:string; draft:string; signals:number; available:number };
+const file = ".consensus/last-collection.json";
+const day = 86_400_000;
+
+// Source availability in a pinned unpublished collection is separate from
+// the current edition. It cannot supply an enrollment, a vote or an outcome.
+export function collectionCounts(base:Snapshot, draft:Snapshot, pin:CollectionPin, asOf:string) {
+  if (!pin || pin.draft!==file || pin.baseEdition!==base.id || digest(draft)!==pin.sha256 ||
+      draft.issuedAt<=base.issuedAt || draft.cutoff<=base.cutoff || draft.issuedAt>asOf ||
+      new Date(asOf).toISOString()!==asOf || Date.parse(asOf)-Date.parse(draft.cutoff)>=day ||
+      pin.signals!==draft.signals.length) throw Error("Collection reference changed or expired");
+  validateSnapshot(draft);
+  const rows = FAMILIES.map(({id})=>{
+    const inputs=draft.signals.filter(s=>s.family===id);
+    const available=inputs.filter(s=>effectiveStatus(s,draft.cutoff)==="available");
+    const prior=base.signals.filter(s=>s.family===id && effectiveStatus(s,base.cutoff)==="available");
+    const currentIds=new Set(available.map(s=>s.id));
+    const previous=new Map(prior.map(s=>[s.id,s]));
+    return {
+      family:id, available:available.length, total:inputs.length,
+      added:available.filter(s=>!previous.has(s.id)).length,
+      advanced:available.filter(s=>{
+        const old=previous.get(s.id)?.source.observedAt, next=s.source.observedAt;
+        return old && next && Date.parse(next)>Date.parse(old);
+      }).length,
+      lost:prior.filter(s=>!currentIds.has(s.id)).length,
+    };
+  });
+  const sum=(key:"total"|"available"|"added"|"advanced"|"lost")=>rows.reduce((n,r)=>n+r[key],0);
+  if (pin.available!==sum("available") || sum("total")!==pin.signals ||
+      new Set(draft.signals.map(s=>s.id)).size!==pin.signals) throw Error("Collection totals disagree");
+  return { status:"pending" as const, cutoff:draft.cutoff, total:pin.signals, available:pin.available,
+    added:sum("added"), advanced:sum("advanced"), lost:sum("lost"), rows };
+}
+
+export async function privateCollectionStatus(root:string, edition:string, asOf:string, pin?:CollectionPin) {
+  try {
+    // Only the existing publisher can supply the path. Never follow a path from a saved receipt.
+    const ref = pin ?? (await readResearchReceipt<{consensus:CollectionPin}>(
+      resolve(root,".editorial/latest-preparation.json")))?.consensus;
+    if (!pin && (!ref || ref.baseEdition!==edition)) return null;
+    if (!ref || ref.baseEdition!==edition) throw Error("Wrong collection base");
+    const base:Snapshot=JSON.parse(await readFile(
+      resolve(root,"lib/consensus/current.json"),"utf8"));
+    const draft=await readResearchReceipt<Snapshot>(resolve(root,file));
+    if (base.id!==edition || !draft) throw Error("Missing collection");
+    if (!pin && (draft.issuedAt<=base.issuedAt || Date.parse(asOf)-Date.parse(draft.cutoff)>=day)) return null;
+    return collectionCounts(base,draft,ref,asOf);
+  } catch { return { status:"unverified" as const }; }
+}
+export type PendingCollection = Awaited<ReturnType<typeof privateCollectionStatus>>;

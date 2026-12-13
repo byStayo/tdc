@@ -39,7 +39,7 @@ async function collect(script: string, scriptArgs: string[] = [], timeout?: numb
 const release = await acquirePublicationLock(PROJECT_ROOT, "daily-data-preparation");
 let failure: { error: unknown } | undefined;
 const rangeAbort = new AbortController();
-const stocktwitsJob = mode.stocktwitsOnly
+const stocktwitsJob = mode.weekday
   ? weekdayStocktwits(PROJECT_ROOT).catch(()=>({status:"unavailable"})) : Promise.resolve(null);
 // Native range checks run during the independent public evidence pass. Always join them before issuing a draft or releasing the lock.
 const rangeJob = prepareMarketHistoryRanges(PROJECT_ROOT, { live: mode.freePriceAccount, signal: rangeAbort.signal })
@@ -64,7 +64,7 @@ try {
   };
   const following = mode.following
     ? await collect("collect-following-feeds.ts", ["--scheduled"])
-    : mode.stocktwitsOnly ? { status: "stocktwits_only", stocktwits: await stocktwitsJob } : { status: "skipped_public_only" };
+    : mode.weekday ? { status: "stocktwits_only", stocktwits: await stocktwitsJob } : { status: "skipped_public_only" };
   const marketHistoryRanges = await rangeJob;
   // Public ZIPs and issuer documents can still be captured when signed comparisons are disabled.
   const firstRate = await prepareFirstRate(PROJECT_ROOT, false, undefined, false, mode.freePriceAccount ? "live" : "cached")
@@ -104,11 +104,25 @@ try {
         : error.stderr?.match(/^Error: (.+)$/m)?.[1] || "SEC earnings check did not complete",
     }));
   const reviewSources = await prepareReviewSources(PROJECT_ROOT).catch(() => ({ status: "source_unavailable" }));
+  // Weekday evidence runs continue even while publishing is off. Stay inside
+  // the original lock and never let an offline audit discard a good collection.
+  const studyBoard = mode.weekday ? await (async () => {
+    try {
+      const {refreshStudyBoard} = await import("../lib/consensus/private-study-board.ts");
+      const { edition, inputTarget, inputsMatched, cohorts, ready, needsReview, collection } =
+        await refreshStudyBoard(PROJECT_ROOT,consensus);
+      return { status:"refreshed", edition, inputTarget, inputsMatched, cohorts, ready, needsReview, collection };
+    } catch {
+      console.error("Private study board could not refresh. Check the saved edition and settlement state.");
+      return { status:"unavailable" };
+    }
+  })() : undefined;
   const receipt = {
     schemaVersion: 1,
     preparedAt: new Date().toISOString(),
     editorial,
     reviewSources,
+    studyBoard,
     following,
     consensus,
     issuerRevenue,

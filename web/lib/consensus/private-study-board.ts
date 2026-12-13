@@ -7,6 +7,7 @@ import { FAMILIES } from "./registry.ts";
 import { auditDirectionalPanel } from "./directional-panel-evaluation.ts";
 import { previewStudyInputs, type InputPreview } from "./study-input-preview.ts";
 import { socialStatus } from "./private-social-status.ts";
+import { privateCollectionStatus, type CollectionPin, type PendingCollection } from "./private-collection-status.ts";
 import { studyReadiness } from "./study-readiness.ts";
 
 type Intake = Awaited<ReturnType<typeof privateOptionIntake>>;
@@ -19,7 +20,24 @@ const ratio = (n: number | null, d: number) => d && n !== null ? n + " / " + d :
 
 const stageName = { vote:"Vote", comparison:"Comparison", input:"Input only", absent:"No input", "current-only":"Temporary" };
 
-function renderMonitor(progress: Progress, replay: Replay, intake: Intake) {
+function renderCollection(c: PendingCollection) {
+  if (!c) return "";
+  if (c.status==="unverified") return "<p>Could not verify the private collection against the current edition. Its input counts are withheld.</p>";
+  const checked=new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",dateStyle:"medium",timeStyle:"short"}).format(new Date(c.cutoff));
+  return `<section aria-label="Unpublished collection">
+    <h2>Awaiting review</h2>
+    <p>Collection cutoff · ${text(checked)} ET. <strong>${c.available} of ${c.total} inputs current</strong> across all scopes.
+    Compared with the published edition, ${c.advanced} have newer observations, ${c.added} became available and ${c.lost} lost coverage.</p>
+    <details class="collection"><summary>Compare inputs by family</summary>
+      <p>Each input counts once, even when it covers several ETFs. A new download of an unchanged observation earns no update. These counts cannot enroll studies or change the score.</p>
+      <table aria-label="Unpublished inputs compared with the issued edition"><thead><tr><th scope="col">Family</th>
+        <th scope="col">Current</th><th scope="col">Newer</th><th scope="col">Added</th><th scope="col">Lost</th></tr></thead>
+      <tbody>${c.rows.map(r=>`<tr><th scope="row">${text(label(r.family))}</th>
+        <td>${ratio(r.available,r.total)}</td><td>${r.advanced}</td><td>${r.added}</td><td>${r.lost}</td></tr>`).join("")}</tbody></table>
+    </details></section>`;
+}
+
+function renderMonitor(progress: Progress, replay: Replay, intake: Intake, collection: PendingCollection) {
   const clearing = { before_cutoff:"All five reports arrived before this edition’s cutoff.",
     after_cutoff:"All five reports arrived after the cutoff. They need a later edition to qualify by time.",
     missing:"No complete report is saved.", review:"Check the private receipt." };
@@ -47,6 +65,7 @@ function renderMonitor(progress: Progress, replay: Replay, intake: Intake) {
     <nav><a href="#family-grid">All families</a><a href="#scores">Daily replay</a><a href="#studies">Next open</a></nav>
     <div class="scope-grid">${scopes.map(({ instrument, voting, measured }) =>
       `<div><b>${text(instrument)}</b><strong>${voting}/${rows.length} votes</strong>${measured} readings</div>`).join("")}</div>
+    ${renderCollection(collection)}
     <h2 id="family-grid">Daily connections</h2>
     <p>Votes enter the published score, including neutral votes. Comparisons are research readings. An input alone provides context.
     The counts under each ETF show eligible historical pairs, then correct calls out of nonzero readings. Neither count advances a forward study.</p>
@@ -61,7 +80,7 @@ function renderMonitor(progress: Progress, replay: Replay, intake: Intake) {
 // Local, self-contained and aggregate only. Never embed receipts, prices, identifiers
 // for individual observations, test labels, participant counts or model parameters.
 export function renderStudyBoard(progress: Progress, replay: Replay, preview?: InputPreview, intake: Intake = null,
-  social?: Awaited<ReturnType<typeof socialStatus>>) {
+  social?: Awaited<ReturnType<typeof socialStatus>>, collection: PendingCollection = null) {
   const when = new Intl.DateTimeFormat("en-US", {timeZone:"America/New_York", dateStyle:"medium",timeStyle:"short"}).format(new Date(replay.asOf));
   const n = replay.combined.reduce((v,r) => v+r.directional,0);
   const correct = replay.combined.reduce((v,r) => v+r.correct,0);
@@ -117,7 +136,7 @@ export function renderStudyBoard(progress: Progress, replay: Replay, preview?: I
     @media(max-width:500px){.scope-grid,.matrix tr{grid-template-columns:repeat(2,1fr)}}
     @media(max-width:720px){.study{grid-template-columns:1fr;gap:6px}table{font-size:12px}}
     </style><main><small>THE DAILY CONSENSUS · PRIVATE · CHECKED ${text(when)} ET</small>
-    ${renderMonitor(progress, replay, intake)}
+    ${renderMonitor(progress, replay, intake, collection)}
     ${social ? `<h2>Social connections</h2>
     <p>X · ${text(social.x)} &nbsp; Instagram · ${text(social.instagram)}.
     Stocktwits checks a post’s own tag against the text parser. A tag cannot substitute for independent review.</p>
@@ -134,22 +153,23 @@ export function renderStudyBoard(progress: Progress, replay: Replay, preview?: I
     <p>Edition ${text(replay.edition)} · ${text(replay.panelVersion)} · Training prefix only</p></main></html>`;
 }
 
-export async function refreshStudyBoard(root: string) {
+export async function refreshStudyBoard(root: string, pin?: CollectionPin) {
   const directory = resolve(root, ".consensus/private-research");
   await durableDirectory(directory, 0o700);
   const progress = await studyReadiness(root);
   const replay = await auditDirectionalPanel(root);
   const preview = await previewStudyInputs(root, progress, replay.edition, replay.asOf);
   const social = await socialStatus(root,replay.asOf);
+  const collection = await privateCollectionStatus(root,replay.edition,replay.asOf,pin);
   const intake = await privateOptionIntake(root,preview.session,replay.monitor.cutoff,replay.asOf);
   await durableJSON(resolve(directory, "study-readiness.json"), { asOf: replay.asOf, ...progress, preview, optionIntake:intake });
   await durableJSON(resolve(directory, "directional-panel.json"), replay);
   const target = resolve(directory, "study-progress.html");
   const tmp = target + "." + randomUUID() + ".tmp";
-  await writeFile(tmp, renderStudyBoard(progress,replay,preview,intake,social), { flag:"wx", mode:0o600 });
+  await writeFile(tmp, renderStudyBoard(progress,replay,preview,intake,social,collection), { flag:"wx", mode:0o600 });
   try { await rename(tmp,target); await syncDirectory(directory); }
   finally { await unlink(tmp).catch((e: NodeJS.ErrnoException) => { if (e.code !== "ENOENT") throw e; }); }
   return { edition: replay.edition, scopes: replay.monitor.scopes, optionIntake:intake, studies:progress.studies, cohorts:progress.cohorts, ready:progress.readyForReview,
     needsReview: progress.rows.filter(r => r.stage === "private_evidence_needs_review").length,
-    inputTarget:preview.session, inputsMatched:preview.matched, approvedFundSessions:replay.approvedFundSessions, file:target };
+    collection:collection?.status ?? "none", inputTarget:preview.session, inputsMatched:preview.matched, approvedFundSessions:replay.approvedFundSessions, file:target };
 }
