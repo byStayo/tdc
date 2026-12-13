@@ -5,7 +5,7 @@
 - [x] Verify three months of Danish household flows against positions and five overlapping H.15 dates against long Treasury curves.
 - [x] Check every one-, five- and 20-session implied move on 61 dates for five funds. Independently match the prior day’s option ranges with all 100 subsequent returns. Keep range misses out of accuracy scores.
 - [x] Require explicit exchange consent for website-based data verification. Keep previously published history unchanged.
-- [ ] Match the IWM and DIA holdings with dated issuer analyst coverage. Review the evidence after checking both endpoints.
+- [x] Match the IWM and DIA holdings with dated issuer analyst coverage. All ten histories and 290 snapshots replayed. Nine companies had stable analyst counts at both endpoints.
 - [ ] Confirm the reviewed issue, verify its public record before the target opens and check for any newly settled outcomes.
 
 ### December 13 at 9:24 a.m. New York

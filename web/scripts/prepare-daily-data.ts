@@ -19,7 +19,7 @@ import {collectBuybacks} from "../lib/consensus/treasury-buybacks-source.ts";
 import {collectJapanLongBonds} from "../lib/consensus/japan-long-bonds-source.ts";
 import { collectWholesale } from "../lib/consensus/wholesale-source.ts";
 import { collectEtfEvidence } from "../lib/consensus/etf-evidence-source.ts";
-import { collectIssuerAnalysts } from "../lib/consensus/issuer-analyst-source.ts";
+import { prepareIssuerAnalysis } from "../lib/consensus/holding-target-source.ts";
 import { collectInternationalFunds } from "../lib/consensus/international-equity-source.ts";
 import { collectSessionMonitor } from "../lib/consensus/session-monitor.ts";
 import { prepareKibotPrimary } from "../lib/consensus/kibot-eod-primary.ts";
@@ -74,7 +74,7 @@ const wholesaleJob=collectWholesale(PROJECT_ROOT).catch(()=>({status:"wholesale_
 // A daily run may reuse a retained analyst packet, but only a configured
 // key can initiate a fresh request. Public-only mode reads no account.
 const issuerAnalystJob = mode.freePriceAccount
-  ? collectIssuerAnalysts(PROJECT_ROOT, { scheduled: true }).catch(() => ({ status: "issuer_analysts_unavailable" }))
+  ? prepareIssuerAnalysis(PROJECT_ROOT, { scheduled: true }).catch(() => ({ status: "issuer_analysts_unavailable" }))
   : Promise.resolve({ status: "skipped_public_only" });
 // Join the independent range checks before issuing a draft or releasing the lock.
 const rangeJob = prepareMarketHistoryRanges(PROJECT_ROOT, { live: mode.freePriceAccount, signal: rangeAbort.signal })

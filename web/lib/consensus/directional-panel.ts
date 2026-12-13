@@ -1,3 +1,4 @@
+import {sampleId} from "./analyst-holdings.ts";
 import {optionDailyInput,optionMarketAnchor} from "./daily-option-point.ts";
 import {nextRuleTarget,dailyRuleWindow} from "./daily-rule-window.ts";
 import { dailyRuleBook } from "./daily-rule-book.ts";
@@ -29,7 +30,9 @@ import { INSTRUMENTS, type Family, type Instrument, type Signal, type Snapshot }
 // conversion of TLT's one-session return. Each needs new verified evidence.
 // v10 permits market turnover when the issue itself included all four
 // verified equity profiles and their explicit, reproducible breadth.
-export const PANEL_VERSION = "daily-evidence-balance-v10";
+// v11 fills a missing IWM or DIA comparison only when the original
+// issue also contains the five-company, fund-specific evidence.
+export const PANEL_VERSION = "daily-evidence-balance-v11";
 export type PanelScore = -1 | 0 | 1 | null;
 export type PanelRow = {
   id: Family;
@@ -260,6 +263,14 @@ export function directionalPanel(snapshot: Snapshot, instrument: Instrument, ent
             newYorkDate(at)===distance.date && (!entryAt || known(fund,entryAt)))
           return measured("holdings-ratings-range",distance.value,fund.summary+
             " Only a gap that survives the full range of missing ratings counts. Overlap is neutral.",fund);
+        if(instrument==="DIA" || instrument==="IWM"){
+          const sample=read(sampleId(instrument)), revision=sample?.series.at(-1);
+          if(sample && revision && finite(revision.value) && Math.abs(revision.value)<=100 &&
+              isPriorExchangeSession(revision.date,at) &&
+              (!entryAt || known(sample,entryAt) && isPriorExchangeSession(revision.date,entryAt)))
+            return measured("sampled-target-breadth",revision.value,sample.summary+
+              " A larger number of increases than decreases counts positively.",sample);
+        }
         const s=read("quantisnow-monthly-ratings"), latest=s?.series.at(-1);
         return market && s && latest && latest.date.slice(0,7)<newYorkDate(at).slice(0,7) && latest.value>=0 && latest.value<=100 ?
           measured("ratings-breadth",latest.value-50,format(latest.value)+"% of upgrades and downgrades in " + latest.date.slice(0,7) + " were upgrades. Above half counts positively.",s)

@@ -7,6 +7,7 @@ import {guidanceBounds} from "./guidance.ts";
 import {
   ANALYST_NAMES, GUIDED_NAMES, REVENUE_ID, TARGET_ID, revenueExpectations, targetBreadth, targetWindow, type AnalystName,
 } from "./issuer-analyst.ts";
+import {sampleCompany, type SampleCompany} from "./analyst-holdings.ts";
 import {rangeInstant} from "./regular-session-range.ts";
 import {readResearchReceipt} from "./research-price-capture.ts";
 import {sentisenseCredential, sentisenseResponse} from "./sentisense.ts";
@@ -35,13 +36,16 @@ const date = (day:string) => typeof day==="string" && /^\d{4}-\d\d-\d\d$/.test(d
 const validBand = (low:number, mean:number, high:number, n:number) => [low,mean,high].every(v=>Number.isFinite(v) && v>0) &&
   low<=mean && mean<=high && Number.isSafeInteger(n) && n>=3;
 
-export function analystRoute(name:AnalystName,kind:Source,asOf:string) {
-  if (!ANALYST_NAMES.includes(name) || !["history","estimates"].includes(kind)) throw Error("Unknown issuer route");
+type TargetCompany=AnalystName | SampleCompany;
+export function analystRoute(name:TargetCompany,kind:Source,asOf:string) {
+  if (!["history","estimates"].includes(kind) ||
+      (!ANALYST_NAMES.some(t=>t===name) && !(kind==="history" && sampleCompany(name))))
+    throw Error("Unknown issuer route");
   const {from,to} = targetWindow(asOf);
   return "analyst/"+name+"/"+(kind==="history" ? "consensus/history?from="+from+"&to="+to+"&limit=30" : "estimates");
 }
 
-function decode(doc:AnalystDelivery,name:AnalystName,kind:Source,cutoff:string) {
+function decode(doc:AnalystDelivery,name:TargetCompany,kind:Source,cutoff:string) {
   if (!rangeInstant(cutoff) || !rangeInstant(doc.retrievedAt) || doc.retrievedAt>cutoff ||
       newYorkDate(doc.retrievedAt)!==newYorkDate(cutoff) || doc.route!==analystRoute(name,kind,cutoff) ||
       typeof doc.text!=="string" || Buffer.byteLength(doc.text)>98_000 || sha(doc.text)!==doc.sha256 ||
@@ -55,7 +59,7 @@ function decode(doc:AnalystDelivery,name:AnalystName,kind:Source,cutoff:string) 
   return body;
 }
 
-export function readTargets(doc:AnalystDelivery,name:AnalystName,cutoff:string) {
+export function readTargets(doc:AnalystDelivery,name:TargetCompany,cutoff:string) {
   const {data,totalCount} = decode(doc,name,"history",cutoff);
   const h:CompanyHistory = data;
   const {from,to,session,previous} = targetWindow(cutoff);
@@ -118,6 +122,13 @@ async function load(root:string,kind:Source,cutoff:string) {
   const receipt=await readResearchReceipt<Receipt>(path(root,kind,cutoff));
   if (!receipt) throw Error("No reviewed daily issuer observations");
   return checked(receipt,kind,cutoff);
+}
+
+export async function retainedMicrosoft(root:string,cutoff:string) {
+  const saved=await readResearchReceipt<Receipt>(path(root,"history",cutoff));
+  if(!saved)return;
+  checked(saved,"history",cutoff);
+  return saved.packet.originals[ANALYST_NAMES.indexOf("MSFT")];
 }
 
 export async function loadTargetBreadth(root:string,cutoff:string) {

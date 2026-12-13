@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
+import { holdingTargets } from "../lib/consensus/issuer-analyst.ts";
 import { directionalPanel, panelBalance } from "../lib/consensus/directional-panel.ts";
 import { INSTRUMENTS, type Snapshot } from "../lib/consensus/types.ts";
 
@@ -59,4 +60,21 @@ test("a current options pair must still be usable at the selected entry open", (
   assert.equal(options("2026-12-14T14:30:00.000Z")?.rule,"matched-options-volume");
   assert.equal(options("2026-12-18T14:30:00.000Z")?.score,null);
   assert.throws(() => options(s.cutoff),/Unsupported/);
+});
+
+test("fund-specific target changes fill only a missing peer reading until the next opening",()=>{
+  const s=issue();
+  const observed="2026-12-11T14:30:00.000Z";
+  const stamp={retrievedAt:s.cutoff,sha256:"a".repeat(64)};
+  const sample=holdingTargets("IWM","2026-09-30",1.747,[3,1,0],observed,stamp);
+  const fund=(scope:"DIA"|"IWM",entryAt?:string)=>directionalPanel(s,scope,entryAt).find(r=>r.id==="analysts")!;
+  assert.equal(fund("IWM").kind,"pending");
+  s.signals.push(sample);
+  assert.equal(fund("IWM").rule,"sampled-target-breadth");
+  assert.equal(fund("IWM","2026-12-14T14:30:00.000Z").score,1);
+  assert.equal(fund("IWM","2026-12-15T14:30:00.000Z").score,null);
+  assert.equal(fund("DIA").score,null);
+  s.signals.push({...sample,id:"etf-analyst-range-iwm",series:[{date:"2026-12-12",value:-11}]});
+  assert.equal(fund("IWM").rule,"holdings-ratings-range");
+  assert.equal(fund("IWM").score,-1);
 });

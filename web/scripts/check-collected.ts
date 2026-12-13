@@ -24,6 +24,10 @@ const {verifyDanishHouseholdOriginals}=await import("../lib/consensus/danish-hou
 await verifyDanishHouseholdOriginals(root,draft.signals,draft.cutoff);
 const {verifyRealYieldOriginals}=await import("../lib/consensus/treasury-real-yields-source.ts");
 await verifyRealYieldOriginals(root,draft.signals,draft.cutoff);
+const {verifyIssuerAnalystOriginals}=await import("../lib/consensus/issuer-analyst-source.ts");
+const {verifyHoldingTargets}=await import("../lib/consensus/holding-target-source.ts");
+await verifyIssuerAnalystOriginals(root,draft);
+await verifyHoldingTargets(root,draft);
 const asOf=new Date().toISOString();
 const board=await dailyRuleBoard(root,baseEdition,asOf);
 const result=await privateCollectionStatus(root,baseEdition,asOf,{

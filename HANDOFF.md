@@ -1,3 +1,9 @@
+## December 13 at 10:44 a.m. Eastern · Analyst samples for IWM and DIA
+
+Branch commit `cf44493` precedes the new [fund-specific analyst comparisons](web/docs/CONSENSUS_OPERATIONS.md#fund-specific-analyst-targets). The stock directory listed all ten companies. On the December 4 to December 11 comparison, IWM had one increase, one decrease, two unchanged targets and one changed analyst count. DIA had two increases and three decreases. Independent replay of 290 snapshots and the two SEC portfolios reproduced all counts and weights. The holdings represented 1.747% of IWM at September 30 and 35.058% of DIA at July 31. Keep the two separate samples distinct from the registered peer test.
+
+The original group and the two additional groups passed offline replay. The 26 targeted tests and scoped type check passed. The new panels still need reviewed publication. The earlier archives and votes have not changed.
+
 ## December 13 at 10:34 a.m. Eastern · Cross-checks for all five funds
 
 The relaunch branch includes the SEC workbook repair in `10d0287` and [Danish household purchases and holdings](web/docs/CONSENSUS_OPERATIONS.md#danish-household-purchases-and-holdings) in `e7303ac`. The three-month StatBank retrieval checked 36 cells and 12 subtotals. The new long Treasury comparison verified five H.15 dates at 20 and 30 years and joined the latest complete nominal and real curves through December 11.

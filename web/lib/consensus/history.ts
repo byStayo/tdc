@@ -57,7 +57,7 @@ import { etfEvidence, validateEtfEvidence } from "./etf-evidence.ts";
 import { RETAIL_AUCTION_ID, validateRetailAuction } from "./treasury-retail.ts";
 import { WHOLESALE_ID, validateWholesale } from "./wholesale-activity.ts";
 import { hasProfiles, validateOptionProfiles } from "./option-profile.ts";
-import { REVENUE_ID, TARGET_ID, validateAnalystPanel } from "./issuer-analyst.ts";
+import { isIssuerObservation, validateAnalystPanel } from "./issuer-analyst.ts";
 import { INTERNATIONAL_ID, validateInternationalFunds } from "./international-equity.ts";
 import {validateCurrencyEffect} from "./tlt-currency.ts";
 import { TLT_AUCTION_TREND, validateAuctionTrend } from "./tlt-auction-trend.ts";
@@ -721,9 +721,11 @@ export async function publishSnapshot(
       const { verifyWholesale } = await import("./wholesale-source.ts");
       await verifyWholesale(root,snapshot.signals,snapshot.cutoff);
     }
-    if (snapshot.signals.some(s => s.id === REVENUE_ID || s.id === TARGET_ID)) {
+    if (snapshot.signals.some(s => isIssuerObservation(s.id))) {
       const { verifyIssuerAnalystOriginals } = await import("./issuer-analyst-source.ts");
       await verifyIssuerAnalystOriginals(root,snapshot);
+      const { verifyHoldingTargets } = await import("./holding-target-source.ts");
+      await verifyHoldingTargets(root,snapshot);
     }
     if (snapshot.signals.some(s => s.id === INTERNATIONAL_ID)) {
       const { verifyInternationalOriginals } = await import("./international-equity-source.ts");

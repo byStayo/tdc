@@ -1,3 +1,4 @@
+import {maxHoldingAge,sampleFund,sampleId,samples,type SampleFund} from "./analyst-holdings.ts";
 import {isDeepStrictEqual} from "node:util";
 import {exchangeSession, trailingExchangeSessions} from "./exchange-calendar.ts";
 import {priorRegularDay} from "./regular-daily-delivery.ts";
@@ -15,7 +16,7 @@ export const ANALYST_CITATION = "https://sentisense.ai/docs/api/analyst-ratings/
 const scope: Instrument[] = ["MARKET","SPY","QQQ"];
 const gap = "analyst-revisions";
 const pending = "earnings-expectations";
-const isOurs = (id: string) => id === TARGET_ID || id === REVENUE_ID;
+export const isIssuerObservation = (id: string) => id === TARGET_ID || id === REVENUE_ID || !!sampleFund(id);
 const shift = (day: string, n: number) => new Date(Date.parse(day) + n * 86400000).toISOString().slice(0,10);
 const words = ["zero","one","two","three","four","five"];
 const reportCount = (n:number) => words[n] + (n===1 ? " company" : " companies");
@@ -68,6 +69,23 @@ export function targetBreadth([higher,lower,unchanged]: Counts, observedAt: stri
   };
 }
 
+export function holdingTargets(fund:SampleFund,period:string,weight:number,counts:Counts,observedAt:string,stamp:Provenance):Signal {
+  const {session,previous}=targetWindow(stamp.retrievedAt);
+  if(!/^\d{4}-\d\d-\d\d$/.test(period) || !Number.isFinite(Date.parse(period)) || shift(period,0)!==period ||
+     period>=previous || shift(session,-maxHoldingAge)>period || !Number.isFinite(weight) || weight<=0 || weight>100 ||
+     Math.round(weight*1000)/1000!==weight)throw Error("Invalid fund holdings date or weight");
+  const names=list.format(samples[fund].map(([ticker])=>ticker));
+  const base=targetBreadth(counts,observedAt,stamp);
+  return {
+    ...base,id:sampleId(fund),title:fund+" · Analyst targets for five holdings",instruments:[fund],
+    summary:base.summary+" The five selected companies represented "+weight+"% of "+fund+" on "+period+".",
+    methodology:"Match "+names+" in the fund’s "+period+" SEC Form N-PORT with the SEC ticker directory before comparing targets five trading sessions apart. Require at least three analysts per company on both dates. Exclude companies with a changed analyst count. Subtract the share with lower targets from the share with higher targets, weighting each remaining company equally.",
+    limitation:"These five companies represent only part of the last reported portfolio. Its holdings may have changed. "+base.limitation,
+    metrics:[...base.metrics,{label:"Five holdings in the filed portfolio",date:period,value:weight,unit:"%"}],
+    source:{...base.source,attribution:"The Daily Consensus calculations using SentiSense analyst data, SEC Form N-PORT and the SEC ticker directory."},
+  };
+}
+
 export function revenueExpectations([below,inside,above]: Counts, stamp: Provenance): Signal {
   const source = common(stamp);
   if (![below,inside,above].every(counter) || below+inside+above !== GUIDED_NAMES.length)
@@ -99,7 +117,7 @@ function outstandingResults(signal: Signal, present: boolean) {
 
 export function validateAnalystPanel(snapshot: Pick<Snapshot,"cutoff"|"signals">) {
   const {signals,cutoff} = snapshot;
-  const issued = signals.filter(s => isOurs(s.id));
+  const issued = signals.filter(s => isIssuerObservation(s.id));
   if (!issued.length) return;
   if (!rangeInstant(cutoff) || new Set(issued.map(s => s.id)).size !== issued.length)
     throw Error("Duplicate or undated analyst series");
@@ -109,27 +127,30 @@ export function validateAnalystPanel(snapshot: Pick<Snapshot,"cutoff"|"signals">
         retrievedAt > cutoff || newYorkDate(retrievedAt) !== newYorkDate(cutoff))
       throw Error("Analyst panel has expired or was captured after the cutoff");
     const values = s.metrics.slice(0,3).map(metric => metric.value) as Counts;
-    const rebuilt = s.id === TARGET_ID ? targetBreadth(values,observedAt,{retrievedAt,sha256}) :
+    const fund=sampleFund(s.id);
+    const rebuilt = fund ? holdingTargets(fund,s.metrics[4]?.date,s.metrics[4]?.value,values,observedAt,{retrievedAt,sha256}) :
+      s.id === TARGET_ID ? targetBreadth(values,observedAt,{retrievedAt,sha256}) :
       revenueExpectations(values,{retrievedAt,sha256});
     if (!isDeepStrictEqual(rebuilt,s)) throw Error("Unexpected analyst fields, votes or totals");
-    if (s.id === TARGET_ID && signals.some(row => row.id === gap && row.instruments.some(i => scope.includes(i))))
+    if (s.id !== REVENUE_ID && signals.some(row => row.id === gap && row.instruments.some(i => s.instruments.includes(i))))
       throw Error("Overlapping analyst source coverage");
   }
 }
 
 export function replaceAnalystPanel(snapshot: Snapshot, rows: Signal[]) {
-  if (rows.some(row => !isOurs(row.id))) throw Error("Unexpected analyst observation");
+  if (rows.some(row => !isIssuerObservation(row.id))) throw Error("Unexpected analyst observation");
   const missing = missingSignals(snapshot.cutoff);
-  const targets = rows.some(s => s.id === TARGET_ID), forward = rows.some(s => s.id === REVENUE_ID);
+  const covered = new Set(rows.filter(s=>s.id!==REVENUE_ID).flatMap(s=>s.instruments));
+  const forward = rows.some(s => s.id === REVENUE_ID);
   const analyst = missing.find(s => s.id === gap)!;
-  if (targets) analyst.instruments = analyst.instruments.filter(i => !scope.includes(i));
+  analyst.instruments = analyst.instruments.filter(i => !covered.has(i));
   const results = outstandingResults(missing.find(s => s.id === pending)!,forward);
-  const signals = snapshot.signals.filter(s => !isOurs(s.id) && s.id !== gap && s.id !== pending);
+  const signals = snapshot.signals.filter(s => !isIssuerObservation(s.id) && s.id !== gap && s.id !== pending);
   signals.push(analyst,results,...rows);
   const collectionErrors = snapshot.collectionErrors.filter(msg =>
-    ![gap,pending,TARGET_ID,REVENUE_ID].some(id => msg.startsWith(id + ":")));
+    ![gap,pending].some(id => msg.startsWith(id + ":")) && !isIssuerObservation(msg.split(":")[0]));
   collectionErrors.push(...[analyst,results].map(s => s.id + ": " + s.instruments.join(", ") + ". " + s.summary));
-  const updated = {...snapshot,signals,collectionErrors,sourcesAttempted:snapshot.sourcesAttempted+2};
+  const updated = {...snapshot,signals,collectionErrors,sourcesAttempted:snapshot.sourcesAttempted+4};
   validateAnalystPanel(updated);
   return updated;
 }
