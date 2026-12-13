@@ -92,10 +92,13 @@ export async function openingDelivery(root:string,snapshot:Snapshot,target:strin
     return [{rule:g.rule,family:g.family,scope:g.scope,instrument:c.instrument,step}];
   }));
   const count=(s:Step)=>rows.filter(r=>r.step===s).length;
-  return {target,openAt:clock.openAt,closeAt:clock.closeAt,timing,...receipt,rows,
+  // The live edition is evidence for other studies even when this set has
+  // no eligible inputs. A previous evening's receipt cannot cover the morning.
+  const confirmationDue=timing==="morning" && (receipt.proof==="missing" || receipt.proof==="earlier");
+  return {target,confirmationDue,openAt:clock.openAt,closeAt:clock.closeAt,timing,...receipt,rows,
     review:rows.filter(r=>investigate.has(r.step)).length,accepted:count("accepted"),
     awaitingOpen:count("later")+count("confirm"),missingPrice:count("price"),
-    needsAttention:receipt.proof==="invalid" || rows.some(r=>investigate.has(r.step))};
+    needsAttention:confirmationDue || receipt.proof==="invalid" || rows.some(r=>investigate.has(r.step))};
 }
 export type OpeningDelivery=NonNullable<Awaited<ReturnType<typeof openingDelivery>>>;
 

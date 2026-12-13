@@ -150,7 +150,10 @@ export function ratingsRange(fund:EquityFund,d:EtfDocument,cutoff:string):{bound
   // 0.02 points for input rounding before taking conservative integer bounds.
   const allowance=100-weight+0.02;
   const low=Math.max(-100,Math.floor(balance-allowance));
-  const high=Math.min(100,Math.ceil(balance+allowance));
+  // Math.ceil can yield -0. The original and the JSON draft must compare
+  // identically when the upper bound falls between -1 and 0.
+  const upper=Math.min(100,Math.ceil(balance+allowance));
+  const high=upper===0?0:upper;
   return {bounds:{fund,composition:asOfDate,low,high,coveredTenth:Math.floor(weight/10)},
     computed:new Date(calculated).toISOString()};
 }

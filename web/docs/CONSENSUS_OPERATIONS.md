@@ -116,11 +116,15 @@ Average first across funds on the same exchange date, then across those dates. R
 
 The opening and draft checks expect a registration for each of the 101 dedicated comparisons. A missing registration requires review even if its source has no new reading. Check the named policy, scope and ETF against the original saved registration. Never recreate an earlier timestamp. Other optional studies can be unregistered.
 
+The opening check also looks at the edition as a whole. On the target morning, `confirmationDue` and `editionAction` flag an absent or evening-only receipt even when all registered comparisons have old or missing inputs. Check the final edition with `npm run consensus:verify-live -- --scheduled-preopen` before the bell. An evening receipt by itself is normal before the target morning.
+
 The morning live verifier reopens the actual receipt and each trial after capture. A valid evening receipt still needs same-day confirmation. Exit 2 with a successful public check identifies a private intake issue. Inspect the affected family and ETF, registration, current phase, existing holdout and source records before the opening bell. The read-only check does not retry enrollment or treat a prior edition as current. Once trading starts, never backfill missing entries.
 
 After the close, the check separates an absent daily outcome from a pending transaction or a settled price with no admitted trial. A reserved outcome can correctly remain excluded. An admitted comparison needs a committed record and the matching edition, engine and ETF in the public daily outcome index. A corrupt receipt, duplicate outcome identity or failed replay requires review.
 
 ## Qualifying a new daily vote
+
+The private board and `consensus:daily-rules -- --status` compare the names of **all** saved events, witnesses and admissions, including earlier editions. A witness needs its event. An admission needs both. Any missing link withholds the affected counts and a new review until the original records are verified. The inspection reads no price or return for this check. Unwitnessed events remain excluded. `eligibleForReview` omits previously approved and retired scopes. The new-approval command also checks the inventory under the publication lock. A prior approval can wait for fresh data without consuming another review.
 
 Begin with the [family map](PROSPECTIVE_FAMILY_COVERAGE.md#december-13-daily-qualification). The daily readings on the public roadmap are reproducible from an issue. They can exist before a rule is registered. On the publisher, the private board separately verifies the original deliveries, initial registration, source dates, witnessed entries, settlements and test decisions. No reader request contacts a vendor.
 

@@ -35,7 +35,7 @@ const ratio = (n: number | null, d: number) => d && n !== null ? n + " / " + d :
 
 const gates={
   registered:"Morning check due",unregistered:"Awaiting registration",unverified:"Verify evidence",
-  retired:"Retired",voting:"Voting",calendar:"Release timing",missing:"Missing reading",review:"Review inputs",
+  retired:"Retired",approved:"Approved · waiting for a release",voting:"Voting",calendar:"Release timing",missing:"Missing reading",review:"Review inputs",
   predates:"Earlier observation",needs_witness:"Confirm before open",missed:"Opening missed",
   witnessed:"Enrolled",settling:"Settlement pending",admitted:"Outcome admitted",closed:"Test failed",ready:"Test passed",
 } as const;

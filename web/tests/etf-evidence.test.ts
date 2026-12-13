@@ -165,6 +165,25 @@ test("30 delivery bootstrap, no weekend news refetch, and only ten incremental r
   assert.equal(result.status,"complete");
   assert.equal((await loadEtfEvidence(root,at)).length,9);
 });
+test("a negative balance just inside zero survives a durable draft and exact peer replay",async t=>{
+  const {root,options}=await testRoot(t);
+  const collected=await collectEtfEvidence(root,{...options,receive:async path=>{
+    if(path!==analystPath("SPY"))return options.receive(path);
+    const source=analyst("SPY");
+    const d=delivery(path,{...source,data:{...source.data,weightedConsensus:{
+      ...source.data.weightedConsensus,consensusLabel:"HOLD",distribution:{BUY:0.3,HOLD:0.375,SELL:0.325},
+    }}});
+    return {...d,body:Buffer.from(d.text),temporary:false};
+  }});
+  assert.equal(collected.analysts,4);
+  const original=await loadEtfEvidence(root,at);
+  const rows:typeof original=JSON.parse(JSON.stringify(original));
+  await verifyEtfOriginals(root,rows,at);
+  const spy=rows.find(s=>s.family==="analysts" && s.instruments[0]==="SPY")!;
+  assert.deepEqual(spy.metrics.slice(0,2).map(m=>m.value),[-5,0]);
+  spy.metrics[1].value=-1;
+  await assert.rejects(verifyEtfOriginals(root,rows,at));
+});
 test("one lost date blocks only the affected ETF, a missing rating blocks the entire peer set",async t=>{
   const {root,files,options}=await testRoot(t);
   await collectEtfEvidence(root,options);

@@ -19,6 +19,7 @@ try{
     return checks.length?[{step,message,checks}]:[];
   });
   console.log(JSON.stringify({edition:id,asOf:board.asOf,...details,
+    editionAction:d.confirmationDue?deliverySteps.confirm:null,
     registered:board.registered,verified:board.verified,predates:board.predates,eligible:board.eligible,
     enrolled:board.enrolled,actions},null,2));
   if(d.needsAttention)process.exitCode=2;

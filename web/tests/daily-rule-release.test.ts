@@ -3,6 +3,7 @@ import {readFile} from "node:fs/promises";
 import test from "node:test";
 import {asIssuedConsensus,asIssuedSignals,versionedConsensus} from "../lib/consensus/as-issued.ts";
 import {dailyRuleBook,nextRuleVersion,readRuleBook,type DailyRuleDecision} from "../lib/consensus/daily-rule-book.ts";
+import {unspentReviews,trialDecision} from "../lib/consensus/daily-trial-monitor.ts";
 import {dailyRuleStatus} from "../lib/consensus/daily-rule-status.ts";
 import {dailyPoint} from "../lib/consensus/daily-rule-features.ts";
 import {dailyRules,dailyRuleHashes,dailyTrialPolicy,equities,type DailyRule,type RuleFund} from "../lib/consensus/daily-rule-protocol.ts";
@@ -234,4 +235,21 @@ test("the market review requires separate four-fund gates for the same method an
   ])assert.equal(review([bad,...group.slice(1)] as TrialRow[]),null);
   assert.throws(()=>matchingTrialReview(group,rule,"TLT"),/scope/);
   assert.match(matchingTrialReview([trial("bond-managers","TLT","TLT")],"bond-managers","TLT").sha256!,/^[a-f0-9]{64}$/);
+});
+
+test("a sealed success can only appear for new review before a decision",()=>{
+  const rule="fund-session",scope="QQQ",group=[trial(rule,scope,scope)];
+  const result=matchingTrialReview(group,rule,scope);
+  assert.ok(result.sha256);
+  const grant={...simulated(rule,scope),reviewSha256:result.sha256};
+  const retire={...simulated(rule,scope,2),action:"retire" as const,reviewSha256:result.sha256};
+  assert.deepEqual(unspentReviews(group,readRuleBook([])),[result]);
+  for(const actions of [[grant],[grant,retire]]){
+    const book=readRuleBook(actions);
+    assert.deepEqual(unspentReviews(group,book),[]);
+    assert.equal(trialDecision(rule,scope,book)?.action,actions.at(-1)?.action);
+    assert.deepEqual(matchingTrialReview(group,rule,scope),result);
+    const other=unspentReviews([trial(rule,"SPY","SPY")],book);
+    assert.equal(other[0].scope,"SPY");
+  }
 });

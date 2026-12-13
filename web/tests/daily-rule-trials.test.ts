@@ -3,9 +3,10 @@ import {mkdtemp, readFile, readdir, rm} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import test from "node:test";
-import {durableJSON} from "../lib/publication-storage.ts";
+import {durableDirectory,durableJSON} from "../lib/publication-storage.ts";
 import {freezeConsensus} from "../lib/consensus/as-issued.ts";
 import {positioning} from "../lib/consensus/collector.ts";
+import {completeTrialLinks,monitoredTrials} from "../lib/consensus/daily-trial-monitor.ts";
 import {dailyRuleBoard} from "../lib/consensus/daily-rule-board.ts";
 import {openingDelivery} from "../lib/consensus/opening-delivery.ts";
 import {inspectPendingRules} from "../lib/consensus/pending-rule-check.ts";
@@ -362,6 +363,22 @@ test("original CFTC publication through a witnessed opening and first TLT native
   assert.equal(changed?.needsAttention,true);
   await durableJSON(file,snapshot);
   assert.equal(reads,1,"opening delivery never opens an outcome");
+  const intact=()=>completeTrialLinks(root,rule,"TLT");
+  assert.equal(await intact(),true);
+  const where=join(root,study.registrationPath,"..","TLT");
+  for(const part of ["events","witnesses"]){
+    const path=join(where,part,edition+".json");
+    const saved=JSON.parse(await readFile(path,"utf8"));
+    await rm(path);
+    assert.equal(await intact(),false);
+    const later=(await monitoredTrials(root)).find(r=>r.rule===rule && r.instrument==="TLT")!;
+    assert.equal(later.stage,"private_evidence_needs_review");
+    assert.equal(later.train,null);
+    assert.equal(later.reviewCandidate,null);
+    assert.equal(reads,1);
+    await durableJSON(path,saved,true);
+    assert.equal(await intact(),true);
+  }
   for(const headers of [[],[header,header],[{...header,sha256:digest("different")}]]){
     await writeIndex(headers);
     assert.equal(await status(),"private_evidence_needs_review");
@@ -413,4 +430,33 @@ test("a missing dedicated registration requires attention even while its feed is
   assert.match(html,/bond-managers/);
   assert.doesNotMatch(html,/registration\.json|private-labels|sha256|020601F/);
   await assert.rejects(readFile(path),{code:"ENOENT"});
+});
+
+test("a quiet issue still needs a same-day public check on its forecast morning",async t=>{
+  const root=await mkdtemp(join(tmpdir(),"rule-quiet-opening-"));
+  t.after(()=>rm(root,{recursive:true,force:true}));
+  const day="2026-12-14",evening="2026-12-13T23:30:00.000Z",morning=day+"T12:45:00.000Z";
+  t.mock.timers.enable({apis:["Date"],now:Date.parse(morning)});
+  const snapshot=JSON.parse(await readFile(base,"utf8")) as Snapshot;
+  const inspect=(asOf:string)=>openingDelivery(root,snapshot,day,asOf,[]);
+  const missing=await inspect(morning);
+  assert.equal(missing?.proof,"missing");
+  assert.equal(missing?.needsAttention,true);
+  assert.equal(missing?.rows.length,0);
+  const file=join(root,"public/consensus",snapshot.id+".json");
+  await durableDirectory(join(root,"public/consensus"),0o700);
+  await durableJSON(file,snapshot);
+  const index=Buffer.from(JSON.stringify([{id:snapshot.id,issuedAt:snapshot.issuedAt,
+    engineVersion:snapshot.engineVersion,sha256:digest(snapshot)}]));
+  const receipt=async (stamp:string)=>recordPreopenReceipt(root,day,snapshot.id,await readFile(file),index,stamp);
+  await receipt(evening);
+  assert.equal((await inspect(evening))?.needsAttention,false);
+  const early=await inspect(morning);
+  assert.equal(early?.proof,"earlier");
+  assert.equal(early?.needsAttention,true);
+  await receipt(morning);
+  const confirmed=await inspect(morning);
+  assert.equal(confirmed?.proof,"confirmed");
+  assert.equal(confirmed?.needsAttention,false);
+  assert.deepEqual(confirmed?.rows,[]);
 });

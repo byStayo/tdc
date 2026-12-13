@@ -1,5 +1,5 @@
 import {dailyPoint,dailyReleaseAfter,dailyRuleWindow,nextRuleTarget} from "./daily-rule-features.ts";
-import {trialReviews,type TrialRow} from "./daily-rule-review.ts";
+import {type TrialRow} from "./daily-rule-review.ts";
 import {dailyRuleStatus} from "./daily-rule-status.ts";
 import {dailyRuleTrials,dailySourceSeal,verifyDailyPoint,withDailyRuleBatch} from "./daily-rule-trials.ts";
 import {openingDelivery} from "./opening-delivery.ts";
@@ -7,12 +7,12 @@ import {digest} from "./history.ts";
 import {iwmStatementStatus} from "./iwm-statement-source.ts";
 import {listedIncomeStatus} from "./listed-income-source.ts";
 import {readStudyArchive} from "./study-input-preview.ts";
-import {dailyTrialReadiness} from "./study-readiness.ts";
+import {monitoredTrials,trialDecision,unspentReviews} from "./daily-trial-monitor.ts";
 import {newYorkDate} from "./time.ts";
 import type {Snapshot} from "./types.ts";
 
 type PublicCheck=ReturnType<typeof dailyRuleStatus>[number];
-type Gate="registered"|"unregistered"|"unverified"|"retired"|"voting"|"calendar"|"missing"|"review"|"predates"|
+type Gate="registered"|"unregistered"|"unverified"|"retired"|"approved"|"voting"|"calendar"|"missing"|"review"|"predates"|
   "needs_witness"|"missed"|"witnessed"|"settling"|"admitted"|"closed"|"ready";
 type Check={
   gate:Gate;detail:string;native:boolean|null;
@@ -27,7 +27,11 @@ async function examine(root:string,snapshot:Snapshot,seal:string,asOf:string,sou
   const {rule,scope,target}=source;
   if(row.stage==="private_evidence_needs_review" || (row.registeredAt && row.registeredAt>asOf))
     return result("unverified","Check the registration, witnesses and sealed phase records.");
+  const decision=trialDecision(rule,scope);
+  if(decision?.action==="retire")return result("retired","A retirement has closed this test. Earlier editions stay as issued.");
   if(source.state==="retired")return result("retired",source.reason);
+  if(decision && source.state!=="voting")
+    return result("approved","Approved. This edition has no vote from the rule. Wait for a qualifying release after approval.");
   if(row.stage==="failed_gates")return result("closed","This one-time comparison failed. Leave the test set closed.");
   if(row.stage==="ready_for_review" && source.state!=="voting")
     return result("ready","This individual test passed. Confirm every required comparison and review publication rights.");
@@ -66,8 +70,8 @@ async function examine(root:string,snapshot:Snapshot,seal:string,asOf:string,sou
 export async function dailyRuleBoard(root:string,edition:string,asOf:string) {
   const snapshot=await readStudyArchive(root,edition,asOf);
   const seal=digest(snapshot);
-  const trials=await dailyTrialReadiness(root);
-  const approvals=trialReviews(trials);
+  const trials=await monitoredTrials(root);
+  const approvals=unspentReviews(trials);
   const target=nextRuleTarget(snapshot.issuedAt);
   const groups:Row[]=[];
   await withDailyRuleBatch(async()=>{
@@ -75,7 +79,7 @@ export async function dailyRuleBoard(root:string,edition:string,asOf:string) {
       const members=trials.filter(t=>t.rule===source.rule && t.scope===source.scope);
       if(members.length!==source.comparisons.length || !source.comparisons.every(f=>members.some(t=>t.instrument===f)))
         throw Error("Unexpected private trial scope");
-      const ready=approvals.some(r=>r.rule===source.rule && r.scope===source.scope && r.sha256!==null);
+      const ready=approvals.some(r=>r.rule===source.rule && r.scope===source.scope);
       const checks:Check[]=[];
       for(const member of members){
         const {registeredAt,stage,instrument,enrolled,confirmed,train,validation,test,blockers}=member;
