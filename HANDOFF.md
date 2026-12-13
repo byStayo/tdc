@@ -1,3 +1,9 @@
+## December 12 at 11:55 p.m. Eastern · Pending collection and early close
+
+The private [study board](web/docs/CONSENSUS_OPERATIONS.md#daily-evidence-and-private-study-progress) now refreshes during the existing weekday collection. Commit `6abcfc78e1a12832c667e17b187b2080f68f3747` compares the unpublished draft with the pinned base edition. A replay of the last two editions counted five additional technical observations and three premarket inputs, with no duplication across scopes. Thirteen tests, the targeted type check and expanded table checks at 320, 390, 768 and 1280 pixels passed. The first weekday run is still due. No schedule changed.
+
+The [November 27 exchange file](https://www.nasdaqtrader.com/files/crosses/CrossStats20261127.txt) has 4,579 dated symbol rows. Both Nasdaq opening crosses had full lots. The QQQ and TLT closing volumes matched both separately verified [listing executions](https://getmarkethistory.com/docs/auction-close/). QQQ's first minute contained multiple prices. Neither opening execution price can be determined from the volume file. The Nasdaq [public ITCH inventory](https://emi.nasdaq.com/ITCH/Nasdaq%20ITCH/) did not include this session. The private listing replay passed at `2026-12-13T04:55:51.174Z`, with two matches and zero settlements. Thirteen auction tests and the targeted type check passed.
+
 ## December 12 at 11:37 p.m. Eastern · Dated market odds and a free social check
 
 Commit `5b79fb32dfc6e156b087b8cc5badfe4fcdbb76f8` wired two credited [daily event datasets](web/docs/CONSENSUS_OPERATIONS.md#daily-inflation-and-fed-market-data) and a [separate SPY study](web/docs/PROSPECTIVE_FAMILY_COVERAGE.md#december-12-forward-inventory). Registration was recorded at 04:35:17.671 UTC on December 13. The earlier live CPI quote is ineligible. Twelve policies now cover 26 cohorts across eleven research families. The original TLT auction, holdouts, production model and scoring rules are unchanged.

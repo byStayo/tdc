@@ -3,6 +3,7 @@ import { exchangeSession, exchangeSessions } from "./exchange-calendar.ts";
 import { readVerifiedPrivateRegularDaily } from "./free-regular-daily.ts";
 import { firstRateIssuerActionProof } from "./market-history-actions.ts";
 import { loadListingCloses, loadTltDailySplits, type NasdaqFund } from "./market-history-auctions.ts";
+import { checkSavedCrossVolumes } from "./short-cross-volumes.ts";
 import { readTltIssuer } from "./market-history-settlement.ts";
 
 type Bar = { session: string; open: number; close: number };
@@ -71,7 +72,8 @@ export async function reviewListingWindow(root: string, {from,through}: {from:st
   const selected = (symbol: NasdaqFund) => daily.find(r => r.fund === symbol)!.bars
     .filter(r => r.session >= from && r.session <= through);
   const days = exchangeSessions(from, through);
-  const result = { scope: "private-listing-comparison", from, through, settlement: false, openingExecutions: false,
+  const shortSessionVolumes: Awaited<ReturnType<typeof checkSavedCrossVolumes>> = [];
+  const result = { shortSessionVolumes, scope: "private-listing-comparison", from, through, settlement: false, openingExecutions: false,
     dailyReceipt: daily[0].receiptSha256 };
   const executions = [];
   const unavailable: string[] = [];
@@ -83,6 +85,11 @@ export async function reviewListingWindow(root: string, {from,through}: {from:st
       const listing = await loadListingCloses(root, symbol, from, through, {live,signal});
       if (!listing) { unavailable.push(symbol + "_close_missing"); continue; }
       executions.push(compareListingExecutions(bars, listing));
+      const crossChecks = await checkSavedCrossVolumes(root, listing);
+      shortSessionVolumes.push(...crossChecks);
+      for (const cross of crossChecks)
+        if (cross.status==="difference" || cross.status==="unverified")
+          unavailable.push(symbol+"_cross_volume_"+cross.status+"_"+cross.session);
       if (symbol === "TLT") tlt = listing;
     } catch { unavailable.push(symbol + "_close_unverified"); }
   }
