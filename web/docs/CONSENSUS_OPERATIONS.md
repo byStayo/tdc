@@ -2,6 +2,18 @@
 
 Each production build generates `/research/connections.html` from the reviewed edition and completed evaluation. The home page and methodology link to it. From `web`, `npm run --silent consensus:connections -- --html` reproduces the standalone chart with the product features, every source label, its measurements and all 18 fund and horizon views. The chart includes the settled and pending forecast counts and the historical ETF price comparison. `--json` yields the same underlying counts. Supply an edition ID to reproduce only the information available when it was issued.
 
+## Job openings and hires
+
+Daily preparation reads the [BLS archive](https://www.bls.gov/bls/news-release/jolts.htm), the latest release and the previous one. Keep `.consensus/private-jolts-live/v1` private. The output combines the seasonally adjusted US totals from Tables 1 and 2. The agreement check covers both monthly changes, the two rates, the prior month’s first publication and the next scheduled release. Openings refer to the last business day. Hires cover the entire month. Dates on the chart mark month ends.
+
+On December 1 the [October release](https://www.bls.gov/news.release/archives/jolts_12012026.htm) revised [September](https://www.bls.gov/news.release/archives/jolts_11032026.htm) openings by 2,000 and hires by 67,000. The new figures show 214,000 more openings and 104,000 fewer hires than the revised September numbers. The next scheduled release is [January 5 at 10 a.m. Eastern](https://www.bls.gov/schedule/news_release/jolts.htm). The current comparison expires exactly then. Check `jolts` in the preparation receipt. The draft and issue-time checks replay both originals. A changed table, invalid release time, revision notice or conflict blocks the comparison. A network outage can only retain an unexpired verified packet. Attribution follows the [BLS reuse notice](https://www.bls.gov/opub/copyright-information.htm). This monthly observation is separate from the dated editorial review.
+
+### Historical IWM comparison
+
+Replay with `npm run consensus:research-jolts-iwm -- replay` from the publishing host. The [policy](../scripts/jolts-iwm-policy.json) predates collection. Keep the reservation and the original tables, pricing receipts and results inside `.consensus/private-jolts-iwm`. The code and 84/28/29 day partitions were sealed before any outcome request. Never reserve an alternate sample. A future change to a pinned parser needs a new method version.
+
+The 2008–2021 archive contains 168 releases. Nineteen carried notices of corrections, errors or reissues and one had a contradictory index label. Seven of the remaining targets belonged to the prior H.6 study. All 141 selected IWM daily directions agreed between raw and split-adjusted receipts. The [owner board](../.consensus/private-research/study-progress.html#prelaunch-results) compares adding hiring growth to opening growth. The test Brier error rose from 0.277716 to 0.278256. The training rate and even odds both scored 0.250000. An independent Python calculation reproduced the inputs, model fits, paired uncertainty bounds and decision. No promotion. The retrospective result cannot supply prospective test days.
+
 ## Federal Reserve projections
 
 In **Every signal → Rates & bonds**, compare two consecutive projections for the year after the most recent meeting. The [FOMC calendar](https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm) identifies the two starred meetings and the next scheduled update. Use the release at 2 p.m. New York time, with the printed day and zone. Keep retrieval and issue times separate. The previous data expire at 2 p.m. on the next scheduled release even if a new file is late.

@@ -74,6 +74,7 @@ export interface Signal {
   /** Retrospective, dated analyst expectations and same-quarter SEC filings. */
   issuerMargin?: typeof import("./issuer-margin-review.ts").MARGIN_FACTS;
   /** Consecutive official projection releases for one calendar year. */
+  jolts?: import("./jolts-signal.ts").JoltsEvidence;
   fedProjections?: import("./fed-projections.ts").ProjectionEvidence;
   /** Policy forecast for an identical future period in two consecutive dealer surveys. */
   dealerPolicy?: import("./dealer-policy.ts").DealerPolicyEvidence;

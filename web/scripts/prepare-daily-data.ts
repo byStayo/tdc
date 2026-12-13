@@ -14,6 +14,7 @@ import {collectForeignDuration} from "../lib/consensus/foreign-duration-source.t
 import {prepareListedIncome} from "../lib/consensus/listed-income-source.ts";
 import {prepareIwmStatements} from "../lib/consensus/iwm-statement-source.ts";
 import {prepareIwmEarnings} from "../lib/consensus/iwm-earnings-source.ts";
+import {collectJolts} from "../lib/consensus/jolts-source.ts";
 import {collectProjections} from "../lib/consensus/fed-projections-source.ts";
 import {collectDealerOutlook} from "../lib/consensus/dealer-auction-source.ts";
 import {collectBuybacks} from "../lib/consensus/treasury-buybacks-source.ts";
@@ -60,6 +61,9 @@ let failure: { error: unknown } | undefined;
 const rangeAbort = new AbortController();
 const stocktwitsJob = mode.weekday
   ? weekdayStocktwits(PROJECT_ROOT).catch(()=>({status:"unavailable"})) : Promise.resolve(null);
+const joltsJob=collectJolts(PROJECT_ROOT)
+  .then(s=>({status:"verified",period:s.jolts!.current.period,releasedAt:s.source.releasedAt,nextAt:s.jolts!.nextReleaseAt}))
+  .catch(()=>({status:"jolts_unavailable"}));
 const projectionsJob=collectProjections(PROJECT_ROOT)
   .then(s=>({status:"verified",observedAt:s.source.observedAt,target:s.fedProjections!.target}))
   .catch(()=>({status:"fed_projections_unavailable"}));
@@ -158,8 +162,8 @@ try {
     : {status:"skipped_public_only"};
   // The draft fixes its cutoff on entry. Join every independent collector
   // first so a slower source cannot miss its own publication window.
-  const [wholesaleMarketOrders,treasuryBuybacks,japanLongYields,dealerOutlook,germanLongYields,savingsPurchases,twInstitutions,danishHouseholds,realYields,projections]=await Promise.all(
-    [wholesaleJob,buybackJob,japanLongJob,dealerJob,foreignDurationJob,savingsJob,twInstitutionsJob,danishJob,realYieldsJob,projectionsJob]);
+  const [wholesaleMarketOrders,treasuryBuybacks,japanLongYields,dealerOutlook,germanLongYields,savingsPurchases,twInstitutions,danishHouseholds,realYields,projections,jolts]=await Promise.all(
+    [wholesaleJob,buybackJob,japanLongJob,dealerJob,foreignDurationJob,savingsJob,twInstitutionsJob,danishJob,realYieldsJob,projectionsJob,joltsJob]);
   const curve = evidence.sources.find(source => source.id === TREASURY_CURVE_ID && source.status === "ok");
   const consensus = await collect("publish-consensus.ts", curve ? ["--prepared-treasury", basename(output), digest(evidence)] : []);
   const issuerRevenue = await collect("research-issuer-revenue.ts", ["--collect-only"], 60_000)
@@ -209,6 +213,7 @@ try {
     germanLongYields,
     realYields,
     projections,
+    jolts,
     danishHouseholds,
     savingsPurchases,
     twInstitutions,
@@ -231,6 +236,6 @@ try {
   throw error;
 } finally {
   rangeAbort.abort();
-  await Promise.all([projectionsJob, rangeJob, tltPremarketJob, stocktwitsJob, issuerAnalystJob, wholesaleJob, japanLongJob, buybackJob, dealerJob, foreignDurationJob,savingsJob,twInstitutionsJob,danishJob,realYieldsJob]);
+  await Promise.all([joltsJob, projectionsJob, rangeJob, tltPremarketJob, stocktwitsJob, issuerAnalystJob, wholesaleJob, japanLongJob, buybackJob, dealerJob, foreignDurationJob,savingsJob,twInstitutionsJob,danishJob,realYieldsJob]);
   await finishPublicationLock(release, failure);
 }

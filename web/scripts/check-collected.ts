@@ -28,6 +28,8 @@ const {verifyIssuerAnalystOriginals}=await import("../lib/consensus/issuer-analy
 const {verifyHoldingTargets}=await import("../lib/consensus/holding-target-source.ts");
 await verifyIssuerAnalystOriginals(root,draft);
 await verifyHoldingTargets(root,draft);
+const {verifyJoltsOriginals}=await import("../lib/consensus/jolts-source.ts");
+await verifyJoltsOriginals(root,draft.signals,draft.cutoff);
 const {verifyProjectionOriginals}=await import("../lib/consensus/fed-projections-source.ts");
 await verifyProjectionOriginals(root,draft.signals,draft.cutoff);
 const {verifyIssuerMargin}=await import("../lib/consensus/issuer-margin-source.ts");

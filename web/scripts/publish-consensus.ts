@@ -46,6 +46,8 @@ import {BUYBACK_ID,replaceBuyback} from "../lib/consensus/treasury-buybacks.ts";
 import {loadBuybacks} from "../lib/consensus/treasury-buybacks-source.ts";
 import {JGB_ID,replaceJapanLongBonds} from "../lib/consensus/japan-long-bonds.ts";
 import {loadJapanLongBonds} from "../lib/consensus/japan-long-bonds-source.ts";
+import {JOLTS_ID,replaceJolts} from "../lib/consensus/jolts-signal.ts";
+import {loadJolts} from "../lib/consensus/jolts-source.ts";
 import {FED_PROJECTIONS,replaceProjections} from "../lib/consensus/fed-projections.ts";
 import {loadProjections} from "../lib/consensus/fed-projections-source.ts";
 import {MARGIN_ID,replaceIssuerMargin} from "../lib/consensus/issuer-margin.ts";
@@ -240,6 +242,13 @@ if (!scoped || sessionInputs || analystOnly || snapshot.signals.some(s=>s.id===M
     return null;
   });
   if (row || snapshot.signals.some(s=>s.id===MARGIN_ID)) snapshot=replaceIssuerMargin(snapshot,row);
+}
+if (!scoped || sessionInputs || snapshot.signals.some(s=>s.id===JOLTS_ID)) {
+  const report=await loadJolts(root,snapshot.cutoff).catch(()=>{
+    console.error("The two BLS openings and hires tables could not be reconciled.");
+    return null;
+  });
+  snapshot=replaceJolts(snapshot,report);
 }
 if (!scoped || sessionInputs || snapshot.signals.some(s=>s.id===FED_PROJECTIONS)) {
   const report=await loadProjections(root,snapshot.cutoff).catch(()=>{

@@ -2,8 +2,8 @@ import { join } from "node:path";
 import { digest } from "./history.ts";
 import { readResearchReceipt } from "./research-price-capture.ts";
 
-// Both immutable reports were independently reconstructed from the native
-// receipts with scripts/verify-funding-and-skew.py. No predictions are exposed.
+// Only aggregate results from frozen, independently reproduced comparisons.
+// No intraday observations, daily labels, or predictions are exposed.
 const cases = [
   { fund:"IWM", label:"Euro funding dispersion", field:"international",
     path:"private-research/funding-dispersion-v1/prelaunch-comparison.json",
@@ -12,11 +12,19 @@ const cases = [
     path:"private-market-history/prelaunch-spy-spx-skew-v1/comparison.json",
     sha:"678ae2e62311745f0984c21897f5ea1c1d1adea35f6eb6902e12d4907162cee5" },
 ] as const;
+const monthly = [
+  { label:"Hiring alongside job openings", path:"private-jolts-iwm/result.json",
+    sha:"12c1262750c46d35a84f117d26557e9143f0131e886174bb8944029faa925635" },
+  { label:"Retail money funds alongside deposits", path:"private-h6-retail-iwm/result.json",
+    sha:"96fc8e5be6dc43fa8a78169dabd0b5625028e859480d6b5460b60270fe7cb388" },
+] as const;
+type Monthly = { pairedCandidates:number; train:number; validation:number; test:number;
+    control:number; combined:number; passed:boolean; trainingBase:number; coin:number };
 type Result = { evaluation: { samples:number; train:number; validation:number; test:number;
     control:number; candidate:number; international:number; researchPass:boolean } };
 
 export async function privatePrelaunchStatus(root:string) {
-  return Promise.all(cases.map(async c => {
+  const comparisons = cases.map(async c => {
     const {fund, label} = c;
     try {
       const report = await readResearchReceipt<Result>(join(root,".consensus",c.path));
@@ -28,5 +36,20 @@ export async function privatePrelaunchStatus(root:string) {
     } catch {
       return {fund,label,status:"review" as const};
     }
-  }));
+  });
+  const additional = monthly.map(async c => {
+    const fund = "IWM" as const;
+    const { label } = c;
+    try {
+      const report = await readResearchReceipt<Monthly>(join(root,".consensus",c.path));
+      if (!report) return {fund,label,status:"missing" as const};
+      if (digest(report)!==c.sha) throw Error("Monthly comparison differs");
+      const {pairedCandidates:samples,train,validation,test,control,passed:researchPass,combined:candidate,
+        trainingBase,coin} = report;
+      return {fund,label,status:"verified" as const,samples,train,validation,test,control,researchPass,candidate,trainingBase,coin};
+    } catch {
+      return {fund,label,status:"review" as const};
+    }
+  });
+  return Promise.all([...comparisons,...additional]);
 }

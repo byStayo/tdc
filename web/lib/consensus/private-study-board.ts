@@ -132,17 +132,18 @@ export function renderRuleProgress(board?:DailyRuleBoard) {
 type Prelaunch=Awaited<ReturnType<typeof privatePrelaunchStatus>>;
 export function renderPrelaunch(rows?:Prelaunch) {
   if(!rows?.length || rows.every(r=>r.status==="missing")) return "";
-  return `<h2 id="prelaunch-results">IWM funding and SPY options</h2>
+  return `<h2 id="prelaunch-results">IWM and SPY historical tests</h2>
     <p>We tested whether a second input improved forecasts on earlier dates set aside for testing.
     A lower Brier score means a smaller probability error. Each input needed to beat the control,
     the training rate and a 50% forecast by more than 0.01.</p>
-    <div class="checks">${rows.map(r=>`<section>
+    <div class="checks historical">${rows.map(r=>`<section>
     <small>${text(r.fund)} · ${text(r.label)}</small>
     ${r.status!=="verified"?`<h3>${r.status==="missing"?"No receipt":"Recheck the original"}</h3>`:
     `<h3>${r.researchPass?"Passed the historical test":"Failed the historical test"}</h3>
       <p>Control ${r.control.toFixed(6)} · With input ${r.candidate.toFixed(6)}</p>
+      ${"trainingBase" in r ? `<p>Training rate ${r.trainingBase.toFixed(6)} · Even odds ${r.coin.toFixed(6)}</p>` : ""}
       <p>${r.samples.toLocaleString("en-US")} sessions · ${r.train} training · ${r.validation} validation · ${r.test} test</p>`}</section>`).join("")}</div>
-    <p>IWM compares U.S. overnight lending with the euro rate distribution added. SPY compares VIX with SKEW added. Two independent programs reproduced the results from data before the first public edition.</p>`;
+    <p>For IWM, we tested whether euro rates added to US overnight lending, hires added to vacancies, and money funds added to deposits. For SPY, we tested SKEW alongside VIX. These tests use dates before the first public edition and do not count toward live qualification.</p>`;
 }
 
 type Japan=Awaited<ReturnType<typeof privateJapanStatus>>;
@@ -352,7 +353,7 @@ export function renderUpcomingReleases(result?:RevenueProgress){
       ${"basis" in row.filing?`<small>${row.filing.basis==="exact"?"Exact filing match":"Overlapping rounding intervals"}</small>`:""}</section>`).join("")}</div>`;
 }
 
-function renderMonitor(progress: Progress, replay: Replay, intake: Intake, collection: PendingCollection, prices: Prices, international: International, filings: Filings, japan: Japan, archive: ArchivePrices, rules?:DailyRuleBoard, releases?:RevenueProgress) {
+function renderMonitor(progress: Progress, replay: Replay, intake: Intake, collection: PendingCollection, prices: Prices, international: International, filings: Filings, japan: Japan, archive: ArchivePrices, rules?:DailyRuleBoard, releases?:RevenueProgress, prelaunch?:Prelaunch) {
   const clearing = { before_cutoff:"All five reports arrived before this edition’s cutoff.",
     after_cutoff:"All five reports arrived after the cutoff. They need a later edition to qualify by time.",
     missing:"No complete report is saved.", review:"Check the private receipt." };
@@ -378,7 +379,7 @@ function renderMonitor(progress: Progress, replay: Replay, intake: Intake, colle
   return `<h1>${market.voting} of ${rows.length} daily market votes</h1>
     <p>Published ${text(issued)} ET · ${market.measured} families have a market reading, including the ${market.voting} voting rules.
     Open a family to see its next requirement. Each ETF has its own inputs and eligible outcomes.</p>
-    <nav><a href="#family-grid">All families</a>${rules?.delivery?'<a href="#delivery">Opening checks</a>':""}${rules?'<a href="#qualification">Daily voting rules</a>':""}${archive?'<a href="#archive-checks">Pending outcomes</a>':""}${prices?'<a href="#price-checks">Price checks</a>':""}${international?'<a href="#international-test">International test</a>':""}${filings?'<a href="#filing-test">News test</a>':""}${japan?'<a href="#japan-test">TLT test</a>':""}${releases?'<a href="#next-earnings">Revenue checks</a>':""}<a href="#scores">Daily replay</a><a href="#family-impact">Family impact</a><a href="#studies">Next open</a></nav>
+    <nav><a href="#family-grid">All families</a>${rules?.delivery?'<a href="#delivery">Opening checks</a>':""}${rules?'<a href="#qualification">Daily voting rules</a>':""}${archive?'<a href="#archive-checks">Pending outcomes</a>':""}${prices?'<a href="#price-checks">Price checks</a>':""}${international?'<a href="#international-test">International test</a>':""}${filings?'<a href="#filing-test">News test</a>':""}${japan?'<a href="#japan-test">TLT test</a>':""}${releases?'<a href="#next-earnings">Revenue checks</a>':""}${prelaunch?.some(r=>r.status!=="missing")?'<a href="#prelaunch-results">Historical tests</a>':""}<a href="#scores">Daily replay</a><a href="#family-impact">Family impact</a><a href="#studies">Next open</a></nav>
     <div class="scope-grid">${scopes.map(({ instrument, voting, measured }) =>
       `<div><b>${text(instrument)}</b><strong>${voting}/${rows.length} votes</strong>${measured} readings</div>`).join("")}</div>
     ${renderOpeningDelivery(rules)}
@@ -545,12 +546,13 @@ export function renderStudyBoard(progress: Progress, replay: Replay, preview?: I
     #qualification details:target>summary{background:#1d302a}
     #qualification .study{overflow-wrap:anywhere}
     .checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr));gap:12px}
+    @media(min-width:760px){.checks.historical{grid-template-columns:repeat(2,minmax(0,1fr))}}
     .checks section{background:#141d20;overflow-wrap:anywhere;padding:18px}.checks h3{margin:7px 0}
     .checks summary{padding:12px 0;cursor:pointer}.checks li{margin-bottom:6px}
     @media(max-width:500px){.scope-grid,.matrix tr{grid-template-columns:repeat(2,1fr)}}
     @media(max-width:720px){.study{grid-template-columns:1fr;gap:6px}table{font-size:12px}}
     </style><main><small>THE DAILY CONSENSUS · PRIVATE · CHECKED ${text(when)} ET</small>
-    ${renderMonitor(progress, replay, intake, collection, prices, international, filings, japan, archive,rules,releases)}
+    ${renderMonitor(progress, replay, intake, collection, prices, international, filings, japan, archive,rules,releases,prelaunch)}
     ${renderRuleProgress(rules)}
     ${receipts?renderIntakeReceipts(receipts):""}
     ${social ? `<h2 id="social-connections">Social connections</h2>
@@ -561,7 +563,8 @@ export function renderStudyBoard(progress: Progress, replay: Replay, preview?: I
     ${social.stocktwitsCheck ? `<p><strong>Text check across funds</strong> · ${text(social.stocktwitsCheck)}. Each person counts once across all five streams. Market directions stay separate.</p>` : ""}
     ${social.stocktwitsMood ? `<p><strong>General mood vs. self-tags</strong> · ${text(social.stocktwitsMood)}. VADER scores the language in each post. The comparison uses the most common self-tag for that same set of posts.</p>` : ""}
     ${social.stocktwitsFinance ? `<p><strong>Financial language vs. self-tags</strong> · ${text(social.stocktwitsFinance)}.
-    The comparison uses only posts that both methods can score. A tag describes the author’s view. It gives no evidence of a correct forecast.</p>` : ""}
+    ${social.stocktwitsFinance==="Direct comparison available"?"The direct comparison uses the same authors for both methods.":
+      "A direct comparison needs ten tagged authors whose posts both methods can score."} An author’s tag describes a view. It gives no evidence of a correct forecast.</p>` : ""}
     ${social.stocktwitsExpiresAt ? `<p>Stocktwits check expires ${text(new Date(social.stocktwitsExpiresAt).toLocaleString("en-US",{timeZone:"America/New_York",dateStyle:"medium",timeStyle:"short"}))} ET.</p>` : ""}` : ""}
     ${social ? renderPlatformCoverage(social.platforms) : ""}
     ${social ? renderSocialContinuity(social.continuity) : ""}

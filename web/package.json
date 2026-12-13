@@ -111,6 +111,7 @@
     "consensus:research-nyfed-desk-survey": "python3 -B scripts/research-nyfed-desk-survey.py",
     "consensus:research-spy-close-location": "node --experimental-strip-types scripts/research-spy-close-location.ts",
     "consensus:research-issuer-guidance-qqq": "node --experimental-strip-types scripts/research-issuer-guidance-qqq.ts",
+    "consensus:research-jolts-iwm": "node --experimental-strip-types scripts/research-jolts-iwm.ts",
     "consensus:research-fomc-eve": "node --experimental-strip-types scripts/research-fomc-eve.ts",
     "consensus:research-tic-treasury": "node --experimental-strip-types scripts/research-tic-treasury.ts",
     "consensus:research-bls-payroll": "node --experimental-strip-types scripts/research-bls-payroll-news.ts --cached",
