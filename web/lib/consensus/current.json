@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "id": "2026-12-13T00-14-03-125Z",
-  "issuedAt": "2026-12-13T00:14:03.125Z",
-  "cutoff": "2026-12-13T00:09:59.301Z",
+  "id": "2026-12-13T01-42-05-980Z",
+  "issuedAt": "2026-12-13T01:42:05.980Z",
+  "cutoff": "2026-12-13T01:36:13.798Z",
   "origin": "prospective",
   "engineVersion": "consensus-rules-2.0.0",
   "signals": [
@@ -29604,6 +29604,337 @@
       }
     },
     {
+      "id": "firstrate-technical-MARKET",
+      "family": "technicals",
+      "title": "U.S. equity ETF breadth",
+      "shortLabel": "U.S. equity ETF breadth",
+      "instruments": [
+        "MARKET"
+      ],
+      "directionalInstruments": [],
+      "status": "available",
+      "summary": "2 of four equity ETFs advanced from the previous close on 2026-12-11.",
+      "staleAfterDays": 5,
+      "unit": "ETFs",
+      "series": [
+        {
+          "date": "2026-12-11",
+          "value": 2
+        }
+      ],
+      "metrics": [
+        {
+          "label": "Advancing ETFs",
+          "value": 2,
+          "unit": "ETFs",
+          "date": "2026-12-11"
+        },
+        {
+          "label": "Declining ETFs",
+          "value": 2,
+          "unit": "ETFs",
+          "date": "2026-12-11"
+        },
+        {
+          "label": "Unchanged ETFs",
+          "value": 0,
+          "unit": "ETFs",
+          "date": "2026-12-11"
+        }
+      ],
+      "scores": {
+        "daily": null,
+        "weekly": null,
+        "monthly": null
+      },
+      "methodology": "Count advances, declines and unchanged closes across SPY, QQQ, IWM and DIA on the same two consecutive exchange sessions. Compare issuer-adjusted closes before rounding.",
+      "limitation": "This four-benchmark sample measures ETF participation. Predictive value remains unverified.",
+      "source": {
+        "name": "FirstRate Data",
+        "url": "https://firstratedata.com/stock-data",
+        "observedAt": "2026-12-11T21:00:00.000Z",
+        "sha256": "7e6fc4123f2f6fd34f7ed2c6a15373fc5f18d86a642f861bb6a4e4538ba0c271",
+        "retrievedAt": "2026-12-13T01:20:48.190Z",
+        "vintageAt": "2026-12-12T17:57:36.000Z",
+        "releasedAt": null,
+        "attribution": "Price data from FirstRate Data. Technical calculations by The Daily Consensus.",
+        "usage": "Attributed derived statistics under the FirstRate Data licence. The publisher holds the underlying bars privately.",
+        "frequency": "completed exchange sessions"
+      }
+    },
+    {
+      "id": "firstrate-technical-SPY",
+      "family": "technicals",
+      "title": "SPY price momentum",
+      "shortLabel": "SPY price momentum",
+      "instruments": [
+        "SPY"
+      ],
+      "directionalInstruments": [],
+      "status": "available",
+      "summary": "SPY moved 0.3% from the regular-session open to the close on 2026-12-11.",
+      "staleAfterDays": 5,
+      "unit": "%",
+      "series": [
+        {
+          "date": "2026-12-11",
+          "value": 0.3
+        }
+      ],
+      "metrics": [
+        {
+          "label": "Regular-session change",
+          "value": 0.3,
+          "unit": "%",
+          "date": "2026-12-11"
+        },
+        {
+          "label": "One-session close change",
+          "value": 0.3,
+          "unit": "%",
+          "date": "2026-12-11"
+        },
+        {
+          "label": "Five-session close change",
+          "value": -3.1,
+          "unit": "%",
+          "date": "2026-12-11"
+        },
+        {
+          "label": "Twenty-session close change",
+          "value": -6.8,
+          "unit": "%",
+          "date": "2026-12-11"
+        },
+        {
+          "label": "Twenty-session daily volatility",
+          "value": 1.7,
+          "unit": "%",
+          "date": "2026-12-11"
+        }
+      ],
+      "scores": {
+        "daily": null,
+        "weekly": null,
+        "monthly": null
+      },
+      "methodology": "Compare the reviewed regular-session open and close. Momentum compares consecutive issuer-adjusted closes over one, five and twenty exchange sessions. Volatility is the root mean square of twenty daily log returns. Percentages are rounded to one decimal.",
+      "limitation": "Longer windows appear as consecutive approved bars accumulate. These historical movements have yet to qualify for a forecast vote.",
+      "source": {
+        "name": "FirstRate Data",
+        "url": "https://firstratedata.com/i/etf/SPY",
+        "observedAt": "2026-12-11T21:00:00.000Z",
+        "retrievedAt": "2026-12-13T01:20:45.916Z",
+        "vintageAt": "2026-12-12T17:57:36.000Z",
+        "sha256": "9d55f9eba8ae0e35bebd316eb438f13d6f6aa1209fb5e89e47a4a63e6f10d806",
+        "releasedAt": null,
+        "attribution": "Price data from FirstRate Data. Technical calculations by The Daily Consensus.",
+        "usage": "Attributed derived statistics under the FirstRate Data licence. The publisher holds the underlying bars privately.",
+        "frequency": "completed exchange sessions"
+      }
+    },
+    {
+      "id": "firstrate-technical-QQQ",
+      "family": "technicals",
+      "title": "QQQ price momentum",
+      "shortLabel": "QQQ price momentum",
+      "instruments": [
+        "QQQ"
+      ],
+      "directionalInstruments": [],
+      "status": "available",
+      "summary": "QQQ moved 1.1% from the regular-session open to the close on 2026-12-11.",
+      "staleAfterDays": 5,
+      "unit": "%",
+      "series": [
+        {
+          "date": "2026-12-11",
+          "value": 1.1
+        }
+      ],
+      "metrics": [
+        {
+          "label": "Regular-session change",
+          "value": 1.1,
+          "unit": "%",
+          "date": "2026-12-11"
+        },
+        {
+          "label": "One-session close change",
+          "value": 1.3,
+          "unit": "%",
+          "date": "2026-12-11"
+        },
+        {
+          "label": "Five-session close change",
+          "value": -2.1,
+          "unit": "%",
+          "date": "2026-12-11"
+        }
+      ],
+      "scores": {
+        "daily": null,
+        "weekly": null,
+        "monthly": null
+      },
+      "methodology": "Compare the reviewed regular-session open and close. Momentum compares consecutive issuer-adjusted closes over one, five and twenty exchange sessions. Volatility is the root mean square of twenty daily log returns. Percentages are rounded to one decimal.",
+      "limitation": "Longer windows appear as consecutive approved bars accumulate. These historical movements have yet to qualify for a forecast vote.",
+      "source": {
+        "name": "FirstRate Data",
+        "url": "https://firstratedata.com/i/etf/QQQ",
+        "observedAt": "2026-12-11T21:00:00.000Z",
+        "retrievedAt": "2026-12-13T01:20:46.232Z",
+        "vintageAt": "2026-12-12T17:57:33.000Z",
+        "sha256": "88ae4f52880942202f784da27d3dbe96b7e5e3b5729a7728e3c88b6a8f00a468",
+        "releasedAt": null,
+        "attribution": "Price data from FirstRate Data. Technical calculations by The Daily Consensus.",
+        "usage": "Attributed derived statistics under the FirstRate Data licence. The publisher holds the underlying bars privately.",
+        "frequency": "completed exchange sessions"
+      }
+    },
+    {
+      "id": "firstrate-technical-IWM",
+      "family": "technicals",
+      "title": "IWM price momentum",
+      "shortLabel": "IWM price momentum",
+      "instruments": [
+        "IWM"
+      ],
+      "directionalInstruments": [],
+      "status": "available",
+      "summary": "IWM moved -0.2% from the regular-session open to the close on 2026-12-11.",
+      "staleAfterDays": 5,
+      "unit": "%",
+      "series": [
+        {
+          "date": "2026-12-11",
+          "value": -0.2
+        }
+      ],
+      "metrics": [
+        {
+          "label": "Regular-session change",
+          "value": -0.2,
+          "unit": "%",
+          "date": "2026-12-11"
+        },
+        {
+          "label": "One-session close change",
+          "value": -0.3,
+          "unit": "%",
+          "date": "2026-12-11"
+        },
+        {
+          "label": "Five-session close change",
+          "value": -4.6,
+          "unit": "%",
+          "date": "2026-12-11"
+        },
+        {
+          "label": "Twenty-session close change",
+          "value": -5.5,
+          "unit": "%",
+          "date": "2026-12-11"
+        },
+        {
+          "label": "Twenty-session daily volatility",
+          "value": 1.6,
+          "unit": "%",
+          "date": "2026-12-11"
+        }
+      ],
+      "scores": {
+        "daily": null,
+        "weekly": null,
+        "monthly": null
+      },
+      "methodology": "Compare the reviewed regular-session open and close. Momentum compares consecutive issuer-adjusted closes over one, five and twenty exchange sessions. Volatility is the root mean square of twenty daily log returns. Percentages are rounded to one decimal.",
+      "limitation": "Longer windows appear as consecutive approved bars accumulate. These historical movements have yet to qualify for a forecast vote.",
+      "source": {
+        "name": "FirstRate Data",
+        "url": "https://firstratedata.com/i/etf/IWM",
+        "observedAt": "2026-12-11T21:00:00.000Z",
+        "retrievedAt": "2026-12-13T01:20:47.759Z",
+        "vintageAt": "2026-12-12T17:56:25.000Z",
+        "sha256": "218ddea6c46e77f6eb3df6db58fb344cf92721acd83c0e4c85f44abda27c1814",
+        "releasedAt": null,
+        "attribution": "Price data from FirstRate Data. Technical calculations by The Daily Consensus.",
+        "usage": "Attributed derived statistics under the FirstRate Data licence. The publisher holds the underlying bars privately.",
+        "frequency": "completed exchange sessions"
+      }
+    },
+    {
+      "id": "firstrate-technical-DIA",
+      "family": "technicals",
+      "title": "DIA price momentum",
+      "shortLabel": "DIA price momentum",
+      "instruments": [
+        "DIA"
+      ],
+      "directionalInstruments": [],
+      "status": "available",
+      "summary": "DIA moved -0.1% from the regular-session open to the close on 2026-12-11.",
+      "staleAfterDays": 5,
+      "unit": "%",
+      "series": [
+        {
+          "date": "2026-12-11",
+          "value": -0.1
+        }
+      ],
+      "metrics": [
+        {
+          "label": "Regular-session change",
+          "value": -0.1,
+          "unit": "%",
+          "date": "2026-12-11"
+        },
+        {
+          "label": "One-session close change",
+          "value": -0.3,
+          "unit": "%",
+          "date": "2026-12-11"
+        },
+        {
+          "label": "Five-session close change",
+          "value": -3.4,
+          "unit": "%",
+          "date": "2026-12-11"
+        },
+        {
+          "label": "Twenty-session close change",
+          "value": -6.1,
+          "unit": "%",
+          "date": "2026-12-11"
+        },
+        {
+          "label": "Twenty-session daily volatility",
+          "value": 1.4,
+          "unit": "%",
+          "date": "2026-12-11"
+        }
+      ],
+      "scores": {
+        "daily": null,
+        "weekly": null,
+        "monthly": null
+      },
+      "methodology": "Compare the reviewed regular-session open and close. Momentum compares consecutive issuer-adjusted closes over one, five and twenty exchange sessions. Volatility is the root mean square of twenty daily log returns. Percentages are rounded to one decimal.",
+      "limitation": "Longer windows appear as consecutive approved bars accumulate. These historical movements have yet to qualify for a forecast vote.",
+      "source": {
+        "name": "FirstRate Data",
+        "url": "https://firstratedata.com/i/etf/DIA",
+        "observedAt": "2026-12-11T21:00:00.000Z",
+        "retrievedAt": "2026-12-13T01:20:48.190Z",
+        "vintageAt": "2026-12-12T17:55:19.000Z",
+        "sha256": "a4a5d2e2fda02dcbea4c2fb0aea09f2d52245755676f1f2e1b815e50d8f2e671",
+        "releasedAt": null,
+        "attribution": "Price data from FirstRate Data. Technical calculations by The Daily Consensus.",
+        "usage": "Attributed derived statistics under the FirstRate Data licence. The publisher holds the underlying bars privately.",
+        "frequency": "completed exchange sessions"
+      }
+    },
+    {
       "id": "daily-prices",
       "family": "technicals",
       "title": "Trend, Fibonacci & opening range",
@@ -29611,11 +29942,6 @@
       "url": "https://thedailyconsensus.com/research-desk",
       "shortLabel": "Trend, Fibonacci & opening range",
       "instruments": [
-        "MARKET",
-        "SPY",
-        "QQQ",
-        "IWM",
-        "DIA",
         "TLT"
       ],
       "status": "unavailable",
@@ -29634,7 +29960,7 @@
       "source": {
         "name": "Not connected",
         "url": "https://thedailyconsensus.com/research-desk",
-        "retrievedAt": "2026-12-13T00:09:59.301Z",
+        "retrievedAt": "2026-12-13T01:36:13.798Z",
         "observedAt": null,
         "releasedAt": null,
         "frequency": "unavailable",
@@ -29674,7 +30000,7 @@
       "source": {
         "name": "Not connected",
         "url": "https://thedailyconsensus.com/research-desk",
-        "retrievedAt": "2026-12-13T00:09:59.301Z",
+        "retrievedAt": "2026-12-13T01:36:13.798Z",
         "observedAt": null,
         "releasedAt": null,
         "frequency": "unavailable",
@@ -29686,15 +30012,15 @@
     {
       "id": "firstrate-premarket-SPY",
       "family": "premarket",
-      "title": "SPY premarket on 2026-11-25",
-      "shortLabel": "SPY premarket on 2026-11-25",
+      "title": "SPY premarket on 2026-12-11",
+      "shortLabel": "SPY premarket on 2026-12-11",
       "instruments": [
         "SPY"
       ],
       "directionalInstruments": [],
-      "status": "stale",
-      "staleAfterDays": 2,
-      "summary": "On 2026-11-25, SPY changed -1.3% from the 4:00 a.m. open to the close of the 9:29 a.m. New York bar. The archive records volume in 327 of 330 minutes.",
+      "status": "available",
+      "staleAfterDays": 3,
+      "summary": "On 2026-12-11, SPY changed 0.6% from the 4:00 a.m. open to the close of the 9:29 a.m. New York bar. The archive records volume in 328 of 330 minutes.",
       "methodology": "Use the first open and final close in the same dated, split-adjusted premarket window. Count distinct observed minutes with positive volume. Display the price change to one decimal place.",
       "limitation": "This historical window supplies prior-session context through the next regular open. The archive omits zero-volume bars. The minute count describes the source’s coverage. The change carries no forecast vote.",
       "scores": {
@@ -29705,32 +30031,32 @@
       "unit": "%",
       "series": [
         {
-          "date": "2026-11-25",
-          "value": -1.3
+          "date": "2026-12-11",
+          "value": 0.6
         }
       ],
       "metrics": [
         {
           "label": "Premarket change",
           "unit": "%",
-          "date": "2026-11-25",
-          "value": -1.3
+          "date": "2026-12-11",
+          "value": 0.6
         },
         {
           "label": "Recorded minutes out of 330",
           "unit": "minutes",
-          "date": "2026-11-25",
-          "value": 327
+          "date": "2026-12-11",
+          "value": 328
         }
       ],
       "source": {
         "name": "FirstRate Data",
         "url": "https://firstratedata.com/i/etf/SPY",
-        "observedAt": "2026-11-25T14:29:59.999Z",
-        "vintageAt": "2026-11-26T08:49:24.000Z",
-        "retrievedAt": "2026-11-26T12:51:36.637Z",
-        "approvedAt": "2026-12-04T12:51:30.615Z",
-        "sha256": "320521c0a41fa2a846ccb79d1e11568cfe15852c606a631a1b56eacc70e7df2c",
+        "observedAt": "2026-12-11T14:29:59.999Z",
+        "vintageAt": "2026-12-12T17:57:36.000Z",
+        "retrievedAt": "2026-12-13T01:20:44.004Z",
+        "approvedAt": "2026-12-13T01:31:31.398Z",
+        "sha256": "1d0b42fe63961e9320b9ea5daf7bd0cc9e253573e38d07e8886f23d5c3f0c2da",
         "releasedAt": null,
         "frequency": "completed premarket sessions",
         "attribution": "Price data from FirstRate Data. Premarket calculations by The Daily Consensus.",
@@ -29740,15 +30066,15 @@
     {
       "id": "firstrate-premarket-QQQ",
       "family": "premarket",
-      "title": "QQQ premarket on 2026-11-25",
-      "shortLabel": "QQQ premarket on 2026-11-25",
+      "title": "QQQ premarket on 2026-12-11",
+      "shortLabel": "QQQ premarket on 2026-12-11",
       "instruments": [
         "QQQ"
       ],
       "directionalInstruments": [],
-      "status": "stale",
-      "staleAfterDays": 2,
-      "summary": "On 2026-11-25, QQQ changed -1.7% from the 4:00 a.m. open to the close of the 9:29 a.m. New York bar. The archive records volume in 330 of 330 minutes.",
+      "status": "available",
+      "staleAfterDays": 3,
+      "summary": "On 2026-12-11, QQQ changed 1.3% from the 4:00 a.m. open to the close of the 9:29 a.m. New York bar. The archive records volume in 330 of 330 minutes.",
       "methodology": "Use the first open and final close in the same dated, split-adjusted premarket window. Count distinct observed minutes with positive volume. Display the price change to one decimal place.",
       "limitation": "This historical window supplies prior-session context through the next regular open. The archive omits zero-volume bars. The minute count describes the source’s coverage. The change carries no forecast vote.",
       "scores": {
@@ -29759,32 +30085,32 @@
       "unit": "%",
       "series": [
         {
-          "date": "2026-11-25",
-          "value": -1.7
+          "date": "2026-12-11",
+          "value": 1.3
         }
       ],
       "metrics": [
         {
           "label": "Premarket change",
           "unit": "%",
-          "date": "2026-11-25",
-          "value": -1.7
+          "date": "2026-12-11",
+          "value": 1.3
         },
         {
           "label": "Recorded minutes out of 330",
           "unit": "minutes",
-          "date": "2026-11-25",
+          "date": "2026-12-11",
           "value": 330
         }
       ],
       "source": {
         "name": "FirstRate Data",
         "url": "https://firstratedata.com/i/etf/QQQ",
-        "observedAt": "2026-11-25T14:29:59.999Z",
-        "vintageAt": "2026-11-26T08:48:49.000Z",
-        "retrievedAt": "2026-11-26T12:51:37.126Z",
-        "approvedAt": "2026-12-04T12:51:30.615Z",
-        "sha256": "e6bdaec99e1ad0afb803c25aa01fb9b8489c91a7f30f019e21599bcc6df7af38",
+        "observedAt": "2026-12-11T14:29:59.999Z",
+        "vintageAt": "2026-12-12T17:57:33.000Z",
+        "retrievedAt": "2026-12-13T01:20:44.332Z",
+        "approvedAt": "2026-12-13T01:31:31.410Z",
+        "sha256": "d4f800bd63dda75c2b1a13df817e187b04196d21bdef988f829be5cd37a0c2d9",
         "releasedAt": null,
         "frequency": "completed premarket sessions",
         "attribution": "Price data from FirstRate Data. Premarket calculations by The Daily Consensus.",
@@ -29794,15 +30120,15 @@
     {
       "id": "firstrate-premarket-IWM",
       "family": "premarket",
-      "title": "IWM premarket on 2026-11-25",
-      "shortLabel": "IWM premarket on 2026-11-25",
+      "title": "IWM premarket on 2026-12-11",
+      "shortLabel": "IWM premarket on 2026-12-11",
       "instruments": [
         "IWM"
       ],
       "directionalInstruments": [],
-      "status": "stale",
-      "staleAfterDays": 2,
-      "summary": "On 2026-11-25, IWM changed -0.7% from the 4:00 a.m. open to the close of the 9:29 a.m. New York bar. The archive records volume in 239 of 330 minutes.",
+      "status": "available",
+      "staleAfterDays": 3,
+      "summary": "On 2026-12-11, IWM changed 0.6% from the 4:00 a.m. open to the close of the 9:29 a.m. New York bar. The archive records volume in 255 of 330 minutes.",
       "methodology": "Use the first open and final close in the same dated, split-adjusted premarket window. Count distinct observed minutes with positive volume. Display the price change to one decimal place.",
       "limitation": "This historical window supplies prior-session context through the next regular open. The archive omits zero-volume bars. The minute count describes the source’s coverage. The change carries no forecast vote.",
       "scores": {
@@ -29813,86 +30139,32 @@
       "unit": "%",
       "series": [
         {
-          "date": "2026-11-25",
-          "value": -0.7
+          "date": "2026-12-11",
+          "value": 0.6
         }
       ],
       "metrics": [
         {
           "label": "Premarket change",
           "unit": "%",
-          "date": "2026-11-25",
-          "value": -0.7
+          "date": "2026-12-11",
+          "value": 0.6
         },
         {
           "label": "Recorded minutes out of 330",
           "unit": "minutes",
-          "date": "2026-11-25",
-          "value": 239
+          "date": "2026-12-11",
+          "value": 255
         }
       ],
       "source": {
         "name": "FirstRate Data",
         "url": "https://firstratedata.com/i/etf/IWM",
-        "observedAt": "2026-11-25T14:29:59.999Z",
-        "vintageAt": "2026-11-26T08:48:01.000Z",
-        "retrievedAt": "2026-11-26T12:51:37.473Z",
-        "approvedAt": "2026-12-04T12:51:30.615Z",
-        "sha256": "617f34df8374fa30258b0fecc0c5dec21751ae71c798d9b166133627990b5815",
-        "releasedAt": null,
-        "frequency": "completed premarket sessions",
-        "attribution": "Price data from FirstRate Data. Premarket calculations by The Daily Consensus.",
-        "usage": "Attributed derived statistics under the FirstRate Data licence. The underlying minute bars stay private."
-      }
-    },
-    {
-      "id": "firstrate-premarket-DIA",
-      "family": "premarket",
-      "title": "DIA premarket on 2026-11-25",
-      "shortLabel": "DIA premarket on 2026-11-25",
-      "instruments": [
-        "DIA"
-      ],
-      "directionalInstruments": [],
-      "status": "stale",
-      "staleAfterDays": 2,
-      "summary": "On 2026-11-25, DIA changed -1.0% from the 4:00 a.m. open to the close of the 9:29 a.m. New York bar. The archive records volume in 130 of 330 minutes.",
-      "methodology": "Use the first open and final close in the same dated, split-adjusted premarket window. Count distinct observed minutes with positive volume. Display the price change to one decimal place.",
-      "limitation": "This historical window supplies prior-session context through the next regular open. The archive omits zero-volume bars. The minute count describes the source’s coverage. The change carries no forecast vote.",
-      "scores": {
-        "daily": null,
-        "weekly": null,
-        "monthly": null
-      },
-      "unit": "%",
-      "series": [
-        {
-          "date": "2026-11-25",
-          "value": -1
-        }
-      ],
-      "metrics": [
-        {
-          "label": "Premarket change",
-          "unit": "%",
-          "date": "2026-11-25",
-          "value": -1
-        },
-        {
-          "label": "Recorded minutes out of 330",
-          "unit": "minutes",
-          "date": "2026-11-25",
-          "value": 130
-        }
-      ],
-      "source": {
-        "name": "FirstRate Data",
-        "url": "https://firstratedata.com/i/etf/DIA",
-        "observedAt": "2026-11-25T14:29:59.999Z",
-        "vintageAt": "2026-11-26T08:46:22.000Z",
-        "retrievedAt": "2026-11-26T12:51:37.866Z",
-        "approvedAt": "2026-12-04T12:51:30.615Z",
-        "sha256": "2ef860349d4988b939f94ee2c7eea9faae428df1233f8cc85b9021d4fec7d825",
+        "observedAt": "2026-12-11T14:29:59.999Z",
+        "vintageAt": "2026-12-12T17:56:25.000Z",
+        "retrievedAt": "2026-12-13T01:20:44.706Z",
+        "approvedAt": "2026-12-13T01:31:31.396Z",
+        "sha256": "91d6adad09684f74be668cd43d1930d930f44ce2f639ea278d249da0b8ad90b5",
         "releasedAt": null,
         "frequency": "completed premarket sessions",
         "attribution": "Price data from FirstRate Data. Premarket calculations by The Daily Consensus.",
@@ -29925,7 +30197,7 @@
       "source": {
         "name": "Not connected",
         "url": "https://firstratedata.com/stock-data",
-        "retrievedAt": "2026-12-13T00:09:59.301Z",
+        "retrievedAt": "2026-12-13T01:36:13.798Z",
         "observedAt": null,
         "releasedAt": null,
         "frequency": "unavailable",
@@ -35406,7 +35678,7 @@
       "source": {
         "name": "Not connected",
         "url": "https://www.gdeltproject.org/",
-        "retrievedAt": "2026-12-13T00:09:59.301Z",
+        "retrievedAt": "2026-12-13T01:36:13.798Z",
         "observedAt": null,
         "releasedAt": null,
         "frequency": "unavailable",
@@ -36321,7 +36593,7 @@
     "sec-midas-IWM: No verified exchange order activity observation returned for IWM.",
     "sec-midas-DIA: No verified exchange order activity observation returned for DIA.",
     "sec-midas-TLT: No verified exchange order activity observation returned for TLT.",
-    "daily-prices: MARKET, SPY, QQQ, IWM, DIA, TLT. Independent price calculations are unavailable. Current hosted charts are displayed in the morning view and research desk, separately from the saved consensus.",
+    "daily-prices: TLT. Independent price calculations are unavailable. Current hosted charts are displayed in the morning view and research desk, separately from the saved consensus.",
     "premarket-bars: MARKET, SPY, QQQ, IWM, DIA, TLT. The current session’s premarket gap, range and volume await a verified extended-hours feed.",
     "previous-premarket-bars: DIA. The preceding exchange session needs verified 4:00 a.m. and 9:29 a.m. New York bars for this ETF."
   ],
@@ -36330,7 +36602,7 @@
       "instrument": "MARKET",
       "horizon": "daily",
       "score": -0.0780700000000018,
-      "coverage": 0.7037190587190588,
+      "coverage": 0.7370523920523921,
       "directionalCoverage": 0.2,
       "agreement": 1,
       "bullish": 0,
@@ -36384,7 +36656,7 @@
           "label": "Price & mathematics",
           "weight": 1,
           "expected": 2,
-          "available": 1,
+          "available": 2,
           "score": null,
           "status": "available"
         },
@@ -36485,7 +36757,7 @@
       "instrument": "MARKET",
       "horizon": "weekly",
       "score": 0.006629614587935724,
-      "coverage": 0.7037190587190588,
+      "coverage": 0.7370523920523921,
       "directionalCoverage": 0.3333333333333333,
       "agreement": 0.5,
       "bullish": 2,
@@ -36538,7 +36810,7 @@
           "label": "Price & mathematics",
           "weight": 1,
           "expected": 2,
-          "available": 1,
+          "available": 2,
           "score": null,
           "status": "available"
         },
@@ -36639,7 +36911,7 @@
       "instrument": "MARKET",
       "horizon": "monthly",
       "score": -0.09304722861455055,
-      "coverage": 0.7037190587190588,
+      "coverage": 0.7370523920523921,
       "directionalCoverage": 0.3333333333333333,
       "agreement": 0.5,
       "bullish": 2,
@@ -36692,7 +36964,7 @@
           "label": "Price & mathematics",
           "weight": 1,
           "expected": 2,
-          "available": 1,
+          "available": 2,
           "score": null,
           "status": "available"
         },
@@ -36793,7 +37065,7 @@
       "instrument": "SPY",
       "horizon": "daily",
       "score": -0.0780700000000018,
-      "coverage": 0.651965811965812,
+      "coverage": 0.6964102564102564,
       "directionalCoverage": 0.2,
       "agreement": 1,
       "bullish": 0,
@@ -36848,7 +37120,7 @@
           "label": "Price & mathematics",
           "weight": 1,
           "expected": 3,
-          "available": 2,
+          "available": 3,
           "score": null,
           "status": "available"
         },
@@ -36857,7 +37129,7 @@
           "label": "Before the bell",
           "weight": 1,
           "expected": 3,
-          "available": 1,
+          "available": 2,
           "score": null,
           "status": "available"
         },
@@ -36949,7 +37221,7 @@
       "instrument": "SPY",
       "horizon": "weekly",
       "score": -0.0228870646972194,
-      "coverage": 0.651965811965812,
+      "coverage": 0.6964102564102564,
       "directionalCoverage": 0.3333333333333333,
       "agreement": 0.6666666666666666,
       "bullish": 1,
@@ -37003,7 +37275,7 @@
           "label": "Price & mathematics",
           "weight": 1,
           "expected": 3,
-          "available": 2,
+          "available": 3,
           "score": null,
           "status": "available"
         },
@@ -37012,7 +37284,7 @@
           "label": "Before the bell",
           "weight": 1,
           "expected": 3,
-          "available": 1,
+          "available": 2,
           "score": null,
           "status": "available"
         },
@@ -37104,7 +37376,7 @@
       "instrument": "SPY",
       "horizon": "monthly",
       "score": -0.08896542776917751,
-      "coverage": 0.651965811965812,
+      "coverage": 0.6964102564102564,
       "directionalCoverage": 0.3333333333333333,
       "agreement": 0.5,
       "bullish": 2,
@@ -37158,7 +37430,7 @@
           "label": "Price & mathematics",
           "weight": 1,
           "expected": 3,
-          "available": 2,
+          "available": 3,
           "score": null,
           "status": "available"
         },
@@ -37167,7 +37439,7 @@
           "label": "Before the bell",
           "weight": 1,
           "expected": 3,
-          "available": 1,
+          "available": 2,
           "score": null,
           "status": "available"
         },
@@ -37259,7 +37531,7 @@
       "instrument": "QQQ",
       "horizon": "daily",
       "score": -0.0780700000000018,
-      "coverage": 0.6192385392385392,
+      "coverage": 0.6636829836829836,
       "directionalCoverage": 0.2,
       "agreement": 1,
       "bullish": 0,
@@ -37315,7 +37587,7 @@
           "label": "Price & mathematics",
           "weight": 1,
           "expected": 3,
-          "available": 2,
+          "available": 3,
           "score": null,
           "status": "available"
         },
@@ -37324,7 +37596,7 @@
           "label": "Before the bell",
           "weight": 1,
           "expected": 3,
-          "available": 1,
+          "available": 2,
           "score": null,
           "status": "available"
         },
@@ -37416,7 +37688,7 @@
       "instrument": "QQQ",
       "horizon": "weekly",
       "score": 0.0471614347232427,
-      "coverage": 0.6192385392385392,
+      "coverage": 0.6636829836829836,
       "directionalCoverage": 0.3333333333333333,
       "agreement": 0.5,
       "bullish": 2,
@@ -37471,7 +37743,7 @@
           "label": "Price & mathematics",
           "weight": 1,
           "expected": 3,
-          "available": 2,
+          "available": 3,
           "score": null,
           "status": "available"
         },
@@ -37480,7 +37752,7 @@
           "label": "Before the bell",
           "weight": 1,
           "expected": 3,
-          "available": 1,
+          "available": 2,
           "score": null,
           "status": "available"
         },
@@ -37572,7 +37844,7 @@
       "instrument": "QQQ",
       "horizon": "monthly",
       "score": -0.12039471708563658,
-      "coverage": 0.6192385392385392,
+      "coverage": 0.6636829836829836,
       "directionalCoverage": 0.3333333333333333,
       "agreement": 0.5,
       "bullish": 2,
@@ -37627,7 +37899,7 @@
           "label": "Price & mathematics",
           "weight": 1,
           "expected": 3,
-          "available": 2,
+          "available": 3,
           "score": null,
           "status": "available"
         },
@@ -37636,7 +37908,7 @@
           "label": "Before the bell",
           "weight": 1,
           "expected": 3,
-          "available": 1,
+          "available": 2,
           "score": null,
           "status": "available"
         },
@@ -37728,7 +38000,7 @@
       "instrument": "IWM",
       "horizon": "daily",
       "score": -0.0780700000000018,
-      "coverage": 0.5736324786324787,
+      "coverage": 0.6180769230769232,
       "directionalCoverage": 0.2,
       "agreement": 1,
       "bullish": 0,
@@ -37784,7 +38056,7 @@
           "label": "Price & mathematics",
           "weight": 1,
           "expected": 3,
-          "available": 2,
+          "available": 3,
           "score": null,
           "status": "available"
         },
@@ -37793,7 +38065,7 @@
           "label": "Before the bell",
           "weight": 1,
           "expected": 3,
-          "available": 1,
+          "available": 2,
           "score": null,
           "status": "available"
         },
@@ -37885,7 +38157,7 @@
       "instrument": "IWM",
       "horizon": "weekly",
       "score": -0.021792598824156646,
-      "coverage": 0.5736324786324787,
+      "coverage": 0.6180769230769232,
       "directionalCoverage": 0.3333333333333333,
       "agreement": 0.6666666666666666,
       "bullish": 1,
@@ -37940,7 +38212,7 @@
           "label": "Price & mathematics",
           "weight": 1,
           "expected": 3,
-          "available": 2,
+          "available": 3,
           "score": null,
           "status": "available"
         },
@@ -37949,7 +38221,7 @@
           "label": "Before the bell",
           "weight": 1,
           "expected": 3,
-          "available": 1,
+          "available": 2,
           "score": null,
           "status": "available"
         },
@@ -38041,7 +38313,7 @@
       "instrument": "IWM",
       "horizon": "monthly",
       "score": -0.08942988347126053,
-      "coverage": 0.5736324786324787,
+      "coverage": 0.6180769230769232,
       "directionalCoverage": 0.3333333333333333,
       "agreement": 0.5,
       "bullish": 2,
@@ -38096,7 +38368,7 @@
           "label": "Price & mathematics",
           "weight": 1,
           "expected": 3,
-          "available": 2,
+          "available": 3,
           "score": null,
           "status": "available"
         },
@@ -38105,7 +38377,7 @@
           "label": "Before the bell",
           "weight": 1,
           "expected": 3,
-          "available": 1,
+          "available": 2,
           "score": null,
           "status": "available"
         },
@@ -38197,7 +38469,7 @@
       "instrument": "DIA",
       "horizon": "daily",
       "score": -0.0780700000000018,
-      "coverage": 0.6453496503496504,
+      "coverage": 0.6731274281274281,
       "directionalCoverage": 0.2,
       "agreement": 1,
       "bullish": 0,
@@ -38252,7 +38524,7 @@
           "label": "Price & mathematics",
           "weight": 1,
           "expected": 3,
-          "available": 2,
+          "available": 3,
           "score": null,
           "status": "available"
         },
@@ -38260,7 +38532,7 @@
           "id": "premarket",
           "label": "Before the bell",
           "weight": 1,
-          "expected": 4,
+          "expected": 3,
           "available": 1,
           "score": null,
           "status": "available"
@@ -38353,7 +38625,7 @@
       "instrument": "DIA",
       "horizon": "weekly",
       "score": 0.02403668714987624,
-      "coverage": 0.6453496503496504,
+      "coverage": 0.6731274281274281,
       "directionalCoverage": 0.3333333333333333,
       "agreement": 0.5,
       "bullish": 2,
@@ -38407,7 +38679,7 @@
           "label": "Price & mathematics",
           "weight": 1,
           "expected": 3,
-          "available": 2,
+          "available": 3,
           "score": null,
           "status": "available"
         },
@@ -38415,7 +38687,7 @@
           "id": "premarket",
           "label": "Before the bell",
           "weight": 1,
-          "expected": 4,
+          "expected": 3,
           "available": 1,
           "score": null,
           "status": "available"
@@ -38508,7 +38780,7 @@
       "instrument": "DIA",
       "horizon": "monthly",
       "score": -0.07339888613212756,
-      "coverage": 0.6453496503496504,
+      "coverage": 0.6731274281274281,
       "directionalCoverage": 0.3333333333333333,
       "agreement": 0.6,
       "bullish": 3,
@@ -38562,7 +38834,7 @@
           "label": "Price & mathematics",
           "weight": 1,
           "expected": 3,
-          "available": 2,
+          "available": 3,
           "score": null,
           "status": "available"
         },
@@ -38570,7 +38842,7 @@
           "id": "premarket",
           "label": "Before the bell",
           "weight": 1,
-          "expected": 4,
+          "expected": 3,
           "available": 1,
           "score": null,
           "status": "available"
@@ -39130,9 +39402,7 @@
   ],
   "forecasts": [],
   "regularSessionRanges": {
-    "method": "regular-session-close-fifth-v1",
-    "url": "https://getmarkethistory.com/docs/guides/historical-stock-market-data/",
-    "attribution": "Market History consolidated US equities. Regular-session calculation by The Daily Consensus.",
+    "method": "regular-session-close-fifth-v2",
     "rows": [
       {
         "fund": "SPY",
@@ -39140,7 +39410,8 @@
         "closeFifth": 2,
         "observedAt": "2026-12-11T21:00:00.000Z",
         "verifiedAt": "2026-12-12T22:45:14.995Z",
-        "receiptSha256": "4bb12de7c338d3cdc9adbb1bcaf00d88eace660917515693609e911dd4a3732c"
+        "receiptSha256": "4bb12de7c338d3cdc9adbb1bcaf00d88eace660917515693609e911dd4a3732c",
+        "source": "market-history"
       },
       {
         "fund": "QQQ",
@@ -39148,7 +39419,8 @@
         "closeFifth": 4,
         "observedAt": "2026-12-11T21:00:00.000Z",
         "verifiedAt": "2026-12-12T22:45:16.136Z",
-        "receiptSha256": "bb037159cab8701581be39246c4a94797bcb34cec639d6ef167a624634246b18"
+        "receiptSha256": "bb037159cab8701581be39246c4a94797bcb34cec639d6ef167a624634246b18",
+        "source": "market-history"
       },
       {
         "fund": "IWM",
@@ -39156,15 +39428,17 @@
         "closeFifth": 2,
         "observedAt": "2026-12-11T21:00:00.000Z",
         "verifiedAt": "2026-12-12T22:44:14.791Z",
-        "receiptSha256": "5c8695cccaecb3ddc6c097cdebd1f1e5853033c7a867dd8cda0ebcba8a56d9ce"
+        "receiptSha256": "5c8695cccaecb3ddc6c097cdebd1f1e5853033c7a867dd8cda0ebcba8a56d9ce",
+        "source": "market-history"
       },
       {
         "fund": "DIA",
-        "session": "2026-12-10",
+        "session": "2026-12-11",
         "closeFifth": 1,
-        "observedAt": "2026-12-10T21:00:00.000Z",
-        "verifiedAt": "2026-12-11T16:54:52.882Z",
-        "receiptSha256": "e997b05137b07673c0ba7cdfdd829a190ece4e10775e6fef85a5d6b573b5ba11"
+        "observedAt": "2026-12-11T21:00:00.000Z",
+        "verifiedAt": "2026-12-13T01:31:23.457Z",
+        "receiptSha256": "23431093ed68e86b1aeffa14054ebdbfcc191fbfa4170f12aeb48d10b61c2c13",
+        "source": "firstrate"
       },
       {
         "fund": "TLT",
@@ -39172,7 +39446,8 @@
         "closeFifth": 5,
         "observedAt": "2026-12-10T21:00:00.000Z",
         "verifiedAt": "2026-12-11T16:54:51.596Z",
-        "receiptSha256": "da53038b16e415e6d143c2648a7d16c86879448ace774d78e093e0e3e97c2664"
+        "receiptSha256": "da53038b16e415e6d143c2648a7d16c86879448ace774d78e093e0e3e97c2664",
+        "source": "market-history"
       }
     ]
   },

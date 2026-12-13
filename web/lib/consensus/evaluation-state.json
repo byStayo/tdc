@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "transactionId": "d91fc2e1-60fd-46c9-8530-ede7058d685d",
+  "transactionId": "89f8056a-82e7-4dc5-8c9f-ca43fac02e9b",
   "status": "complete",
   "hashes": {
-    "public/consensus/outcomes.json": "4591f3a31d649c52390414324094ee1db7cd8b73cca4cfafd2ea7659d2888601",
-    "public/consensus/outcome-selection.json": "eb54e6dc0547b2d11e64ef28fd19e7befb57e0687504baac137143c912bdee75",
+    "public/consensus/outcomes.json": "8872ba99c9718823521a65e9f67495c0ba8e44674d0164febc13782d532846ef",
+    "public/consensus/outcome-selection.json": "cd39cf969e29ec5126d05d0c0d4abcb045c3f4ba06bf95373507eb8b611a59dc",
     "lib/consensus/models.json": "448bba0a144f2fa440af9a5cc014f48da830b4eb11516466ab0cc392435548a9",
-    "lib/consensus/performance.json": "63069d19d192f9656460e6aaddb8419dda3b6039f5e157f84404508c11349f38"
+    "lib/consensus/performance.json": "def92837a5310f42c160f7f8978f47aed67f2525e746d4533f0598c4f7a59cef"
   },
   "artifacts": {
     "public/consensus/models/DIA-daily-4f53cda18c2baa0c.json": "013b470a63b7ffd6d63cfab9ac826f1883380af50a41bcc8af5c7160e8f9f18d",
@@ -113,7 +113,13 @@
     "public/consensus/models/IWM-daily-wf2-3a86fbc6689555bf.json": "737a9cab0fdb1c538c42755b46c2d7120fbe4c1224528809ec1cf8feb3cbdfe3",
     "public/consensus/models/IWM-weekly-wf2-ab8add1a999f3304.json": "f605b135491dbbb04bd29324445d68e0ca1840734413c3325aa52ba9d9ceb1f9",
     "public/consensus/models/DIA-daily-wf2-4388d9b0979d6626.json": "348b82f7083a6fb6f0e59ee98082a071b3b5520c66d36dd86401756a9a95be7c",
-    "public/consensus/models/DIA-weekly-wf2-f94408b6b384f60e.json": "8d6630c3bd7702fc41c3171d5eb8d760a87d6750f745f37d9e65e4b58ead346b"
+    "public/consensus/models/DIA-weekly-wf2-f94408b6b384f60e.json": "8d6630c3bd7702fc41c3171d5eb8d760a87d6750f745f37d9e65e4b58ead346b",
+    "public/consensus/models/SPY-daily-wf2-1ccf81be87c0e453.json": "e77358242cee695221c28de4b1c59fb932d282889082c703b0b7065a5729d938",
+    "public/consensus/models/SPY-weekly-wf2-f4f018aa878c5bdc.json": "c3f8d97faaaa35c3c0b78b8835ced35b3897156809be6d363a54acc5fe21e4f7",
+    "public/consensus/models/IWM-daily-wf2-819832bcbf79fa36.json": "fb18782f693ef642e24f7605937589e564d441295a7b567f4f4645fbd552ee52",
+    "public/consensus/models/IWM-weekly-wf2-0235baeb1ef630f5.json": "1c25a013c9c7146380c4dc5205933b1da6433024784ec80dae8e293b9c121d80",
+    "public/consensus/models/DIA-daily-wf2-b58408b8d1426476.json": "e41eeec1a3c36fb073a61d638912d08bcdc6d3e72e2bb92351578b66355b126f",
+    "public/consensus/models/DIA-weekly-wf2-0c7b963434272d79.json": "fb87bd1faab8664273f96384a268e2ca252c52d7dbdbb64fc966ad5517faa7a5"
   },
-  "outcomeLedgerTransactionId": "d91fc2e1-60fd-46c9-8530-ede7058d685d"
+  "outcomeLedgerTransactionId": "89f8056a-82e7-4dc5-8c9f-ca43fac02e9b"
 }
