@@ -36,6 +36,7 @@ import { RANGE_POLICY_V2, validateSessionRanges } from "./regular-session-range.
 import { validateEventOdds } from "./event-odds.ts";
 import { TREASURY_AWARD_ID, validateTreasuryAuctionObservation } from "./treasury-auction-observation.ts";
 import { validateTltCloseSignal } from "./tlt-close-signal.ts";
+import { TLT_AUCTION_TREND, validateAuctionTrend } from "./tlt-auction-trend.ts";
 import { validateOrderActivity } from "./order-activity.ts";
 import { validateFuturesOptions } from "./futures-options.ts";
 import { validateMarketHistoryVolatility } from "./market-history-volatility.ts";
@@ -190,6 +191,7 @@ export function validateSnapshot(snapshot: Snapshot, mode: "candidate" | "archiv
       throw new Error("Invalid metric");
   }
   validateSessionSignals(snapshot.signals, snapshot.cutoff);
+  validateAuctionTrend(snapshot.signals, snapshot.cutoff);
   validateFirstRateBreadth(snapshot.signals);
   validatePremarketBreadth(snapshot.signals, snapshot.cutoff);
   for (const catalyst of snapshot.catalysts) {
@@ -553,6 +555,10 @@ export async function publishSnapshot(
   try {
     await assertNoPendingEvaluation(root);
     await verifySessionOriginals(root, snapshot.signals, snapshot.cutoff);
+    if (snapshot.signals.some(s => s.id===TLT_AUCTION_TREND)) {
+      const { verifyTltAuctionOriginals } = await import("./tlt-auction-source.ts");
+      await verifyTltAuctionOriginals(root,snapshot.signals,snapshot.cutoff);
+    }
     if (snapshot.signals.some(signal => signal.eventOdds)) {
       const { verifyOddsOriginals } = await import("./event-odds-source.ts");
       await verifyOddsOriginals(root, snapshot);

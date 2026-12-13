@@ -42,6 +42,7 @@
     "consensus:fund-flow-study": "node --experimental-strip-types scripts/retail-joint.ts --fund-flows",
     "consensus:retail-joint": "node --experimental-strip-types scripts/retail-joint.ts",
     "consensus:prepare-firstrate": "node --experimental-strip-types scripts/prepare-firstrate.ts",
+    "consensus:prepare-tlt-auction": "node --experimental-strip-types scripts/prepare-tlt-auction.ts",
     "consensus:prepare-tlt-close": "node --experimental-strip-types scripts/prepare-tlt-close.ts",
     "consensus:research-tlt-boundaries": "node --experimental-strip-types scripts/research-market-history-boundaries.ts",
     "consensus:qualify-market-history-etfs": "node --experimental-strip-types scripts/qualify-market-history-etfs.ts",

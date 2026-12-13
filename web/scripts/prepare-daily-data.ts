@@ -14,6 +14,7 @@ import { prepareTltPremarket } from "../lib/consensus/market-history-premarket.t
 import { prepareMarketHistoryRanges } from "../lib/consensus/market-history-ranges.ts";
 import { prepareReviewSources } from "../lib/consensus/review-sources.ts";
 import { prepareFirstRate, prepareFirstRatePremarket } from "../lib/consensus/firstrate.ts";
+import { prepareTltAuctionTrend } from "../lib/consensus/tlt-auction-source.ts";
 import { prepareTltClosingTrend } from "../lib/consensus/tlt-close-preparation.ts";
 import { prepareTltBoundaryQualification } from "../lib/consensus/market-history-boundary-preparation.ts";
 import { weekdayStocktwits } from "../lib/consensus/stocktwits.ts";
@@ -90,6 +91,12 @@ try {
         { live: mode.freePriceAccount, dailyCutoff: sessionMonitor.checkedAt, signal: AbortSignal.timeout(55_000) }))
       .catch(() => ({ status: "listing_comparison_unavailable" }))
     : { status: "regular_daily_unavailable" };
+  // Reuse the Friday listing check. Only a midweek, completed session
+  // can initiate the bounded follow-up and it must leave the free reserve.
+  const tltAuctionTrend = lastComplete && sessionMonitor.funds.every(f => f.regular?.session === lastComplete)
+    ? await prepareTltAuctionTrend(PROJECT_ROOT, {live:mode.freePriceAccount,signal:AbortSignal.timeout(55_000)})
+        .catch(() => ({ status:"tlt_auction_trend_unavailable" }))
+    : {status:"regular_daily_unavailable"};
   const tltSettlementQualification = !mode.freePriceAccount ? { status: "skipped_public_only" } :
     await prepareTltBoundaryQualification(PROJECT_ROOT)
       .catch((error: Error) => ({ status: "unavailable", error: error.message.slice(0, 180) }));
@@ -134,6 +141,7 @@ try {
     priorPremarket,
     sessionMonitor,
     listingComparison,
+    tltAuctionTrend,
     tltPremarket,
     tltCoreRange,
     tltClosingTrend,

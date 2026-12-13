@@ -13,6 +13,8 @@ import { loadDailySessionRanges } from "../lib/consensus/firstrate-ranges.ts";
 import { visibleSessionRanges } from "../lib/consensus/regular-session-range.ts";
 import { loadTltPremarket } from "../lib/consensus/market-history-premarket.ts";
 import { loadTltClosingTrend } from "../lib/consensus/tlt-close-preparation.ts";
+import { loadTltAuctionTrend } from "../lib/consensus/tlt-auction-source.ts";
+import { newestTltTrend, TLT_AUCTION_TREND } from "../lib/consensus/tlt-auction-trend.ts";
 import { pendingSettledTltInputs, TLT_CLOSE_ID } from "../lib/consensus/tlt-close-signal.ts";
 import { refreshTaiwan } from "../lib/consensus/taiwan.ts";
 import { digest, publishCollectedSnapshot, publishSnapshot } from "../lib/consensus/history.ts";
@@ -96,17 +98,23 @@ if (updateSessions) {
     console.error(`FirstRate technical observations unavailable: ${error.message}`);
     return [];
   });
-  const tlt = await loadTltClosingTrend(root, snapshot.cutoff).catch((error: Error) => {
+  const consolidated = await loadTltClosingTrend(root, snapshot.cutoff).catch((error: Error) => {
     console.error(`TLT closing trend unavailable: ${error.message}`);
     return null;
   });
-  const signals = replaceTechnicalSignals(snapshot.signals.filter(s => s.id !== TLT_CLOSE_ID), readings, snapshot.cutoff);
+  const closingPrint = await loadTltAuctionTrend(root,snapshot.cutoff).catch((error:Error) => {
+    console.error("TLT auction comparison unavailable.",error.message);
+    return null;
+  });
+  const tlt = newestTltTrend(consolidated,closingPrint);
+  const signals = replaceTechnicalSignals(snapshot.signals.filter(s =>
+    s.id !== TLT_CLOSE_ID && s.id !== TLT_AUCTION_TREND), readings, snapshot.cutoff);
   const missing = signals.find(s => s.id === "daily-prices");
   if (tlt) {
     signals.push(tlt);
     if (missing?.instruments.includes("TLT")) {
       const others = missing.instruments.filter(symbol => symbol !== "TLT");
-      const range = ranges?.rows.find(row => row.fund === "TLT");
+      const range = ranges?.rows.find(row => row.fund === "TLT" && row.session===tlt.series[0].date);
       const reason = (tlt.source.approvedAt ? pendingSettledTltInputs(tlt, range?.session) : range
         ? "TLT’s closing trend and close within its regular-session range are available. Its opening price still needs independent verification."
         : "TLT’s closing trend is available. Its regular-session open and intraday range still need verified prices.") +
@@ -116,7 +124,7 @@ if (updateSessions) {
       Object.assign(missing, { title, shortLabel: title, summary: reason, limitation: reason, reason });
     }
   }
-  snapshot = { ...snapshot, signals, sourcesAttempted: technicalsOnly || (sessionInputs && !withFlows) ? 2 : snapshot.sourcesAttempted + 2,
+  snapshot = { ...snapshot, signals, sourcesAttempted: technicalsOnly || (sessionInputs && !withFlows) ? 3 : snapshot.sourcesAttempted + 3,
     collectionErrors: [...snapshot.collectionErrors.filter(msg => !msg.startsWith("daily-prices:")),
       ...(missing ? [`daily-prices: ${missing.instruments.join(", ")}. ${missing.summary}`] : [])] };
 }

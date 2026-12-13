@@ -1,3 +1,7 @@
+## December 13 at 1:30 a.m. Eastern · TLT closing auctions
+
+The publisher can now recover one- and five-session moves from the [verified Nasdaq auction window](web/docs/CONSENSUS_OPERATIONS.md#tlt-closing-auction-trend). The 16 sessions through December 11 passed regular-price, split, early-close and distribution checks including December 1. The source replay reproduced +0.3% and +1.6% respectively and rejected a changed fingerprint. An earlier five-session extension failed the source check, so twenty sessions and volatility remain unavailable. Do not retry a guarded request. No TLT open, overdue label, vote or holdout was changed. The first 37 related tests and type check passed. The final duplicate-source check passed with 24 targeted tests. Public publication is pending the next reviewed edition.
+
 ## December 13 at 1:11 a.m. Eastern · Private daily controls
 
 The [comparison](web/docs/CONSENSUS_OPERATIONS.md#daily-prices-against-listing-executions) now replays for all five funds. Thirty-five earlier observations completed the Plover ranges. SentiSense and Plover matched exactly on 105 opens and 105 closes. All 32 retained QQQ and TLT Nasdaq closing executions matched both. The only regular-session limit exception was QQQ on November 20. The [fixed report](web/.consensus/private-research/study-progress.html#price-checks) shows 104 of 105 single-session, 80 of 85 five-session and four of five 21-session windows within limits. This compares sources, independent of any forecast. No new approval follows from this agreement.
