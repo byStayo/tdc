@@ -95,3 +95,29 @@ class TradeWindow(unittest.TestCase):
             self.assertEqual(result["open"], "matched_window")
             self.assertEqual(result["close"], "unverified")
             self.assertNotIn("100.11", json.dumps(result))
+
+    def test_all_fifteen_control_pairs_and_ex_date(self):
+        controls = [dict(fund=fund, session=day, exDate=day == "2026-12-01",
+                         open=100, close=101, listingClose=101, closingShares=1500,
+                         openingShares=1200 if day == w.SHORT else None)
+                    for fund, day in w.SESSIONS]
+        self.assertEqual(len(controls), 15)
+        self.assertEqual(len(set(w.SESSIONS)), 15)
+        self.assertEqual(w.SESSIONS[-1], ("QQQ", w.SHORT))
+        w.check_controls(controls)
+        for ticker, day in w.SESSIONS:
+            gap = w.clock(ticker, day, "close")-w.clock(ticker, day, "open")
+            self.assertEqual(gap, (210 if day == w.SHORT else 390)*60*w.NS)
+        for changed in [controls[:-1], list(reversed(controls)), controls[:1]+controls,
+                        [dict(r, exDate=False) for r in controls],
+                        [dict(r, exDate=r["session"] == "2026-12-02") for r in controls],
+                        [dict(r, openingShares=None) for r in controls],
+                        [dict(r, openingShares=1200) for r in controls],
+                        [dict(r, closingShares=0) for r in controls],
+                        [dict(r, listingClose=None) for r in controls]]:
+            with self.assertRaises(ValueError):
+                w.check_controls(changed)
+        with self.assertRaises(ValueError):
+            w.clock("TLT", "2026-11-26", "open")
+        with self.assertRaises(ValueError):
+            w.clock("QQQ", "2026-12-11", "close")

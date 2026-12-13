@@ -18,9 +18,11 @@ from qualify_listing_auctions import NS, Print, require, select_pair
 HOME = Path(__file__).resolve().parent.parent / ".consensus" / "private-listed-trades"
 EVENTS = {25: "O", 16: "Q", 8: "6", 15: "M", 38: "9"}
 CUTOFF = datetime(2026, 12, 11, 21, tzinfo=timezone.utc)
-ORDINARY = ("2026-11-23", "2026-11-24", "2026-11-25")
+ORDINARY = ("2026-11-23", "2026-11-24", "2026-11-25", "2026-11-30",
+            "2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04",
+            "2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11")
 SHORT = "2026-11-27"
-SESSIONS = [("TLT", day) for day in ORDINARY] + [("TLT", SHORT), ("QQQ", SHORT)]
+SESSIONS = [("TLT", day) for day in sorted((*ORDINARY, SHORT))] + [("QQQ", SHORT)]
 
 
 def unique(items):
@@ -178,9 +180,25 @@ def evaluate(folder, control, as_of):
     return result
 
 
-def main():
-    controls = decode(sys.stdin.buffer.read(16384))
+def check_controls(controls):
     require([(r["fund"], r["session"]) for r in controls] == SESSIONS, "Changed review list")
+    for row in controls:
+        require(row["exDate"] is (row["fund"] == "TLT" and row["session"] == "2026-12-01"),
+                "Unverified cash date")
+        for field in ("open", "close", "listingClose"):
+            micros(row[field])
+        require(number(row["closingShares"]) >= 100, "Incomplete closing quantity")
+        if row["session"] == SHORT:
+            require(number(row["openingShares"]) >= 100, "Incomplete short-day opening quantity")
+        else:
+            require(row["openingShares"] is None, "Unexpected opening evidence")
+
+
+def main():
+    raw = sys.stdin.buffer.read(16385)
+    require(len(raw) <= 16384, "Oversized controls")
+    controls = decode(raw)
+    check_controls(controls)
     now = datetime.now(timezone.utc)
     print(json.dumps([evaluate(HOME, c, now) for c in controls]))
 
