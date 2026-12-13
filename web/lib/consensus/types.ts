@@ -72,6 +72,8 @@ export interface Signal {
   staleAfterDays: number;
   unit: string;
   /** Original management range and a separately filed consolidated quarterly result. */
+  /** First retrieval of the newest original dealer survey PDF. A refreshed index never resets it. */
+  dealerFirstSeenAt?: string;
   issuerGuidance?: import("./issuer-guidance-match.ts").IssuerGuidanceMatch;
   /** Attributed prediction-market observations. No direct settlement or voting use. */
   eventOdds?: import("./event-odds.ts").EventOdds;
@@ -82,6 +84,7 @@ export interface Signal {
   schwabRetailFlows?: import("./schwab-retail-flows.ts").SchwabRetailFlowsEvidence;
   onsInflation?: import("./ons-inflation.ts").OnsEvidence;
   fedRetailMoney?: import("./fed-retail-money.ts").FedRetailMoneyEvidence;
+  twseMonthStart?: import("./taiwan-month-turn.ts").TaiwanMonthTurn;
   etfFlowPeers?: import("./etf-flow-peers.ts").FlowPeers;
   blsPayrollNews?: import("./bls-payroll-news.ts").BlsPayrollNewsEvidence;
   /** Aggregate coverage for two adjacent Oregon public pension schedules. */

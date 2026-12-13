@@ -1,10 +1,11 @@
+import {publicPostLink,publicPostPair,REVIEW_FUNDS} from "../bluesky-permission.ts";
 import { createHash } from "node:crypto";
 import { marketInstruments, privateIdentifier, type Exclusions } from "./bluesky.ts";
 import { BLUESKY_CONSENT_SOURCE, isSocialClock, publicBlueskyPost, socialObject } from "./social-annotation-source.ts";
 
 const appview = "https://public.api.bsky.app/xrpc/app.bsky.feed.getPosts";
 const day = 86_400_000;
-const etfs = ["SPY", "QQQ", "IWM", "DIA", "TLT"] as const;
+const etfs = REVIEW_FUNDS;
 type Etf = typeof etfs[number];
 const uriPattern = /^at:\/\/(did:(?:plc:[a-z2-7]{24}|web:[a-z0-9._:%-]+))\/app\.bsky\.feed\.post\/[a-zA-Z0-9._~:-]+$/;
 const cidPattern = /^bafyre[a-z2-7]{53}$/;
@@ -30,15 +31,55 @@ function postDid(uri: unknown) {
   if (match?.[0] === uri) return match[1];
 }
 
-function manifestEntries(input: Record<string, unknown>, collectedAt: string) {
+async function manifestEntries(input: Record<string, unknown>, collectedAt: string, fetcher:typeof fetch) {
   const { from, through, entries } = input;
   if (input.schemaVersion !== 1 || Object.keys(input).length !== 4 || !isSocialClock(from) || !isSocialClock(through) ||
       from >= through || through > collectedAt || Date.parse(collectedAt) - Date.parse(from) > day ||
       !Array.isArray(entries) || entries.length < 1 || entries.length > 100)
     throw new Error("Expected a bounded Bluesky consent manifest");
-  const seen = new Set<string>();
-  const selected: Entry[] = entries.map(value => {
-    const { instrument, postUri, consentUri } = socialObject(value);
+  // Resolve only URLs explicitly supplied by contributors. Do not search for
+  // account history. A public handle must also agree on each returned post.
+  const selected:Entry[]=[];
+  const handles=new Map<string,string>();
+  const resolved=new Map<string,string>();
+  const seen=new Set<string>();
+  const validated=entries.map(value=>{
+    const row=socialObject(value);
+    if(Object.keys(row).length!==3 || !etfs.includes(row.instrument as Etf))
+      throw Error("Unexpected consent manifest row");
+    if(postDid(row.postUri) && postDid(row.postUri)===postDid(row.consentUri))return row;
+    const links=publicPostPair(row.instrument as Etf,row.postUri,row.consentUri);
+    if(!links)throw Error("Expected same-account post and consent permalinks");
+    return links;
+  });
+  for (const value of validated) {
+    const {instrument}=value;
+    let {postUri,consentUri}=value;
+    const post=publicPostLink(postUri);
+    if(post){
+      const reply=publicPostLink(consentUri)!;
+      let actor=post.actor;
+      if(!post.direct){
+        let key=resolved.get(actor);
+        if(!key) {
+          const url=new URL("https://public.api.bsky.app/xrpc/com.atproto.identity.resolveHandle");
+          url.searchParams.set("handle",actor);
+          const {did}=await appViewJson(url,fetcher,2048);
+          if(typeof did!=="string" || !postDid("at://"+did+"/app.bsky.feed.post/"+post.key))
+            throw new BlueskyConsentRefused("Bluesky handle identity unavailable");
+          key=did;
+          resolved.set(actor,key);
+        }
+        actor=key;
+      }
+      const prefix="at://"+actor+"/app.bsky.feed.post/";
+      postUri=prefix+post.key;
+      consentUri=prefix+reply.key;
+      if(!post.direct){
+        handles.set(postUri as string,post.actor);
+        handles.set(consentUri as string,post.actor);
+      }
+    }
     const did = postDid(postUri);
     if (Object.keys(value).length !== 3 || !etfs.includes(instrument as Etf) || !did ||
         typeof postUri !== "string" || typeof consentUri !== "string" || postDid(consentUri) !== did ||
@@ -46,9 +87,9 @@ function manifestEntries(input: Record<string, unknown>, collectedAt: string) {
       throw new Error("Expected unique same-DID original and consent URIs");
     seen.add(postUri);
     seen.add(consentUri);
-    return { instrument: instrument as Etf, postUri, consentUri, did };
-  });
-  return { from, through, selected };
+    selected.push({ instrument: instrument as Etf, postUri, consentUri, did });
+  }
+  return { from, through, selected, handles };
 }
 
 function requirePermission(selected: Entry[], { actors, records }: Exclusions) {
@@ -59,9 +100,7 @@ function requirePermission(selected: Entry[], { actors, records }: Exclusions) {
   }
 }
 
-async function readAppviewPage(uris: string[], fetcher: typeof fetch) {
-  const url = new URL(appview);
-  for (const uri of uris) url.searchParams.append("uris", uri);
+async function appViewJson(url:URL, fetcher:typeof fetch,limit:number) {
   const response = await fetcher(url, { redirect: "error", credentials: "omit", cache: "no-store",
     headers: { accept: "application/json", "cache-control": "no-cache" }, signal: AbortSignal.timeout(8_000) });
   if (!response.ok || !response.body) throw new Error("Bluesky AppView request failed");
@@ -73,7 +112,7 @@ async function readAppviewPage(uris: string[], fetcher: typeof fetch) {
       const chunk = await reader.read();
       if (chunk.done) break;
       bytes += chunk.value.byteLength;
-      if (bytes > 512_000) {
+      if (bytes > limit) {
         await reader.cancel();
         throw new Error("Bluesky AppView response exceeded its limit");
       }
@@ -82,7 +121,12 @@ async function readAppviewPage(uris: string[], fetcher: typeof fetch) {
   } finally {
     reader.releaseLock();
   }
-  const page = socialObject(JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(Buffer.concat(parts))));
+  return socialObject(JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(Buffer.concat(parts))));
+}
+async function readAppviewPage(uris: string[], fetcher: typeof fetch) {
+  const url = new URL(appview);
+  for (const uri of uris) url.searchParams.append("uris", uri);
+  const page=await appViewJson(url,fetcher,512_000);
   if (!Array.isArray(page.posts)) throw new Error("Invalid Bluesky AppView response");
   const requested = new Set(uris);
   const posts = page.posts.map(socialObject);
@@ -142,7 +186,7 @@ export async function collectBlueskyConsent(input: unknown, options: Options) {
   const started = clock(), collectedAt = options.collectedAt ?? started;
   if (!isSocialClock(started) || !isSocialClock(collectedAt) || collectedAt > started ||
       Date.parse(started) - Date.parse(collectedAt) >= day) throw new Error("Invalid Bluesky collection time");
-  const { from, through, selected } = manifestEntries(socialObject(input), collectedAt);
+  const { from, through, selected, handles } = await manifestEntries(socialObject(input), collectedAt,options.fetcher??fetch);
   const consentManifestDigest = createHash("sha256").update(JSON.stringify([from, through,
     selected.map(entry => JSON.stringify([entry.instrument, entry.postUri, entry.consentUri])).sort()])).digest("hex");
   if (options.expectedManifestDigest !== undefined && options.expectedManifestDigest !== consentManifestDigest)
@@ -153,6 +197,11 @@ export async function collectBlueskyConsent(input: unknown, options: Options) {
   const fetcher = options.fetcher ?? fetch;
   for (let offset = 0; offset < uris.length; offset += 25) {
     for (const row of await readAppviewPage(uris.slice(offset, offset + 25), fetcher)) rows.set(row.uri as string, row);
+  }
+  for(const [uri,handle] of handles){
+    const author=rows.get(uri)?.author;
+    if(!author || typeof author!=="object" || Array.isArray(author) || socialObject(author).handle!==handle)
+      throw new BlueskyConsentRefused("The public handle no longer matches both posts");
   }
   const exclusions = await options.exclusions();
   requirePermission(selected, exclusions);

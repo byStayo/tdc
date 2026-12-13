@@ -2,9 +2,13 @@ import { randomUUID } from "node:crypto";
 import { rename, unlink, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { durableDirectory, durableJSON, syncDirectory } from "../publication-storage.ts";
+import type {PendingRuleCheck} from "./pending-rule-check.ts";
+import {dailyRuleBoard,type DailyRuleBoard} from "./daily-rule-board.ts";
+import { privatePrelaunchStatus } from "./private-prelaunch-status.ts";
 import { privateJapanStatus } from "./private-japan-status.ts";
 import { privateFilingStatus } from "./private-filing-status.ts";
 import { privateInternationalStatus } from "./private-international-status.ts";
+import { privateArchivePriceStatus } from "./private-archive-price-status.ts";
 import { privatePriceStatus } from "./private-price-status.ts";
 import { privateOptionIntake } from "./family-monitor.ts";
 import { FAMILIES } from "./registry.ts";
@@ -12,7 +16,9 @@ import { auditDirectionalPanel } from "./directional-panel-evaluation.ts";
 import { previewStudyInputs, type InputPreview } from "./study-input-preview.ts";
 import { socialStatus } from "./private-social-status.ts";
 import { privateCollectionStatus, type CollectionPin, type PendingCollection } from "./private-collection-status.ts";
+import { newYorkDate } from "./time.ts";
 import { studyReadiness } from "./study-readiness.ts";
+import { readStudyIntakeReceipts, type StudyIntakeSummary } from "./study-intake-receipt.ts";
 
 type Intake = Awaited<ReturnType<typeof privateOptionIntake>>;
 type Progress = Awaited<ReturnType<typeof studyReadiness>>;
@@ -21,6 +27,80 @@ const text = (v: unknown) => String(v ?? "—").replaceAll("&","&amp;").replaceA
   .replaceAll(">","&gt;").replaceAll('"',"&quot;");
 const label = (family: string) => FAMILIES.find(f => f.id === family)?.label ?? family;
 const ratio = (n: number | null, d: number) => d && n !== null ? n + " / " + d : "—";
+
+const gates={
+  registered:"Morning check due",unregistered:"Awaiting registration",unverified:"Verify evidence",
+  retired:"Retired",voting:"Voting",calendar:"Release timing",missing:"Missing reading",review:"Review inputs",
+  predates:"Earlier observation",needs_witness:"Confirm before open",missed:"Opening missed",
+  witnessed:"Enrolled",settling:"Settlement pending",admitted:"Outcome admitted",closed:"Test failed",ready:"Test passed",
+} as const;
+
+export function renderListedReports(report:DailyRuleBoard["listedReports"] | DailyRuleBoard["iwmReports"]){
+  if(!report)return "";
+  if(report.state==="review")return '<p>Check the retained SEC originals before using the filing sample.</p>';
+  const {summary:r,included}=report,e=r.excluded;
+  const iwm="holdingsDate" in r;
+  const status=included?"Matched to this issue":r.verified>=3?"Prepared for review":"Fewer than three qualifying companies";
+  const reasons=[
+    [e.issuer,"issuer type"],[e.listing,"listing"],[e.timing,"filing time"],
+    [e.period,"reporting period or facts"],[e.repeat,"repeated filing"],
+    ["identity" in e?e.identity:0,"share class"],["comparison" in e?e.comparison:0,"incomparable income figures"],
+  ] as const;
+  const excluded=reasons.filter(([n])=>n>0).map(([n,why])=>n+" for "+why);
+  return `<section id="${iwm?"iwm-filing-check":"filing-check"}"><h3>${iwm?"IWM holdings":"Listed company earnings"} · ${text(r.prior)}</h3>
+    <p>${text(status)}. For the ${text(r.target)} opening, ${r.screened} of ${r.candidates} candidates were checked.
+    ${r.verified} companies qualified across ${r.quarterly} quarterly and ${r.annual} annual reports.</p>
+    ${excluded.length?`<p>Excluded ${text(new Intl.ListFormat("en-US").format(excluded))}.</p>`:""}
+    ${iwm?`<p>Matched against ${r.identifiedHoldings} long equity holdings reported for ${text(r.holdingsDate)}. The comparison uses filing dates. An earnings announcement can arrive earlier.</p>`:
+    "<p>The test compares corporate profits with the same period a year earlier. The TLT test measures how bonds respond to company earnings. TLT’s own income is reported separately.</p>"}
+    </section>`;
+}
+
+export function renderRuleProgress(board?:DailyRuleBoard) {
+  if(!board)return "";
+  const groups=FAMILIES.map(f=>({family:f,rows:board.groups.filter(g=>g.family===f.id)})).filter(g=>g.rows.length);
+  const perFamily=groups.map(({family,rows})=>{
+    const checks=rows.flatMap(r=>r.checks);
+    const registered=checks.filter(c=>c.registeredAt).length;
+    const verified=checks.filter(c=>c.native===true).length;
+    return `<details id="qualification-${text(family.id)}"><summary>${text(family.label)}
+      <small>${registered} of ${checks.length} registered · ${verified} source matches</small></summary>
+      ${rows.map(g=>`<section><h3>${text(g.scope)} · ${text(g.provider)}</h3>
+      <p>${text(g.method)}${g.sourceDate?" Source date "+text(g.sourceDate)+".":""}</p>
+      ${g.checks.map(c=>`<div class="study"><b>${text(c.instrument)}</b><div>
+        <strong>${text(gates[c.gate])}</strong><br>${c.registeredAt?"Registered "+text(newYorkDate(c.registeredAt)):"No verified registration"}
+        ${c.native===null?"":c.native?"<br>Original matched":"<br>Original unverified"}</div>
+        <div>Training <b>${ratio(c.train,300)}</b><br>Validation ${ratio(c.validation,100)} · Test ${ratio(c.test,100)}<br>
+        ${text(c.enrolled)} enrolled · ${text(c.confirmed)} confirmed</div>
+        <div>${text(c.detail)}${c.blockers.length?"<br>"+c.blockers.map(text).join(" "):""}</div></div>`).join("")}</section>`).join("")}
+      </details>`;
+  }).join("");
+  return `<section id="qualification"><h2>Daily voting rules</h2>
+    <p>${board.registered} of ${board.comparisons} comparisons registered. ${board.ready} rules ready for review.
+    The market rule in each family needs four separate ETF tests to pass. A fund rule applies only to its own ETF.</p>
+    <div class="scope-grid">${[[board.verified,"Originals matched"],[board.predates,"Before registration"],
+      [board.eligible,"Eligible by date"],[board.enrolled,"Enrolled this issue"],[board.review,"Verify evidence"],[board.ready,"Ready for review"]]
+      .map(([n,name])=>`<div><strong>${n}</strong>${name}</div>`).join("")}</div>
+    <p>Target opening · ${text(board.target??"Calendar pending")}. A source can match and still predate registration.
+      The same input may support several separate tests. Only settled and eligible outcomes advance the counts.</p>
+    ${renderListedReports(board.listedReports)}${renderListedReports(board.iwmReports)}${perFamily}</section>`;
+}
+
+type Prelaunch=Awaited<ReturnType<typeof privatePrelaunchStatus>>;
+export function renderPrelaunch(rows?:Prelaunch) {
+  if(!rows?.length || rows.every(r=>r.status==="missing")) return "";
+  return `<h2 id="prelaunch-results">IWM funding and SPY options</h2>
+    <p>We tested whether a second input improved forecasts on earlier dates set aside for testing.
+    A lower Brier score means a smaller probability error. Each input needed to beat the control,
+    the training rate and a 50% forecast by more than 0.01.</p>
+    <div class="checks">${rows.map(r=>`<section>
+    <small>${text(r.fund)} · ${text(r.label)}</small>
+    ${r.status!=="verified"?`<h3>${r.status==="missing"?"No receipt":"Recheck the original"}</h3>`:
+    `<h3>${r.researchPass?"Passed the historical test":"Failed the historical test"}</h3>
+      <p>Control ${r.control.toFixed(6)} · With input ${r.candidate.toFixed(6)}</p>
+      <p>${r.samples.toLocaleString("en-US")} sessions · ${r.train} training · ${r.validation} validation · ${r.test} test</p>`}</section>`).join("")}</div>
+    <p>IWM compares U.S. overnight lending with the euro rate distribution added. SPY compares VIX with SKEW added. Two independent programs reproduced the results from data before the first public edition.</p>`;
+}
 
 type Japan=Awaited<ReturnType<typeof privateJapanStatus>>;
 export function renderJapanTest(row:Japan) {
@@ -74,6 +154,28 @@ export function renderInternationalTest(rows: International) {
     This historical comparison leaves all live forecasts and reserved outcomes unchanged.</p>`;
 }
 
+type ArchivePrices=Awaited<ReturnType<typeof privateArchivePriceStatus>>|"review";
+function renderArchivePrices(report:ArchivePrices) {
+  if (!report) return "";
+  const heading='<h2 id="archive-checks">What is holding up the outcomes?</h2>';
+  if (report==="review") return heading+"<p>Verify the historical comparison and its independent check before using these counts.</p>";
+  const {totals:t,cells}=report;
+  return heading+`<p>First ${report.editions} editions · Prices through ${text(report.through)}.
+    ${t.settled} of ${t.elapsed} elapsed forecasts had approved results at this check.
+    The other ${t.open} forecasts had yet to reach their close.</p>
+    <p>Market History and the Kibot evaluation files agreed on direction for ${t.agree} of ${t.elapsed} elapsed forecasts.
+    ${t.within} also passed the price, share and dividend checks. Repeated editions cover ${t.distinct} distinct fund, horizon and entry combinations. ${t.distinctWithin} of those passed.</p>
+    <table aria-label="Price evidence in the archived forecast windows">
+    <thead><tr><th scope="col">ETF</th><th scope="col">Horizon</th><th scope="col">Approved / elapsed</th>
+    <th scope="col">Checked / pending</th><th scope="col">Short day pending</th></tr></thead>
+    <tbody>${cells.map(r=>`<tr><th scope="row">${text(r.fund)}</th><td>${text(r.horizon)}</td>
+    <td>${ratio(r.approved,r.elapsed)}</td><td>${ratio(r.unresolvedWithin,r.unresolved)}</td><td>${r.auction}</td></tr>`).join("")}</tbody></table>
+    <p>Of the ${t.elapsed-t.settled} pending forecasts, ${t.unresolvedWithin} passed this comparison.
+    ${t.unresolvedAuction} span the early close on November 27. These groups overlap.
+    A full approval needs authorized independent prices and listing checks, including executed auctions for the short session.
+    This private comparison creates no outcomes or training data.</p>`;
+}
+
 type Prices = Awaited<ReturnType<typeof privatePriceStatus>>|"review";
 export function renderPriceComparison(report:Prices) {
   if (!report) return "";
@@ -94,6 +196,23 @@ export function renderPriceComparison(report:Prices) {
     These checks measure agreement between sources. They grant no forecast or training credit.</p>`;
 }
 
+export function renderSocialContinuity(report:Awaited<ReturnType<typeof socialStatus>>["continuity"]){
+  if(!report)return "";
+  const {prior,recent,through,rows}=report;
+  const count=rows.filter(r=>r.both.length>0).length;
+  const fmt=new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",dateStyle:"medium",timeStyle:"short"});
+  return `<h3 id="social-continuity">Repeated social coverage · ${count} of 5 ETFs</h3>
+    <p>Two consecutive 14-day windows starting ${text(prior)} and ${text(recent)}, through ${text(through)} in New York.
+    SentiSense supplies a weighted reading only for sources with at least ten mentions. The number of authors is unknown.</p>
+    <table aria-label="Two-week social source continuity"><thead><tr><th>ETF</th><th>Latest window</th><th>Both windows</th></tr></thead>
+    <tbody>${rows.map(row=>{
+      const label=row.status==="checked"||row.status==="no_social_pair"?"—":"Check failed";
+      return `<tr><th scope="row">${text(row.fund)}</th><td>${text(row.recent.join(", ")||label)}</td><td>${text(row.both.join(", ")||label)}</td></tr>`;
+    }).join("")}</tbody></table>
+    <p>Checked ${text(fmt.format(new Date(report.checkedAt)))} ET. Expires ${text(fmt.format(new Date(report.expiresAt)))} ET.
+    This checks delivery. It gives no account access, author count or vote.</p>`;
+}
+
 export function renderPlatformCoverage(p:Awaited<ReturnType<typeof socialStatus>>["platforms"]){
   if(!p) return `<p>No current SentiSense check. The weekday collector needs a configured free API key.</p>`;
   const status={checked:"Matched", no_activity:"No daily reading",no_social_pair:"No paired sources", unavailable:"Delivery failed", invalid:"Unverified",
@@ -109,6 +228,35 @@ export function renderPlatformCoverage(p:Awaited<ReturnType<typeof socialStatus>
 
 const stageName = { vote:"Vote", comparison:"Comparison", input:"Input only", absent:"No input", "current-only":"Temporary" };
 
+export function renderPendingRules(check?:PendingRuleCheck) {
+  if(!check)return "";
+  const deadline=new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",dateStyle:"medium",timeStyle:"short"})
+    .format(new Date(check.deadline));
+  if(check.status==="expired")return "<p>The opening or four-hour review window has passed. Collect again before release.</p>";
+  const scopes=["MARKET","SPY","QQQ","IWM","DIA","TLT"];
+  const cells=scopes.map(scope=>{
+    const rows=check.rows.filter(r=>r.scope===scope);
+    const verified=rows.filter(r=>r.state==="verified").length;
+    return `<div><strong>${text(scope)}</strong>${verified} of ${rows.length} readings
+      <meter aria-label="${text(scope)} draft readings with originals" value="${verified}" min="0" max="${rows.length}"></meter></div>`;
+  }).join("");
+  const compare=check.sameTarget?check.gained+" gained and "+check.lost+" lost a source match for the same opening.":
+    "The opening has changed. Counts from different sessions are separate.";
+  const problems=check.rows.filter(r=>r.state!=="verified" || r.change==="gained")
+    .sort((a,b)=>Number(b.change==="lost")-Number(a.change==="lost") ||
+          Number(b.state==="original_failed")-Number(a.state==="original_failed"));
+  return `<section id="pending-rules"><h3>Proposed readings for ${text(check.target)}</h3>
+    <p>Check before the opening bell and by ${text(deadline)} ET. Each reading below needs a dated original.</p>
+    <div class="scope-grid">${cells}</div>
+    <p>Of ${check.comparisons} comparisons, ${check.verified} matched originals and ${check.postRegistration} also followed registration.
+    ${text(compare)} One market reading supplies four comparisons. These drafts have no study credit.</p>
+    ${check.originalFailed?`<p><strong>${check.originalFailed} checks need the original records verified.</strong></p>`:""}
+    ${problems.length?`<details><summary>Changes and missing readings · ${problems.length}</summary>
+    <ul>${problems.map(r=>`<li><b>${text(r.scope)} · ${text(label(r.family))}</b>
+      (${text(r.provider)}) · ${r.change==="lost"?"Lost. ":r.change==="gained"?"Added. ":""}${text(r.reason)}</li>`).join("")}</ul>
+    </details>`:""}</section>`;
+}
+
 function renderCollection(c: PendingCollection) {
   if (!c) return "";
   if (c.status==="unverified") return "<p>Could not verify the private collection against the current edition. Its input counts are withheld.</p>";
@@ -117,6 +265,7 @@ function renderCollection(c: PendingCollection) {
     <h2>Awaiting review</h2>
     <p>Collection cutoff · ${text(checked)} ET. <strong>${c.available} of ${c.total} inputs current</strong> across all scopes.
     Compared with the published edition, ${c.advanced} have newer observations, ${c.added} became available and ${c.lost} lost coverage.</p>
+    ${renderPendingRules(c.rules)}
     <details class="collection"><summary>Compare inputs by family</summary>
       <p>Each input counts once, even when it covers several ETFs. A new download of an unchanged observation earns no update. These counts cannot enroll studies or change the score.</p>
       <table aria-label="Unpublished inputs compared with the issued edition"><thead><tr><th scope="col">Family</th>
@@ -126,7 +275,7 @@ function renderCollection(c: PendingCollection) {
     </details></section>`;
 }
 
-function renderMonitor(progress: Progress, replay: Replay, intake: Intake, collection: PendingCollection, prices: Prices, international: International, filings: Filings, japan: Japan) {
+function renderMonitor(progress: Progress, replay: Replay, intake: Intake, collection: PendingCollection, prices: Prices, international: International, filings: Filings, japan: Japan, archive: ArchivePrices, rules?:DailyRuleBoard) {
   const clearing = { before_cutoff:"All five reports arrived before this edition’s cutoff.",
     after_cutoff:"All five reports arrived after the cutoff. They need a later edition to qualify by time.",
     missing:"No complete report is saved.", review:"Check the private receipt." };
@@ -135,7 +284,8 @@ function renderMonitor(progress: Progress, replay: Replay, intake: Intake, colle
   const market = scopes.find(s => s.instrument === "MARKET")!;
   const tracked = new Set<string>(progress.rows.map(r => r.family));
   const grid = rows.map(({ family, cells }) => {
-    const target = family === "social" ? "social" : tracked.has(family) ? "study-" + family : "scores";
+    const target = family === "social" ? "social" : rules?.groups.some(g=>g.family===family) ?
+      "qualification-"+family : tracked.has(family) ? "study-" + family : "scores";
     const title = `<a href="#${text(target)}">${text(label(family))}</a>`;
     const content = cells.map(c => {
       const { stage, instrument, available, expected, replay:count } = c;
@@ -151,7 +301,7 @@ function renderMonitor(progress: Progress, replay: Replay, intake: Intake, colle
   return `<h1>${market.voting} of ${rows.length} daily market votes</h1>
     <p>Published ${text(issued)} ET · ${market.measured} families have a market reading, including the ${market.voting} voting rules.
     Open a family to see its next requirement. Each ETF has its own inputs and eligible outcomes.</p>
-    <nav><a href="#family-grid">All families</a>${prices?'<a href="#price-checks">Price checks</a>':""}${international?'<a href="#international-test">International test</a>':""}${filings?'<a href="#filing-test">News test</a>':""}${japan?'<a href="#japan-test">TLT test</a>':""}<a href="#scores">Daily replay</a><a href="#studies">Next open</a></nav>
+    <nav><a href="#family-grid">All families</a>${rules?'<a href="#qualification">Daily voting rules</a>':""}${archive?'<a href="#archive-checks">Pending outcomes</a>':""}${prices?'<a href="#price-checks">Price checks</a>':""}${international?'<a href="#international-test">International test</a>':""}${filings?'<a href="#filing-test">News test</a>':""}${japan?'<a href="#japan-test">TLT test</a>':""}<a href="#scores">Daily replay</a><a href="#studies">Next open</a></nav>
     <div class="scope-grid">${scopes.map(({ instrument, voting, measured }) =>
       `<div><b>${text(instrument)}</b><strong>${voting}/${rows.length} votes</strong>${measured} readings</div>`).join("")}</div>
     ${renderCollection(collection)}
@@ -168,8 +318,48 @@ function renderMonitor(progress: Progress, replay: Replay, intake: Intake, colle
 
 // Local, self-contained and aggregate only. Never embed receipts, prices, identifiers
 // for individual observations, test labels, participant counts or model parameters.
+type Receipts=Awaited<ReturnType<typeof readStudyIntakeReceipts>>;
+const receiptLabel={
+  missing:"Awaiting first check",unverified:"Receipt needs review",empty:"No eligible inputs",
+  complete:"Verified",partial:"Check failed inputs",
+};
+const issueLabel:Record<string,string>={
+  no_source:"No current source", not_registered:"Registration missing", outside_scope:"Outside the registered scope",
+  no_enrollment:"No matching enrollment", superseded:"A later edition replaced this one",
+  ineligible_source:"Source outside the study", verification_failed:"Could not verify the evidence",
+  capture_failed:"Source capture failed", proof_missing:"Missing original receipt", proof_mismatch:"Receipt mismatch",
+  enrollment_failed:"Enrollment failed", witness_missing:"No verified morning witness",
+  admission_failed:"Admission failed", stage_failed:"Settlement staging failed",
+  intake_failed:"Intake failed", intake_window_closed:"First settlement window closed",
+};
+export function intakeProblems(receipts:Receipts) {
+  return [receipts.preopen,receipts.settlement].reduce((n,s)=>n+s.failures+(s.status==="unverified"?1:0),0);
+}
+
+export function renderIntakeReceipts(receipts:Receipts) {
+  const format=(iso:string)=>new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",dateStyle:"medium",timeStyle:"short"}).format(new Date(iso))+" ET";
+  function lane(name:string,s:StudyIntakeSummary) {
+    const title=receiptLabel[s.status];
+    const info=s.status==="missing"?"No recorded attempt since receipt tracking started.":
+      s.status==="unverified"?"Check the saved evidence before relying on these counts.":
+      `${s.accepted} accepted · ${s.unavailable} excluded · ${s.failures} failed`;
+    const last=s.lastPartialAt && s.lastPartialAt!==s.recordedAt ?
+      `<small>Previous failure · ${text(format(s.lastPartialAt))}</small>`:"";
+    const details=s.issues.length?`<details><summary>Reasons by study</summary><ul>${s.issues.map(i=>
+      `<li>${text(label(i.study))} · ${text(issueLabel[i.reason]??"Check input")} (${i.count})</li>`).join("")}</ul></details>`:"";
+    return `<section><small>${name}</small><h3>${title}</h3>${s.recordedAt?`<small>${text(format(s.recordedAt))}</small>`:""}
+      <p>${text(info)}</p>${s.session?`<p>Session ${text(s.session)}<br>Edition ${text(s.edition)}</p>`:""}${last}${details}</section>`;
+  }
+  return `<h2 id="intake-checks">Did the evidence reach the studies?</h2>
+    <p>Each check covers one attempt. The morning check records entries before the open.
+    The settlement check records newly admitted outcomes. An excluded input can be expected.
+    A failed check needs review even if the public edition succeeded.</p>
+    <div class="checks">${lane("Before the open",receipts.preopen)}${lane("First settlement",receipts.settlement)}</div>`;
+}
+
 export function renderStudyBoard(progress: Progress, replay: Replay, preview?: InputPreview, intake: Intake = null,
-  social?: Awaited<ReturnType<typeof socialStatus>>, collection: PendingCollection = null, prices:Prices = null, international:International = null, filings:Filings = null, japan:Japan = null) {
+  social?: Awaited<ReturnType<typeof socialStatus>>, collection: PendingCollection = null, prices:Prices = null, international:International = null, filings:Filings = null, japan:Japan = null, archive:ArchivePrices = null, receipts?:Receipts, prelaunch?:Prelaunch, rules?:DailyRuleBoard) {
+  if(rules && (rules.edition!==replay.edition || rules.asOf!==replay.asOf))throw Error("Daily rule board belongs to another edition");
   const when = new Intl.DateTimeFormat("en-US", {timeZone:"America/New_York", dateStyle:"medium",timeStyle:"short"}).format(new Date(replay.asOf));
   const n = replay.combined.reduce((v,r) => v+r.directional,0);
   const correct = replay.combined.reduce((v,r) => v+r.correct,0);
@@ -211,6 +401,9 @@ export function renderStudyBoard(progress: Progress, replay: Replay, preview?: I
     a{color:#c9e6ff;text-underline-offset:4px}a:hover,a:focus-visible{color:white}
     nav{display:flex;gap:16px;flex-wrap:wrap;margin:18px 0}
     .scope-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;color:#becac9;font-size:13px}
+    #pending-rules meter{display:block;width:100%;max-width:100%;height:14px;margin-top:5px}
+    #pending-rules li{margin-block:10px;overflow-wrap:anywhere}
+    #pending-rules .scope-grid div{min-width:0;overflow-wrap:anywhere}
     .scope-grid div{background:#182325;padding:12px}.scope-grid strong{display:block;font-size:16px}
     .matrix{table-layout:fixed}.matrix th:first-child{width:18%}.matrix th,.matrix td{text-align:left;vertical-align:top;overflow-wrap:anywhere}
     .matrix td{font-size:13px;color:#becac9}.matrix span{display:block}.matrix .ticker{display:none}
@@ -223,26 +416,37 @@ export function renderStudyBoard(progress: Progress, replay: Replay, preview?: I
       .matrix tr{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:18px}
       .matrix th[scope=row]{grid-column:1/-1;font-size:16px}.matrix .ticker{display:block;color:#f0f3ed;font-weight:600}
     }
+    #qualification summary small{display:block;font-size:13px;font-weight:400;margin-top:6px;letter-spacing:0;color:#becac9}
+    #qualification details:target>summary{background:#1d302a}
+    #qualification .study{overflow-wrap:anywhere}
+    .checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr));gap:12px}
+    .checks section{background:#141d20;overflow-wrap:anywhere;padding:18px}.checks h3{margin:7px 0}
+    .checks summary{padding:12px 0;cursor:pointer}.checks li{margin-bottom:6px}
     @media(max-width:500px){.scope-grid,.matrix tr{grid-template-columns:repeat(2,1fr)}}
     @media(max-width:720px){.study{grid-template-columns:1fr;gap:6px}table{font-size:12px}}
     </style><main><small>THE DAILY CONSENSUS · PRIVATE · CHECKED ${text(when)} ET</small>
-    ${renderMonitor(progress, replay, intake, collection, prices, international, filings, japan)}
+    ${renderMonitor(progress, replay, intake, collection, prices, international, filings, japan, archive,rules)}
+    ${renderRuleProgress(rules)}
+    ${receipts?renderIntakeReceipts(receipts):""}
     ${social ? `<h2 id="social-connections">Social connections</h2>
     <p>X · ${text(social.x)} &nbsp; Instagram · ${text(social.instagram)}.
-    The text check looks for a clear outlook in a complete Stocktwits sample. The tag check separately compares the language with authors’ own labels. Neither check measures forecast accuracy.</p>
-    <table aria-label="Private Stocktwits delivery"><thead><tr><th>ETF</th><th>Stocktwits</th><th>Text check</th><th>Tag check</th></tr></thead>
-    <tbody>${social.stocktwits.map(row=>`<tr><th scope="row">${text(row.fund)}</th><td>${text(row.delivery)}</td><td>${text(row.outlook)}</td><td>${text(row.tags)}</td></tr>`).join("")}</tbody></table>
+    The first text check looks for short, explicit views. The second also reads calls with reasons and needs ten distinct authors with clear views in a complete sample. A match requires ten such authors who also supplied their own tags. Tags measure agreement with the author’s label, never forecast accuracy.</p>
+    <table aria-label="Private Stocktwits delivery"><thead><tr><th>ETF</th><th>Stocktwits</th><th>Short views</th><th>Calls with reasons</th><th>Self-tags</th></tr></thead>
+    <tbody>${social.stocktwits.map(row=>`<tr><th scope="row">${text(row.fund)}</th><td>${text(row.delivery)}</td><td>${text(row.outlook)}</td><td>${text(row.claims)}</td><td>${text(row.tags)}</td></tr>`).join("")}</tbody></table>
     ${social.stocktwitsExpiresAt ? `<p>Stocktwits check expires ${text(new Date(social.stocktwitsExpiresAt).toLocaleString("en-US",{timeZone:"America/New_York",dateStyle:"medium",timeStyle:"short"}))} ET.</p>` : ""}` : ""}
     ${social ? renderPlatformCoverage(social.platforms) : ""}
+    ${social ? renderSocialContinuity(social.continuity) : ""}
+    ${renderArchivePrices(archive)}
     ${renderPriceComparison(prices)}
     ${renderInternationalTest(international)}
     ${renderFilingTest(filings)}
     ${renderJapanTest(japan)}
+    ${renderPrelaunch(prelaunch)}
     <h2 id="scores">Daily evidence replay</h2>
     <p>${replay.approvedFundSessions} eligible ETF outcomes. The balance got ${ratio(correct,n)} directions right. Always up got ${ratio(baseline,n)} on the same calls. Ties sit out. Several ETFs can share one date. This retrospective check supplies no training credit.</p>
     <table><thead><tr><th>ETF</th><th>Paired</th><th>Ties</th><th>Correct</th><th>Always up</th></tr></thead><tbody>${scores}</tbody></table>
     <h2 id="studies">${progress.readyForReview} of ${progress.cohorts} ETF studies ready for review</h2>
-    <p>${new Set(progress.rows.filter(r=>r.registeredAt).map(r=>r.family)).size} families have a registered forward study. Each ETF needs its own training, validation and untouched test observations. A passing test still requires review before it can vote.</p>
+    <p>${new Set(progress.rows.filter(r=>r.registeredAt).map(r=>r.family)).size} families have an independent research study. These comparisons stay separate from the voting rules and cannot activate a vote.</p>
     ${preview ? `<p><strong>${text(preview.matched)} of ${text(preview.rows.length)} source checks matched</strong> for ${text(preview.session ?? "the next open")}. These checks read the saved edition. They cannot enroll a study or add a vote. Enrollment requires a public confirmation on the morning of the open.</p>` : ""}
     ${groups}
     <p>Edition ${text(replay.edition)} · ${text(replay.panelVersion)} · Training prefix only</p></main></html>`;
@@ -254,21 +458,31 @@ export async function refreshStudyBoard(root: string, pin?: CollectionPin) {
   const progress = await studyReadiness(root);
   const replay = await auditDirectionalPanel(root);
   const preview = await previewStudyInputs(root, progress, replay.edition, replay.asOf);
+  const receipts=await readStudyIntakeReceipts(root);
+  const rules=await dailyRuleBoard(root,replay.edition,replay.asOf);
+  const archive=await privateArchivePriceStatus(root,replay.asOf).catch(()=>"review" as const);
   const prices=await privatePriceStatus(root,replay.asOf).catch(()=>"review" as const);
   const international = await privateInternationalStatus(root, replay.asOf).catch(() => "review" as const);
+  const prelaunch=await privatePrelaunchStatus(root);
   const japan=await privateJapanStatus(root).catch(()=>"review" as const);
   const filings=await privateFilingStatus(root).catch(()=>"review" as const);
   const social = await socialStatus(root,replay.asOf);
-  const collection = await privateCollectionStatus(root,replay.edition,replay.asOf,pin);
+  const collection = await privateCollectionStatus(root,replay.edition,replay.asOf,pin,rules);
   const intake = await privateOptionIntake(root,preview.session,replay.monitor.cutoff,replay.asOf);
-  await durableJSON(resolve(directory, "study-readiness.json"), { asOf: replay.asOf, ...progress, preview, optionIntake:intake });
+  await durableJSON(resolve(directory, "study-readiness.json"), { asOf: replay.asOf, ...progress, preview, optionIntake:intake, receipts, rules });
   await durableJSON(resolve(directory, "directional-panel.json"), replay);
   const target = resolve(directory, "study-progress.html");
   const tmp = target + "." + randomUUID() + ".tmp";
-  await writeFile(tmp, renderStudyBoard(progress,replay,preview,intake,social,collection,prices,international,filings,japan), { flag:"wx", mode:0o600 });
+  await writeFile(tmp, renderStudyBoard(progress,replay,preview,intake,social,collection,prices,international,filings,japan,archive,receipts,prelaunch,rules), { flag:"wx", mode:0o600 });
   try { await rename(tmp,target); await syncDirectory(directory); }
   finally { await unlink(tmp).catch((e: NodeJS.ErrnoException) => { if (e.code !== "ENOENT") throw e; }); }
+  const pending=collection?.status==="pending"?collection.rules:null;
   return { edition: replay.edition, scopes: replay.monitor.scopes, optionIntake:intake, studies:progress.studies, cohorts:progress.cohorts, ready:progress.readyForReview,
-    needsReview: progress.rows.filter(r => r.stage === "private_evidence_needs_review").length,
+    dailyRules:{target:rules.target,comparisons:rules.comparisons,registered:rules.registered,verified:rules.verified,
+      eligible:rules.eligible,enrolled:rules.enrolled,ready:rules.ready,needsReview:rules.review},
+    intakeFailures:intakeProblems(receipts), needsReview: rules.review+progress.rows.filter(r => r.stage === "private_evidence_needs_review").length,
+    pendingRules:pending?.status==="checked"?{target:pending.target,verified:pending.verified,
+      originalFailed:pending.originalFailed,gained:pending.gained,lost:pending.lost,postRegistration:pending.postRegistration}
+      :pending?.status??null,
     collection:collection?.status ?? "none", inputTarget:preview.session, inputsMatched:preview.matched, approvedFundSessions:replay.approvedFundSessions, file:target };
 }

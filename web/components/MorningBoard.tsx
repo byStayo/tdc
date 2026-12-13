@@ -47,6 +47,7 @@ import styles from "./MorningBoard.module.css";
 import MorningMarket from "./MorningMarket";
 import PublicationHeader from "./PublicationHeader";
 import ResearchSection from "./ResearchSection";
+import { SentiSenseNotice, includesSentiSense } from "./SentiSenseNotice";
 import DirectionalPanel from "./DirectionalPanel";
 import { directionalPanel } from "@/lib/consensus/directional-panel";
 import CommunityPanel from "./CommunityPanel";
@@ -61,7 +62,7 @@ import OffExchangeActivity from "./OffExchangeActivity";
 import layout from "./MorningLayout.module.css";
 import InstitutionalHoldings from "./InstitutionalHoldings";
 import { signalMetricLabel } from "@/lib/display-format";
-import { taiwanDataCredit, TAIWAN_LICENSE_URL, TAIWAN_OPEN_DATA_NOTICE, TAIWAN_TRANSFORM_NOTICE } from "@/lib/consensus/taiwan-attribution";
+import { taiwanDataCredit, taiwanReturnCredit, TAIWAN_LICENSE_URL, TAIWAN_OPEN_DATA_NOTICE, TAIWAN_TRANSFORM_NOTICE } from "@/lib/consensus/taiwan-attribution";
 
 const pct = (value: number | null) =>
   value === null ? "—" : `${Math.round(value * 100)}%`;
@@ -246,6 +247,7 @@ function OptionProfileTable({ signals, instrument, reference }: { signals: Signa
           ))}
         </tbody>
       </table>
+      <SentiSenseNotice className={styles.panelSubtitle} />
       <details className={styles.profileGuide}>
         <summary>How to read these ranks</summary>
         <p>Put trading compares the put share of volume with its share of open interest at the prior close.</p>
@@ -343,9 +345,11 @@ function TaiwanMarket({ signals, reference, onInspect }: { signals: Signal[]; re
           );
         })}
       </div>
-      <p className={styles.finePrint}>Two related measures, each on its own scale. Taiwan context only; neither casts a directional vote or supplies US ETF outcomes. Other regions remain incomplete. The source provides the latest month, so the first session has no prior-session comparison.</p>
+      <p className={styles.finePrint}>Two related measures, each on its own scale. Taiwan context only; neither casts a directional vote or supplies US ETF outcomes. Other regions remain incomplete. {rows.some(s => s.twseMonthStart) ? "The prior total-return close matches the exchange’s daily change report." : "A change requires two verified closing levels."}</p>
       <div className={styles.taiwanAttribution}>
-        {rows.filter(s => s.source.observedAt).map(s => <span key={s.id}>{taiwanDataCredit(s.id, s.source.observedAt!.slice(0, 4))}</span>)}
+        {rows.filter(s => s.source.observedAt).map(s => <span key={s.id}>{s.twseMonthStart
+          ? taiwanReturnCredit(s.series[0].date, s.source.observedAt!)
+          : taiwanDataCredit(s.id, s.source.observedAt!.slice(0, 4))}</span>)}
         <span>{TAIWAN_OPEN_DATA_NOTICE}</span>
         <a href={TAIWAN_LICENSE_URL} target="_blank" rel="noopener noreferrer">Open Government Data License 1.0 <ExternalLink size={13} /></a>
         <span>{TAIWAN_TRANSFORM_NOTICE}</span>
@@ -487,6 +491,8 @@ function SourceDrawer({
         {definition?.detail}. Dates refer to the actual observation, not when
         you opened this page.
       </p>
+      {snapshot.signals.some(s => s.family === family && s.instruments.includes(instrument) &&
+        includesSentiSense(s.source)) && <SentiSenseNotice className={styles.panelSubtitle} />}
       {snapshot.signals
         .filter(
           (signal) =>

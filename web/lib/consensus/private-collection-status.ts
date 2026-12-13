@@ -4,6 +4,8 @@ import { effectiveStatus } from "./engine.ts";
 import { digest, validateSnapshot } from "./history.ts";
 import { FAMILIES } from "./registry.ts";
 import { readResearchReceipt } from "./research-price-capture.ts";
+import type { DailyRuleBoard } from "./daily-rule-board.ts";
+import type { PendingRuleCheck } from "./pending-rule-check.ts";
 import type { Snapshot } from "./types.ts";
 
 export type CollectionPin = { baseEdition:string; sha256:string; draft:string; signals:number; available:number };
@@ -41,7 +43,11 @@ export function collectionCounts(base:Snapshot, draft:Snapshot, pin:CollectionPi
     added:sum("added"), advanced:sum("advanced"), lost:sum("lost"), rows };
 }
 
-export async function privateCollectionStatus(root:string, edition:string, asOf:string, pin?:CollectionPin) {
+export type PendingCollection = null | {status:"unverified"} |
+  (ReturnType<typeof collectionCounts> & {rules?:PendingRuleCheck});
+
+export async function privateCollectionStatus(root:string, edition:string, asOf:string, pin?:CollectionPin,
+  board?:DailyRuleBoard):Promise<PendingCollection> {
   try {
     // Only the existing publisher can supply the path. Never follow a path from a saved receipt.
     const ref = pin ?? (await readResearchReceipt<{consensus:CollectionPin}>(
@@ -53,7 +59,17 @@ export async function privateCollectionStatus(root:string, edition:string, asOf:
     const draft=await readResearchReceipt<Snapshot>(resolve(root,file));
     if (base.id!==edition || !draft) throw Error("Missing collection");
     if (!pin && (draft.issuedAt<=base.issuedAt || Date.parse(asOf)-Date.parse(draft.cutoff)>=day)) return null;
-    return collectionCounts(base,draft,ref,asOf);
+    const counts=collectionCounts(base,draft,ref,asOf);
+    if(!board)return counts;
+    if(board.edition!==edition || board.asOf!==asOf)throw Error("Wrong study comparison");
+    const {readStudyArchive}=await import("./study-input-preview.ts");
+    const {inspectPendingRules}=await import("./pending-rule-check.ts");
+    if(digest(await readStudyArchive(root,edition,asOf))!==digest(base))throw Error("Incorrect issued base");
+    const rules=await inspectPendingRules(root,draft,board);
+    const after=await readResearchReceipt<Snapshot>(resolve(root,file));
+    if(!after || digest(after)!==ref.sha256 ||
+        digest(JSON.parse(await readFile(resolve(root,"lib/consensus/current.json"),"utf8")))!==digest(base))
+      throw Error("Inputs changed during the comparison");
+    return {...counts,rules};
   } catch { return { status:"unverified" as const }; }
 }
-export type PendingCollection = Awaited<ReturnType<typeof privateCollectionStatus>>;

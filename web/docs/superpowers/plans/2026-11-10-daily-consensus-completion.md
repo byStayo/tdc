@@ -1,5 +1,14 @@
 # The Daily Consensus completion plan
 
+### December 13 at 9:24 a.m. New York
+
+- [x] Verify the eligible November 19 issue for all five ETFs. Reproduce 140 fund sessions and the 740 elapsed price comparisons independently. Preserve 615 settlements and all reservations.
+- [x] Add an interactive opening-date history, differentiate unissued sessions from pending prices and identify restricted inputs. Check all three horizons and six viewport widths in Chrome.
+- [x] Test CFTC and Taiwan release identity, the 12 TWSE month transitions and all six income values for the three eligible IWM issuers. Verify 89 of 101 offline candidate comparisons with no lost inputs.
+- [x] Compare social source availability for the prior day and two consecutive 14-day windows. Check real market and ETF Bluesky samples under the existing privacy rules.
+- [ ] Verify the revised protocol end to end and register it before new releases. Issue the reviewed edition, check the live roadmap and record genuine preopen receipts.
+- [ ] Reconcile all outstanding listing and adjustment controls, obtain independent social labels, complete the forward tests and pass strict acceptance. Do not count an offline comparison, a rehearsal or an unpublished date as a settled prospective observation.
+
 ### December 13 at 4:53 a.m. New York
 
 - [x] Match 14 non-social research comparisons for every fund and the market in a combined offline replay. Validate all six views and three horizons. Preserve the live scores.

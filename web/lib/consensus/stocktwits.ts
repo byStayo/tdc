@@ -4,6 +4,7 @@ import { acquirePublicationLock, finishPublicationLock } from "../publication-lo
 import { durableJSON } from "../publication-storage.ts";
 import { marketInstruments, MINIMUM_PARTICIPANTS, X_STANCE_METHOD, xStanceAnalysis,
   type CueCounts, type LanguageCue, type XAbstentionReason } from "./bluesky.ts";
+import { CLAIM_METHOD, directFundClaim } from "./direct-fund-claims.ts";
 import { languageAudit, languageShape } from "./language-audit.ts";
 import { fundOutlook, OUTLOOK_METHOD, outlookGroups, type Outlook } from "./fund-outlook.ts";
 import { readResearchReceipt } from "./research-price-capture.ts";
@@ -19,7 +20,7 @@ const funds=Object.keys(listings) as Fund[];
 const day=86_400_000, limit=30, requestLimit=100;
 const method="stocktwits-native-single-fund-v2";
 type Stance="upward"|"downward";
-type Contribution={ author:number; at:number; id:number; text:string; tag:Stance|null; cue:LanguageCue; comparison:LanguageCue; outlook:Outlook; reason:XAbstentionReason|null };
+type Contribution={ author:number; at:number; id:number; text:string; tag:Stance|null; cue:LanguageCue; comparison:LanguageCue; claim:LanguageCue; outlook:Outlook; reason:XAbstentionReason|null };
 type State="window"|"end"|"page_limit"|"timeout"|"transport"|"access"|"rate_limited"|"invalid"|"skipped";
 type Frame={ symbol:Fund; cursor:number|null; received:number; pages:number; inside:number;
   observations:Contribution[]; state:State|null; lastAt:number };
@@ -84,7 +85,7 @@ function original(row:Record<string,unknown>,fund:Fund,post:number,at:number):Co
   // An explicit market-wide view may coexist with no call on this fund.
   const reason=cue==="unclassified" ? (result.abstentionReason ?? "noAttachedDirection") : null;
   return { author:account,at,id:post,text:normalized,tag:tag==="Bullish"?"upward":tag==="Bearish"?"downward":null,cue,reason,
-    comparison:explicitCall(text,fund),outlook:fundOutlook(text,fund) };
+    comparison:explicitCall(text,fund),claim:directFundClaim(text,fund),outlook:fundOutlook(text,fund) };
 }
 
 function accept(frame:Frame,data:unknown,cutoff:number,observedAt:number) {
@@ -133,6 +134,9 @@ function summarize(frame:Frame) {
   const predicted=counts(), cross={upward:counts(),downward:counts()};
   const compared=counts(), taggedComparison={upward:counts(),downward:counts()};
   const outlook=counts(), taggedOutlook={upward:counts(),downward:counts()}, groups=outlookGroups();
+  const direct={upward:0,downward:0};
+  const matched={upward:{upward:0,downward:0},downward:{upward:0,downward:0}};
+  let paired=0;
   const change={additional:0,dropped:0,same:0,opposite:0};
   const clear=(cue:LanguageCue)=>cue==="upward" || cue==="downward";
   const reasons:Record<XAbstentionReason,number>={guardedContext:0,noSingleSubject:0,noAttachedDirection:0};
@@ -145,6 +149,13 @@ function summarize(frame:Frame) {
     people.add(r.author);
     predicted[r.cue]++;
     compared[r.comparison]++;
+    if (clear(r.claim)) {
+      direct[r.claim]++;
+      if (r.tag) {
+        matched[r.tag][r.claim]++;
+        paired++;
+      }
+    }
     const {cue,group}=r.outlook;
     outlook[cue]++;
     groups[group]++;
@@ -168,6 +179,10 @@ function summarize(frame:Frame) {
     // This is disagreement with self-applied tags, never the blind benchmark.
     comparison:people.size>=MINIMUM_PARTICIPANTS
       ? {text:compared,tagVsText:tagged>=MINIMUM_PARTICIPANTS ? taggedComparison : null} : null,
+    // Each matched cell is an author-supplied stance against the text-only
+    // prediction from the same eligible original. Neither is a ground truth.
+    claims:complete && direct.upward+direct.downward>=MINIMUM_PARTICIPANTS ?
+      {direct,tagVsClaim:paired>=MINIMUM_PARTICIPANTS ? matched : null} : null,
     // Never compare the new method against a partially paged sample.
     language:complete && people.size>=MINIMUM_PARTICIPANTS ?
       languageAudit(frame.observations.filter(r=>byText.get(r.text)===r.author)
@@ -245,7 +260,7 @@ export async function collectStocktwits(cutoff:string,fetcher:typeof fetch=fetch
   const readings=frames.map(summarize);
   const served=readings.filter(r=>r.participants!==null).length;
   const status=readings.every(r=>r.complete)?"ok":served?"partial":"unavailable";
-  return {method,attempts,status,cutoff,expiresAt:new Date(end+day).toISOString(),textMethod:X_STANCE_METHOD,comparisonMethod,outlookMethod:OUTLOOK_METHOD,
+  return {method,attempts,status,cutoff,expiresAt:new Date(end+day).toISOString(),textMethod:X_STANCE_METHOD,comparisonMethod,outlookMethod:OUTLOOK_METHOD,claimMethod:CLAIM_METHOD,
     privateOnly:true,minimum:MINIMUM_PARTICIPANTS,readings} as const;
 }
 

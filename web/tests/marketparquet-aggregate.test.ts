@@ -1,3 +1,4 @@
+import { seedReleaseBook } from "./publisher-fixture.ts";
 import assert from "node:assert/strict";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -71,6 +72,7 @@ test("a staged aggregate passes the build guard, survives the next edition and f
   const root = await mkdtemp(join(tmpdir(), "tdc-aggregate-"));
   try {
     const first = edition(11);
+    await seedReleaseBook(root);
     await publishSnapshot(root, first);
     const path = join(root, "public/consensus", MARKETPARQUET_AGGREGATE_FILE);
     const bytes = JSON.stringify(aggregate(first.id), null, 2) + "\n";

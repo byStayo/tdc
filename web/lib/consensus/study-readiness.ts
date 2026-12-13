@@ -17,7 +17,8 @@ import type { Fitted, StudyFund, StudyPolicy, scoreSecondary } from "./secondary
 import { INFLATION_ODDS_POLICY } from "./inflation-odds-study-policy.ts";
 import { TWSE_SECTOR_STUDY_POLICY } from "./twse-sector-study-policy.ts";
 
-type Entry = (typeof publisherSecondaryStudies)[number];
+type NativeEntry = (typeof publisherSecondaryStudies)[number];
+type Entry = {name:NativeEntry["name"]|"liquidity"|"fx";study:NativeEntry["study"]};
 type Status = Awaited<ReturnType<Entry["study"]["status"]>>;
 type Cohort = Status["cohorts"][number];
 type Registration = NonNullable<Awaited<ReturnType<Entry["study"]["registration"]>>>;
@@ -36,7 +37,7 @@ const scopes = {
   technicals: PROSPECTIVE_FAMILY_RULES.filter(r => r.family === "technicals").map(r => r.instrument),
   options: PROSPECTIVE_FAMILY_RULES.filter(r => r.family === "options").map(r => r.instrument),
   news: PROSPECTIVE_FAMILY_RULES.filter(r => r.family === "news").map(r => r.instrument),
-} satisfies Record<Entry["name"], readonly StudyFund[]>;
+} satisfies Record<NativeEntry["name"], readonly StudyFund[]>;
 const familyOf = (name: Entry["name"]) => name === "fund-flows" ? "capital" : name === "inflation-odds" ? "events" : name === "option-pressure" ? "options" : name;
 /** Public scope is fixed by the registered policies. No private counts,
  * stage, paths, source details or test outcomes are read by this function. */
@@ -144,9 +145,8 @@ function progress(c: Cohort, required: Counts) {
   return { ...counts, remaining, enrolled: c.enrolled, confirmed: c.confirmed, blockers };
 }
 
-async function studyRows(root: string, entry: Entry) {
+async function studyRows(root: string, entry: Entry, funds:readonly StudyFund[]) {
   const { name, study } = entry;
-  const funds: readonly StudyFund[] = scopes[name];
   try {
     const status = await study.status(root, false);
     if (status.status === "not_registered") return funds.map(f => inactive(name, f, "not_registered"));
@@ -171,9 +171,34 @@ async function studyRows(root: string, entry: Entry) {
   } catch { return funds.map(f => inactive(name, f)); }
 }
 
+/** Only the dedicated post-registration trials can reach the rule approval
+ * process. Prior private studies stay permanently separate. */
+export async function dailyTrialReadiness(root:string) {
+  const {withDailyRuleBatch}=await import("./daily-rule-trials.ts");
+  return withDailyRuleBatch(()=>verifiedDailyTrials(root));
+}
+
+async function verifiedDailyTrials(root:string) {
+  const {dailyRuleTrials}=await import("./daily-rule-trials.ts");
+  const {ruleFunds,ruleInstrument,dailyRuleHashes,dailyTrialPolicy}=await import("./daily-rule-protocol.ts");
+  const rows=[];
+  for(const entry of dailyRuleTrials) {
+    const {rule}=entry;
+    if(entry.study.registrationPath!==".consensus/private-daily-rule-trials/v1/"+rule+"/registration.json" ||
+      digest(dailyTrialPolicy(rule))!==dailyRuleHashes[rule])throw Error("Changed daily rule qualification identity");
+    for (const row of await studyRows(root,entry,ruleFunds(rule))) {
+      const candidate=row.reviewCandidate;
+      if(candidate && (candidate.method!==dailyTrialPolicy(rule).method || candidate.policySha256!==dailyRuleHashes[rule] ||
+        candidate.instrument!==row.instrument || candidate.family!==row.family)) throw Error("Mismatched review identity");
+      rows.push({...row,rule,scope:ruleInstrument(rule,row.instrument)});
+    }
+  }
+  return rows;
+}
+
 /** Private read-only inventory. No stage advancement, holdout inspection or model activation. */
 export async function studyReadiness(root: string) {
-  const rows = (await Promise.all(publisherSecondaryStudies.map(entry => studyRows(root, entry)))).flat();
+  const rows = (await Promise.all(publisherSecondaryStudies.map(entry => studyRows(root, entry, scopes[entry.name])))).flat();
   return { studies: publisherSecondaryStudies.length, cohorts: rows.length,
     readyForReview: rows.filter(row => row.reviewCandidate !== null).length, automaticPromotion: false as const, rows };
 }

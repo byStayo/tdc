@@ -1,3 +1,4 @@
+import { isMeetingTitle } from "./fomc-meeting.ts";
 import { isDeepStrictEqual } from "node:util";
 import { publicDate } from "../public-normalization.ts";
 import { exchangeSession, hasReviewedCalendar } from "./exchange-calendar.ts";
@@ -87,7 +88,7 @@ export function nextDecision(snapshot: Clock) {
     .sort((a,b) => a.at.localeCompare(b.at));
   const first = events[0];
   if (!first || first.at <= today || first.url !== FOMC_URL || first.id !== "fomc-"+first.at ||
-      first.kind !== "scheduled" || first.source !== "Federal Reserve" || first.title !== "FOMC meeting concludes" ||
+      first.kind !== "scheduled" || first.source !== "Federal Reserve" || !isMeetingTitle(first.title) ||
       events[1]?.at === first.at) throw Error("Unconfirmed future FOMC decision");
   return first.at;
 }

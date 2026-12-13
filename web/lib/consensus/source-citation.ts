@@ -1,3 +1,5 @@
+import {FOREIGN_DURATION_URL} from "./foreign-duration-point.ts";
+
 // Reviewed public citation hosts, including documentation for unavailable feeds.
 // A citation allowlist does not grant collection or redistribution rights.
 const HOSTS = new Set([
@@ -12,6 +14,7 @@ const HOSTS = new Set([
 ]);
 
 export function validateSourceCitation(value: string): void {
+  if(value===FOREIGN_DURATION_URL || /^https:\/\/fiscaldata\.treasury\.gov\/static-data\/published-reports\/dts\/DailyTreasuryStatement_20\d{6}\.pdf$/.test(value))return;
   let url: URL;
   try { url = new URL(value); }
   catch { throw new Error("Unsafe public source URL"); }
@@ -22,7 +25,7 @@ export function validateSourceCitation(value: string): void {
         "https://sentisense.ai/docs/api/documents/"].includes(url.href)) ||
       (url.hostname === "predictionmarketspicks.com" &&
         !/^https:\/\/predictionmarketspicks\.com\/tools\/(?:inflation-tracker|fed-rate-tracker\/divergence)$/.test(url.href)) ||
-      (url.hostname === "data.gov.tw" && !/^https:\/\/data\.gov\.tw\/dataset\/(11555|11761)$/.test(url.href)) ||
+      (url.hostname === "data.gov.tw" && !/^https:\/\/data\.gov\.tw\/dataset\/(11555|11596|11761|11856)$/.test(url.href)) ||
       [...url.searchParams.keys()].some(key => /token|api.?key|secret|password|authorization/i.test(key)))
     throw new Error("Unsafe or unreviewed public source URL");
 }

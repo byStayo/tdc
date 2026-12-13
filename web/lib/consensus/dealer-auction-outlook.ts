@@ -12,7 +12,7 @@ const lifetime=213;
 const number=(n:number)=>Number.isFinite(n) && n>=1 && n<=100 && Math.round(10*n)/10===n;
 const firstFY=(date:string)=>Number(date.slice(0,4))+(date.slice(5,7)==="10"?1:0);
 
-export function dealerOutlookSignal(previous:DealerOutlook,current:DealerOutlook,stamp:{retrievedAt:string;sha256:string},cutoff:string):Signal{
+export function dealerOutlookSignal(previous:DealerOutlook,current:DealerOutlook,stamp:{retrievedAt:string;sha256:string},cutoff:string,firstSeen?:string):Signal{
   // Dates are the last calendar day of the survey month. Neither the PDF
   // filename nor its modification date establishes the time of release.
   if(!rangeInstant(cutoff) || !rangeInstant(stamp.retrievedAt) || stamp.retrievedAt>cutoff ||
@@ -25,6 +25,8 @@ export function dealerOutlookSignal(previous:DealerOutlook,current:DealerOutlook
      monthsApart(previous.date,current.date)!==6 || cutoff.slice(0,10)>=current.target+"-09-30" ||
      Date.parse(cutoff)-Date.parse(current.date)>lifetime*86400000)
     throw Error("Dealer survey horizon, timeliness or coupon estimates did not match");
+  if (firstSeen!==undefined && (!rangeInstant(firstSeen) || firstSeen>stamp.retrievedAt ||
+      firstSeen.slice(0,10)<=current.date))throw Error("Invalid first receipt of the dealer survey");
   const label="FY"+current.target;
   const fields=(r:DealerOutlook)=>[
     {label:"Responding primary dealers",date:r.date,value:r.respondents,unit:"firms"},
@@ -41,7 +43,7 @@ export function dealerOutlookSignal(previous:DealerOutlook,current:DealerOutlook
   const summary="Primary dealers’ estimates for "+label+" year-end auction sizes "+shift+
     ". The average change per category was "+(value<0?"−":value>0?"+":"")+"$"+
     Math.abs(value).toLocaleString("en-US",{maximumFractionDigits:3})+" billion.";
-  return {id:DEALER_OUTLOOK,family:"analysts",title:"Primary dealers’ long-bond supply forecasts",shortLabel:"Dealer forecasts",
+  return {...(firstSeen!==undefined?{dealerFirstSeenAt:firstSeen}:{}),id:DEALER_OUTLOOK,family:"analysts",title:"Primary dealers’ long-bond supply forecasts",shortLabel:"Dealer forecasts",
     status:"available",instruments:["TLT"],directionalInstruments:[],scores:{daily:null,weekly:null,monthly:null},
     series:[{date:current.date,value}],unit:"USD bn",metrics:[...fields(previous),...fields(current)],staleAfterDays:lifetime,
     summary,methodology:"Compare Treasury’s two latest primary dealer surveys for the nearest common fiscal year-end. Average the four changes in trimmed mean auction size for new and reopened 20- and 30-year nominal bonds. Estimates exclude SOMA add-ons. Dates mark survey month-ends.",
@@ -53,6 +55,8 @@ export function dealerOutlookSignal(previous:DealerOutlook,current:DealerOutlook
 }
 
 export function validateDealerOutlook(signals:Signal[],cutoff:string){
+  if(signals.some(r=>r.id!==DEALER_OUTLOOK && r.dealerFirstSeenAt!==undefined))
+    throw Error("Misplaced dealer survey clock");
   const rows=signals.filter(r=>r.id===DEALER_OUTLOOK||r.source.url===DEALER_SURVEYS);
   if(!rows.length)return;
   const [s]=rows;
@@ -61,7 +65,7 @@ export function validateDealerOutlook(signals:Signal[],cutoff:string){
     const [dealers,year,...values]=s.metrics.slice(index,index+6);
     return {date:dealers.date,respondents:dealers.value,target:year.value,means:values.map(p=>p.value)};
   }
-  const expected=dealerOutlookSignal(period(0),period(6),{retrievedAt:s.source.retrievedAt,sha256:s.source.sha256!},cutoff);
+  const expected=dealerOutlookSignal(period(0),period(6),{retrievedAt:s.source.retrievedAt,sha256:s.source.sha256!},cutoff,s.dealerFirstSeenAt);
   if(!isDeepStrictEqual(s,expected))throw Error("Changed dealer outlook metrics");
 }
 export function replaceDealerOutlook(snapshot:Snapshot,row:Signal|null){

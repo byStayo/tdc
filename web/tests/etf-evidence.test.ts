@@ -131,6 +131,25 @@ async function testRoot(t:TestContext,temporary=false){
   return {root,set:(s:string)=>{time=s;},files:join(dir,"etf-evidence-v1"),requests,
     options:{scheduled:true,receive,pause:async()=>{},clock:()=>time}};
 }
+test("a calendar gap suppresses news without breaking same-day analyst collection",async t=>{
+  const {root,set,options}=await testRoot(t);
+  const stamp="2028-07-05T11:50:00.000Z";
+  assert.throws(()=>newsWindow(stamp));
+  set(stamp);
+  const checked=await collectEtfEvidence(root,{...options,receive:async path=>{
+    const response=await options.receive(path);
+    if (path==="etfs")return response;
+    const obj=JSON.parse(response.text);
+    obj.data.asOfDate="2028-07-03";
+    const d=delivery(path,obj,stamp);
+    return {...d,body:Buffer.from(d.text),temporary:false};
+  }});
+  assert.deepEqual([checked.attempted,checked.invalid,checked.news,checked.analysts],[5,0,0,4]);
+  const readings=await loadEtfEvidence(root,stamp);
+  assert.equal(readings.length,4);
+  await verifyEtfOriginals(root,readings,stamp);
+});
+
 test("30 delivery bootstrap, no weekend news refetch, and only ten incremental requests on next trading day",async t=>{
   const {root,set,files,options}=await testRoot(t);
   assert.deepEqual(await collectEtfEvidence(root,options),

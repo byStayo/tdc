@@ -22,7 +22,8 @@ export function flowEligibleForSession(signal: Signal, session: string) {
   return p.navDate === latestFirstRateSession(clock.openAt);
 }
 
-async function points(root: string, session: string, edition: string, only?: StudyFund) {
+async function points(root: string, session: string, edition: string, only?: StudyFund,
+  _registeredAt?: string, reportFailedSource?: () => void) {
   if (!/^\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z$/.test(edition)) throw Error("Invalid flow edition");
   const bytes = await readFile(join(root, "public/consensus", edition + ".json"));
   const witness = await verifyPreopenWithMorningConfirmation(root, session, edition, bytes, new Date().toISOString());
@@ -39,7 +40,8 @@ async function points(root: string, session: string, edition: string, only?: Stu
         observedThrough: p.observedThrough, recordedAt: witness.observedAt, sourceSeal: p.seal, ...values });
     } catch (error) {
       if (only) throw error;
-      console.error("Private ETFIQ flow replay failed for", fund, String(error));
+      if (reportFailedSource) reportFailedSource();
+      else console.error("Private ETFIQ flow replay failed.");
     }
   }
   return accepted;

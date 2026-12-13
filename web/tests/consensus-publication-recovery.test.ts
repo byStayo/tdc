@@ -1,3 +1,4 @@
+import { seedReleaseBook } from "./publisher-fixture.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { mkdtemp, readFile, writeFile, rm, readdir } from "node:fs/promises";
@@ -21,9 +22,21 @@ function edition(hour: number): Snapshot {
 }
 const read = async (root: string, path: string) => JSON.parse(await readFile(join(root, path), "utf8"));
 
+test("a publisher launched before the first approval cannot issue a stale engine", async () => {
+  const root = await mkdtemp(join(tmpdir(), "tdc-first-approval-"));
+  try {
+    await seedReleaseBook(root);
+    await writeFile(join(root, "lib/consensus/daily-rule-releases.json"), '[{"action":"approve"}]\n');
+    await assert.rejects(publishSnapshot(root, edition(11)), /Reload the reviewed release book/);
+    await assert.rejects(readFile(join(root, "lib/consensus/current.json")), {code: "ENOENT"});
+    await assert.rejects(readdir(join(root, "public/consensus")), {code: "ENOENT"});
+  } finally { await rm(root, { recursive: true, force: true }); }
+});
+
 test("the reviewed draft binds the exact input and predecessor while keeping actual issue time", async () => {
   const root = await mkdtemp(join(tmpdir(), "tdc-reviewed-draft-"));
   try {
+    await seedReleaseBook(root);
     const first = edition(11), draft = edition(12), issuedAt = edition(13).issuedAt;
     await publishSnapshot(root, first);
     await assert.rejects(publishCollectedSnapshot(root, draft, digest(first), first.id, issuedAt), /hash/);
@@ -41,6 +54,7 @@ for (const stage of ["archive", "index", "current"] as PublicationStep[]) {
   test(`an interruption after ${stage} recovers without overwriting an issued archive`, async () => {
     const root = await mkdtemp(join(tmpdir(), "tdc-recovery-"));
     try {
+      await seedReleaseBook(root);
       const first = edition(11), second = edition(12);
       await publishSnapshot(root, first);
       const firstBytes = await readFile(join(root, "public/consensus", `${first.id}.json`), "utf8");
@@ -68,6 +82,7 @@ for (const stage of ["archive", "index", "current"] as PublicationStep[]) {
 test("first publication can recover a durable index when current does not yet exist", async () => {
   const root = await mkdtemp(join(tmpdir(), "tdc-first-recovery-"));
   try {
+    await seedReleaseBook(root);
     const snapshot = edition(11);
     await assert.rejects(publishSnapshot(root, snapshot, { afterStep(step) { if (step === "index") throw new Error("interrupted first issue"); } }), /interrupted/);
     assert.equal((await publishSnapshot(root, snapshot)).changed, false);
@@ -78,6 +93,7 @@ test("first publication can recover a durable index when current does not yet ex
 test("orphan and incomplete files fail the build guard and are preserved outside the public tree", async () => {
   const root = await mkdtemp(join(tmpdir(), "tdc-orphan-"));
   try {
+    await seedReleaseBook(root);
     const snapshot = edition(11);
     await publishSnapshot(root, snapshot);
     for (const name of ["2026-11-03T12-00-00-000Z.json", "current.json.interrupted.tmp"])
@@ -95,6 +111,7 @@ test("orphan and incomplete files fail the build guard and are preserved outside
 test("recovery refuses altered indexed history or an unverified current pointer", async () => {
   const root = await mkdtemp(join(tmpdir(), "tdc-tamper-"));
   try {
+    await seedReleaseBook(root);
     const snapshot = edition(11);
     await publishSnapshot(root, snapshot);
     const current = await read(root, "lib/consensus/current.json");

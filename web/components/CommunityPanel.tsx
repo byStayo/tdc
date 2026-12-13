@@ -63,6 +63,6 @@ export default function CommunityPanel({ instrument, historical }: { instrument:
       <p>A verified removal report withdraws the entire current sample because individual contributions cannot be reconstructed after capture. An exclusion stored privately as a one-way identifier hash can prevent future inclusion. Contact support for content-removal or abuse reports. Include a post link if relevant. No posts are accepted or shared through this site.</p>
       {active && <p>Sample ends {format(active.endedAt)} · expires {format(active.expiresAt)} · {active.receivedEvents.toLocaleString()} {marketDay ? "feed entries checked, including duplicates and nonmatches." : "received stream events, including nonmatching and deletion events."}</p>}
     </div></details>
-    <div className={styles.links}><a href={marketDay ? "https://docs.bsky.app/docs/api/app-bsky-feed-get-feed" : "https://bsky.network/docs/jetstream/"} target="_blank" rel="noopener noreferrer">Bluesky source & documentation ↗</a><a href={`mailto:${COMMUNITY_CONTACT}?subject=Daily%20Consensus%20content%20report`}>Report or request removal</a></div>
+    <div className={styles.links}><a href="/community/review">Volunteer a post for review</a><a href={marketDay ? "https://docs.bsky.app/docs/api/app-bsky-feed-get-feed" : "https://bsky.network/docs/jetstream/"} target="_blank" rel="noopener noreferrer">Bluesky source & documentation ↗</a><a href={`mailto:${COMMUNITY_CONTACT}?subject=Daily%20Consensus%20content%20report`}>Report or request removal</a></div>
   </section>;
 }

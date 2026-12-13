@@ -1,3 +1,4 @@
+import { seedReleaseBook } from "./publisher-fixture.ts";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
@@ -5,7 +6,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test, { type TestContext } from "node:test";
 import { durableJSON } from "../lib/publication-storage.ts";
-import { CORE_ODDS, FED_ODDS, FOMC_URL, ODDS_CITATIONS, coreThreshold, lastOddsSession,
+import { CORE_ODDS, FED_ODDS, FOMC_URL, ODDS_CITATIONS, coreThreshold, lastOddsSession, nextDecision,
   validateEventOdds, oddsSignal, type CoreAnchor } from "../lib/consensus/event-odds.ts";
 import { attachEventOdds, captureEventOdds, coreReference, ODDS_ENDPOINT, verifiedOdds,
   verifyOddsOriginals, type OddsReceipt } from "../lib/consensus/event-odds-source.ts";
@@ -61,6 +62,22 @@ function fixture(): Snapshot {
     catalysts:[{ id:"fomc-2027-01-27", at:"2027-01-27", title:"FOMC meeting concludes", kind:"scheduled",
       source:"Federal Reserve",url:FOMC_URL,importance:"major"}],sourcesAttempted:1,collectionErrors:["prediction-markets: Missing"] };
 }
+test("the same decision calendar accepts exactly both meeting labels",()=>{
+  const s=fixture();
+  const first=s.catalysts[0];
+  assert.equal(nextDecision(s),first.at);
+  first.title+=" · economic projections";
+  assert.equal(nextDecision(s),first.at);
+  first.title+=" (estimate)";
+  assert.throws(()=>nextDecision(s),/Unconfirmed/);
+  first.title="FOMC meeting concludes · economic projections";
+  s.catalysts.push({...first});
+  assert.throws(()=>nextDecision(s),/Unconfirmed/);
+  s.catalysts.pop();
+  first.url="https://example.org";
+  assert.throws(()=>nextDecision(s),/Unconfirmed/);
+});
+
 function clock(t:TestContext) { t.mock.timers.enable({apis:["Date"],now:Date.parse(cutoff)}); }
 
 test("uses the prior reported core rate and the official month and clock, including the year boundary",()=>{
@@ -266,6 +283,7 @@ test("publication rechecks the owner-only source and BLS bytes offline and isola
   assert.equal((await stat(original)).mode&0o777,0o600);
   const saved=await readFile(original,"utf8");
   await writeFile(original,"{}");
+  await seedReleaseBook(root);
   await assert.rejects(publishSnapshot(root,active),/original|attribution/);
   await writeFile(original,saved);
   await writeFile(filename,"{}");

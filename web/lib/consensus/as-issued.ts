@@ -1,5 +1,7 @@
 import type { Consensus, Horizon, Instrument, Snapshot } from "./types.ts";
 import { HORIZONS, INSTRUMENTS } from "./types.ts";
+import { dailyRuleBook } from "./daily-rule-book.ts";
+import { dailyConsensus, dailyPolicy, projectedSignals } from "./engines/v3.ts";
 import { calculateConsensus as calculateV1 } from "./engines/v1.ts";
 import { calculateConsensus as calculateV2, applyScoringPolicy as applyV2Policy } from "./engines/v2.ts";
 
@@ -12,8 +14,16 @@ export function versionedConsensus(snapshot: Snapshot, instrument: Instrument, h
     case "consensus-rules-2.0.0":
       return calculateV2(snapshot.signals, instrument, horizon, snapshot.cutoff);
     default:
+      if(dailyRuleBook.includes(snapshot.engineVersion))return dailyConsensus(snapshot,instrument,horizon);
       throw new Error(`Unsupported as-issued engine: ${snapshot.engineVersion}`);
   }
+}
+
+// Consult the complete issued view before attributing an individual score.
+// A market contribution may require every constituent, even in a source drawer.
+export function asIssuedSignals(snapshot:Snapshot, instrument:Instrument, horizon:Horizon) {
+  return dailyRuleBook.includes(snapshot.engineVersion)
+    ? projectedSignals(snapshot,instrument,horizon) : snapshot.signals;
 }
 
 export function asIssuedConsensus(snapshot: Snapshot, instrument: Instrument, horizon: Horizon): Consensus {
@@ -75,6 +85,8 @@ export function validateConsensusRecords(snapshot: Snapshot, derive: boolean): v
 export function versionedScoringPolicy(snapshot: Snapshot): Snapshot {
   switch (snapshot.engineVersion) {
     case "consensus-rules-2.0.0": return applyV2Policy(snapshot);
-    default: throw new Error(`Unsupported scoring-policy replay: ${snapshot.engineVersion}`);
+    default:
+      if(dailyRuleBook.includes(snapshot.engineVersion))return dailyPolicy(snapshot);
+      throw new Error(`Unsupported scoring-policy replay: ${snapshot.engineVersion}`);
   }
 }

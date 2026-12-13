@@ -1,3 +1,4 @@
+import {permissionReply,publicPostLink,publicPostPair,REVIEW_FUNDS} from "../lib/bluesky-permission.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { collectBlueskyConsent } from "../lib/consensus/bluesky-consent.ts";
@@ -178,7 +179,9 @@ test("consent CLI keeps only blind labels, replays synthetic native text, and pu
     const body = JSON.stringify({ posts: fixturePosts });
     const mock = `data:text/javascript,${encodeURIComponent(`globalThis.fetch = async () => new Response(${JSON.stringify(body)});`)}`;
     return spawnSync(process.execPath, ["--experimental-strip-types", "--import", mock, script, "--bluesky-consent", ...args],
-      { input: JSON.stringify(input), encoding: "utf8", timeout: 5_000 });
+      // This covers Node cold start as well as fixture replay. Production
+      // request limits, grant times and the deletion checks are independent.
+      { input: JSON.stringify(input), encoding: "utf8", timeout: 30_000 });
   };
   const prepare = () => {
     const run = call(["--prepare", path]);
@@ -228,4 +231,83 @@ test("consent CLI keeps only blind labels, replays synthetic native text, and pu
   assert.equal(rejectedExpiry.status, 1);
   assert.equal(rejectedExpiry.stdout, "");
   await assert.rejects(lstat(path), { code: "ENOENT" });
+});
+
+test("the contribution form produces an exact time-limited reply for each eligible ETF",async()=>{
+  for(const fund of REVIEW_FUNDS){
+    const {text,until}=permissionReply(fund,Date.parse("2026-11-24T16:04:30.542Z"));
+    assert.equal(until,Date.parse("2026-11-25T15:04:30.000Z"));
+    assert.ok(text.length<300&&!text.includes("\n"));
+    const {input,original,consent}=fixture();
+    input.entries[0].instrument=fund;
+    original.record.text="$"+fund+" will rise.";
+    consent.record.text=text;
+    const evidence=await collectBlueskyConsent(input,{clock:()=>capturedAt,exclusions:excluded,fetcher:service([original,consent])});
+    assert.equal(evidence.approvedPosts,1);
+    assert.equal(evidence.native.expiresAt,new Date(until).toISOString());
+  }
+});
+
+const handle="public.example";
+const firstLink="https://bsky.app/profile/"+handle+"/post/3fixtureposta";
+const secondLink="https://bsky.app/profile/"+handle+"/post/3fixturepostb";
+
+test("two public links resolve once, match both current handles and yield the same canonical receipt",async()=>{
+  const {input,original,consent}=fixture();
+  const byUri=await collectBlueskyConsent(input,{clock:()=>capturedAt,exclusions:excluded,fetcher:service([original,consent])});
+  const records=[original,consent].map(r=>({...r,author:{...r.author,handle}}));
+  const read=service(records),requests:string[]=[];
+  const fetcher:typeof fetch=async(endpoint,init)=>{
+    const url=new URL(String(endpoint));
+    assert.equal(url.host,"public.api.bsky.app");
+    requests.push(url.pathname);
+    if(url.pathname.endsWith("resolveHandle")){
+      assert.equal(url.searchParams.get("handle"),handle);
+      assert.equal(init?.credentials,"omit");
+      assert.equal(init?.cache,"no-store");
+      assert.equal(init?.redirect,"error");
+      return Response.json({did:fixtureDid});
+    }
+    return read(endpoint,init);
+  };
+  const pair=publicPostPair("SPY",firstLink+"?ref=web",secondLink+"?r=app")!;
+  assert.deepEqual(pair,{instrument:"SPY",postUri:firstLink,consentUri:secondLink});
+  input.entries=[pair];
+  const linked=await collectBlueskyConsent(input,{clock:()=>capturedAt,exclusions:excluded,fetcher});
+  assert.deepEqual(requests,["/xrpc/com.atproto.identity.resolveHandle","/xrpc/app.bsky.feed.getPosts"]);
+  assert.equal(linked.consentManifestDigest,byUri.consentManifestDigest);
+  assert.equal(linked.consentDigest,byUri.consentDigest);
+  records[1].author.handle="changed.example";
+  await assert.rejects(collectBlueskyConsent(input,{clock:()=>capturedAt,exclusions:excluded,fetcher}),/handle/);
+});
+
+test("the link form and intake refuse cross-account pairs, redirects and ambiguous link data",async()=>{
+  const {input}=fixture();
+  let calls=0;
+  const fetcher:typeof fetch=async()=>{calls++;throw Error("Unexpected request")};
+  for(const link of [secondLink.replace("https","http"),secondLink.replace("bsky.app","bsky.app.example"),
+    secondLink+"?data=extra",secondLink+"/more",secondLink+"#fragment",secondLink+"\n",
+    secondLink.replace(handle,"a"),secondLink.replace(handle,"one..test"),secondLink.replace(handle,".test"),
+    secondLink.replace(handle,"-bad.test")]){
+    assert.equal(publicPostLink(link),null);
+  }
+  for(const link of [secondLink.replace(handle,"someone.else"),firstLink,firstLink+"?ref=1",secondLink+"?data=extra"]){
+    assert.equal(publicPostPair("SPY",firstLink,link),null);
+    input.entries=[{instrument:"SPY",postUri:firstLink,consentUri:link}];
+    await assert.rejects(collectBlueskyConsent(input,{clock:()=>capturedAt,exclusions:excluded,fetcher}));
+  }
+  assert.equal(calls,0);
+});
+
+test("a direct DID permalink is checked against the same private exclusion list",async()=>{
+  const {input,original,consent}=fixture();
+  input.entries=[publicPostPair("SPY",firstLink.replace(handle,fixtureDid),secondLink.replace(handle,fixtureDid))!];
+  const requests:URL[]=[];
+  const fetcher=service([consent,original],requests);
+  await assert.rejects(collectBlueskyConsent(input,{clock:()=>capturedAt,exclusions:async()=>({
+    actors:[privateIdentifier(fixtureDid)],records:[]}),fetcher}));
+  assert.equal(requests.length,0);
+  const result=await collectBlueskyConsent(input,{clock:()=>capturedAt,exclusions:excluded,fetcher});
+  assert.equal(result.approvedPosts,1);
+  assert.equal(requests.length,1);
 });

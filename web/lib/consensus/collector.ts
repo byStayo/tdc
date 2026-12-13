@@ -4,7 +4,7 @@ import { collectIssuerGuidance } from "./issuer-guidance-match.ts";
 import { REVENUE_ISSUERS } from "./issuer-revenue.ts";
 import { collectNews } from "./news.ts";
 import { collectBlsPayrollNews } from "./bls-payroll-news.ts";
-import { newYorkTimestamp } from "./time.ts";
+import { newYorkDate, newYorkTimestamp } from "./time.ts";
 export { newYorkTimestamp } from "./time.ts";
 import type { PublicDocument } from "./calendars.ts";
 import { collectMarketCalendarsWithAuction } from "./auction-dispersion-study.ts";
@@ -33,8 +33,9 @@ import { join } from "node:path";
 import { collectMarketHistoryVolatility } from "./market-history-volatility.ts";
 import { collectOptionActivity } from "./option-activity.ts";
 import { cftcTableClock, cftcReportCitation } from "./cftc-provenance.ts";
+import { positioningURL, retainCftcOriginal } from "./cftc-originals.ts";
 import { collectTaiwanForPublication } from "./taiwan.ts";
-import { fedMarketProviders } from "./fed-market-data.ts";
+import { fedMarketProviders, reverseRepoURL } from "./fed-market-data.ts";
 import { federalReserveBoardProviders } from "./board-statistics.ts";
 import { sourceFailureKind } from "./source-failure.ts";
 import { publicBytes, publicText, type Fetcher } from "./public-source.ts";
@@ -45,7 +46,6 @@ import { clamp } from "./engine.ts";
 import { applyScoringPolicy } from "./scoring-policy.ts";
 import {
   latestPublicPositioning,
-  PUBLIC_CONTRACT_CODES,
   publicDate,
 } from "../public-normalization.ts";
 import type {
@@ -112,9 +112,18 @@ function changeScore(
       )
     : null;
 }
-export async function macro(fetcher: Fetcher, treasuryDocuments?: ReadonlyMap<string, PublicDocument>): Promise<Signal[]> {
+export async function macro(fetcher: Fetcher, treasuryDocuments?: ReadonlyMap<string, PublicDocument>, archiveRoot?: string): Promise<Signal[]> {
   const now = new Date().toISOString();
-  const read = async (url: string) => treasuryDocuments?.get(url) ?? publicText(url, fetcher);
+  const repoURL=reverseRepoURL(newYorkDate(now));
+  const read = async (url: string) => {
+    const doc=treasuryDocuments?.get(url) ?? await publicText(url,fetcher);
+    if(archiveRoot && url===repoURL) {
+      const {retainRepoOriginal}=await import("./repo-use-source.ts");
+      await retainRepoOriginal(archiveRoot,url,doc).catch(()=>
+        console.error("The overnight operation original could not be verified for the TLT test."));
+    }
+    return doc;
+  };
   const providers = { ...fedMarketProviders(read, now), ...federalReserveBoardProviders(read) };
   return Promise.all(
     MACRO_SERIES.map(async (descriptor) => {
@@ -312,30 +321,21 @@ export function positioningRows(raw: unknown[], code: string, cutoff: string) {
   }
   return [...rows.values()].sort((a,b)=>a.reportDate.localeCompare(b.reportDate));
 }
-export async function positioning(fetcher: Fetcher): Promise<Signal[]> {
-  const url = new URL(
-    "https://publicreporting.cftc.gov/resource/gpe5-46if.json",
-  );
-  url.searchParams.set("$limit", "300");
-  url.searchParams.set("$order", "report_date_as_yyyy_mm_dd DESC");
-  url.searchParams.set(
-    "$where",
-    `cftc_contract_market_code in (${PUBLIC_CONTRACT_CODES.map((code) => `'${code}'`).join(",")})`,
-  );
-  url.searchParams.set(
-    "$select",
-    "id,report_date_as_yyyy_mm_dd,contract_market_name,market_and_exchange_names,cftc_contract_market_code,contract_units,open_interest_all,asset_mgr_positions_long,asset_mgr_positions_short,lev_money_positions_long,lev_money_positions_short,dealer_positions_long_all,dealer_positions_short_all,futonly_or_combined,:created_at,:updated_at",
-  );
+export async function positioning(fetcher: Fetcher, archiveRoot?: string): Promise<Signal[]> {
   let response: Awaited<ReturnType<typeof publicText>> | null = null,
     raw: unknown[] = [];
   let failureKind: Signal["failureKind"] = "validation";
   try {
-    response = await publicText(url.href, fetcher);
+    response = await publicText(positioningURL(), fetcher);
     const data: unknown = JSON.parse(response.text);
     if (Array.isArray(data)) raw = data;
   } catch (error) {
     failureKind = sourceFailureKind(error);
     /* Each contract remains explicitly unavailable. */
+  }
+  if (archiveRoot && response && raw.length) {
+    await retainCftcOriginal(archiveRoot, response, raw).catch(() =>
+      console.error("CFTC asset-manager original could not be retained for verification."));
   }
   return Object.entries(CONTRACTS).flatMap(([code, contract]) => {
     let rows: ReturnType<typeof positioningRows> = [];
@@ -879,13 +879,22 @@ export async function collectSnapshot(
     payrollNews,
     inflationAndMoney,
   ] = await Promise.all([
-    macro(fetcher, treasuryDocuments),
+    macro(fetcher, treasuryDocuments, archiveRoot),
     currencies(fetcher, archiveRoot),
-    positioning(fetcher),
+    positioning(fetcher, archiveRoot),
     centralBanks(fetcher),
     calendar(fetcher),
     earnings(fetcher),
-    collectMarketCalendarsWithAuction((url) => publicText(url, fetcher), fetcher, archiveRoot),
+    collectMarketCalendarsWithAuction(async url => {
+      const doc = await publicText(url, fetcher);
+      if (archiveRoot && url==="https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm") {
+        try {
+          const {retainCrowdCalendar}=await import("./daily-crowd-original.ts");
+          await retainCrowdCalendar(archiveRoot,url,doc);
+        } catch { console.error("Could not retain the original FOMC calendar for daily verification."); }
+      }
+      return doc;
+    }, fetcher, archiveRoot),
     collectNews(fetcher),
     collectCapital((url) => publicText(url, fetcher)),
     collectPrivateFunds((url) => publicText(url, fetcher), fetcher),

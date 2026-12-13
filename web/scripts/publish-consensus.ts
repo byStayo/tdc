@@ -14,6 +14,19 @@ import { visibleSessionRanges } from "../lib/consensus/regular-session-range.ts"
 import { loadTltPremarket } from "../lib/consensus/market-history-premarket.ts";
 import { loadTltClosingTrend } from "../lib/consensus/tlt-close-preparation.ts";
 import { REVENUE_ID, TARGET_ID, replaceAnalystPanel } from "../lib/consensus/issuer-analyst.ts";
+import {twEquityId,twBondId,replaceTwInstitutions} from "../lib/consensus/tw-institution-point.ts";
+import {loadTwInstitutions} from "../lib/consensus/tw-institution-source.ts";
+import {FOREIGN_DURATION_ID,replaceForeignDuration} from "../lib/consensus/foreign-duration-point.ts";
+import {loadForeignDuration} from "../lib/consensus/foreign-duration-source.ts";
+import {withRepoUse} from "../lib/consensus/repo-use-source.ts";
+import {savingsId} from "../lib/consensus/treasury-savings-point.ts";
+import {loadSavings} from "../lib/consensus/treasury-savings-source.ts";
+import {listedIncomeId} from "../lib/consensus/listed-income-point.ts";
+import {loadListedIncome} from "../lib/consensus/listed-income-source.ts";
+import {iwmStatementId} from "../lib/consensus/iwm-statement-point.ts";
+import {loadIwmStatements} from "../lib/consensus/iwm-statement-source.ts";
+import {iwmEarningsId} from "../lib/consensus/iwm-earnings-point.ts";
+import {loadIwmEarnings} from "../lib/consensus/iwm-earnings-source.ts";
 import {DEALER_OUTLOOK,replaceDealerOutlook} from "../lib/consensus/dealer-auction-outlook.ts";
 import {loadDealerOutlook} from "../lib/consensus/dealer-auction-source.ts";
 import {BUYBACK_ID,replaceBuyback} from "../lib/consensus/treasury-buybacks.ts";
@@ -33,15 +46,16 @@ import { optionProfiles } from "../lib/consensus/option-profile-source.ts";
 import { issuerPanel } from "../lib/consensus/issuer-analyst-source.ts";
 import { INTERNATIONAL_ID, replaceInternationalFunds } from "../lib/consensus/international-equity.ts";
 import { loadInternationalFunds } from "../lib/consensus/international-equity-source.ts";
-import {attachCurrencyEffect} from "../lib/consensus/tlt-currency-source.ts";
+import {attachCurrencyEffect,selectTltTrend} from "../lib/consensus/tlt-currency-source.ts";
 import { loadTltAuctionTrend } from "../lib/consensus/tlt-auction-source.ts";
-import { newestTltTrend, TLT_AUCTION_TREND } from "../lib/consensus/tlt-auction-trend.ts";
+import { TLT_AUCTION_TREND } from "../lib/consensus/tlt-auction-trend.ts";
 import { pendingSettledTltInputs, TLT_CLOSE_ID } from "../lib/consensus/tlt-close-signal.ts";
 import { refreshTaiwan } from "../lib/consensus/taiwan.ts";
 import { digest, publishCollectedSnapshot, publishSnapshot } from "../lib/consensus/history.ts";
 import { forecastSnapshot, permitsModelInputs } from "../lib/consensus/model.ts";
 import { freezeConsensus } from "../lib/consensus/as-issued.ts";
 import { effectiveStatus } from "../lib/consensus/engine.ts";
+import { withDailyBreadth } from "../lib/consensus/daily-rule-breadth.ts";
 import { applyScoringPolicy } from "../lib/consensus/scoring-policy.ts";
 import { readReservations, reservationAnchors, validateActiveModelTree } from "../lib/consensus/learning-audit.ts";
 import type { ActiveModel } from "../lib/consensus/model.ts";
@@ -127,7 +141,7 @@ if (updateSessions) {
     console.error("TLT auction comparison unavailable.",error.message);
     return null;
   });
-  const tlt = newestTltTrend(consolidated,closingPrint);
+  const tlt = await selectTltTrend(root,snapshot,consolidated,closingPrint);
   const signals = replaceTechnicalSignals(snapshot.signals.filter(s =>
     s.id !== TLT_CLOSE_ID && s.id !== TLT_AUCTION_TREND), readings, snapshot.cutoff);
   const missing = signals.find(s => s.id === "daily-prices");
@@ -136,11 +150,12 @@ if (updateSessions) {
     if (missing?.instruments.includes("TLT")) {
       const others = missing.instruments.filter(symbol => symbol !== "TLT");
       const range = ranges?.rows.find(row => row.fund === "TLT" && row.session===tlt.series[0].date);
-      const reason = (tlt.source.approvedAt ? pendingSettledTltInputs(tlt, range?.session) : range
+      const settled=consolidated?.source.approvedAt && consolidated.series[0].date===tlt.series[0].date ? consolidated : null;
+      const reason = (settled ? pendingSettledTltInputs(settled, range?.session) : range
         ? "TLT’s closing trend and close within its regular-session range are available. Its opening price still needs independent verification."
         : "TLT’s closing trend is available. Its regular-session open and intraday range still need verified prices.") +
         (others.length ? ` Full price-based technical readings are also pending for ${others.join(", ")}.` : "");
-      const title = others.length ? "Incomplete regular-session price inputs" : tlt.source.approvedAt ? "Additional TLT technical inputs" :
+      const title = others.length ? "Incomplete regular-session price inputs" : settled ? "Additional TLT technical inputs" :
         range ? "Regular-session open" : "Regular-session open and range";
       Object.assign(missing, { title, shortLabel: title, summary: reason, limitation: reason, reason });
     }
@@ -198,6 +213,54 @@ if (!scoped || sessionInputs || retailAward) {
   }) : retailAward ?? null;
   if (retail || retailAward) snapshot = replaceRetailAuction(snapshot,retail);
 }
+const priorTwPositions=snapshot.signals.some(s=>s.id===twEquityId || s.id===twBondId);
+if (!scoped || sessionInputs || taiwanOnly || priorTwPositions) {
+  const rows=await loadTwInstitutions(root,snapshot.cutoff).catch(()=>{
+    console.error("Taiwan institutional reports did not verify for this opening.");
+    return [];
+  });
+  if(rows.length || priorTwPositions)snapshot=replaceTwInstitutions(snapshot,rows);
+}
+if (!scoped || sessionInputs || snapshot.signals.some(s=>s.id===FOREIGN_DURATION_ID)) {
+  const row=await loadForeignDuration(root,snapshot.cutoff).catch(()=>{
+    console.error("The German government yields could not be matched to both U.S. dates.");
+    return null;
+  });
+  if(row || snapshot.signals.some(s=>s.id===FOREIGN_DURATION_ID))snapshot=replaceForeignDuration(snapshot,row);
+}
+if (!scoped || sessionInputs || snapshot.signals.some(s=>s.id===iwmEarningsId)) {
+  const income=await loadIwmEarnings(root,snapshot.cutoff).catch(()=>{
+    console.error("IWM quarterly income did not match the dated SEC filings.");
+    return [];
+  });
+  // No comparable report is a normal result. Never carry a prior filing to a later opening.
+  snapshot={...snapshot,sourcesAttempted:snapshot.sourcesAttempted+1,
+    signals:[...snapshot.signals.filter(s=>s.id!==iwmEarningsId),...income]};
+}
+if (!scoped || sessionInputs || snapshot.signals.some(s=>s.id===iwmStatementId)) {
+  const filings=await loadIwmStatements(root,snapshot.cutoff).catch(()=>{
+    console.error("IWM net income could not be matched to the portfolio and statutory filings.");
+    return [];
+  });
+  snapshot={...snapshot,sourcesAttempted:snapshot.sourcesAttempted+1,
+    signals:[...snapshot.signals.filter(s=>s.id!==iwmStatementId),...filings]};
+}
+if (!scoped || sessionInputs || snapshot.signals.some(s=>s.id===savingsId)) {
+  const savings=await loadSavings(root,snapshot.cutoff).catch(()=>{
+    console.error("Savings purchases did not match the six dated Treasury statements.");
+    return null;
+  });
+  snapshot={...snapshot,sourcesAttempted:snapshot.sourcesAttempted+1,
+    signals:[...snapshot.signals.filter(s=>s.id!==savingsId),...(savings?[savings]:[])]};
+}
+if (!scoped || sessionInputs || snapshot.signals.some(s=>s.id===listedIncomeId)) {
+  const income=await loadListedIncome(root,snapshot.cutoff).catch(()=>{
+    console.error("Listed company income did not match the dated SEC filings.");
+    return [];
+  });
+  snapshot={...snapshot,sourcesAttempted:snapshot.sourcesAttempted+1,
+    signals:[...snapshot.signals.filter(s=>s.id!==listedIncomeId),...income]};
+}
 if (!scoped || sessionInputs || snapshot.signals.some(s=>s.id===DEALER_OUTLOOK)) {
   const row=await loadDealerOutlook(root,snapshot.cutoff).catch(()=>{
     console.error("Primary dealer surveys could not be matched by tenor and year.");
@@ -227,7 +290,10 @@ if (!scoped || sessionInputs || snapshot.signals.some(isFundReport)) {
   if (reports.length || snapshot.signals.some(isFundReport)) snapshot=replaceFundReports(snapshot,reports);
 }
 if (!scoped || sessionInputs || snapshot.signals.some(etfEvidence)) {
-  const rows=await loadEtfEvidence(root,snapshot.cutoff);
+  const rows=await loadEtfEvidence(root,snapshot.cutoff).catch(()=>{
+    console.error("Fund evidence unavailable. Check original news and peer deliveries.");
+    return [];
+  });
   if (rows.length || snapshot.signals.some(etfEvidence)) snapshot=replaceEtfEvidence(snapshot,rows);
 }
 if (!scoped || sessionInputs || snapshot.signals.some(hasProfiles)) {
@@ -238,7 +304,7 @@ if (!scoped || sessionInputs || snapshot.signals.some(hasProfiles)) {
   if (profiles.length || snapshot.signals.some(hasProfiles)) snapshot=replaceOptionProfiles(snapshot,profiles);
 }
 snapshot = await attachCurrencyEffect(root,snapshot);
-snapshot = applyScoringPolicy(snapshot);
+snapshot = withDailyBreadth(await withRepoUse(root,applyScoringPolicy(snapshot)));
 snapshot = freezeConsensus(snapshot);
 const registry = JSON.parse(
   await readFile(resolve(root, "lib/consensus/models.json"), "utf8"),

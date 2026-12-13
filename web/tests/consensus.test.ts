@@ -1,3 +1,4 @@
+import { seedReleaseBook } from "./publisher-fixture.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { mkdtemp, readFile, writeFile, rm, mkdir } from "node:fs/promises";
@@ -323,6 +324,7 @@ test("publication rejects provenance gaps and future data before any write", () 
 test("immutable publication rejects overwrite, shares editorial lock, and skips unchanged observations", async () => {
   const root = await mkdtemp(join(tmpdir(), "tdc-consensus-"));
   try {
+    await seedReleaseBook(root);
     const first = await publishSnapshot(root, snapshot());
     assert.equal(first.changed, true);
     const next = {

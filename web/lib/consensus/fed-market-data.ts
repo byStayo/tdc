@@ -108,6 +108,14 @@ export function nyFedRatePoints(text: string, rate: RefRate, through: string): P
   return checkedMacroPoints(points, through, rate);
 }
 
+export function reverseRepoURL(today:string) {
+  const from = new Date(Date.parse(today) - 400 * 86400000).toISOString().slice(0, 10);
+  const query = new URLSearchParams({
+    startDate: from, endDate: today, operationTypes: "Reverse Repo", method: "fixed", securityType: "tsy", term: "overnight",
+  });
+  return MARKET_API + "/rp/results/search.json?" + query;
+}
+
 export function nyFedReverseRepo(text: string, retrievedAt: string): Pick<PrimaryMacroReading, "series" | "releasedAt"> {
   const { repo } = JSON.parse(text) as { repo?: { operations?: Record<string, unknown>[] } };
   if (!Array.isArray(repo?.operations) || repo.operations.length > 450)
@@ -212,11 +220,7 @@ export function fedMarketProviders(read: Read, now: string): Record<TreasuryId |
         usage: `Terms: ${MARKET_TERMS}. Accepted dollars are converted to billions. Small-value exercises are excluded.`,
       },
       async read() {
-        const from = new Date(Date.parse(today) - 400 * 86400000).toISOString().slice(0, 10);
-        const query = new URLSearchParams({
-          startDate: from, endDate: today, operationTypes: "Reverse Repo", method: "fixed", securityType: "tsy", term: "overnight",
-        });
-        const doc = await read(MARKET_API + "/rp/results/search.json?" + query);
+        const doc = await read(reverseRepoURL(today));
         return { ...doc, ...nyFedReverseRepo(doc.text, doc.retrievedAt) };
       },
     },

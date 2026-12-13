@@ -55,7 +55,8 @@ function validFeature(rule: Rule, event: EventFeatures) {
 }
 
 /** Each result is native-replayed through the original, independently sealed pre-open feature recorder. */
-async function points(rules: Rule[], root: string, session: string, edition: string, only?: StudyFund): Promise<StudyPoint[]> {
+async function points(rules: Rule[], root: string, session: string, edition: string, only?: StudyFund,
+  reportFailedSource?: () => void): Promise<StudyPoint[]> {
   const selected = rules.filter(rule => only === undefined || rule.instrument === only);
   const settled = await Promise.allSettled(selected.map(async rule => {
     const rows = await readSealedFamilySession(root, session, edition, "core", rule);
@@ -70,15 +71,15 @@ async function points(rules: Rule[], root: string, session: string, edition: str
   }));
   const result: StudyPoint[] = [];
   let firstFailure: unknown;
-  for (const [i, outcome] of settled.entries()) {
+  for (const outcome of settled) {
     if (outcome.status === "fulfilled") result.push(...outcome.value);
-    else {
-      firstFailure ??= outcome.reason;
-      console.error("Secondary feature receipt failed for", selected[i].id, selected[i].instrument,
-        outcome.reason instanceof Error ? outcome.reason.message : "unverified native source");
-    }
+    else firstFailure ??= outcome.reason;
   }
   if (!result.length && firstFailure) throw firstFailure;
+  for (const outcome of settled) if (outcome.status === "rejected") {
+    if (reportFailedSource) reportFailedSource();
+    else console.error("Secondary feature receipt failed.");
+  }
   return result;
 }
 
@@ -87,7 +88,8 @@ export const secondaryFamilyStudies = families.map(name => {
   const study = createSecondaryStudy({
     directory: ".consensus/private-secondary-family-studies/v1/" + name, earliest,
     policy: policyFor(name, rules), policySha: shaByFamily[name], requireNewRelease: false, disjointTests: true,
-    readPoints: (root, session, edition, only) => points(rules, root, session, edition, only),
+    readPoints: (root, session, edition, only, _registeredAt, reportFailedSource) =>
+      points(rules, root, session, edition, only, reportFailedSource),
     validFeature: event => rules.some(rule => validFeature(rule, event)),
     // Core supplies the new native sign. The shared study requires its completed journal before admitting it to a partition.
     granted: (fund, source) => source === MARKETPARQUET_SOURCE || source === KIBOT_SUBSCRIBER_EOD_SOURCE ||

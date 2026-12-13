@@ -15,7 +15,8 @@ import { COMPLETED_EVALUATIONS, PUBLIC_OUTCOME_INDEX, validateOutcomeIndex } fro
 import { OUTCOME_PRICE_BASIS } from "./price-basis.ts";
 import { newYorkDate } from "./time.ts";
 import { fitSecondary, secondaryForecast, scoreSecondary, type Fitted, type Forecast, type Phase, type StudyFund, type StudyPolicy } from "./secondary-study-model.ts";
-import type { Outcome, Snapshot } from "./types.ts";
+import type { StudyIntakeObserver } from "./study-intake-receipt.ts";
+import type { HistoryEntry, Outcome, Snapshot } from "./types.ts";
 
 export type StudyPoint = {
   instrument: StudyFund; eventId: string; issuedAt: string; observedThrough: string;
@@ -30,8 +31,14 @@ type Options = {
   granted: (fund: StudyFund, source: string) => boolean;
   requireNewRelease: boolean;
   disjointTests: boolean;
+  // New daily vote trials recheck reservations through first settlement and
+  // hold every admitted identity to the exact, witnessed public edition.
+  verifyMethod?: ()=>Promise<void>;
+  protectThroughSettlement?: true;
+  verifyIssue?: (root:string, event:Pick<Event,"edition"|"session"|"issuedAt"|"capturedAt">, entry:HistoryEntry)=>Promise<void>;
   validFeature: (p: Pick<Event, "fund" | "id" | "session" | "control" | "candidate">) => boolean;
-  readPoints: (root: string, session: string, edition: string, fund: StudyFund | undefined, registeredAt: string) => Promise<StudyPoint[]>;
+  readPoints: (root: string, session: string, edition: string, fund: StudyFund | undefined, registeredAt: string,
+    reportFailedSource?: () => void) => Promise<StudyPoint[]>;
 };
 
 const wall = () => new Date().toISOString();
@@ -202,12 +209,14 @@ export function createSecondaryStudy(options: Options) {
         r.registeredAt > wall())
     )
       throw Error("The secondary study registration differs from its original policy or clock");
+    if (r && options.verifyMethod) await options.verifyMethod();
     if (!r && (await files(pathFor(root))).length) throw Error("The original secondary study registration is missing");
     return r;
   }
   async function register(root: string) {
     const old = await registration(root);
     if (old) return old;
+    if(options.verifyMethod)await options.verifyMethod();
     const registeredAt = wall();
     if (registeredAt < earliest) throw Error("Clock predates the joint preregistration policy");
     await first(join(root, registrationPath), { registeredAt, policy, policySha });
@@ -284,21 +293,37 @@ export function createSecondaryStudy(options: Options) {
       throw Error("Secondary study enrollment outside the full pre-open session");
   }
   /** Only called after the original same-day live archive/witness has been verified. No historical input override. */
-  async function enroll(root: string, session: string, edition: string) {
+  async function enroll(root: string, session: string, edition: string, observe?: StudyIntakeObserver) {
     const r = await registration(root);
-    if (!r) return { status: "not_registered", enrolled: 0 };
+    if (!r) {
+      observe?.("not_registered");
+      return { status: "not_registered", enrolled: 0 };
+    }
     const start = wall(),
       c = hasReviewedCalendar(session) && exchangeSession(session);
-    if (!c || Date.parse(c.closeAt) - Date.parse(c.openAt) !== 390 * 60000 || newYorkDate(start) !== session || start >= c.openAt) return { status: "outside_preopen", enrolled: 0 };
-    const points = await options.readPoints(root, session, edition, undefined, r.registeredAt);
-    if (!points.length) return { status: "no_new_witnessed_release", enrolled: 0 };
+    if (!c || Date.parse(c.closeAt) - Date.parse(c.openAt) !== 390 * 60000 || newYorkDate(start) !== session || start >= c.openAt) {
+      observe?.(c && start >= c.openAt ? "witness_missing" : "outside_scope");
+      return { status: "outside_preopen", enrolled: 0 };
+    }
+    let rejectedSources = 0;
+    const points = await options.readPoints(root, session, edition, undefined, r.registeredAt, observe && (() => {
+      rejectedSources++;
+      observe("proof_mismatch");
+    }));
+    if (!points.length) {
+      if (!rejectedSources) observe?.("no_source");
+      return { status: "no_new_witnessed_release", enrolled: 0 };
+    }
     const records = await readReservations(root);
     if (records.some((record) => record.reservedAt > wall()))
       throw Error("Existing core reservation postdates the current enrollment clock");
     let enrolled = 0;
     for (const p of points) {
       const fund = funds.find((f) => f === p.instrument);
-      if (!fund || (options.requireNewRelease && p.observedThrough <= r.registeredAt)) continue;
+      if (!fund || (options.requireNewRelease && p.observedThrough <= r.registeredAt)) {
+        observe?.("outside_scope");
+        continue;
+      }
       const { train, model, test } = await phaseFiles(root, fund),
         phase = phaseInfo(r, train, model, test);
       const registeredAt = wall();
@@ -308,8 +333,10 @@ export function createSecondaryStudy(options: Options) {
         registeredAt >= c.openAt ||
         registeredAt < start ||
         priorCoreConflict(records, fund, p.issuedAt, c.closeAt, registeredAt)
-      )
+      ) {
+        observe?.(registeredAt >= c.openAt || registeredAt < start ? "witness_missing" : "outside_scope");
         continue;
+      }
       const e: Event = {
         registration: digest(r),
         fund,
@@ -335,11 +362,15 @@ export function createSecondaryStudy(options: Options) {
         throw Error("Conflicting pre-open secondary study enrollment");
       if (!(await witness(root, saved))) {
         const confirmedAt = wall();
-        if (confirmedAt < saved.registeredAt || confirmedAt >= c.openAt) continue;
+        if (confirmedAt < saved.registeredAt || confirmedAt >= c.openAt) {
+          observe?.("witness_missing");
+          continue;
+        }
         await first(pathFor(root, fund, "witnesses", edition + ".json"), { eventSha: digest(saved), confirmedAt });
         if (!(await witness(root, saved))) throw Error("Lost secondary study pre-open seal");
       }
       enrolled++;
+      observe?.("accepted");
     }
     return { status: enrolled ? "registered_targets" : "outside_registered_phase_or_existing_holdout", enrolled };
   }
@@ -351,19 +382,33 @@ export function createSecondaryStudy(options: Options) {
     fresh: readonly NewCoreSettlement[],
     archives: readonly Pick<Snapshot, "id" | "issuedAt">[],
     reservations: readonly CoreUse[],
+    observe?: StudyIntakeObserver,
   ) {
     if (!fresh.length) return;
     if (!uuid.test(transaction)) throw Error("Invalid joint core-settlement transaction");
     const r = await registration(root);
-    if (!r) return;
+    if (!r) {
+      observe?.("not_registered");
+      return;
+    }
     let previous: Set<string> | undefined;
     for (const row of fresh) {
       try {
         const fund = funds.find((f) => f === row.instrument);
-        if (!fund || row.horizon !== "daily" || !editionPattern.test(row.snapshotId) || !options.granted(fund, row.source))
+        if (!fund || row.horizon !== "daily") continue;
+        if (!editionPattern.test(row.snapshotId)) {
+          observe?.("proof_mismatch");
           continue;
+        }
+        if (!options.granted(fund, row.source)) {
+          observe?.("ineligible_source");
+          continue;
+        }
         const e = await read<Event>(eventFile(root, fund, row.snapshotId));
-        if (!e) continue;
+        if (!e) {
+          observe?.("no_enrollment");
+          continue;
+        }
         if (!previous) {
           if (!(await hasTransactionHeader(root, transaction, true)))
             throw Error("No matching pending first-settlement transaction");
@@ -371,9 +416,15 @@ export function createSecondaryStudy(options: Options) {
           validateOutcomeIndex(before);
           previous = new Set(before.filter((v) => v.horizon === "daily").map((v) => v.instrument + "/" + v.snapshotId));
         }
-        if (previous.has(fund + "/" + row.snapshotId)) continue;
+        if (previous.has(fund + "/" + row.snapshotId)) {
+          observe?.("outside_scope");
+          continue;
+        }
         validateEvent(e, r);
-        if (!(await witness(root, e))) continue;
+        if (!(await witness(root, e))) {
+          observe?.("witness_missing");
+          continue;
+        }
         const c = exchangeSession(e.session)!;
         if (
           e.fund !== fund ||
@@ -383,15 +434,28 @@ export function createSecondaryStudy(options: Options) {
           row.exitAt !== c.closeAt ||
           row.adjustment !== OUTCOME_PRICE_BASIS ||
           row.calendarVersion !== exchangeCalendarVersion(e.session, e.session) ||
-          c.closeAt >= wall() ||
-          priorCoreConflict(reservations, fund, e.issuedAt, c.closeAt, e.registeredAt) ||
-          priorCoreCommitment(reservations, fund, e.registeredAt) !== e.previousCoreHeads
-        )
+          c.closeAt >= wall()
+        ) {
+          observe?.("proof_mismatch");
           continue;
+        }
+        if (priorCoreConflict(reservations, fund, e.issuedAt, c.closeAt,
+            options.protectThroughSettlement ? wall() : e.registeredAt) ||
+            (options.protectThroughSettlement && reservations.some(r=>r.reservedAt>wall()))) {
+          observe?.("outside_scope");
+          continue;
+        }
+        if (priorCoreCommitment(reservations, fund, e.registeredAt) !== e.previousCoreHeads) {
+          observe?.("proof_mismatch");
+          continue;
+        }
         const final = archives
           .filter((a) => a.issuedAt < c.openAt)
           .reduce<(typeof archives)[number] | undefined>((a, b) => (!a || b.issuedAt > a.issuedAt ? b : a), undefined);
-        if (final?.id !== e.edition) continue;
+        if (final?.id !== e.edition) {
+          observe?.(final && final.issuedAt > e.issuedAt ? "superseded" : "proof_mismatch");
+          continue;
+        }
         // Verify exactly the original feature certificate again before receiving even its single sign.
         const source = (await options.readPoints(root, e.session, e.edition, fund, r.registeredAt)).find((x) => x.instrument === fund);
         if (
@@ -413,6 +477,7 @@ export function createSecondaryStudy(options: Options) {
           if (admitted.eventSha !== eventSha || admitted.transaction !== transaction || admitted.source !== row.source ||
             !canonical(admitted.acceptedAt) || admitted.acceptedAt <= c.closeAt || admitted.acceptedAt > wall() ||
             !checkedHash(admitted.labelCommitment)) throw Error("Conflicting secondary study admission");
+          observe?.("accepted");
           continue;
         }
         await durableJSON(join(root, advanceMarker), { transaction });
@@ -438,12 +503,10 @@ export function createSecondaryStudy(options: Options) {
         });
         if (a.eventSha !== eventSha || a.transaction !== transaction || a.labelCommitment !== digest(secret))
           throw Error("Conflicting secondary study admission");
-      } catch (error) {
-        console.error(
-          "Private secondary study settlement unavailable for",
-          row.instrument,
-          error instanceof Error ? error.message : String(error),
-        );
+        observe?.("accepted");
+      } catch {
+        if (observe) observe("admission_failed");
+        else console.error("Private secondary study settlement unavailable.");
       }
     }
   }
@@ -473,13 +536,10 @@ export function createSecondaryStudy(options: Options) {
     const publicRows: unknown = names.length ? JSON.parse(await readFile(join(root, PUBLIC_OUTCOME_INDEX), "utf8")) : [];
     validateOutcomeIndex(publicRows);
     const archive = names.length
-      ? (JSON.parse(await readFile(join(root, "public/consensus/index.json"), "utf8")) as {
-          id: string;
-          issuedAt: string;
-        }[])
+      ? (JSON.parse(await readFile(join(root, "public/consensus/index.json"), "utf8")) as HistoryEntry[])
       : [];
-    const resolved = new Set(
-      publicRows.filter((row) => row.instrument === fund && row.horizon === "daily").map((row) => row.snapshotId),
+    const resolved = new Map(
+      publicRows.filter((row) => row.instrument === fund && row.horizon === "daily").map((row) => [row.snapshotId,row.engineVersion]),
     );
     for (const file of names) {
       const edition = file.endsWith(".json") ? file.slice(0, -5) : "";
@@ -519,6 +579,12 @@ export function createSecondaryStudy(options: Options) {
       }
       if (!resolved.has(edition) || eventIds.has(event.id))
         throw Error("Joint admission lost its public identity or repeats a source event");
+      if(options.verifyIssue){
+        const matches=archive.filter(s=>s.id===edition || s.issuedAt===event.issuedAt);
+        if(matches.length!==1 || matches[0].id!==edition || matches[0].issuedAt!==event.issuedAt ||
+            matches[0].engineVersion!==resolved.get(edition))throw Error("Admitted daily issue lost its indexed identity");
+        await options.verifyIssue(root,event,matches[0]);
+      }
       eventIds.add(event.id);
       qualified.push({
         event,
@@ -690,11 +756,11 @@ export function createSecondaryStudy(options: Options) {
     for (const fund of funds) {
       try {
         cohorts.push(await advanceFund(root, fund, r, advance));
-      } catch (error) {
+      } catch {
         cohorts.push({
           instrument: fund,
           stage: "private_evidence_needs_review",
-          reason: error instanceof Error ? error.message : "Unable to verify private study",
+          reason: "Unable to verify private study",
         });
       }
     }
@@ -710,5 +776,25 @@ export function createSecondaryStudy(options: Options) {
     }
     return { ...base, status: "registered", registeredAt: r.registeredAt, cohorts };
   }
-  return { register, registration, enroll, stage, status, registrationPath, advanceMarker };
+  /** Only the intake state for this specific saved edition. This never opens
+   * a private label, prediction file, fitted model or membership list. */
+  async function intakeFor(root:string, fund:StudyFund, session:string, edition:string, sourceSeal:string, asOf:string) {
+    if(!funds.includes(fund) || !editionPattern.test(edition) || !checkedHash(sourceSeal) ||
+       !canonical(asOf) || asOf>wall())throw Error("Invalid intake inspection");
+    const r=await registration(root);
+    if(!r || r.registeredAt>asOf)return "not_registered" as const;
+    const e=await read<Event>(eventFile(root,fund,edition));
+    if(!e)return "not_enrolled" as const;
+    validateEvent(e,r);
+    const observed=await witness(root,e);
+    if(e.fund!==fund || e.edition!==edition || e.session!==session || e.sourceSeal!==sourceSeal ||
+       !observed || observed.confirmedAt>asOf)throw Error("Unverified enrollment for this issue");
+    const approved=await read<Admission>(pathFor(root,fund,"admissions",edition+".json"));
+    if(!approved)return "witnessed" as const;
+    if(approved.eventSha!==digest(e) || !canonical(approved.acceptedAt) || approved.acceptedAt>asOf ||
+      approved.acceptedAt<=exchangeSession(session)!.closeAt || !options.granted(fund,approved.source) ||
+      !checkedHash(approved.labelCommitment))throw Error("Unverified admission for this issue");
+    return await hasTransactionHeader(root,approved.transaction)?"admitted" as const:"settling" as const;
+  }
+  return { register, registration, enroll, stage, status, intakeFor, registrationPath, advanceMarker };
 }

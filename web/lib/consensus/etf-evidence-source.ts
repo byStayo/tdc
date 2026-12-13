@@ -19,7 +19,11 @@ const folder=(root:string)=>join(account(root),"etf-evidence-v1");
 const now=()=>new Date().toISOString();
 type Request={file:string;path:string;check:(doc:EtfDocument,cutoff:string)=>void};
 function plan(at:string) {
-  const day=newYorkDate(at), days=newsWindow(at);
+  const day=newYorkDate(at);
+  // An unresolved exchange date prevents a five-day news window. Today's
+  // fund directory and independent ratings still have a well-defined clock.
+  let days:string[]=[];
+  try{days=newsWindow(at);}catch{ /* Withhold news. Never bridge a calendar gap. */ }
   const directory:Request={file:"directory-"+day,path:"etfs",check:(doc,cutoff)=>{
     fundDirectory(doc,cutoff);
     if(newYorkDate(doc.retrievedAt)!==day) throw Error("Wrong daily fund directory");
@@ -50,7 +54,7 @@ export async function loadEtfEvidence(root:string,cutoff:string) {
   const reference=await load(root,directory,cutoff).catch(()=>null);
   const signals:Signal[]=[];
   if(!reference) return signals;
-  for(const [i,fund] of RANGE_FUNDS.entries()){
+  if(days.length===5)for(const [i,fund] of RANGE_FUNDS.entries()){
     try {
       const docs=await Promise.all(pages[i].map(p=>load(root,p,cutoff)));
       const breadth=newsBreadth(docs.map((doc,j)=>articleVotes(fund,days[j],doc,cutoff)));

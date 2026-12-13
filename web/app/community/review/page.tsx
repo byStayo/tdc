@@ -1,0 +1,42 @@
+import Link from "next/link";
+import {ArrowLeft} from "lucide-react";
+import PublicationHeader from "@/components/PublicationHeader";
+import PublicationFooter from "@/components/PublicationFooter";
+import layout from "@/components/MorningBoard.module.css";
+import {COMMUNITY_CONTACT} from "@/lib/community";
+import PermissionForm from "./PermissionForm";
+import s from "./review.module.css";
+
+export const metadata={
+  title:"Contribute a Bluesky post | The Daily Consensus",
+  description:"Give time-limited permission to review one of your public ETF posts.",
+  alternates:{canonical:"/community/review"},
+};
+
+export default function CommunityReview(){
+  return <div className={layout.board}>
+    <a href="#permission" className={layout.skip}>Skip to contribution</a>
+    <PublicationHeader active="roadmap" />
+    <main id="permission" className={s.main}>
+      <Link className={s.back} href="/roadmap"><ArrowLeft size={15}/> Product roadmap</Link>
+      <header>
+        <div className={s.tag}>Community research</div>
+        <h1>Help us read market language</h1>
+        <p>Did our software read your outlook correctly? Independent reviewers can help us check.
+          You can volunteer one public Bluesky post for a private comparison.</p>
+      </header>
+      <PermissionForm/>
+      <aside className={s.privacy}>
+        <h2>What happens to your post</h2>
+        <p>We check the original post, the reply and the account before review and again before scoring.
+          The reviewer sees the words without your profile or the software’s answer. The wording itself may identify you.</p>
+        <p>Permission lasts up to 23 hours. We keep private, anonymous totals after review.
+          Each comparison requires at least ten different accounts for one ETF.
+          This study gives your post no weight in the market forecast.</p>
+        <p>To withdraw, delete either post or <a href={`mailto:${COMMUNITY_CONTACT}?subject=Withdraw%20Bluesky%20permission`}>contact us</a>.
+          Deleting a reply can’t undo a completed anonymous tally. Your public posts and email remain separate from the review packet.</p>
+      </aside>
+    </main>
+    <PublicationFooter/>
+  </div>;
+}

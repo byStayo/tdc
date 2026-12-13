@@ -109,7 +109,7 @@ export async function dealerEvidence(files:DealerFile[],cutoff:string){
   const current=vintages[0][0],prior=vintages[1].find(r=>r.target===current.target);
   if(!prior)throw Error("No matching fiscal year");
   const retrievedAt=files.map(f=>f.retrievedAt).sort().at(-1)!;
-  return dealerOutlookSignal(prior,current,{retrievedAt,sha256:sha(JSON.stringify(files))},cutoff);
+  return dealerOutlookSignal(prior,current,{retrievedAt,sha256:sha(JSON.stringify(files))},cutoff,pdfs[0].retrievedAt);
 }
 export async function loadDealerOutlook(root:string,cutoff:string){
   const index=await readResearchReceipt<DealerFile>(indexPath(root,cutoff));

@@ -13,22 +13,95 @@ import { etfFlowStudy } from "./etf-flow-study.ts";
 import { jointRetailStudy } from "./retail-joint.ts";
 import { secondaryFamilyStudies } from "./secondary-family-studies.ts";
 import { earningsStudy } from "./earnings-study.ts";
+import { PROSPECTIVE_FAMILY_RULES, recordProspectiveFamilyFeatures, type FeatureLane } from "./prospective-family-features.ts";
 import type { NewCoreSettlement } from "./secondary-study.ts";
+import { studyIntake, type IntakeStudy, type StudyIntakeObserver } from "./study-intake-receipt.ts";
 import type { HistoryEntry, Outcome } from "./types.ts";
 
-export const publisherSecondaryStudies = [
-  { name: "retail", study: jointRetailStudy },
-  { name: "premarket", study: premarketStudy },
-  { name: "fund-flows", study: etfFlowStudy },
+const directStudies = [
   { name: "analysts", study: analystStudy },
   { name: "institutions", study: dealerStudy },
   { name: "international", study: twseSectorStudy },
   { name: "events", study: auctionDispersionStudy },
   { name: "inflation-odds", study: inflationOddsStudy },
   { name: "option-pressure", study: optionPressureStudy },
+] as const;
+
+export const publisherSecondaryStudies = [
+  { name: "retail", study: jointRetailStudy },
+  { name: "premarket", study: premarketStudy },
+  { name: "fund-flows", study: etfFlowStudy },
+  ...directStudies,
   ...secondaryFamilyStudies,
   { name: "earnings", study: earningsStudy },
 ] as const;
+
+/** The live verifier calls this once, after the public archive and every view
+ * matched on the target morning. Existing native readers still verify all clocks. */
+export async function enrollWitnessedStudies(root: string, session: string, edition: string) {
+  const intake = studyIntake({ phase: "preopen", session, edition });
+  type Entry = (typeof publisherSecondaryStudies)[number];
+  type Capture = Awaited<ReturnType<typeof recordProspectiveFamilyFeatures>> | { status: "failed" };
+  async function capture(lane: FeatureLane): Promise<Capture> {
+    try {
+      const features = await recordProspectiveFamilyFeatures(root, session, edition, lane);
+      for (const missing of features.missing) {
+        const study = lane === "core" ? PROSPECTIVE_FAMILY_RULES.find(rule =>
+          rule.id === missing.id && rule.instrument === missing.instrument)?.family ?? "core" : lane;
+        intake.observe(study)(missing.reason === "native-proof-mismatch" ? "proof_mismatch" :
+          missing.reason === "native-proof-missing" ? "proof_missing" : "no_source");
+      }
+      return features;
+    } catch {
+      intake.observe(lane)("capture_failed");
+      return { status: "failed" } as const;
+    }
+  }
+  async function enroll(name: IntakeStudy, study: Entry["study"], alreadyMissing = false) {
+    const report = intake.observe(name);
+    try {
+      // The earnings recorder and its study can report the same missing release.
+      return await study.enroll(root, session, edition, reason => {
+        if (!alreadyMissing || reason !== "no_source") report(reason);
+      });
+    }
+    catch {
+      report("enrollment_failed");
+      return { status: "failed", enrolled: 0 };
+    }
+  }
+  const familyFeatures = await capture("core");
+  const retailFeatures = await capture("retail");
+  const earningsFeatures = await capture("earnings");
+  const secondaryFamilies: Record<string, {status: string; enrolled: number}> = {};
+  secondaryFamilies.earnings = "available" in earningsFeatures
+    ? await enroll("earnings", earningsStudy, !earningsFeatures.available) : { status: "failed", enrolled: 0 };
+  const priorPremarket = await enroll("premarket", premarketStudy);
+  const fundFlows = await enroll("fund-flows", etfFlowStudy);
+  for (const {name, study} of directStudies) secondaryFamilies[name] = await enroll(name, study);
+  if ("available" in familyFeatures) {
+    const missing = new Set(familyFeatures.missing.map(m => m.id + "/" + m.instrument));
+    for (const {name, study} of secondaryFamilyStudies) {
+      const eligible = PROSPECTIVE_FAMILY_RULES.some(rule => rule.family === name && !missing.has(rule.id + "/" + rule.instrument));
+      secondaryFamilies[name] = eligible ? await enroll(name, study) : { status: "no_witnessed_source_input", enrolled: 0 };
+    }
+  }
+  const jointRetail = "available" in retailFeatures && retailFeatures.available ? await enroll("retail", jointRetailStudy) : undefined;
+  const {dailyRuleTrials,withDailyRuleBatch}=await import("./daily-rule-trials.ts");
+  const trials=await withDailyRuleBatch(async()=>{
+    let enrolled=0,failed=0;
+    for(const {rule,study} of dailyRuleTrials) {
+      const next=await enroll(rule,study);
+      enrolled+=next.enrolled;
+      if(next.status==="failed")failed++;
+    }
+    return {studies:dailyRuleTrials.length,enrolled,failed};
+  });
+  const counts = (a: Capture) => "available" in a ? {available: a.available, missing: a.missing.length} : a;
+  return { familyFeatures: counts(familyFeatures), retailFeatures: counts(retailFeatures), earningsFeatures: counts(earningsFeatures),
+    jointRetail, priorPremarket, fundFlows, secondaryFamilies, trials,
+    studyIntake: await intake.save(root) };
+}
 
 export type NativeStudyIntake = {
   firstNewOutcome: number;
@@ -41,7 +114,8 @@ export function nativeStudyIntake(firstNewOutcome: number, history: HistoryEntry
 }
 
 /** Called only by a pending native transaction before its first core release write. */
-export async function stageNativeStudyIntake(root: string, transaction: string, plan: NativeStudyIntake, suffix: Outcome[]) {
+export async function stageNativeStudyIntake(root: string, transaction: string, plan: NativeStudyIntake, suffix: Outcome[],
+  observe?: (name: IntakeStudy) => StudyIntakeObserver) {
   const history: HistoryEntry[] = JSON.parse(await readFile(join(root, "public/consensus/index.json"), "utf8"));
   if (digest(history) !== plan.historySha256) throw Error("The original archive index for private studies has changed");
   const reservations = await readReservations(root);
@@ -52,8 +126,17 @@ export async function stageNativeStudyIntake(root: string, transaction: string, 
     issuedAt: row.issuedAt, entryAt: row.entryAt, exitAt: row.exitAt, adjustment: row.adjustment, calendarVersion: row.calendarVersion,
     direction: () => row.returnPct > 0 ? 1 : 0,
   }));
-  for (const { name, study } of publisherSecondaryStudies) {
-    try { await study.stage(root, transaction, fresh, history, reservations); }
-    catch (error) { console.error("Private secondary settlement failed for", name, error instanceof Error ? error.message : String(error)); }
+  async function stage(name:IntakeStudy,study:(typeof publisherSecondaryStudies)[number]["study"]) {
+    const report = observe?.(name);
+    try { await study.stage(root, transaction, fresh, history, reservations, report); }
+    catch {
+      if (report) report("stage_failed");
+      else console.error("Private secondary settlement failed for", name);
+    }
   }
+  for (const {name,study} of publisherSecondaryStudies) await stage(name,study);
+  const {dailyRuleTrials,withDailyRuleBatch}=await import("./daily-rule-trials.ts");
+  await withDailyRuleBatch(async()=>{
+    for(const {rule,study} of dailyRuleTrials)await stage(rule,study);
+  });
 }

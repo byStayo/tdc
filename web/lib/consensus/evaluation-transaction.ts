@@ -5,6 +5,7 @@ import { durableDirectory, durableJSON, syncDirectory } from "../publication-sto
 import { COMPLETED_EVALUATIONS, EVALUATION_RELEASE_STATE, PRIVATE_OUTCOME_LEDGER, PUBLIC_OUTCOME_INDEX, verifyPairedOutcomes } from "./outcome-ledger.ts";
 import { PRIVATE_OUTCOME_AVAILABILITY, validateOutcomeAvailability, type OutcomeAvailability } from "./outcome-availability.ts";
 import type { NativeStudyIntake } from "./secondary-studies.ts";
+import { studyIntake } from "./study-intake-receipt.ts";
 import type { Outcome } from "./types.ts";
 
 export interface EvaluationWrite { path: string; value: unknown; immutable?: boolean }
@@ -114,7 +115,8 @@ export async function assertNoPendingEvaluation(root: string): Promise<void> {
   await assertEvaluationReleaseState(root, false);
 }
 
-async function deliverNativeStudies(root: string, journal: Journal, plan: NativeStudyIntake): Promise<void> {
+async function deliverNativeStudies(root: string, journal: Journal, plan: NativeStudyIntake,
+  observe: ReturnType<typeof studyIntake>["observe"]): Promise<void> {
   const ledger = journal.writes.find(write => write.path === PRIVATE_OUTCOME_LEDGER);
   const index = journal.writes.find(write => write.path === PUBLIC_OUTCOME_INDEX);
   const start = plan.firstNewOutcome;
@@ -126,7 +128,7 @@ async function deliverNativeStudies(root: string, journal: Journal, plan: Native
       throw Error("Native settlement prefix differs from the previous release");
   }
   const { stageNativeStudyIntake } = await import("./secondary-studies.ts");
-  await stageNativeStudyIntake(root, journal.id, plan, ledger.value.slice(start));
+  await stageNativeStudyIntake(root, journal.id, plan, ledger.value.slice(start), observe);
 }
 
 /** Caller must hold the shared publication lock. Finish the recorded writes; never rerun a model/test window. */
@@ -162,9 +164,16 @@ export async function recoverEvaluationTransaction(root: string, afterWrite?: Af
     await durableDirectory(dirname(resolve(root, PRIVATE_OUTCOME_LEDGER)), 0o700);
   // A crash before or during intake can retry while the entire core release is still its original preimage.
   // The pending release marker below is durable before the first core write. Past that boundary no sign may be offered.
-  if (journal.nativeStudyIntake && originalDestinations && release?.transactionId !== journal.id) {
-    try { await deliverNativeStudies(root, journal, journal.nativeStudyIntake); }
-    catch (error) { console.error("Optional secondary settlement intake failed.", error instanceof Error ? error.message : String(error)); }
+  if (journal.nativeStudyIntake) {
+    const intake = studyIntake({ phase: "settlement", transaction: journal.id });
+    const canOffer = originalDestinations && release?.transactionId !== journal.id;
+    if (canOffer) {
+      try { await deliverNativeStudies(root, journal, journal.nativeStudyIntake, intake.observe); }
+      catch { intake.observe("all")("intake_failed"); }
+    }
+    // A closed window may only recover an existing receipt or flag its absence.
+    const summary = await intake.save(root, !canOffer);
+    console.error("Private study settlement intake", JSON.stringify(summary));
   }
   // Durable tracked marker BEFORE any output changes; remote builds reject incomplete exports.
   await durableJSON(releasePath(root), { schemaVersion: 1, transactionId: journal.id, status: "pending", artifacts, ...ledgerReference } satisfies ReleaseState);
@@ -225,6 +234,10 @@ export async function commitEvaluationTransaction(root: string, writes: Evaluati
   await durableJSON(journalPath(root), { schemaVersion: 1, id, createdAt: new Date().toISOString(), writes: planned, artifacts, outcomeLedgerTransactionId, nativeStudyIntake } satisfies Journal, true);
   // Optional private secondaries can consume a newly settled target once. A failure cannot interrupt the durable core release.
   if (afterJournal) try { await afterJournal(id); }
-  catch (error) { console.error("Optional secondary settlement intake failed.", error instanceof Error ? error.message : String(error)); }
+  catch {
+    const intake = studyIntake({ phase: "settlement", transaction: id });
+    intake.observe("all")("intake_failed");
+    console.error("Private study settlement intake", JSON.stringify(await intake.save(root)));
+  }
   await recoverEvaluationTransaction(root, typeof options === "function" ? options : undefined);
 }

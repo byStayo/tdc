@@ -6,6 +6,12 @@ import { durableJSON } from "../lib/publication-storage.ts";
 import { digest } from "../lib/consensus/history.ts";
 import { TREASURY_CURVE_ID } from "../lib/treasury-curve-editorial.ts";
 import { completedListingWindow, reviewListingWindow } from "../lib/consensus/listing-comparison.ts";
+import {collectTwInstitutions} from "../lib/consensus/tw-institution-source.ts";
+import {collectSavings} from "../lib/consensus/treasury-savings-source.ts";
+import {collectForeignDuration} from "../lib/consensus/foreign-duration-source.ts";
+import {prepareListedIncome} from "../lib/consensus/listed-income-source.ts";
+import {prepareIwmStatements} from "../lib/consensus/iwm-statement-source.ts";
+import {prepareIwmEarnings} from "../lib/consensus/iwm-earnings-source.ts";
 import {collectDealerOutlook} from "../lib/consensus/dealer-auction-source.ts";
 import {collectBuybacks} from "../lib/consensus/treasury-buybacks-source.ts";
 import {collectJapanLongBonds} from "../lib/consensus/japan-long-bonds-source.ts";
@@ -52,6 +58,9 @@ const stocktwitsJob = mode.weekday
   ? weekdayStocktwits(PROJECT_ROOT).catch(()=>({status:"unavailable"})) : Promise.resolve(null);
 const dealerJob=collectDealerOutlook(PROJECT_ROOT).catch(()=>({status:"dealer_outlook_unavailable"}));
 const buybackJob=collectBuybacks(PROJECT_ROOT).catch(()=>({status:"treasury_buybacks_unavailable"}));
+const twInstitutionsJob=collectTwInstitutions(PROJECT_ROOT).catch(()=>({status:"taiwan_institutions_unavailable"}));
+const savingsJob=collectSavings(PROJECT_ROOT).catch(()=>({status:"treasury_savings_unavailable"}));
+const foreignDurationJob=collectForeignDuration(PROJECT_ROOT).catch(()=>({status:"german_long_yields_unavailable"}));
 const japanLongJob=collectJapanLongBonds(PROJECT_ROOT).catch(()=>({status:"japan_long_yields_unavailable"}));
 // Public Rule 605 data. One list check and two files per new reporting month.
 const wholesaleJob=collectWholesale(PROJECT_ROOT).catch(()=>({status:"wholesale_review_required"}));
@@ -125,6 +134,10 @@ try {
   const kibotSubscriber = mode.freePriceAccount
     ? await prepareKibotPrimary(PROJECT_ROOT).catch(() => ({ status: "source_unavailable" }))
     : { status: "skipped_public_only" };
+  // Serialize the night's SEC filing comparison with the other EDGAR work.
+  const iwmEarnings=await prepareIwmEarnings(PROJECT_ROOT).catch(()=>({status:"iwm_earnings_unavailable"}));
+  const listedIncome=await prepareListedIncome(PROJECT_ROOT).catch(()=>({status:"listed_income_unavailable"}));
+  const iwmStatements=await prepareIwmStatements(PROJECT_ROOT).catch(()=>({status:"iwm_statements_unavailable"}));
   const issuerAnalysts = await issuerAnalystJob;
   // Serialize fund and company requests on the same free SentiSense account.
   const fundComparisons = mode.freePriceAccount
@@ -132,8 +145,8 @@ try {
     : {status:"skipped_public_only"};
   // The draft fixes its cutoff on entry. Join every independent collector
   // first so a slower source cannot miss its own publication window.
-  const [wholesaleMarketOrders,treasuryBuybacks,japanLongYields,dealerOutlook]=await Promise.all(
-    [wholesaleJob,buybackJob,japanLongJob,dealerJob]);
+  const [wholesaleMarketOrders,treasuryBuybacks,japanLongYields,dealerOutlook,germanLongYields,savingsPurchases,twInstitutions]=await Promise.all(
+    [wholesaleJob,buybackJob,japanLongJob,dealerJob,foreignDurationJob,savingsJob,twInstitutionsJob]);
   const curve = evidence.sources.find(source => source.id === TREASURY_CURVE_ID && source.status === "ok");
   const consensus = await collect("publish-consensus.ts", curve ? ["--prepared-treasury", basename(output), digest(evidence)] : []);
   const issuerRevenue = await collect("research-issuer-revenue.ts", ["--collect-only"], 60_000)
@@ -148,9 +161,12 @@ try {
   const studyBoard = mode.weekday ? await (async () => {
     try {
       const {refreshStudyBoard} = await import("../lib/consensus/private-study-board.ts");
-      const { edition, inputTarget, inputsMatched, cohorts, ready, needsReview, collection } =
+      const { edition, inputTarget, inputsMatched, cohorts, ready, needsReview, intakeFailures, collection, dailyRules, pendingRules } =
         await refreshStudyBoard(PROJECT_ROOT,consensus);
-      return { status:"refreshed", edition, inputTarget, inputsMatched, cohorts, ready, needsReview, collection };
+      if (intakeFailures) console.error("Private evidence intake needs review on the study board.");
+      if(collection==="unverified" || (typeof pendingRules==="object" && pendingRules?.originalFailed))
+        console.error("This collection needs an original-source review. Check the draft rows on the private board.");
+      return { status:"refreshed", edition, inputTarget, inputsMatched, cohorts, ready, needsReview, intakeFailures, collection, dailyRules, pendingRules };
     } catch {
       console.error("Private study board could not refresh. Check the saved edition and settlement state.");
       return { status:"unavailable" };
@@ -171,9 +187,15 @@ try {
     sessionMonitor,
     internationalEquities,
     issuerAnalysts,
+    iwmEarnings,
+    listedIncome,
+    iwmStatements,
     fundComparisons,
     treasuryBuybacks,
     japanLongYields,
+    germanLongYields,
+    savingsPurchases,
+    twInstitutions,
     dealerOutlook,
     wholesaleMarketOrders,
     listingComparison,
@@ -192,6 +214,6 @@ try {
   throw error;
 } finally {
   rangeAbort.abort();
-  await Promise.all([rangeJob, tltPremarketJob, stocktwitsJob, issuerAnalystJob, wholesaleJob, japanLongJob, buybackJob, dealerJob]);
+  await Promise.all([rangeJob, tltPremarketJob, stocktwitsJob, issuerAnalystJob, wholesaleJob, japanLongJob, buybackJob, dealerJob, foreignDurationJob,savingsJob,twInstitutionsJob]);
   await finishPublicationLock(release, failure);
 }

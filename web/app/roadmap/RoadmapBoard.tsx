@@ -1,5 +1,7 @@
 "use client";
 
+import ModelEvidence from "./ModelEvidence";
+import OutcomeHistory from "./OutcomeHistory";
 import DirectionalPanel from "@/components/DirectionalPanel";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
@@ -40,6 +42,28 @@ const date = (iso: string, clock = false) => {
 const signed = (score: number, places = 3) => (score > 0 ? "+" : "") + score.toFixed(places);
 const stageOrder = (a: Row, b: Row) => states.indexOf(b.stage) - states.indexOf(a.stage);
 const archive = (id: string) => "/consensus/" + id + ".json";
+
+type Check = Roadmap["dailyRules"][number];
+const ruleLabels = {
+  calendar: "Waiting for a release", missing: "Input missing", review: "Check inputs",
+  dated: "Dated input", retired: "Test closed", voting: "Contributing",
+} satisfies Record<Check["state"], string>;
+function RuleDetail({check}: {check: Check}) {
+  return <div className={s.ruleDetail}>
+    <div>
+      <strong>{check.provider}</strong>
+      <span>{ruleLabels[check.state]}</span>
+      {check.sourceDate && <span>Source · {date(check.sourceDate)}</span>}
+      {check.target && <span>Opening · {date(check.target)}</span>}
+    </div>
+    <div><strong>What the rule measures</strong><p>{check.method}</p>
+      {check.state !== "voting" && check.state !== "retired" && <p>
+        {check.scope === "MARKET" ? "The same reading must improve results for SPY, QQQ, IWM and DIA in separate tests." :
+          "The reading must improve results in a separate " + check.scope + " test."}
+        {" "}Each test needs 300 training, 100 validation and 100 reserved observations. A passing rule also needs review.</p>}
+    </div>
+  </div>;
+}
 
 function Checks({ monitor }: { monitor: SessionMonitor }) {
   const complete = monitor.funds.filter(f => f.regular && f.premarket).length;
@@ -94,6 +118,7 @@ function Validation({ data }: { data: Roadmap }) {
       <h2>Model validation</h2></div><strong>{data.models.filter(m => m.active).length} of {data.models.length} models active</strong></div>
     <p>Of {data.targets} archived targets, {data.settled} have verified outcomes, {data.due} need price evidence and {data.awaiting} have yet to reach their close.
       {data.calendarMissing > 0 && <> Another {data.calendarMissing} need calendar coverage.</>} The evaluator selected {data.selected} outcomes, including {data.calls} calls.</p>
+    <ModelEvidence models={data.models}/>
     <table className={s.matrix}>
       <caption>Eligible observations / required minimum</caption>
       <thead><tr><th scope="col">ETF</th>{HORIZONS.map(h => <th key={h} scope="col">{horizons[h]}</th>)}<th scope="col">Prices due</th></tr></thead>
@@ -107,13 +132,14 @@ function Validation({ data }: { data: Roadmap }) {
     </table>
     <p className={s.note}>Only eligible, distinct sessions count. Each model needs training, validation and an untouched final test.
       The minimum applies to the model. Each new voting rule requires its own review.</p>
+    <OutcomeHistory sessions={data.sessions} noIssue={data.noIssue}/>
     <PriceGaps report={data.priceGaps}/>
   </section>;
 }
 
 export default function RoadmapBoard({ data, monitor }: { data: Roadmap; monitor: SessionMonitor }) {
   const params = useSearchParams();
-  const [filter, setFilter] = useState<Stage | "all" | "changed" | "study">("all");
+  const [filter, setFilter] = useState<Stage | "all" | "changed" | "study" | "dated" | "needed">("all");
   const instrument = INSTRUMENTS.find(v => v === params.get("scope")) ?? "MARKET";
   const horizon = HORIZONS.find(v => v === params.get("horizon")) ?? "daily";
   const view = data.views.find(v => v.instrument === instrument && v.horizon === horizon)!;
@@ -126,8 +152,16 @@ export default function RoadmapBoard({ data, monitor }: { data: Roadmap; monitor
   const inStudy = (row: Row) => instrument === "MARKET" ? studyFunds(row.id).length > 0 : studyFunds(row.id).includes(instrument);
   const studies = view.families.filter(inStudy);
   const dailyFilter = horizon === "daily" && filter === "study";
-  const shown = (dailyFilter ? studies : view.families.filter(f => filter === "all" || filter === "study" ||
-    (filter === "changed" ? change(f) : f.stage === filter))).sort(stageOrder);
+  const rules = horizon==="daily" ? data.dailyRules.filter(r=>r.scope===instrument && r.state!=="retired" && r.state!=="voting") : [];
+  const forRow = (f: Row) => rules.find(r=>r.family===f.id);
+  const dated = rules.filter(r=>r.state==="dated").length;
+  const nextOpen = rules[0]?.target;
+  const shown = view.families.filter(f => {
+    const test=forRow(f);
+    if(filter==="dated" || filter==="needed")return horizon!=="daily" || (!!test && (test.state==="dated")===(filter==="dated"));
+    if(filter==="study")return !dailyFilter || inStudy(f);
+    return filter==="all" || (filter==="changed" ? change(f) : f.stage===filter);
+  }).sort(stageOrder);
   const inputs = data.inputs.filter(i => i.instruments.includes(instrument));
   function select(key: string, value: string) {
     const url = new URL(window.location.href);
@@ -170,7 +204,7 @@ export default function RoadmapBoard({ data, monitor }: { data: Roadmap; monitor
       </div>
     </section>
     <nav className={s.jump} aria-label="On this roadmap">
-      <a href="#families">Signal families</a><a href="#connections">Feed checks</a><a href="#validation">Model validation</a>
+      <a href="#families">Signal families</a><a href="#connections">Feed checks</a><a href="#validation">Model validation</a><a href="#outcomes">Outcomes</a>
     </nav>
     <section id="families" className={s.section}>
       <div className={s.heading}><div><span className={s.kicker}>Progress by family</span>
@@ -184,6 +218,13 @@ export default function RoadmapBoard({ data, monitor }: { data: Roadmap; monitor
       </div>
       <p>{previous && <>{changed.length} {changed.length === 1 ? "family changed" : "families changed"} status since <a href={archive(previous.id)}>{date(previous.issued, true)}</a>. </>}
         Expand a family for its sources and the evidence behind its status.</p>
+      {rules.length>0 && <div className={s.testTools} role="group" aria-label="Daily test inputs">
+        <div><strong>{nextOpen ? "Opening on "+date(nextOpen) : "Calendar pending"}</strong>
+          <span>{dated} of {rules.length} proposed rules have dated inputs in this issue. These checks add no votes.</span></div>
+        <div>{(["dated","needed"] as const).map(key=><button key={key} aria-pressed={filter===key}
+          onClick={()=>setFilter(filter===key?"all":key)}>
+          {key==="dated"?"Dated inputs":"Still needed"} <b>{key==="dated"?dated:rules.length-dated}</b></button>)}</div>
+      </div>}
       <div className={s.table} key={instrument + horizon}>
         <div aria-hidden="true" className={s.columns}><span>Signal family</span><span>Status</span><span>Current</span>
           <span>{date(data.dates[0].issued)} → {date(data.issued)}</span><span>Next step or vote</span></div>
@@ -192,7 +233,9 @@ export default function RoadmapBoard({ data, monitor }: { data: Roadmap; monitor
           const voting = f.contributors.map(id => sources.find(i => i.id === id)!.title);
           const funds = studyFunds(f.id);
           const hasStudy = inStudy(f);
-          const next = f.id === "options" && horizon === "daily" && instrument !== "MARKET"
+          const test = forRow(f);
+          const next = test && !dailyFilter ? test.reason
+            : f.id === "options" && horizon === "daily" && instrument !== "MARKET"
             ? instrument === "SPY" ? "Test the gap between short and long volatility against the VIX rank."
               : "Test whether option trading relative to open interest adds information beyond the put premium."
             : steps[f.id];
@@ -208,10 +251,12 @@ export default function RoadmapBoard({ data, monitor }: { data: Roadmap; monitor
               <ChevronDown className={s.chevron} size={16} aria-hidden="true"/>
             </summary>
             <div className={s.inside}>
+              {test && <RuleDetail check={test}/>}
               {change(f) && <p>The previous issue marked this family “{labels[f.before!]}”.</p>}
               {voting.length > 0 ? <p>Contributing inputs include {voting.join(", ")}.</p> :
-                <p>{hasStudy ? `Daily forward test for ${new Intl.ListFormat("en-US").format(funds)}. A voting rule requires independent validation and review.` :
-                  f.id === "social" ? "Social stays outside the vote. An aggregate requires at least ten eligible authors." : "No eligible score for this instrument and horizon."}</p>}
+                <p>{hasStudy ? `Separate research study for ${new Intl.ListFormat("en-US").format(funds)}.` :
+                  f.id === "social" ? "Social stays outside the vote. An aggregate requires at least ten eligible authors." : test ? null : "No eligible score for this instrument and horizon."}</p>}
+              {f.id==="social" && <a href="/community/review">Contribute a Bluesky post for private review <ArrowRight size={14}/></a>}
               {["technicals","premarket"].includes(f.id) && <a href="#connections">Review the separate session checks <ArrowRight size={14}/></a>}
               <ul>{sources.map(input => <li key={input.id}>
                 <span><strong>{input.title}</strong>{input.provider && <small>
@@ -225,7 +270,7 @@ export default function RoadmapBoard({ data, monitor }: { data: Roadmap; monitor
         {shown.length === 0 && <p className={s.empty}>No families match this filter. <button onClick={() => setFilter("all")}>Show all families</button></p>}
       </div>
       <p className={s.note}>Each strip shows the last issue on each of {data.dates.length} publication dates under the same rules, oldest first.
-        { " " }{data.studyScope.length} daily ETF tests cover {data.studies.length} families. The forward tests filter follows your selected fund.</p>
+        { " " }{data.studyScope.length} separate ETF research tests cover {data.studies.length} families. Use Forward tests to see these alongside the proposed rules.</p>
     </section>
     <Checks monitor={monitor}/>
     <Validation data={data}/>

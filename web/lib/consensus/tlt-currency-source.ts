@@ -6,7 +6,8 @@ import {ECB_FIXES,ecbPoints,FX_CURRENCIES} from "./ecb-fixes.ts";
 import {readResearchReceipt} from "./research-price-capture.ts";
 import {rangeInstant} from "./regular-session-range.ts";
 import {auctionId,currencyEffect,fxInputSet,validateCurrencyEffect} from "./tlt-currency.ts";
-import type {Snapshot} from "./types.ts";
+import {newestTltTrend,validateAuctionTrend} from "./tlt-auction-trend.ts";
+import type {Signal,Snapshot} from "./types.ts";
 
 type EcbFile={url:string;text:string;sha256:string;retrievedAt:string};
 const dir=(root:string)=>join(root,".consensus/private-ecb-fixes/v1");
@@ -54,6 +55,24 @@ async function fromOriginal(root:string,snapshot:Snapshot) {
   if(!isDeepStrictEqual(fx.map(s=>s.series),series))throw Error("Changed ECB data");
   return currencyEffect(snapshot.signals,snapshot.cutoff,file.retrievedAt);
 }
+// The two trends cannot coexist. On a same-date tie prefer the closing
+// auction only when it supports a complete, original-backed currency
+// comparison. The sign and magnitude are never selection criteria.
+export async function selectTltTrend(root:string,snapshot:Snapshot,regular:Signal|null,auction:Signal|null) {
+  const preferred=newestTltTrend(regular,auction);
+  if(!regular || !auction || regular.series[0].date!==auction.series[0].date)return preferred;
+  try{
+    validateAuctionTrend([auction],snapshot.cutoff);
+    const {verifyTltAuctionOriginals}=await import("./tlt-auction-source.ts");
+    await verifyTltAuctionOriginals(root,[auction],snapshot.cutoff);
+    const inputs={...snapshot,signals:[auction,...snapshot.signals.filter(s=>s.family==="fx")]};
+    await fromOriginal(root,inputs);
+    return auction;
+  }catch{
+    return preferred;
+  }
+}
+
 export async function attachCurrencyEffect(root:string,snapshot:Snapshot):Promise<Snapshot>{
   const updated={...snapshot};
   delete updated.tltCurrencyEffect;

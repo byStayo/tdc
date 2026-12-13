@@ -353,14 +353,19 @@ try {
     );
   }
   // Complete previously journaled private admissions under the same lock, including after core crash recovery.
-  for (const {name, study} of publisherSecondaryStudies) {
+  const {dailyRuleTrials} = await import("../lib/consensus/daily-rule-trials.ts");
+  for (const {name, study} of [...publisherSecondaryStudies,...dailyRuleTrials.map(({rule,study})=>({name:rule,study}))]) {
     try {
       const pending = await lstat(resolve(root, study.advanceMarker)).catch((e: NodeJS.ErrnoException) => {
         if (e.code === "ENOENT") return null;
         throw e;
       });
-      if (pending) console.error("Private secondary study", name, JSON.stringify(await study.status(root, true)));
-    } catch (error) { console.error("Private secondary advance failed for", name, error instanceof Error ? error.message : String(error)); }
+      if (pending) {
+        const status=await study.status(root,true);
+        console.error("Private secondary study",name,JSON.stringify({status:status.status,
+          cohorts:status.cohorts.length, needsReview:status.cohorts.filter(c=>c.stage==="private_evidence_needs_review").length}));
+      }
+    } catch { console.error("Private secondary advance failed for", name); }
   }
 } catch (error) {
   failure = {error};

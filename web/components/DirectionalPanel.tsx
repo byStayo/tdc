@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ArrowUpRight, ChevronDown } from "lucide-react";
 import { panelBalance, type PanelRow } from "@/lib/consensus/directional-panel";
 import type { Instrument } from "@/lib/consensus/types";
+import { includesSentiSense, SentiSenseNotice } from "./SentiSenseNotice";
 import { useCurrentCommunity } from "./CommunityPanel";
 import s from "./DirectionalPanel.module.css";
 
@@ -51,6 +52,7 @@ export default function DirectionalPanel({ rows, instrument, cutoff }: {
       {social && active && <> Social adds a separate sample of {reading.participants} accounts through {date(active.endedAt)}.
         {social.unclassified === reading.participants && " All were unclassified."}</>}
       {" "}{rows.filter(r => r.kind === "issued").length} of these readings count toward the published forecast.</p>
+    {rows.some(r=>r.sources.some(includesSentiSense)) && <SentiSenseNotice className={s.note} />}
     {filter && <div className={s.list}>
       {visible.length === 0 && <p>This sample has expired or is unavailable.</p>}
       {visible.map(row => <div className={s.row} key={row.id}>
@@ -63,6 +65,7 @@ export default function DirectionalPanel({ rows, instrument, cutoff }: {
               {" "}The sample expires {date(active.expiresAt)}. It contributes no points.</> :
             loading ? "Checking the current sample…" : "No current sample meets the ten-account publication threshold for this view."}</p> :
             <p>{row.reason}</p>}
+          {row.id==="social" && <a href="/community/review">Help check the language classifier <ArrowUpRight size={14}/></a>}
           {row.sources.length > 0 && <details>
             <summary>{row.sources.length === 1 ? "Source" : row.sources.length + " sources"} · {Array.from(new Set(row.sources.map(v => v.observed.slice(0, 10)))).join(", ")}</summary>
             {row.sources.map(source => <div key={source.id} className={s.citation}>

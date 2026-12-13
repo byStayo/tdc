@@ -4,7 +4,13 @@ import { INSTRUMENTS, type Point, type Signal, type Snapshot } from "./types.ts"
 import type { PublicDocument } from "./calendars.ts";
 import { sourceFailureKind } from "./source-failure.ts";
 import { missingSignals } from "./registry.ts";
-import { taiwanAttribution } from "./taiwan-attribution.ts";
+import { taiwanAttribution, taiwanTurnAttribution } from "./taiwan-attribution.ts";
+import { inTaiwanWindow, validTaiwanTurn, type TaiwanMonthTurn } from "./taiwan-month-turn.ts";
+
+export function taiwanMonthSeal(proof: TaiwanMonthTurn) {
+  const receipts = [proof.current, proof.previous, proof.confirmation].map(d => [d.receivedAt, d.sourceHash]);
+  return createHash("sha256").update(JSON.stringify([proof.method, ...receipts])).digest("hex");
+}
 
 export const TWSE_SERIES = [
   { id: "twse-taiex-price", title: "TAIEX price index", path: "MI_5MINS_HIST", catalog: "11755", field: "ClosingIndex" },
@@ -12,6 +18,7 @@ export const TWSE_SERIES = [
 ] as const;
 type Spec = (typeof TWSE_SERIES)[number];
 export const twseURL = (spec: Spec) => `https://openapi.twse.com.tw/v1/indicesReport/${spec.path}`;
+export const taiexCloseAt = (day: string) => day + "T05:30:00.000Z";
 const UNIT = "index points";
 const frequency = "daily Taiwan end of day";
 const usage = "Open Government Data License 1.0: https://data.gov.tw/en/license. Attributed reuse, retention and derived analysis permitted; no endorsement implied.";
@@ -92,6 +99,12 @@ export async function collectTaiwan(read: (url: string) => Promise<PublicDocumen
 
 /** New feeds never silently become votes, US price inputs or an invented release timestamp. */
 export function validateTaiwan(signal: Signal, immutableLegacyAttribution = false): void {
+  const proof = signal.twseMonthStart;
+  if (proof !== undefined && (immutableLegacyAttribution || signal.status !== "available" ||
+      !validTaiwanTurn(signal) || taiwanMonthSeal(proof) !== signal.source.sha256 ||
+      signal.source.vintageAt !== undefined || signal.source.approvedAt !== undefined ||
+      signal.source.name !== "Taiwan Stock Exchange · TAIEX total-return index"))
+    throw Error("Invalid Taiwan month boundary or receipt");
   if (!signal.id.startsWith("twse-")) return;
   const spec = TWSE_SERIES.find(s => s.id === signal.id);
   if (!spec || signal.family !== "international" || signal.unit !== UNIT || signal.staleAfterDays !== 7 ||
@@ -106,8 +119,8 @@ export function validateTaiwan(signal: Signal, immutableLegacyAttribution = fals
   }
   const latest = signal.series.at(-1), isPrice = spec.field === "ClosingIndex";
   if (!latest || signal.series.length > 31 || signal.series.some(p => p.value <= 0) ||
-      new Set(signal.series.map(p => p.date.slice(0, 7))).size !== 1 || signal.source.observedAt !== latest.date) throw new Error("Invalid TWSE observations");
-  const attribution = immutableLegacyAttribution
+      (!proof && new Set(signal.series.map(p => p.date.slice(0, 7))).size !== 1) || signal.source.observedAt !== latest.date) throw new Error("Invalid TWSE observations");
+  const attribution = proof ? taiwanTurnAttribution(signal.series[0].date, latest.date) : immutableLegacyAttribution
     ? `Taiwan Stock Exchange (TWSE); Securities and Futures Bureau, FSC; ${latest.date.slice(0, 4)} ${spec.title}; Open Government Data License 1.0. Date conversion, charts and changes by The Daily Consensus.`
     : taiwanAttribution(spec.id, latest.date.slice(0, 4));
   if (signal.source.attribution !== attribution) throw new Error("Invalid TWSE licence attribution");
@@ -125,7 +138,34 @@ export function validateTaiwan(signal: Signal, immutableLegacyAttribution = fals
 export async function collectTaiwanForPublication(read: (url: string) => Promise<PublicDocument>, now = () => new Date().toISOString(), root?: string) {
   if (!root) return collectTaiwan(read, now);
   const { collectTwseSector } = await import("./twse-sector-source.ts");
-  const [broad, sector] = await Promise.all([collectTaiwan(read, now), collectTwseSector(root, read, now)]);
+  const url = twseURL(TWSE_SERIES[1]);
+  let original: PublicDocument | undefined;
+  // If the sector collector asks for the very same report, share one delivery.
+  const documents = new Map<string, Promise<PublicDocument>>();
+  function once(request: string) {
+    if (!documents.has(request)) documents.set(request, read(request));
+    return documents.get(request)!;
+  }
+  const [broad, sector] = await Promise.all([collectTaiwan(async request => {
+    const doc = await once(request);
+    if (request === url) original = doc;
+    return doc;
+  }, now), collectTwseSector(root, once, now)]);
+  const signal = broad.find(s => s.id === TWSE_SERIES[1].id);
+  if (original && signal?.status === "available" && signal.source.observedAt &&
+      signal.source.retrievedAt >= taiexCloseAt(signal.source.observedAt)) {
+    const { retainPublicOriginal } = await import("./public-original-receipt.ts");
+    try {
+      await retainPublicOriginal(root, "twse-taiex-return", url, original);
+      if (signal.series.length === 1 && inTaiwanWindow(signal.source.observedAt, original.retrievedAt)) {
+        const { joinTaiwanTurn } = await import("./taiwan-month-source.ts");
+        broad[broad.indexOf(signal)] = await joinTaiwanTurn(root, signal, original, once, now);
+      }
+    } catch {
+      // Keep the independently valid single observation, never a synthetic change.
+      console.error("TAIEX return proof incomplete. No unverified prior observation was added.");
+    }
+  }
   return [...broad, sector];
 }
 

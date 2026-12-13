@@ -3,19 +3,9 @@ import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 import { asIssuedConsensus } from "../lib/consensus/as-issued.ts";
 import { PUBLIC_ORIGIN, recordPreopenReceipt, scheduledPreopenSession } from "../lib/consensus/preopen-receipt.ts";
-import { PROSPECTIVE_FAMILY_RULES, recordProspectiveFamilyFeatures } from "../lib/consensus/prospective-family-features.ts";
-import { earningsStudy } from "../lib/consensus/earnings-study.ts";
-import { premarketStudy } from "../lib/consensus/premarket-study.ts";
-import { auctionDispersionStudy } from "../lib/consensus/auction-dispersion-study.ts";
-import { analystStudy } from "../lib/consensus/analyst-study.ts";
-import { optionPressureStudy } from "../lib/consensus/option-pressure-study.ts";
-import { inflationOddsStudy } from "../lib/consensus/inflation-odds-study.ts";
-import { twseSectorStudy } from "../lib/consensus/twse-sector-study.ts";
-import { dealerStudy } from "../lib/consensus/dealer-study.ts";
+import { enrollWitnessedStudies } from "../lib/consensus/secondary-studies.ts";
+import { studyIntake } from "../lib/consensus/study-intake-receipt.ts";
 import { QUARTERLY_PRICE_FILE } from "../lib/consensus/quarterly-price-check.ts";
-import { etfFlowStudy } from "../lib/consensus/etf-flow-study.ts";
-import { secondaryFamilyStudies } from "../lib/consensus/secondary-family-studies.ts";
-import { enrollJointRetail } from "../lib/consensus/retail-joint.ts";
 import { acquirePublicationLock, finishPublicationLock } from "../lib/publication-lock.ts";
 import { HORIZONS, INSTRUMENTS, type Snapshot } from "../lib/consensus/types.ts";
 
@@ -67,71 +57,10 @@ async function verify(snapshot: Snapshot, session?: string) {
   // substitute for the independent check on the target New York morning.
   const capture = !session ? undefined : scheduledPreopenSession(snapshot.issuedAt, observedAt) === session
     ? "same_day_preopen" : "awaiting_same_day_confirmation";
-  let familyFeatures, retailFeatures, earningsFeatures, jointRetail, priorPremarket, fundFlows;
-  const secondaryFamilies: Record<string, {status: string; enrolled: number}> = {};
-  if (session && preopen && capture === "same_day_preopen") {
-    try {
-      familyFeatures = await recordProspectiveFamilyFeatures(root, session, snapshot.id);
-    } catch (error) {
-      console.error("Private family feature capture failed.", error instanceof Error ? error.message : String(error));
-      familyFeatures = { status: "failed" };
-    }
-    try {
-      retailFeatures = await recordProspectiveFamilyFeatures(root, session, snapshot.id, "retail");
-    } catch (error) {
-      console.error("Private monthly retail capture failed.", error instanceof Error ? error.message : String(error));
-      retailFeatures = { status: "failed" };
-    }
-    try {
-      earningsFeatures = await recordProspectiveFamilyFeatures(root, session, snapshot.id, "earnings");
-      secondaryFamilies.earnings = await earningsStudy.enroll(root, session, snapshot.id);
-    } catch (error) {
-      console.error("Private earnings capture failed.", error instanceof Error ? error.message : String(error));
-      earningsFeatures = { status: "failed" };
-      secondaryFamilies.earnings = { status: "failed", enrolled: 0 };
-    }
-    try {
-      priorPremarket = await premarketStudy.enroll(root, session, snapshot.id);
-    } catch (error) {
-      console.error("Private premarket enrollment failed.", error instanceof Error ? error.message : String(error));
-      priorPremarket = { status: "failed" };
-    }
-    try { fundFlows = await etfFlowStudy.enroll(root, session, snapshot.id); }
-    catch (error) {
-      console.error("Private fund-flow enrollment failed.", error instanceof Error ? error.message : String(error));
-      fundFlows = { status: "failed" };
-    }
-    for (const [name, study] of [["analysts", analystStudy], ["institutions", dealerStudy], ["international", twseSectorStudy], ["events", auctionDispersionStudy], ["inflation-odds", inflationOddsStudy], ["option-pressure", optionPressureStudy]] as const) {
-      try { secondaryFamilies[name] = await study.enroll(root, session, snapshot.id); }
-      catch (error) {
-        console.error("Private enrollment failed for", name, error instanceof Error ? error.message : String(error));
-        secondaryFamilies[name] = { status: "failed", enrolled: 0 };
-      }
-    }
-    if ("available" in familyFeatures) {
-      const missing = new Set(familyFeatures.missing.map(m => m.id + "/" + m.instrument));
-      for (const {name, study} of secondaryFamilyStudies) {
-        const eligible = PROSPECTIVE_FAMILY_RULES.some(rule => rule.family === name && !missing.has(rule.id + "/" + rule.instrument));
-        if (!eligible) {
-          secondaryFamilies[name] = {status: "no_witnessed_source_input", enrolled: 0};
-          continue;
-        }
-        try { secondaryFamilies[name] = await study.enroll(root, session, snapshot.id); }
-        catch (error) {
-          console.error("Private enrollment failed for", name, error instanceof Error ? error.message : String(error));
-          secondaryFamilies[name] = {status: "failed", enrolled: 0};
-        }
-      }
-    }
-    if ("available" in retailFeatures && retailFeatures.available) try {
-      jointRetail = await enrollJointRetail(root, session, snapshot.id);
-    } catch(error) {
-      console.error("Private joint retail enrollment failed.",error instanceof Error?error.message:String(error));
-      jointRetail = { status: "failed" };
-    }
-  }
+  const studies = session && preopen && capture === "same_day_preopen"
+    ? await enrollWitnessedStudies(root, session, snapshot.id) : { secondaryFamilies: {} };
   console.log(JSON.stringify({ edition: snapshot.id, health: health.status, reports: INSTRUMENTS.length,
-    matchedPublicFiles: session ? 4 : 5, matchedConsensusViews: INSTRUMENTS.length * HORIZONS.length, preopen, capture, familyFeatures, retailFeatures, earningsFeatures, jointRetail, priorPremarket, fundFlows, secondaryFamilies }));
+    matchedPublicFiles: session ? 4 : 5, matchedConsensusViews: INSTRUMENTS.length * HORIZONS.length, preopen, capture, ...studies }));
 }
 
 const readCurrent = async (): Promise<Snapshot> => JSON.parse((await file("lib/consensus/current.json")).toString());
@@ -143,8 +72,17 @@ if (!option) {
   try {
     const snapshot = await readCurrent();
     const session = explicitSession ?? scheduledPreopenSession(snapshot.issuedAt, new Date().toISOString());
-    if (session) await verify(snapshot, session);
-    else console.log(JSON.stringify({ status: "no_current_preopen_target", edition: snapshot.id }));
+    if (session) {
+      try { await verify(snapshot, session); }
+      catch (error) {
+        // Keep the original public verification failure fatal. No retry, receipt
+        // substitution or private enrollment is authorized by this diagnostic.
+        const intake = studyIntake({ phase: "preopen", session, edition: snapshot.id });
+        intake.observe("all")("verification_failed");
+        console.error("Private pre-open study intake", JSON.stringify(await intake.save(root)));
+        throw error;
+      }
+    } else console.log(JSON.stringify({ status: "no_current_preopen_target", edition: snapshot.id }));
   } catch (error) {
     failure = { error };
     throw error;

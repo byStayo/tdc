@@ -1,0 +1,38 @@
+import {fileURLToPath} from "node:url";
+import {join} from "node:path";
+import {dailyRuleBoard} from "../lib/consensus/daily-rule-board.ts";
+import {effectiveStatus} from "../lib/consensus/engine.ts";
+import {digest} from "../lib/consensus/history.ts";
+import {privateCollectionStatus} from "../lib/consensus/private-collection-status.ts";
+import {readResearchReceipt} from "../lib/consensus/research-price-capture.ts";
+import {INSTRUMENTS,type Snapshot} from "../lib/consensus/types.ts";
+
+const root=fileURLToPath(new URL("../",import.meta.url));
+const [sha256,baseEdition,...rest]=process.argv.slice(2);
+if(rest.length || !/^[a-f0-9]{64}$/.test(sha256) || !/^\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z$/.test(baseEdition))
+  throw Error("Expected the reviewed draft SHA256 and base edition");
+const path=".consensus/last-collection.json";
+const draft=await readResearchReceipt<Snapshot>(join(root,path));
+if(!draft || digest(draft)!==sha256)throw Error("Collection changed. Review the latest receipt.");
+const asOf=new Date().toISOString();
+const board=await dailyRuleBoard(root,baseEdition,asOf);
+const result=await privateCollectionStatus(root,baseEdition,asOf,{
+  baseEdition,sha256,draft:path,signals:draft.signals.length,
+  available:draft.signals.filter(s=>effectiveStatus(s,draft.cutoff)==="available").length,
+},board);
+if(result?.status!=="pending" || result.rules?.status!=="checked")
+  throw Error("The collection, base or review window changed. Check the original preparation.");
+const {rows,...summary}=result.rules;
+const now=new Date().toISOString();
+const {nextRuleTarget}=await import("../lib/consensus/daily-rule-features.ts");
+if(now>summary.deadline || nextRuleTarget(now)!==summary.target)throw Error("The issue window closed during review");
+const scopes=INSTRUMENTS.map(scope=>{
+  const items=rows.filter(r=>r.scope===scope);
+  return {scope,readings:items.length,matched:items.filter(r=>r.state==="verified").length,
+    missing:items.filter(r=>r.state!=="verified").map(({family,provider,state,reason})=>({family,provider,state,reason})),
+    gained:items.filter(r=>r.change==="gained").map(r=>r.family),
+    lost:items.filter(r=>r.change==="lost").map(r=>r.family)};
+});
+console.log(JSON.stringify({baseEdition,sha256,cutoff:draft.cutoff,checkedAt:now,...summary,
+  approvedForPublication:false,scopes},null,2));
+if(summary.originalFailed || summary.lost)process.exitCode=2;

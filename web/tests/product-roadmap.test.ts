@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
+import {asIssuedSignals} from "../lib/consensus/as-issued.ts";
 import { effectiveStatus, signalScore } from "../lib/consensus/engines/v2.ts";
 import { verifyPublicationTree } from "../lib/consensus/history.ts";
 import type { Snapshot } from "../lib/consensus/types.ts";
@@ -33,7 +34,7 @@ test("the roadmap reconciles every view to the published votes and evaluated out
   const inputs = current.signals.map(s => ({ id: s.id, status: effectiveStatus(s, current.cutoff),
     providerLabel: s.source.name === "Not connected" ? null : s.source.name }));
   const views = current.consensus!.map(v => ({ ...v, families: v.families.map(f => ({ ...f,
-    contributors: current.signals.flatMap((s, i) => {
+    contributors: asIssuedSignals(current,v.instrument,v.horizon).flatMap((s, i) => {
       const score = signalScore(s, v.instrument, v.horizon);
       return s.family === f.id && inputs[i].status === "available" && score !== null ? [{ signal: s.id, score }] : [];
     }),
@@ -41,7 +42,33 @@ test("the roadmap reconciles every view to the published votes and evaluated out
   const roadmap = await productRoadmap(root, current, snapshots, inputs, views, product);
   assert.equal(roadmap.views.length, 18);
   assert.equal(roadmap.models.length, 15);
+  const days=roadmap.sessions.filter(r=>r.horizon==="daily");
+  const five=days.filter(r=>r.funds.every(f=>f.state==="eligible" && f.selected===r.finalEdition));
+  assert.equal(five.length,roadmap.completeDays);
+  for(const row of roadmap.sessions){
+    assert.deepEqual(row.funds.map(f=>f.instrument),["SPY","QQQ","IWM","DIA","TLT"]);
+    assert.ok(row.entry<=row.exit);
+    const issued=snapshots.find(s=>s.id===row.finalEdition);
+    assert.equal(row.issuedAt,issued!.issuedAt);
+  }
+  for(const model of roadmap.models){
+    const rows=roadmap.sessions.filter(r=>r.horizon===model.horizon);
+    const chosen=rows.map(r=>r.funds.find(f=>f.instrument===model.instrument)!);
+    assert.equal(chosen.filter(r=>r.selected).length,model.distinct);
+    assert.equal(chosen.filter(r=>r.state==="eligible").length,model.permitted);
+  }
+  assert.equal(roadmap.models.reduce((n,m)=>n+m.current,0),product.selected);
+  assert.equal(roadmap.models.reduce((n,m)=>n+m.confirmed,0),product.settledRecords);
+  assert.equal(roadmap.models.reduce((n,m)=>n+m.elapsed,0),product.due+product.settledRecords);
+  assert.ok(roadmap.models.every(m=>m.permitted>=m.samples && m.permitted<=m.current &&
+    m.current<=m.distinct && m.distinct<=m.confirmed && m.fullPriceCount<=m.currentIfComplete &&
+    m.currentIfComplete<=m.distinctIfComplete && m.distinctIfComplete<=m.elapsed));
   assert.equal(roadmap.studies.length,11);
+  const proposed=roadmap.dailyRules;
+  assert.ok(proposed.filter(r=>r.scope==="MARKET").length>=11);
+  assert.equal(new Set(proposed.map(r=>r.family+"/"+r.scope)).size,proposed.length);
+  assert.ok(proposed.every(c=>c.scope!=="MARKET" || c.comparisons.join()==="SPY,QQQ,IWM,DIA"));
+  assert.doesNotMatch(JSON.stringify(proposed),/\.consensus|registeredAt|sourceSeal|proofSha|authorCount|private-labels/);
   assert.equal(roadmap.studyScope.length,30);
   const covered=(family:string)=>roadmap.studyScope.filter(r=>r.family===family).map(r=>r.instrument).sort();
   assert.deepEqual(covered("options"),["DIA","IWM","QQQ","SPY","TLT"]);

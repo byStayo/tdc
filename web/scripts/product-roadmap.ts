@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { asIssuedConsensus } from "../lib/consensus/as-issued.ts";
+import {dailyRuleStatus} from "../lib/consensus/daily-rule-status.ts";
 import { newYorkDate } from "../lib/consensus/time.ts";
 import { FAMILIES } from "../lib/consensus/registry.ts";
 import { directionalPanel, PANEL_VERSION } from "../lib/consensus/directional-panel.ts";
@@ -72,18 +73,23 @@ export async function productRoadmap(root: string, snapshot: Snapshot, history: 
     if (rows.length !== 1 || !Number.isInteger(rows[0].samples) || rows[0].samples < 0 || rows[0].minimum < 1)
       throw new Error("Incomplete model progress for " + instrument + " " + horizon);
     const { samples, minimum, activeModelId } = rows[0];
-    return { instrument, horizon, samples, minimum, active: !!activeModelId, due: product.priceDueByInstrument[instrument][horizon] };
+    const due=product.priceDueByInstrument[instrument][horizon];
+    const evidence=product.evidence.find(e=>e.instrument===instrument && e.horizon===horizon);
+    if (!evidence || evidence.permitted<samples || evidence.elapsed-evidence.confirmed!==due)
+      throw Error("Current model samples differ from the approved issue selection");
+    return { ...evidence, samples, minimum, active: !!activeModelId, due };
   }));
   if (models.filter(m => m.active).length !== product.activeModels) throw new Error("Model registry changed during roadmap build");
   return {
     sessionCheck: issuedSessionCheck(snapshot, history),
+    dailyRules: dailyRuleStatus(snapshot),
     directions: { version: PANEL_VERSION, instruments: INSTRUMENTS.map(instrument =>
       ({ instrument, rows: directionalPanel(snapshot, instrument) })) },
     previous: prior ? { id: prior.id, issued: prior.issuedAt } : null,
     edition: snapshot.id, issued: snapshot.issuedAt, cutoff: snapshot.cutoff, evaluated: product.asOf, engine: snapshot.engineVersion,
     dates: series.map(s => ({ id: s.id, issued: s.issuedAt })),
     priceGaps: checkedPriceGaps(performance.priceGaps, product.priceDueByInstrument, product.asOf),
-    models, targets: product.targets, settled: product.settledRecords, selected: product.selected, due: product.due,
+    models, sessions: product.sessions, noIssue: product.noIssue, targets: product.targets, settled: product.settledRecords, selected: product.selected, due: product.due,
     awaiting: product.future, calendarMissing: product.calendarMissing, completeDays: product.completeDailyCohorts,
     calls: product.calls, studies: product.forwardFamilies, studyScope: product.studyScope, reports: product.editorial, editions: product.editions,
     inputs: snapshot.signals.map(s => {

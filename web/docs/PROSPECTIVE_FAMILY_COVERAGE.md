@@ -1,5 +1,33 @@
 # Prospective coverage by family
 
+## December 13 daily qualification
+
+Use the [public roadmap](https://thedailyconsensus.com/roadmap) for what readers received. On the publisher, `npm run consensus:evaluate-directions -- --board` regenerates `.consensus/private-research/study-progress.html#qualification`. The board shows the source check, the first eligible release, any missing morning witness, enrollment, first settlement and test stages. A draft can change those source counts before it earns any study credit.
+
+The first all-source replay for the December 14 opening used the December 13 00:19 Eastern edition and retained originals. It reproduced 27 of the 101 new comparisons from the existing issue. The first offline candidate matched 88. A separate original statements check at IWM companies increased that to 89. The second replay independently verified all 89, with 62 gains and zero lost matches. Its 68 proposed readings divide into 11 each for the market and the four equity ETFs and 13 for TLT. Each market reading has four distinct equity comparisons. This explains why a single missing Taiwan return accounts for eight gaps. Neither an offline result nor the presence of a proposed input changes an issued vote.
+
+| Family | Daily market evidence | Fund tests and boundaries |
+| --- | --- | --- |
+| Liquidity | Existing vote | TLT tests accepted reverse repo dollars per counterparty, excluding exercises. |
+| Rates | Existing vote | Retain original scope and cadence, including TLT. |
+| Currency | Existing vote | TLT tests the median change in the currency effect across seven ECB fixes. |
+| Price and mathematics | Four regular session directions | Compare each ETF with its previous full regular session. |
+| Before the bell | Four premarket directions | Require every minute accounted for from 04:00 through 09:29. Keep actual first and last trades. |
+| Institutional positioning | CFTC equity changes on the first opening of the week, then Taiwan futures trade breadth | Match contracts by index. For IWM label broad equities explicitly. TLT uses US bond futures, then proprietary dealer activity in a Taiwanese fund on the same long Treasury index. |
+| International | Completed TAIEX total return on the forecast date | Apply the same time constraint to equities. TLT uses two prior days of German government yields. |
+| Capital flows | Net creation breadth on the second previous session | Match each ETFIQ peer history, count day and preceding NAV. |
+| Options | Put turnover relative to outstanding contracts | Compute one direction per ETF from verified SentiSense profiles. |
+| News | Number of positive versus negative ETF readings | Five trading days, equal weight by publication and a minimum of three sites. |
+| Analyst revisions | Five issuers’ mean target changes | The equity tests need separated peer intervals from the opening date. TLT tests an inverse response to growth-company revisions. No analyst is represented as forecasting TLT. |
+| Binary catalysts | Change in the quarter-point cut versus hike spread | Use the same Fed meeting and complete dates for both sides and hold. |
+| Retail | New Treasury savings purchases versus the previous five bank days | Equity and Treasury directions were fixed separately. Exclude accrued interest and redemptions. |
+| Earnings | Breadth of year-over-year earnings changes in original filings | Use the listed-company comparison for SPY, QQQ and DIA, the original statement test for IWM holdings, and a separate inverse corporate-profit test for TLT. |
+| Social | Current sample with its own expiry | Remains outside the vote. Check privacy, delivery, distinct contributors and independently reviewed interpretation before designing a prospective comparison. |
+
+The [protocol](../lib/consensus/daily-rule-protocol.ts) defines 30 signed rules across 13 families. Eleven of those families need a market vote. Two already contribute to the market but lack TLT coverage. The earlier private studies remain separate and cannot be promoted. The [operating instructions](CONSENSUS_OPERATIONS.md#qualifying-a-new-daily-vote) describe how to reproduce and review this work.
+
+The 89 source matches break down as ten market readings times four ETFs, nine each for SPY, QQQ, IWM and DIA, and 13 for TLT. The remaining gaps are eight same-day Taiwan checks and four same-morning analyst comparisons. Their requirements are date-specific. Repeating a past reading cannot meet them.
+
 ## December 13 option turnover
 
 At 02:22:12 Eastern the publisher registered the [four-fund policy](../lib/consensus/option-pressure-policy.ts). Its first complete [historical input window](CONSENSUS_OPERATIONS.md#etf-option-turnover-and-relative-pricing) was verified at 02:22:18. Read the enrollment status with `npm run consensus:option-pressure-study -- --status`. QQQ, IWM, DIA and TLT each test whether greater call trading relative to the existing balance of open contracts adds information beyond the relative put premium. Both features use each ETF's own history. SPY retains its original term-structure test. There are now 13 policies and 30 ETF comparisons across 11 distinct families without daily market votes.

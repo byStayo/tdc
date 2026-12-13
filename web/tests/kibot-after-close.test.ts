@@ -1,3 +1,4 @@
+import { seedReleaseBook } from "./publisher-fixture.ts";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { access, mkdir, mkdtemp, readFile, rename, rm, stat, symlink, writeFile } from "node:fs/promises";
@@ -67,6 +68,11 @@ test("requires the completed full regular session, independent direction, prices
   assert.ok(!("adjustment" in result) && !("entry" in result));
 });
 
+async function prepareCheckout(root:string) {
+  await seedReleaseBook(root);
+  await symlink(new URL("../scripts", import.meta.url), join(root, "scripts"));
+}
+
 async function syntheticSources(root: string, sourceDir: string, day: string, previous: string, exDate: boolean) {
   const issued = edition(day);
   await publishSnapshot(root, issued);
@@ -106,7 +112,7 @@ async function store(sourceDir: string, proof: CloseProof) {
 test("the offline entry replays dated bytes, preserves outcome identity on repeat, and requires the previous control on an ex-date", async () => {
   const root = await mkdtemp(join(tmpdir(), "consensus-kibot-close-"));
   try {
-    await symlink(new URL("../scripts", import.meta.url), join(root, "scripts"));
+    await prepareCheckout(root);
     const sourceDir = join(root, "inputs");
     const start = await syntheticSources(root, sourceDir, first, "2026-11-13", false);
     const finish = await syntheticSources(root, sourceDir, target, first, true);
@@ -157,7 +163,7 @@ test("the offline entry replays dated bytes, preserves outcome identity on repea
 test("the live receipt format replays the final CTA participant file and Nasdaq Open and Close/Last", async () => {
   const root = await mkdtemp(join(tmpdir(), "consensus-kibot-witness-"));
   try {
-    await symlink(new URL("../scripts", import.meta.url), join(root, "scripts"));
+    await prepareCheckout(root);
     const sourceDir = join(root, "inputs");
     const { proof, dir } = await syntheticSources(root, sourceDir, target, first, false);
     const qqq = proof.sources.QQQ!;
@@ -208,7 +214,7 @@ test("the live receipt format replays the final CTA participant file and Nasdaq 
 test("a dated raw-source directory settles with the canonical pre-open receipt and no previous-day or parallel bundle", async () => {
   const root = await mkdtemp(join(tmpdir(), "consensus-kibot-sourcedir-"));
   try {
-    await symlink(new URL("../scripts", import.meta.url), join(root, "scripts"));
+    await prepareCheckout(root);
     const sourceRoot = join(root, "original-captures"), ownerDir = join(sourceRoot, "sources");
     const { proof } = await syntheticSources(root, sourceRoot, target, first, false);
     const result = await evaluatePrivateAfterClose(root, target, { sources: ownerDir });
@@ -260,7 +266,7 @@ test("a dated raw-source directory settles with the canonical pre-open receipt a
 test("an ex-date return records the actual arrival time of the independent prior-close evidence", async () => {
   const root = await mkdtemp(join(tmpdir(), "consensus-kibot-exdate-clock-"));
   try {
-    await symlink(new URL("../scripts", import.meta.url), join(root, "scripts"));
+    await prepareCheckout(root);
     const sourceRoot = join(root, "captures");
     const before = await syntheticSources(root, sourceRoot, first, "2026-11-13", false);
     await syntheticSources(root, sourceRoot, target, first, true);
@@ -305,7 +311,7 @@ const witnessBar = { date: "11/17/2026", open: "$100", close: "$101", low: "$99"
 test("private after-close retains independently timed native responses while missing website permission keeps the comparison pending", async t => {
   const root = await mkdtemp(join(tmpdir(), "consensus-kibot-capture-"));
   t.after(() => rm(root, { recursive: true, force: true }));
-  await symlink(new URL("../scripts", import.meta.url), join(root, "scripts"));
+  await prepareCheckout(root);
   const sourceRoot = join(root, "captures");
   const { dir } = await syntheticSources(root, sourceRoot, target, first, false);
   await rename(join(dir, "stocklake-QQQ.json"), join(root, "retired-test-stocklake.json"));
@@ -336,7 +342,7 @@ test("private after-close retains independently timed native responses while mis
 test("a private secondary cannot mask a changed retained exchange price or trigger new website capture", async t => {
   const root = await mkdtemp(join(tmpdir(), "consensus-kibot-late-control-"));
   t.after(() => rm(root, { recursive: true, force: true }));
-  await symlink(new URL("../scripts", import.meta.url), join(root, "scripts"));
+  await prepareCheckout(root);
   const sourceRoot = join(root, "captures");
   const { dir } = await syntheticSources(root, sourceRoot, target, first, false);
   const path = join(dir, "stocklake-QQQ.json"), early = JSON.parse(await readFile(path, "utf8"));

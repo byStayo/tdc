@@ -3,8 +3,8 @@ import test from "node:test";
 import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { coverageWindow, readSourceCoverage, requestSourceCoverage, captureSourceCoverage } from "../lib/consensus/sentisense-social.ts";
-import { renderPlatformCoverage } from "../lib/consensus/private-study-board.ts";
+import { continuityWindow, captureSocialContinuity, requestSocialContinuity, readSocialContinuity, coverageWindow, readSourceCoverage, requestSourceCoverage, captureSourceCoverage } from "../lib/consensus/sentisense-social.ts";
+import { renderPlatformCoverage, renderSocialContinuity } from "../lib/consensus/private-study-board.ts";
 import { socialStatus } from "../lib/consensus/private-social-status.ts";
 
 const at="2026-12-13T06:00:00.000Z";
@@ -108,4 +108,61 @@ test("single private attempt per day, status-only board, fails closed on expiry 
   assert.doesNotMatch(data,/synthetic_test|0\.125|0\.25|News|bullish|bearish/);
   await writeFile(file,data.replace("Reddit","not a platform"));
   assert.equal((await socialStatus(root,at)).platforms,null);
+});
+
+test("social continuity uses disjoint local calendar windows across DST and never stores tones",async t=>{
+  const spring=continuityWindow("2026-03-12T06:00:00.000Z");
+  const fall=continuityWindow("2026-11-05T06:00:00.000Z");
+  assert.equal(spring.periods[0].end+1-spring.periods[0].start,(14*24-1)*3600000);
+  assert.equal(fall.periods[0].end+1-fall.periods[0].start,(14*24+1)*3600000);
+  const root=await mkdtemp(join(tmpdir(),"tdc-source-continuity-"));
+  t.after(()=>rm(root,{recursive:true,force:true}));
+  const periods=continuityWindow(at).periods;
+  assert.equal(periods[1].end+1,periods[0].start);
+  let calls=0;
+  const fetcher:typeof fetch=async (url,init)=>{
+    const u=new URL(String(url)),p=periods[calls++%2];
+    assert.equal(u.origin,"https://app.sentisense.ai");
+    assert.match(u.pathname,/\/entity\/(SPY|QQQ|IWM|DIA|TLT)\/metric\/sentiment\/mean-by\/source$/);
+    assert.equal(init?.redirect,"error");
+    assert.equal(u.searchParams.get("weighting"),"mentions");
+    assert.equal(u.searchParams.get("startTime"),String(p.start));
+    assert.equal(u.searchParams.get("endTime"),String(p.end));
+    const values=calls===3?{Reddit:0.217,X:1.1}:calls%2?{News:.0125,X:-.237,Reddit:0}:{News:.21,Reddit:.323,Instagram:.471};
+    return Response.json(values);
+  };
+  const opts={fetcher,clock,pause:noPause};
+  const result=await captureSocialContinuity(root,key,opts);
+  assert.equal(result.status,"partial");
+  const v=await readSocialContinuity(root,at);
+  assert.ok(v);
+  assert.deepEqual(v.rows[0].recent,["X","Reddit"]);
+  assert.deepEqual(v.rows[0].both,["Reddit"]);
+  assert.equal(v.rows[1].status,"invalid");
+  assert.deepEqual(v.rows[1].recent,[]);
+  const page=renderSocialContinuity(v);
+  assert.match(page,/Check failed/);
+  assert.doesNotMatch(page,/0\.217|0\.237|0\.0125|News|synthetic/);
+  const file=join(root,".editorial/sentisense-social-continuity.json");
+  const body=await readFile(file,"utf8");
+  assert.equal((await stat(file)).mode&0o777,0o600);
+  assert.doesNotMatch(body,/0\.237|0\.323|0\.471|News|synthetic|https:|sentiment/);
+  const before=calls;
+  assert.equal((await captureSocialContinuity(root,key,opts)).status,"already_checked");
+  assert.equal(calls,before);
+  assert.equal(await readSocialContinuity(root,v.expiresAt),null);
+  await writeFile(file,body.replace("Reddit","Other"));
+  assert.equal(await readSocialContinuity(root,at),null);
+});
+
+test("a failed second window clears the pair, and a rate or access refusal stops the visit",async()=>{
+  for(const status of [401,403,429]){
+    let n=0;
+    const fetcher:typeof fetch=async ()=>++n===1?Response.json({X:0.21}):new Response(null,{status});
+    const result=await requestSocialContinuity(key,{fetcher,clock,pause:noPause});
+    assert.equal(n,2);
+    assert.deepEqual(result.rows[0].recent,[]);
+    assert.equal(result.rows[0].status,status===429?"rate_limit":"access");
+    assert.ok(result.rows.slice(1).every(x=>x.status==="skipped"&&!x.recent.length&&!x.prior.length));
+  }
 });

@@ -1,3 +1,4 @@
+import { seedReleaseBook } from "./publisher-fixture.ts";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { mkdtemp, mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
@@ -106,6 +107,7 @@ test("the locked publisher requires the actual checked document before writing a
     id:cutoff.replaceAll(/[:.]/g,"-"),issuedAt:cutoff,cutoff,signals:[],catalysts:[],sourcesAttempted:1,collectionErrors:[]},packet);
   const path=join(root,item.original), earlier=await readFile(path);
   await writeFile(path, "{}");
+  await seedReleaseBook(root);
   await assert.rejects(publishSnapshot(root,edition), /private release original/);
   await assert.rejects(readFile(join(root,"public/consensus",edition.id+".json")), {code:"ENOENT"});
   await writeFile(path,earlier);

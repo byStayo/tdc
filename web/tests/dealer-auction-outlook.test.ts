@@ -41,6 +41,16 @@ test("match the nearest common FY end, excluding range columns and inflation-lin
   assert.throws(()=>dealerOutlookSignal(prior[0],recent[0],stamp,cutoff));
   assert.throws(()=>dealerOutlookSignal(prior[2],recent[1],stamp,cutoff));
 });
+test("the first PDF clock is independent of later index refreshes",()=>{
+  const firstSeen="2026-11-05T13:08:24.682Z";
+  const current=dealerOutlookSignal(prior[1],recent[0],stamp,cutoff,firstSeen);
+  assert.equal(current.dealerFirstSeenAt,firstSeen);
+  validateDealerOutlook([current],cutoff);
+  assert.throws(()=>validateDealerOutlook([{...current,dealerFirstSeenAt:"2026-10-30T13:18:00.000Z"}],cutoff));
+  assert.throws(()=>validateDealerOutlook([{...current,dealerFirstSeenAt:"2026-12-14T00:00:00.000Z"}],cutoff));
+  assert.throws(()=>validateDealerOutlook([{...current,id:"other-survey"}],cutoff));
+});
+
 test("reject stale, mixed, late or duplicate Treasury surveys",()=>{
   assert.throws(()=>dealerSurveyPair(index.replace("2nd Quarter","4th Quarter")));
   assert.throws(()=>dealerSurveyPair(index.replace("20260427","20261026")));

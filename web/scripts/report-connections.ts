@@ -1,7 +1,8 @@
 import { fileURLToPath } from "node:url";
-import { asIssuedConsensus, versionedConsensus } from "../lib/consensus/as-issued.ts";
+import { dailyRuleBook } from "../lib/consensus/daily-rule-book.ts";
+import { asIssuedConsensus, asIssuedSignals, versionedConsensus } from "../lib/consensus/as-issued.ts";
 import { effectiveStatus as legacyStatus } from "../lib/consensus/engines/v1.ts";
-import { effectiveStatus as currentStatus, ENGINE_VERSION } from "../lib/consensus/engines/v2.ts";
+import { effectiveStatus as currentStatus, signalScore, ENGINE_VERSION } from "../lib/consensus/engines/v2.ts";
 import { verifyPublicationTree } from "../lib/consensus/history.ts";
 import { HORIZONS, INSTRUMENTS } from "../lib/consensus/types.ts";
 import { renderConnectionChart } from "./render-connection-chart.ts";
@@ -20,7 +21,8 @@ const { current, history, snapshots } = await verifyPublicationTree(root);
 const snapshot = ids.length ? snapshots.find(item => item.id === ids[0]) : current;
 if (!snapshot) throw new Error("Requested edition is absent from the verified archive");
 const entry = history.find(item => item.id === snapshot.id)!;
-const statusAt = snapshot.engineVersion === ENGINE_VERSION ? currentStatus : legacyStatus;
+const isDailyRelease = dailyRuleBook.includes(snapshot.engineVersion);
+const statusAt = snapshot.engineVersion === ENGINE_VERSION || isDailyRelease ? currentStatus : legacyStatus;
 
 const signals = snapshot.signals.map(signal => ({
   id: signal.id,
@@ -45,7 +47,12 @@ const sources = sourceLabels.map(label => ({
 const views = INSTRUMENTS.flatMap(instrument => HORIZONS.map(horizon => {
   const consensus = asIssuedConsensus(snapshot, instrument, horizon);
   const scores = new Map<string, number>();
-  for (const signal of snapshot.signals.filter(signal => signal.instruments.includes(instrument))) {
+  for (const signal of asIssuedSignals(snapshot,instrument,horizon).filter(signal => signal.instruments.includes(instrument))) {
+    if(isDailyRelease) {
+      const value=signalScore(signal,instrument,horizon);
+      if(value!==null && statusAt(signal,snapshot.cutoff)==="available")scores.set(signal.id,value);
+      continue;
+    }
     // Evaluate a single source with the edition's own engine, including expiry and instrument restrictions.
     const single = versionedConsensus({ ...snapshot, signals: [signal] }, instrument, horizon);
     const score = single.families.find(family => family.id === signal.family)?.score;

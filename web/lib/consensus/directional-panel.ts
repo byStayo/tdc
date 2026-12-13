@@ -1,4 +1,5 @@
-import { asIssuedConsensus } from "./as-issued.ts";
+import { dailyRuleBook } from "./daily-rule-book.ts";
+import { asIssuedConsensus, asIssuedSignals } from "./as-issued.ts";
 import { effectiveStatus, signalScore, ENGINE_VERSION } from "./engines/v2.ts";
 import { exchangeSession, hasReviewedCalendar } from "./exchange-calendar.ts";
 import { FAMILIES } from "./registry.ts";
@@ -62,11 +63,11 @@ function known(s: Signal, at: string) {
 // instrument scope and cutoff participate, even when replaying an older edition.
 export function directionalPanel(snapshot: Snapshot, instrument: Instrument, entryAt?: string): PanelRow[] {
   if ((entryAt !== undefined && !(Date.parse(entryAt) > Date.parse(snapshot.issuedAt))) ||
-      snapshot.engineVersion !== ENGINE_VERSION || !INSTRUMENTS.includes(instrument) ||
+      (snapshot.engineVersion !== ENGINE_VERSION && !dailyRuleBook.includes(snapshot.engineVersion)) || !INSTRUMENTS.includes(instrument) ||
       !(Date.parse(snapshot.cutoff) <= Date.parse(snapshot.issuedAt))) throw Error("Unsupported panel edition or scope");
   const at = snapshot.cutoff;
   const market = instrument === "MARKET", bond = instrument === "TLT";
-  const scoped = snapshot.signals.filter(s => s.instruments.includes(instrument) && known(s,at));
+  const scoped = asIssuedSignals(snapshot,instrument,"daily").filter(s => s.instruments.includes(instrument) && known(s,at));
   const index = new Map(scoped.map(s => [s.id,s]));
   if (index.size !== scoped.length) throw Error("Duplicate panel input");
   const issued = asIssuedConsensus(snapshot,instrument,"daily");

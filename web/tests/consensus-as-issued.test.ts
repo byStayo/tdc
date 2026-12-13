@@ -1,3 +1,4 @@
+import { seedReleaseBook } from "./publisher-fixture.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile, mkdtemp, rm } from "node:fs/promises";
@@ -78,6 +79,7 @@ test("new publications freeze all target results and reject altered or incomplet
   const snapshot: Snapshot = await read("../public/consensus/2026-11-03T08-48-02-469Z.json");
   const root = await mkdtemp(join(tmpdir(), "tdc-frozen-"));
   try {
+    await seedReleaseBook(root);
     const publication = await publishSnapshot(root, snapshot);
     const saved: Snapshot = JSON.parse(await readFile(join(root, "public/consensus", `${snapshot.id}.json`), "utf8"));
     assert.equal(saved.consensus?.length, 18);

@@ -13,6 +13,8 @@ import { MARKETPARQUET_AGGREGATE_FILE, validateMarketParquetAggregate } from "./
 import { KIBOT_RESEARCH_FILE, validateKibotResearch } from "./kibot-research.ts";
 import { publicDate } from "../public-normalization.ts";
 import { validateSessionSignals, verifySessionOriginals } from "./session-signals.ts";
+import { dailyRuleBook } from "./daily-rule-book.ts";
+import { validateDailyBreadth } from "./daily-rule-breadth.ts";
 import { validateSourceCitation } from "./source-citation.ts";
 import { isCftcPosition, validateCftcProvenance } from "./cftc-provenance.ts";
 import { INSTRUMENTS, HORIZONS } from "./types.ts";
@@ -36,6 +38,14 @@ import { RANGE_POLICY_V2, validateSessionRanges } from "./regular-session-range.
 import { validateEventOdds } from "./event-odds.ts";
 import { TREASURY_AWARD_ID, validateTreasuryAuctionObservation } from "./treasury-auction-observation.ts";
 import { validateTltCloseSignal } from "./tlt-close-signal.ts";
+import {twEquityId,twBondId,validateTwInstitutions} from "./tw-institution-point.ts";
+import {FOREIGN_DURATION_ID,validateForeignDuration} from "./foreign-duration-point.ts";
+import {repoUseId,repoUseInput} from "./repo-use.ts";
+import {dailyRuleWindow,nextRuleTarget} from "./daily-rule-window.ts";
+import {savingsInput,savingsId,savingsWindow} from "./treasury-savings-point.ts";
+import {listedIncomeId,listedIncomeInput} from "./listed-income-point.ts";
+import {iwmStatementId,iwmStatementInput} from "./iwm-statement-point.ts";
+import {iwmEarningsId,iwmEarningsDailyInput,iwmEarningsWindow} from "./iwm-earnings-point.ts";
 import {DEALER_OUTLOOK,validateDealerOutlook} from "./dealer-auction-outlook.ts";
 import {BUYBACK_ID,validateBuyback} from "./treasury-buybacks.ts";
 import {JGB_ID,validateJapanLongBonds} from "./japan-long-bonds.ts";
@@ -214,6 +224,8 @@ export function validateSnapshot(snapshot: Snapshot, mode: "candidate" | "archiv
   validateJapanLongBonds(snapshot.signals,snapshot.cutoff);
   validateBuyback(snapshot.signals,snapshot.cutoff);
   validateDealerOutlook(snapshot.signals,snapshot.cutoff);
+  validateForeignDuration(snapshot.signals,snapshot.cutoff);
+  validateTwInstitutions(snapshot.signals,snapshot.cutoff);
   validateFirstRateBreadth(snapshot.signals);
   validatePremarketBreadth(snapshot.signals, snapshot.cutoff);
   for (const catalyst of snapshot.catalysts) {
@@ -313,7 +325,40 @@ export function validateSnapshot(snapshot: Snapshot, mode: "candidate" | "archiv
   }
   if (snapshot.optionActivity) validateOptionActivity(snapshot.optionActivity, snapshot.cutoff);
   if (snapshot.regularSessionRanges !== undefined) validateSessionRanges(snapshot.regularSessionRanges, snapshot.cutoff);
-  validateConsensusRecords(snapshot, mode === "candidate");
+  if(snapshot.signals.some(s=>s.id===iwmEarningsId)){
+    const dates=iwmEarningsWindow(snapshot.cutoff);
+    if(!dates || !iwmEarningsDailyInput(snapshot,dates.prior.session,dates.target.openAt))
+      throw Error("IWM income comparison does not match the issue window or source fields");
+  }
+  if(snapshot.signals.some(s=>s.id===iwmStatementId)){
+    const dates=iwmEarningsWindow(snapshot.cutoff);
+    if(!dates || !iwmStatementInput(snapshot,dates.prior.session,dates.target.openAt))
+      throw Error("IWM statutory net income does not match the issue window or source fields");
+  }
+  if(snapshot.signals.some(s=>s.id===listedIncomeId)){
+    const dates=iwmEarningsWindow(snapshot.cutoff);
+    if(!dates || !listedIncomeInput(snapshot,"MARKET",dates.prior.session,dates.target.openAt))
+      throw Error("Listed net income does not match the issue window or source fields");
+  }
+  if(snapshot.signals.some(s=>s.id===savingsId)){
+    const dates=savingsWindow(snapshot.cutoff);
+    if(!dates || !savingsInput(snapshot,"MARKET",dates.prior.session,dates.target.openAt))
+      throw Error("Savings evidence does not match the publication window");
+  }
+  if(snapshot.signals.some(s=>s.id===repoUseId)){
+    const session=nextRuleTarget(snapshot.issuedAt);
+    const dates=session && dailyRuleWindow(session);
+    if(!dates || !repoUseInput(snapshot,dates.prior.session,dates.target.openAt))
+      throw Error("Mean overnight usage does not match the dated reverse repo totals");
+  }
+  validateDailyBreadth(snapshot);
+  const currentRules=dailyRuleBook.includes(snapshot.engineVersion);
+  if(currentRules)dailyRuleBook.forVersion(snapshot.engineVersion,snapshot.cutoff,snapshot.issuedAt);
+  else if(dailyRuleBook.rows.length && snapshot.issuedAt>=dailyRuleBook.rows[0].decidedAt)
+    throw Error("Superseded daily engine at issue time");
+  if(snapshot.engineVersion.startsWith("consensus-rules-3.") && !currentRules)
+    throw Error("Unknown daily rule authorization");
+  validateConsensusRecords(snapshot, mode === "candidate" || currentRules);
   const holdingSignals = snapshot.signals.filter(
     (s) => s.id.startsWith("sec-holdings-") && s.status === "available",
   );
@@ -379,7 +424,7 @@ export function validateSnapshot(snapshot: Snapshot, mode: "candidate" | "archiv
     issuerCatalysts.length
   )
     throw new Error("Reviewed signals require their saved evidence packet");
-  if (mode === "candidate" && snapshot.engineVersion === "consensus-rules-2.0.0" &&
+  if ((currentRules || (mode === "candidate" && snapshot.engineVersion === "consensus-rules-2.0.0")) &&
       JSON.stringify(snapshot.signals) !== JSON.stringify(versionedScoringPolicy(snapshot).signals))
     throw new Error("Signals do not match the recorded directional policy");
 }
@@ -396,6 +441,7 @@ export function observationDigest(snapshot: Snapshot): string {
         anchor: { ...signal.eventOdds.anchor,
           source: { ...signal.eventOdds.anchor.source, retrievedAt:null, sha256:null } },
       } : signal.eventOdds,
+      twseMonthStart: signal.twseMonthStart?.method,
       etfFlowPeers: signal.etfFlowPeers && {
         category: signal.etfFlowPeers.category, creations: signal.etfFlowPeers.creations,
         redemptions: signal.etfFlowPeers.redemptions, flat: signal.etfFlowPeers.flat, navDate: signal.etfFlowPeers.navDate,
@@ -551,6 +597,7 @@ async function reconcilePublication(root: string): Promise<{ current: Snapshot |
 }
 
 export type PublicationStep = "archive" | "index" | "current";
+export const COLLECTION_REVIEW_MS = 4 * 3600000;
 export async function publishCollectedSnapshot(
   root: string,
   draft: Snapshot,
@@ -560,7 +607,7 @@ export async function publishCollectedSnapshot(
 ) {
   if (digest(draft) !== expectedHash) throw new Error("Reviewed collection hash changed");
   if (!instant(issuedAt) || !instant(draft.cutoff) || draft.issuedAt > issuedAt ||
-      draft.cutoff > issuedAt || Date.parse(issuedAt) - Date.parse(draft.cutoff) > 4 * 3600000)
+      draft.cutoff > issuedAt || Date.parse(issuedAt) - Date.parse(draft.cutoff) > COLLECTION_REVIEW_MS)
     throw new Error("Publication requires a recent reviewed collection");
   return publishSnapshot(root, { ...draft, issuedAt, id: issuedAt.replace(/[:.]/g, "-") }, { expectedCurrentId });
 }
@@ -578,7 +625,45 @@ export async function publishSnapshot(
   let failure: {error: unknown} | undefined;
   try {
     await assertNoPendingEvaluation(root);
+    // Reopen even an initially empty book under the publication lock. A first
+    // approval can have landed while this process was collecting V2 inputs.
+    const { verifyRulePublication }=await import("./daily-rule-review.ts");
+    await verifyRulePublication(root,snapshot);
+    for (const signal of snapshot.signals) if (signal.twseMonthStart) {
+      const { verifyTaiwanTurn } = await import("./taiwan-month-source.ts");
+      await verifyTaiwanTurn(root, signal, snapshot.cutoff);
+    }
     await verifySessionOriginals(root, snapshot.signals, snapshot.cutoff);
+    if(snapshot.signals.some(s=>s.id===twEquityId || s.id===twBondId)){
+      const {verifyTwInstitutionOriginals}=await import("./tw-institution-source.ts");
+      validateTwInstitutions(snapshot.signals,snapshot.issuedAt);
+      await verifyTwInstitutionOriginals(root,snapshot.signals,snapshot.cutoff);
+    }
+    if(snapshot.signals.some(s=>s.id===FOREIGN_DURATION_ID)){
+      const {verifyForeignDurationOriginals}=await import("./foreign-duration-source.ts");
+      validateForeignDuration(snapshot.signals,snapshot.issuedAt);
+      await verifyForeignDurationOriginals(root,snapshot.signals,snapshot.cutoff);
+    }
+    if(snapshot.signals.some(s=>s.id===repoUseId)){
+      const {verifyRepoUseOriginal}=await import("./repo-use-source.ts");
+      await verifyRepoUseOriginal(root,snapshot.signals,snapshot.cutoff);
+    }
+    if(snapshot.signals.some(s=>s.id===savingsId)){
+      const {verifySavingsOriginals}=await import("./treasury-savings-source.ts");
+      await verifySavingsOriginals(root,snapshot.signals,snapshot.cutoff);
+    }
+    if(snapshot.signals.some(s=>s.id===listedIncomeId)){
+      const {verifyListedIncomeOriginals}=await import("./listed-income-source.ts");
+      await verifyListedIncomeOriginals(root,snapshot.signals,snapshot.cutoff);
+    }
+    if(snapshot.signals.some(s=>s.id===iwmStatementId)){
+      const {verifyIwmStatements}=await import("./iwm-statement-source.ts");
+      await verifyIwmStatements(root,snapshot.signals,snapshot.cutoff);
+    }
+    if(snapshot.signals.some(s=>s.id===iwmEarningsId)){
+      const {verifyIwmEarningsOriginals}=await import("./iwm-earnings-source.ts");
+      await verifyIwmEarningsOriginals(root,snapshot.signals,snapshot.cutoff);
+    }
     if (snapshot.signals.some(s=>s.id===DEALER_OUTLOOK)) {
       const {verifyDealerOriginals}=await import("./dealer-auction-source.ts");
       validateDealerOutlook(snapshot.signals,snapshot.issuedAt);

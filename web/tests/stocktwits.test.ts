@@ -329,10 +329,48 @@ test("small, partial or undirected sets have independent thresholds for the clau
   });
   assert.equal(sample.readings[0].state,"page_limit");
   assert.equal(sample.readings[0].outlook,null);
+  assert.equal(sample.readings[0].claims,null);
   assert.equal(sample.readings.at(-1)?.outlook,null);
   for(const r of sample.readings.slice(1,4)) {
     assert.equal(r.outlook?.methods,null);
     assert.deepEqual(r.outlook?.abstentions,{guarded:0,ambiguous:0,noView:11,subject:0});
     assert.equal(r.outlook?.text.upward,1);
   }
+});
+
+test("direct ETF claims require complete streams, distinct clear authors and a separate matched-tag minimum",async t=>{
+  const root=await mkdtemp(join(tmpdir(),"tdc-direct-"));
+  t.after(()=>rm(root,{force:true,recursive:true}));
+  const file=join(root,".editorial","stocktwits-current.json");
+  const sample=await collectStocktwits(cutoff,async url=>{
+    const rows=fixture(url);
+    for(const [i,m] of rows.messages.entries()) {
+      const ticker=rows.symbol.symbol;
+      // Always give the opposite native stance. Self-tags must be invisible to the parser.
+      m.body="$"+ticker+(i%2 ? " will rally" : " will fall")+" because of event "+i+".";
+      if(ticker==="QQQ" && i<3) m.entities.sentiment=null;
+      if(ticker==="IWM" && i<3) m.body="$IWM I hold "+i;
+      if(ticker==="DIA" && i<4) m.user.id=100;
+      if(ticker==="TLT" && i<4) m.body="$TLT will fall because of duplicates.";
+    }
+    return response(rows);
+  });
+  assert.equal(sample.claimMethod,"single-fund-direct-claims-v1");
+  const [a,b,c,d,e]=sample.readings;
+  assert.deepEqual(a.claims?.direct,{upward:6,downward:6});
+  assert.deepEqual(a.claims?.tagVsClaim,{upward:{upward:0,downward:6},downward:{upward:6,downward:0}});
+  assert.deepEqual(b.claims?.direct,a.claims?.direct);
+  assert.equal(b.claims?.tagVsClaim,null);
+  for(const sparse of [c,d,e]) assert.equal(sparse.claims,null);
+  assert.doesNotMatch(JSON.stringify(sample),/event |duplicate[s]|private-name|81000|94000/);
+  await durableJSON(file,sample);
+  const report=await socialStatus(root,cutoff);
+  assert.deepEqual(report.stocktwits.map(r=>r.claims),["Matched with tags","Views only","Below minimum","Below minimum","Below minimum"]);
+  assert.doesNotMatch(JSON.stringify(report),/upward|downward|author|participants/);
+  a.claims!.tagVsClaim!.downward.upward=7;
+  b.complete=false;
+  c.claims=a.claims;
+  await durableJSON(file,sample);
+  assert.ok((await socialStatus(root,cutoff)).stocktwits.slice(0,3).every(r=>r.claims==="Withheld"));
+  assert.ok((await socialStatus(root,sample.expiresAt)).stocktwits.every(r=>r.claims==="Withheld"));
 });

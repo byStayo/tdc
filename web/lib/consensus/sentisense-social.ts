@@ -48,6 +48,31 @@ function checkedSources(v:Breakdown, kind:"sentiment"|"mentions", started:number
   return channels.filter(ch=>Object.hasOwn(v.distribution,ch) && (!share || v.distribution[ch]>0));
 }
 
+async function socialData(url: URL, key: string, fetcher: typeof fetch, deadline: AbortSignal) {
+  const signal=AbortSignal.any([deadline,AbortSignal.timeout(15000)]);
+  const response=await fetcher(url,{signal,headers:{"X-SentiSense-API-Key":key,Accept:"application/json"},
+    redirect:"error",credentials:"omit",cache:"no-store"}).catch(()=>{throw Error(signal.aborted?"timeout":"unavailable");});
+  const http=response.status;
+  if(http!==200 || response.redirected || response.url && response.url!==url.href ||
+      response.headers.get("content-type")?.split(";")[0].trim()!=="application/json" || !response.body){
+    await response.body?.cancel().catch(()=>undefined);
+    throw Error(http===403||http===401?"access":http===429?"rate_limit":"unavailable");
+  }
+  const reader=response.body.getReader(), parts:Uint8Array[]=[];
+  let total=0;
+  try{
+    for(;;){
+      const part=await reader.read();
+      if(part.done) break;
+      total+=part.value.length;
+      if(total>64000 || signal.aborted) return invalid();
+      parts.push(part.value);
+    }
+    if(signal.aborted) throw Error("timeout");
+    return JSON.parse(new TextDecoder("utf8",{fatal:true}).decode(Buffer.concat(parts))) as unknown;
+  }finally{await reader.cancel().catch(()=>undefined);reader.releaseLock();}
+}
+
 /** Three bounded reads per fund. Start and end are actual local midnights.
  * The time of computation in a distribution is not the data's observation day. */
 export async function requestSourceCoverage(key:string,{fetcher=fetch,clock=time,pause=async()=>{await wait(6500);}}:Options={}){
@@ -62,29 +87,8 @@ export async function requestSourceCoverage(key:string,{fetcher=fetch,clock=time
     if(endpoint.startsWith("distribution")) url.searchParams.set("dimension","source");
     url.searchParams.set("startTime",String(window.start));
     url.searchParams.set("endTime",String(window.end));
-    const signal=AbortSignal.any([deadline,AbortSignal.timeout(15000)]);
     attempts++;
-    const response=await fetcher(url,{signal,headers:{"X-SentiSense-API-Key":key,Accept:"application/json"},
-      redirect:"error",credentials:"omit",cache:"no-store"}).catch(()=>{throw Error(signal.aborted?"timeout":"unavailable");});
-    const http=response.status;
-    if(http!==200 || response.redirected || response.url && response.url!==url.href ||
-        response.headers.get("content-type")?.split(";")[0].trim()!=="application/json" || !response.body){
-      await response.body?.cancel().catch(()=>undefined);
-      throw Error(http===403||http===401?"access":http===429?"rate_limit":"unavailable");
-    }
-    const reader=response.body.getReader(), parts:Uint8Array[]=[];
-    let total=0;
-    try{
-      for(;;){
-        const part=await reader.read();
-        if(part.done) break;
-        total+=part.value.length;
-        if(total>64000 || signal.aborted) return invalid();
-        parts.push(part.value);
-      }
-      if(signal.aborted) throw Error("timeout");
-      return JSON.parse(new TextDecoder("utf8",{fatal:true}).decode(Buffer.concat(parts))) as unknown;
-    }finally{await reader.cancel().catch(()=>undefined);reader.releaseLock();}
+    return socialData(url, key, fetcher, deadline);
   }
   for(const fund of funds){
     if(stop || deadline.aborted){rows.push({fund,status:"skipped",sources:[]});continue;}
@@ -149,6 +153,102 @@ export async function captureSourceCoverage(root:string,key:string,options:Optio
     await durableJSON(join(dir,current),{data,sha256:hash(data)});
     const checked=data.rows.filter(r=>r.status==="checked").length;
     return {status:checked===5?"checked":checked?"partial":"unavailable",day,checked};
+  }catch(error){failure={error};throw error;}
+  finally{await finishPublicationLock(release,failure);}
+}
+
+/** Longer-term availability is a separate check. A platform that clears
+ * the supplier's ten-mention minimum can still be a single person. */
+const continuityMethod="sentisense-social-continuity-v1";
+const receipt="sentisense-social-continuity.json", reservation="sentisense-continuity-check.json";
+const addDays=(s:string,n:number)=>new Date(Date.parse(s)+n*86400000).toISOString().slice(0,10);
+export function continuityWindow(cutoff:string){
+  const {day,expiresAt,end}=coverageWindow(cutoff);
+  const recent=addDays(day,-13), prior=addDays(day,-27);
+  return {prior,recent,day,expiresAt,periods:[
+    {start:midnight(recent),end},
+    {start:midnight(prior),end:midnight(recent)-1},
+  ]};
+}
+type ContinuityRow={fund:Fund;status:State;recent:Channel[];prior:Channel[]};
+const listed=(v:unknown):v is Channel[]=>Array.isArray(v)&&
+  JSON.stringify(v)===JSON.stringify(channels.filter(k=>v.includes(k)));
+
+export async function requestSocialContinuity(key:string,{fetcher=fetch,clock=time,pause=async()=>{await wait(6500);}}:Options={}){
+  if(!/^ss_live_[a-zA-Z0-9_-]+$/.test(key))throw Error("SentiSense access unavailable");
+  const cutoff=clock(), {periods,...period}=continuityWindow(cutoff);
+  const rows:ContinuityRow[]=[];
+  const deadline=AbortSignal.timeout(135_000);
+  let stop=false, calls=0;
+  const request=async (fund:Fund,i:0|1)=>{
+    if(calls++)await pause();
+    if(deadline.aborted)throw Error("timeout");
+    const url=new URL("https://app.sentisense.ai/api/v2/metrics/entity/"+fund+"/metric/sentiment/mean-by/source");
+    url.searchParams.set("weighting","mentions");
+    url.searchParams.set("startTime",String(periods[i].start));
+    url.searchParams.set("endTime",String(periods[i].end));
+    const data=await socialData(url,key,fetcher,deadline);
+    if(!data || typeof data!=="object" || Array.isArray(data))return invalid();
+    const values=Object.values(data);
+    if(values.length>64 || values.some(n=>typeof n!=="number" || !Number.isFinite(n) || Math.abs(n)>1))return invalid();
+    // Only provider names. The individual sentiment readings never leave this function.
+    return channels.filter(ch=>Object.hasOwn(data,ch));
+  };
+  for(const fund of funds){
+    let recent:Channel[]=[],prior:Channel[]=[];
+    let status:State="skipped";
+    if(!stop && !deadline.aborted){
+      try{
+        recent=await request(fund,0);
+        prior=await request(fund,1);
+        status=recent.length || prior.length?"checked":"no_social_pair";
+      }catch(e){
+        recent=[];prior=[];
+        const why=e instanceof Error?e.message:"";
+        status=why==="access"||why==="rate_limit"||why==="timeout"||why==="unavailable"?why:"invalid";
+        stop=status==="access"||status==="rate_limit";
+      }
+    }
+    rows.push({fund,status,recent,prior});
+  }
+  const checkedAt=clock();
+  if(!iso(checkedAt)||checkedAt<cutoff||checkedAt>=period.expiresAt)throw Error("SentiSense date changed during source check");
+  return {method:continuityMethod,privateOnly:true as const,cutoff,checkedAt,...period,rows};
+}
+
+type Continuity=Awaited<ReturnType<typeof requestSocialContinuity>>;
+export async function readSocialContinuity(root:string,asOf:string) {
+  const saved=await readResearchReceipt<{data:Continuity;sha256:string}>(join(root,".editorial",receipt));
+  const s=saved?.data;
+  if(!s || !iso(asOf) || s.method!==continuityMethod || s.privateOnly!==true || !iso(s.cutoff) ||
+    !iso(s.checkedAt) || s.cutoff>s.checkedAt || s.checkedAt>asOf || hash(s)!==saved.sha256)return null;
+  const w=continuityWindow(s.cutoff);
+  if(w.prior!==s.prior || w.recent!==s.recent || w.day!==s.day || w.expiresAt!==s.expiresAt || asOf>=s.expiresAt ||
+     !Array.isArray(s.rows) || s.rows.length!==funds.length || s.rows.some((r,i)=>
+       r?.fund!==funds[i] || !states.includes(r.status) || !listed(r.recent) || !listed(r.prior) ||
+       (r.status==="checked")!==(r.recent.length+r.prior.length>0)))return null;
+  return {prior:s.prior,recent:s.recent,through:s.day,checkedAt:s.checkedAt,expiresAt:s.expiresAt,
+    rows:s.rows.map(({fund,status,recent,prior})=>({fund,status,recent,prior,both:recent.filter(c=>prior.includes(c))}))};
+}
+
+export async function captureSocialContinuity(root:string,key:string,options:Options={}) {
+  const release=await acquirePublicationLock(root,"social-continuity","following-digest.lock");
+  let failure;
+  try{
+    const now=(options.clock??time)(), {day}=continuityWindow(now), dir=join(root,".editorial");
+    const last=await readResearchReceipt<{at:string;day:string}>(join(dir,reservation));
+    if(last && (!iso(last.at) || continuityWindow(last.at).day!==last.day))throw Error("Invalid continuity reservation");
+    if(last && last.day>=day)return {status:"already_checked",day};
+    const today=await readSourceCoverage(root,now);
+    if(today?.rows.some(r=>r.status==="access"||r.status==="rate_limit"))
+      return {status:"unavailable",day};
+    await durableJSON(join(dir,reservation),{day,at:now});
+    const data=await requestSocialContinuity(key,options);
+    if(data.day!==day)throw Error("Date changed during source check");
+    await durableJSON(join(dir,receipt),{data,sha256:hash(data)});
+    const completed=data.rows.filter(r=>r.status==="checked" || r.status==="no_social_pair").length;
+    return {status:completed===funds.length?"checked":completed?"partial":"unavailable",day,completed,
+      recent:data.rows.filter(r=>r.recent.length).length, both:data.rows.filter(r=>r.recent.some(k=>r.prior.includes(k))).length};
   }catch(error){failure={error};throw error;}
   finally{await finishPublicationLock(release,failure);}
 }

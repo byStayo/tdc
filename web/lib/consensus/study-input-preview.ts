@@ -63,7 +63,7 @@ function describe(reason: string | null): Result {
 
 /** Inspect the latest as-issued inputs. Never synthesize a witness, write an
  * enrollment or read outcome values, phase members, weights or holdouts. */
-export async function previewStudyInputs(root: string, progress: Progress, edition: string, asOf: string) {
+export async function readStudyArchive(root:string,edition:string,asOf:string) {
   if (!/^\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z$/.test(edition) ||
       new Date(asOf).toISOString() !== asOf || asOf > new Date().toISOString()) throw Error("Invalid source check clock or edition");
   const source = join(root, "public/consensus");
@@ -74,6 +74,11 @@ export async function previewStudyInputs(root: string, progress: Progress, editi
   if (last?.id !== edition || snapshot.id !== edition || snapshot.issuedAt !== last.issuedAt || snapshot.issuedAt > asOf ||
       snapshot.engineVersion !== last.engineVersion || digest(snapshot) !== last.sha256)
     throw Error("Study preview must use the verified current archive");
+  return snapshot;
+}
+
+export async function previewStudyInputs(root: string, progress: Progress, edition: string, asOf: string) {
+  const snapshot=await readStudyArchive(root,edition,asOf);
   const dates = availableExchangeSessions(newYorkDate(snapshot.issuedAt), REVIEWED_EXCHANGE_THROUGH);
   const session = outcomeWindowSessions(snapshot.issuedAt, "daily", dates)[0] ?? null;
   const clock = session && exchangeSession(session);

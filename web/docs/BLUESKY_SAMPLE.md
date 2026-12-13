@@ -10,6 +10,12 @@ For each ETF the preceding day's exact midnight observation must have positive m
 
 Only the platform names, delivery states and check times survive in the private coverage record. The provider does not establish distinct contributors in this response. Keep the check separate from the author-level digest, benchmark labels and all voting logic. A platform listed here describes the provider's coverage. It does not establish that an owner's social account is linked.
 
+### Check for repeated coverage
+
+The scheduled run also checks two consecutive, non-overlapping 14-day New York windows ending yesterday. The separate `--continuity` option runs this part alone with the existing access. The reservation limits it to one attempt per completed day, ten reads and 135 seconds. When the daily collection encounters an access or quota refusal the second check stands down. A saved result must pass its digest, window and expiry checks before the board shows it.
+
+The December 13 check found both windows populated for Reddit on all five funds, X on four and YouTube on two. Instagram had no qualifying pair. The daily window alone covered three funds. The [provider's source metric](https://sentisense.ai/docs/api/metrics/) has a mention threshold, and a missing source may simply fall below it. A mean cannot prove distinct authors, attribution of a call, or the forecast horizon. Discard the returned values after checking them and retain only the channel names and delivery status under the [API terms](https://sentisense.ai/agreement/api-terms/). Never turn a 14-day result into a daily reading.
+
 ## Stocktwits private coverage
 
 `npm run editorial:feeds -- --free-only` includes a separate Stocktwits source. The normal following digest includes it. The existing weekday harvester checks this public API in parallel with other evidence, without loading the account configuration, using X credits, or overwriting the following digest. Public-only preparation omits private social checks. The [official public MCP](https://github.com/stocktwits/stocktwits-mcp/blob/main/src/index.ts) documents a 30-row limit on the developer API. The [service terms](https://stocktwits.com/terms) govern use. Keep this as a private, current-only text check. Use no login or paid endpoint. No redistribution, training or live call is enabled by this integration.
@@ -29,6 +35,14 @@ The private collector also runs `single-etf-explicit-call-v1` on those same cont
 The `single-etf-forward-clauses-v2` comparison reads a short, self-contained view, a forward verb or a timed prediction. It accepts a ticker in a heading or at the end of a message. Questions, quotes, options, other assets, conditions, reported speech and negation are excluded. Conflicting explicit directions count as mixed. It sees neither the author tag nor the outcome. The live X method and first comparison stay unchanged.
 
 Only a completed window with at least ten eligible authors can return this comparison. Separate ten-author minimums protect attribution by text pattern, abstention breakdowns and tag cross-checks. The [owner board](../.consensus/private-research/study-progress.html#social-connections) reports whether a clear view was present, with no account, wording, counts or side. Refresh the board for a new timestamp. Discard the sample at the displayed expiry.
+
+### Direct ETF views with reasons
+
+The free digest now checks `single-fund-direct-claims-v1` separately from the frozen text parser and the short-clause diagnostic. The input is a single original message with a matching ETF cashtag. A complete bullish or bearish view or a forward move must attach to that fund. A reason may follow a clear call. Conflicting directions, questions, quoted or conditional views, other assets, option positions and historical descriptions cannot become unambiguous calls. A native platform tag never enters the text parser.
+
+A complete window needs at least ten distinct authors with clear direct views before it returns any directional total for this check. A two-by-two comparison also requires ten authors with both a clear view and an explicit native tag. Exclude copies and retain at most the latest original per author. Missing entries cannot be assigned the older tag or a neutral stance. The private study board reports delivery and threshold states, suppresses individual directions and stops showing the result at expiry. Self-tags do not replace independent annotations. This diagnostic never votes, changes a benchmark, or publishes a social history.
+
+The December 13 05:37 Eastern run crossed the 24-hour boundary in all five streams. It read 1,230 records in 41 public requests. Only SPY and QQQ met the general text threshold. None qualified for a direct-call comparison. No paid X request or authenticated Instagram collection took place in this run.
 
 ### Private language diagnostics
 
@@ -119,6 +133,12 @@ The X benchmark uses `native-contributors-v4` and checks displayed text for dupl
 
 On November 24, 2026 the two private commands processed a bounded sample from three government Twitter archive ZIPs containing 31,685 native posting records. The literal ETF cashtag, hashtag and index-name filter produced zero eligible contributors for SPY, QQQ, IWM, DIA and TLT. One institutional account contributed to the broad market subject. All six groups were suppressed, no independent labels were supplied, and the temporary packet was removed. [Designated original downloads](https://obamawhitehouse.archives.gov/blog/2017/01/05/new-lenses-first-social-media-presidency)
 
+### Contributing from the public site
+
+[Contribute a post](https://thedailyconsensus.com/community/review) prepares the exact reply for one ETF on the contributor's device. The deadline is 23 hours from preparation. The contributor must publish the reply on Bluesky. The form then checks that the two public links look like different posts from the same account. It discards the share parameters. Opening an email draft puts one JSON entry in the contributor's mail application. No message is sent by the site. The draft contains public permalinks only.
+
+For a deliberate submission to our support inbox, put the submitted object in `entries` for the previously chosen time window below. Keep addresses, correspondence and links out of the repository, logs and review packet. Use the existing private process for withdrawal before scoring. A link is never proof of consent. Each preparation, review and score must verify the account and both records again. A name change, withdrawal, expiry or failed verification prevents use of the affected submission. Independent labels are still required. No submission authorizes publication of an individual post, a historical vote or model training.
+
 ### Optional Bluesky consent by direct reply
 
 A willing contributor can reply directly, from the same Bluesky account, to their own public, English-tagged original post discussing one of the five ETFs. Use an explicit cashtag such as `$SPY` in the original. In the reply, use the following wording on one line, substituting the exact ETF ticker and a UTC deadline no more than 24 hours after replying. Send the original and consent-reply links to the publisher through an authorized private channel.
@@ -127,7 +147,7 @@ A willing contributor can reply directly, from the same Bluesky account, to thei
 For the original SPY post I am replying to, I permit The Daily Consensus to collect and show it to independent reviewers for private blind annotation and evaluation, with local storage until YYYY-MM-DDTHH:MM:SSZ and retention of private anonymized evaluation totals.
 ```
 
-The publisher records the two links as canonical `at://DID/app.bsky.feed.post/RECORD_KEY` identifiers. For an ordinary Bluesky link, the path identifies the account handle or DID and the record key. Resolve a handle to its DID before entering it. Use the DID that controls both posts. The grant covers one version of one original, the named ETF, review on the publisher’s host and private anonymized evaluation totals. Public or model use requires a separate grant. [Handle resolution schema](https://github.com/bluesky-social/atproto/blob/58ca16d32ccb50b30e1d4c800c6263af7511a4ff/lexicons/com/atproto/identity/resolveHandle.json)
+Use either two canonical `at://DID/app.bsky.feed.post/RECORD_KEY` identifiers or two ordinary `https://bsky.app/profile/HANDLE/post/RECORD_KEY` links. The reader [resolves each handle](https://atproto.com/specs/handle) once per run and checks the current account name and DID against both returned post views before accepting the canonical pair. The grant covers one version of one original, the named ETF, review on the publisher’s host and private anonymized evaluation totals. Public or model use requires a separate grant. [Handle resolution schema](https://github.com/bluesky-social/atproto/blob/58ca16d32ccb50b30e1d4c800c6263af7511a4ff/lexicons/com/atproto/identity/resolveHandle.json)
 
 Choose the sample and its original-post time window before any review. Replace the two placeholders and both example timestamps with the actual selection, then supply the manifest in memory over standard input. The inclusive `from` and exclusive `through` use UTC ISO timestamps with milliseconds. Originals must have been created and indexed inside that window, which must fall within the 24 hours before collection. Each consent reply must have been indexed by collection time. The command takes up to 100 unique pairs and reads the explicitly listed records only.
 

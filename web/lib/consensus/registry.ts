@@ -1,6 +1,8 @@
 import type { FamilyDefinition, Family, Signal, Instrument } from "./types.ts";
 
-export const ENGINE_VERSION = "consensus-rules-2.0.0";
+import {dailyRuleBook} from "./daily-rule-book.ts";
+
+export const ENGINE_VERSION = dailyRuleBook.current;
 export const FAMILIES: FamilyDefinition[] = [
   {
     id: "social",

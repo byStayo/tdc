@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { INSTRUMENTS, type Snapshot } from "../lib/consensus/types.ts";
 import { asIssuedOutcomeCall } from "../lib/consensus/evaluation.ts";
+import { evaluatedEvidence } from "../lib/consensus/model-evidence.ts";
 import { permitsModelInputs } from "../lib/consensus/model.ts";
 import type { PerformanceReport } from "../lib/consensus/performance-types.ts";
 import { assertEvaluationReleaseState } from "../lib/consensus/evaluation-transaction.ts";
@@ -25,6 +26,15 @@ export async function connectionProductStatus(root: string, current: Snapshot, s
   validateQuarterlyPriceCheck(price);
   const cutoff = { asOf: report.generatedAt, ledgerObservedAt: report.generatedAt };
   const coverage = auditOutcomeCoverage(snapshots, outcomes, report.pending, report.engineVersion, cutoff);
+  const {evidence,sessions,noIssue}=evaluatedEvidence(snapshots,outcomes,report.engineVersion,report.generatedAt);
+  const allFive=sessions.filter(s=>s.horizon==="daily" &&
+    s.funds.every(f=>f.state==="eligible" && f.selected===s.finalEdition));
+  if(allFive.length!==coverage.eligibleFiveEtfDaily.completedSessions)
+    throw Error("Session selection differs from the approved five-fund count");
+  if (evidence.reduce((n,r)=>n+r.current,0)!==report.resolved ||
+      (report.superseded!==undefined && evidence.reduce((n,r)=>n+r.confirmed-r.distinct,0)!==report.superseded) ||
+      evidence.reduce((n,r)=>n+r.elapsed-r.confirmed,0)!==coverage.pendingByStatus.priceEvidenceDue)
+    throw Error("Model evidence differs from the public settlements or calendar");
   const editions = new Map(snapshots.map(snapshot => [snapshot.id, snapshot]));
   const dailySessions = recentDailySettlements(snapshots, outcomes, report.generatedAt).map(row => {
     const issued = editions.get(row.edition)!;
@@ -43,7 +53,7 @@ export async function connectionProductStatus(root: string, current: Snapshot, s
     calls: report.calls, abstentions: report.abstentions, due: coverage.pendingByStatus.priceEvidenceDue,
     future: coverage.pendingByStatus.awaitingHorizon, calendarMissing: coverage.pendingByStatus.calendarCoverageMissing,
     unaccounted: coverage.unaccountedTargets, completeDailyCohorts: coverage.eligibleFiveEtfDaily.completedSessions, dailySessions,
-    priceDueByInstrument: coverage.priceDueByInstrument, historicalStudies: research.studies.length as number,
+    evidence, sessions, noIssue, priceDueByInstrument: coverage.priceDueByInstrument, historicalStudies: research.studies.length as number,
     activeModels: registry.models.length as number, candidates: report.learning.length, forwardFamilies, studyScope, price,
     editorial: { checked: briefs.length, current: briefs.filter(b => b.status === "ok").length,
       citedSources: new Set(briefs.flatMap(b => (b.sources ?? []).map(s => s.url))).size },

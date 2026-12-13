@@ -1,3 +1,4 @@
+import {savingsAPI} from "./treasury-savings-point.ts";
 import { createHash } from "node:crypto";
 import { sourceChunk, sourceResponse } from "./source-failure.ts";
 
@@ -35,15 +36,21 @@ const HOSTS = new Set([
   "www.dolthub.com",
 ]);
 
+function savingsRequest(url:URL) {
+  const match=/^record_date:gte:(20\d\d-\d\d-\d\d),record_date:lte:(20\d\d-\d\d-\d\d),/.exec(url.searchParams.get("filter")??"");
+  return !!match && url.href===savingsAPI(match[1],match[2]);
+}
 export function safeURL(input: string): string {
   const url = new URL(input);
   if (
     url.protocol !== "https:" ||
     !HOSTS.has(url.hostname) ||
-    (url.hostname === "api.fiscaldata.treasury.gov" && (!/^\/services\/api\/fiscal_service\/v1\/accounting\/od\/buybacks_(operations|security_details)$/.test(url.pathname) ||
+    (url.hostname === "api.fiscaldata.treasury.gov" && !savingsRequest(url) && (!/^\/services\/api\/fiscal_service\/v1\/accounting\/od\/buybacks_(operations|security_details)$/.test(url.pathname) ||
       url.hash || !url.search || url.search.length>360 || [...url.searchParams.keys()].some(k=>!["filter","sort","page[size]"].includes(k)))) ||
-    (url.hostname === "fiscaldata.treasury.gov" && !/^https:\/\/fiscaldata\.treasury\.gov\/static-data\/published-reports\/buybacks\/(?:announcement\/BBA|result\/BBR)_\d{14}\.xml$/.test(url.href)) ||
-    (url.hostname === "www.twse.com.tw" && !/^https:\/\/www\.twse\.com\.tw\/(?:exchangeReport\/MI_INDEX\?(?:response=open_data&date=\d{8}|date=\d{8}&type=IND&response=json)|holidaySchedule\/holidaySchedule\?response=open_data&date=\d{4}0101)$/.test(url.href)) ||
+    (url.hostname === "fiscaldata.treasury.gov" &&
+      !/^https:\/\/fiscaldata\.treasury\.gov\/static-data\/published-reports\/dts\/DailyTreasuryStatement_20\d{6}\.pdf$/.test(url.href) &&
+      !/^https:\/\/fiscaldata\.treasury\.gov\/static-data\/published-reports\/buybacks\/(?:announcement\/BBA|result\/BBR)_\d{14}\.xml$/.test(url.href)) ||
+    (url.hostname === "www.twse.com.tw" && !/^https:\/\/www\.twse\.com\.tw\/(?:indicesReport\/MFI94U\?response=open_data&date=\d{6}01|exchangeReport\/MI_INDEX\?(?:response=open_data&date=\d{8}|date=\d{8}&type=IND&response=json)|holidaySchedule\/holidaySchedule\?response=open_data&date=\d{4}0101)$/.test(url.href)) ||
     url.username ||
     url.password ||
     url.port ||

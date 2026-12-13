@@ -41,7 +41,7 @@ function hundredths(text: unknown, signed = false) {
   if (!Number.isSafeInteger(value)) throw Error("TWSE index field exceeds exact precision");
   return value;
 }
-function bucket(row: string[]): Bucket {
+export function twseIndexBucket(row: string[]): Bucket {
   if (row.length !== 6 || row[5] !== "" || !["+", "-", "", " "].includes(row[2]))
     throw Error("Unverified or flagged TWSE price index");
   const close = hundredths(row[1]),
@@ -62,7 +62,7 @@ function two(rows: string[][]): SectorPair {
   const get = (name: string) => {
     const matches = rows.filter((r) => Array.isArray(r) && r[0] === name);
     if (matches.length !== 1) throw Error("Expected one native TWSE price-index row");
-    return bucket(matches[0]);
+    return twseIndexBucket(matches[0]);
   };
   return { market: get(broad), sector: get(sector) };
 }
