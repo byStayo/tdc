@@ -73,7 +73,7 @@ const number = (value: number, decimals = 2) =>
   value.toLocaleString("en-US", { maximumFractionDigits: decimals });
 const visibleAttribution = new Set([
   "taiwan-semiconductor-relative",
-  "nyfed-sce-stock-outlook", "nyfed-desk-year-end-policy-expectations", "japan-mof-equity-flows",
+  "nyfed-sce-stock-outlook", "nyfed-desk-year-end-policy-expectations", "nyfed-dealer-policy-revision", "japan-mof-equity-flows",
   "bls-payroll-revision-news", "nyfed-dealer-long-treasury-positions",
   "pmp-core-cpi-yoy", "pmp-fed-decision",
 ]);
@@ -448,6 +448,31 @@ function Divergence({
     </div>
   );
 }
+function DealerRateTable({ evidence }: { evidence: NonNullable<Signal["dealerPolicy"]> }) {
+  const surveys = [evidence.previous, evidence.current];
+  const percent = (bp: number) => (bp / 100).toFixed(2) + "%";
+  const rows = [
+    ["Primary dealers", ...surveys.map(s => s.panels[1][3])],
+    ["Dealer median", ...surveys.map(s => percent(s.panels[1][1]))],
+    ["25th percentile", ...surveys.map(s => percent(s.panels[1][0]))],
+    ["75th percentile", ...surveys.map(s => percent(s.panels[1][2]))],
+    ["Nondealer median", ...surveys.map(s => percent(s.panels[2][1]))],
+    ["Combined median", ...surveys.map(s => percent(s.panels[0][1]))],
+    ["Total participants", ...surveys.map(s => s.panels[0][3])],
+  ];
+  return (
+    <table className={styles.policyTable}>
+      <caption>Policy rate estimates for Q4 {evidence.current.year}</caption>
+      <thead><tr><th scope="col">Responses due</th>
+        {surveys.map(s => <th key={s.responsesDue} scope="col">{datedYear(s.responsesDue)}</th>)}
+      </tr></thead>
+      <tbody>{rows.map(([label, prior, latest]) => (
+        <tr key={label}><th scope="row">{label}</th><td>{prior}</td><td>{latest}</td></tr>
+      ))}</tbody>
+    </table>
+  );
+}
+
 function SourceDrawer({
   family,
   snapshot,
@@ -528,10 +553,10 @@ function SourceDrawer({
                 stepped={signal.source.frequency === "daily policy level"}
               />
             )}
-            {!!signal.metrics.length && (
+            {signal.dealerPolicy ? <DealerRateTable evidence={signal.dealerPolicy} /> : !!signal.metrics.length && (
               <dl className={styles.sourceFacts}>
-                {signal.metrics.map((metric) => (
-                  <div key={metric.label}>
+                {signal.metrics.map((metric, i) => (
+                  <div key={metric.label + metric.date + i}>
                     <dt>{metric.label}</dt>
                     <dd>
                       {signalMetricLabel(metric, signal.family)} ·{" "}
@@ -616,6 +641,19 @@ function SourceDrawer({
                   </a>
                 </>
               ) : <p>{signal.source.usage}</p>}
+              {signal.dealerPolicy && <>
+                <p>First verified {datedYear(signal.dealerPolicy.firstVerifiedAt)} at {time(signal.dealerPolicy.firstVerifiedAt)} ET</p>
+                {signal.dealerPolicy.documents.map(({url}, i) => (
+                  <a key={url} href={url} target="_blank" rel="noopener noreferrer">
+                    {datedYear((i < 2 ? signal.dealerPolicy!.current : signal.dealerPolicy!.previous).posted)}
+                    {" · "}{i % 2 ? "Panel data (XLSX)" : "Published report (PDF)"}
+                    <ExternalLink size={13} aria-hidden />
+                  </a>
+                ))}
+                <a href="https://www.newyorkfed.org/privacy/termsofuse" target="_blank" rel="noopener noreferrer">
+                  New York Fed terms of use
+                </a>
+              </>}
               {signal.id === "policy-boe-bank" && (
                 <a
                   href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/"

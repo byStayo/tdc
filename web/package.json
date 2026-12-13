@@ -104,6 +104,7 @@
     "consensus:research-sec-insiders": "node --experimental-strip-types scripts/research-sec-insiders.ts",
     "consensus:research-sec-insider-breadth": "node --experimental-strip-types scripts/research-sec-insider-breadth.ts",
     "consensus:collect-korea-research": "python3 scripts/collect-mofe-market-bulletins.py",
+    "consensus:check-dealer-history": "python3 -B scripts/check-dealer-history.py",
     "consensus:research-nyfed-desk-survey": "python3 -B scripts/research-nyfed-desk-survey.py",
     "consensus:research-spy-close-location": "node --experimental-strip-types scripts/research-spy-close-location.ts",
     "consensus:research-issuer-guidance-qqq": "node --experimental-strip-types scripts/research-issuer-guidance-qqq.ts",

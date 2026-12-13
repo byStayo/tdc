@@ -28,6 +28,8 @@ const {verifyIssuerAnalystOriginals}=await import("../lib/consensus/issuer-analy
 const {verifyHoldingTargets}=await import("../lib/consensus/holding-target-source.ts");
 await verifyIssuerAnalystOriginals(root,draft);
 await verifyHoldingTargets(root,draft);
+const {verifyDealerPolicy}=await import("../lib/consensus/nyfed-desk-survey.ts");
+await verifyDealerPolicy(root,draft.signals,draft.cutoff);
 const asOf=new Date().toISOString();
 const board=await dailyRuleBoard(root,baseEdition,asOf);
 const result=await privateCollectionStatus(root,baseEdition,asOf,{

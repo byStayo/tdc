@@ -69,7 +69,8 @@ import { validateMarketHistoryVolatility } from "./market-history-volatility.ts"
 import { validateOptionActivity } from "./option-activity.ts";
 import { validateSectorSignal } from "./twse-sector.ts";
 import { validateTaiwan } from "./taiwan.ts";
-import { NYFED_DESK_SURVEY_ID, validateNyFedDeskSurvey } from "./nyfed-desk-survey.ts";
+import {validateDealerPolicy,DEALER_POLICY} from "./dealer-policy.ts";
+import { NYFED_DESK_SURVEY_ID, validateNyFedDeskSurvey, verifyDealerPolicy } from "./nyfed-desk-survey.ts";
 import { validateNyFedStockOutlook } from "./nyfed-stock-outlook.ts";
 import { validateJapanPortfolioFlows } from "./japan-portfolio-flows.ts";
 import { validateOnsInflation } from "./ons-inflation.ts";
@@ -233,6 +234,7 @@ export function validateSnapshot(snapshot: Snapshot, mode: "candidate" | "archiv
   validateJapanLongBonds(snapshot.signals,snapshot.cutoff);
   validateBuyback(snapshot.signals,snapshot.cutoff);
   validateDealerOutlook(snapshot.signals,snapshot.cutoff);
+  validateDealerPolicy(snapshot.signals,snapshot.cutoff);
   validateForeignDuration(snapshot.signals,snapshot.cutoff);
   validateTwInstitutions(snapshot.signals,snapshot.cutoff);
   validateFirstRateBreadth(snapshot.signals);
@@ -699,6 +701,9 @@ export async function publishSnapshot(
       const {verifyBuybackOriginals}=await import("./treasury-buybacks-source.ts");
       validateBuyback(snapshot.signals,snapshot.issuedAt);
       await verifyBuybackOriginals(root,snapshot.signals,snapshot.cutoff);
+    }
+    if (snapshot.signals.some(s=>s.id===DEALER_POLICY)) {
+      await verifyDealerPolicy(root,snapshot.signals,snapshot.cutoff);
     }
     if (snapshot.signals.some(s=>s.id===JGB_ID)) {
       const {verifyJapanOriginals}=await import("./japan-long-bonds-source.ts");

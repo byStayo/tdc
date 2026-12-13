@@ -3,6 +3,8 @@ import {isDeepStrictEqual} from "node:util";
 import {exchangeSession, trailingExchangeSessions} from "./exchange-calendar.ts";
 import {priorRegularDay} from "./regular-daily-delivery.ts";
 import {rangeInstant} from "./regular-session-range.ts";
+import {DEALER_POLICY,validateDealerPolicy} from "./dealer-policy.ts";
+import {effectiveStatus} from "./engine.ts";
 import {missingSignals} from "./registry.ts";
 import {newYorkDate} from "./time.ts";
 import type {Instrument, Signal, Snapshot} from "./types.ts";
@@ -141,15 +143,20 @@ export function replaceAnalystPanel(snapshot: Snapshot, rows: Signal[]) {
   if (rows.some(row => !isIssuerObservation(row.id))) throw Error("Unexpected analyst observation");
   const missing = missingSignals(snapshot.cutoff);
   const covered = new Set(rows.filter(s=>s.id!==REVENUE_ID).flatMap(s=>s.instruments));
+  // Professional rate revisions cover the bond view only. They never fill
+  // the issuer results gap, or the company target series used by equities.
+  validateDealerPolicy(snapshot.signals,snapshot.cutoff);
+  if(snapshot.signals.some(s=>s.id===DEALER_POLICY && effectiveStatus(s,snapshot.cutoff)==="available"))covered.add("TLT");
   const forward = rows.some(s => s.id === REVENUE_ID);
   const analyst = missing.find(s => s.id === gap)!;
   analyst.instruments = analyst.instruments.filter(i => !covered.has(i));
   const results = outstandingResults(missing.find(s => s.id === pending)!,forward);
   const signals = snapshot.signals.filter(s => !isIssuerObservation(s.id) && s.id !== gap && s.id !== pending);
-  signals.push(analyst,results,...rows);
+  const gaps=analyst.instruments.length?[analyst,results]:[results];
+  signals.push(...gaps,...rows);
   const collectionErrors = snapshot.collectionErrors.filter(msg =>
     ![gap,pending].some(id => msg.startsWith(id + ":")) && !isIssuerObservation(msg.split(":")[0]));
-  collectionErrors.push(...[analyst,results].map(s => s.id + ": " + s.instruments.join(", ") + ". " + s.summary));
+  collectionErrors.push(...gaps.map(s => s.id + ": " + s.instruments.join(", ") + ". " + s.summary));
   const updated = {...snapshot,signals,collectionErrors,sourcesAttempted:snapshot.sourcesAttempted+4};
   validateAnalystPanel(updated);
   return updated;

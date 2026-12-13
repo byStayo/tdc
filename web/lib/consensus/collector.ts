@@ -14,7 +14,7 @@ import { collectPrivateCredit } from "./private-credit.ts";
 import { collectOperfCapital } from "./operf-capital-source.ts";
 import { collectHouseholdEquity, HOUSEHOLD_EQUITY_ID } from "./household-equity.ts";
 import { collectBocSurvey } from "./boc-survey.ts";
-import { collectNyFedDeskSurvey } from "./nyfed-desk-survey.ts";
+import { collectSurveyCoverage } from "./nyfed-desk-survey.ts";
 import { collectRetailWithOriginals } from "./prospective-retail.ts";
 import { collectDealerPositionsWithStudy, DEALER_DIRECTORY } from "./dealer-study-sources.ts";
 import { collectSchwabRetailFlows } from "./schwab-retail-flows.ts";
@@ -905,8 +905,7 @@ export async function collectSnapshot(
     collectPolicyRates((url) => publicText(url, fetcher)),
     collectBocSurvey((url) => publicText(url, fetcher)),
     collectRetailWithOriginals((url) => publicBytes(url, fetcher), archiveRoot),
-    collectNyFedDeskSurvey((url) => publicBytes(url, fetcher, 2_000_000, "*/*"),
-      archiveRoot ? join(archiveRoot, ".consensus/private-nyfed-desk-survey/live") : undefined),
+    collectSurveyCoverage((url) => publicBytes(url, fetcher, 2_000_000, "*/*"), archiveRoot),
     collectJapanPortfolioFlows((url) => publicBytes(url, fetcher)),
     collectUsTrade((url) => publicText(url, fetcher)),
     collectHoldings((url) => publicText(url, fetcher)),
@@ -960,7 +959,7 @@ export async function collectSnapshot(
       ...policyRates,
       bocSurvey,
       householdOutlook,
-      deskSurvey,
+      ...deskSurvey,
       japanPortfolioFlows,
       usExports,
       ...inflationAndMoney,
@@ -1001,7 +1000,7 @@ export async function collectSnapshot(
     ...(news.pulse ? { news: news.pulse } : {}),
     ...(holdings.holdings.length ? { holdings: holdings.holdings } : {}),
     ...(optionActivity ? { optionActivity } : {}),
-    sourcesAttempted: MACRO_SERIES.length + 65 + taiwan.length + inflationAndMoney.length + REVENUE_ISSUERS.length + Number(!!optionActivity),
+    sourcesAttempted: MACRO_SERIES.length + 66 + taiwan.length + inflationAndMoney.length + REVENUE_ISSUERS.length + Number(!!optionActivity),
     collectionErrors: signals
       .filter(
         (signal) =>

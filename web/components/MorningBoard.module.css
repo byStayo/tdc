@@ -768,6 +768,41 @@
   white-space: nowrap;
   text-transform: capitalize;
 }
+.policyTable {
+  border-collapse: collapse;
+  table-layout: fixed;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  width: 100%;
+  font-size: 12px;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+.policyTable caption {
+  text-align: left;
+  font-weight: 550;
+  padding: 8px 0;
+}
+.policyTable :is(th, td) {
+  padding: 9px 0;
+  background: transparent;
+  border-bottom: 1px solid var(--border);
+  text-align: right;
+  font-weight: 450;
+  width: 29%;
+}
+.policyTable tr th:first-child {
+  width: 42%;
+  text-align: left;
+}
+.policyTable :is(thead, tbody th) {
+  color: var(--text-secondary);
+}
+.policyTable tbody tr:nth-child(2) > * {
+  font-weight: 600;
+  color: var(--text);
+}
+
 .sourceFacts {
   display: grid;
   grid-template-columns: 1fr 1fr;

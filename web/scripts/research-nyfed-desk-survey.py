@@ -250,7 +250,76 @@ def qualify(pair, reference, cal, root, collect):
     return compare_originals(pdf_ref, pdf, xls_ref, xls, reference, cal)
 
 
-def compare_originals(pdf_ref, pdf, xls_ref, xls, reference, cal):
+# Rate revisions are a distinct observation from the probability distribution.
+# Both compare ORIGINAL documents using the same policy check and meeting dates.
+CHANGE_QUESTION = "c0836050b967190ecec90b72ccfc77890bd1b7ced8627309a8e55c946eaa9efa"
+PANELS = ("Combined", "Dealer", "Participant")
+STATISTICS = ("pctl25", "pctl50", "pctl75", "count")
+
+
+def scaled(raw, factor):
+    n = Decimal(raw) * factor
+    require(n.is_finite() and -500 <= n <= 3000 and abs(n - n.to_integral_value()) < Decimal("0.0000001"),
+            "Invalid survey precision or units")
+    return int(n.to_integral_value())
+
+
+def modal_pdf(text, year):
+    # The meeting dates precede the quarters. Search only within the policy
+    # question. A change in the headings or extraction order must fail closed.
+    question = re.findall(r"Provide your estimate of the most likely outcome\s+\(i\.e\., the mode\)\s+"
+                          r"for the target federal funds rate or range,.*?midpoint of that range in "
+                          r"providing your response\.(.*?)In addition, provide your estimate of the longer",
+                          re.sub(r"\s+", " ", text), re.I)
+    require(len(question) == 1, "Missing or changed policy midpoint question in results")
+    rows = re.findall(r"((?:20\d\d(?: Q[1-4])? )+)25th Percentile ((?:-?\d+\.\d{2}% )+)"
+                      r"Median ((?:-?\d+\.\d{2}% )+)75th Percentile ((?:-?\d+\.\d{2}% )+)"
+                      r"# of Respondents ((?:\d{1,3} )+)", question[0])
+    found = []
+    for header, *cols in rows:
+        labels = re.findall(r"20\d\d(?: Q[1-4])?", header)
+        target = str(year) + " Q4"
+        if target not in labels:
+            continue
+        numbers = [col.split() for col in cols]
+        require(len(set(labels)) == len(labels) and all(len(v) == len(labels) for v in numbers),
+                "Ambiguous survey column or count")
+        i = labels.index(target)
+        found.append([scaled(v[i].removesuffix("%"), 100) for v in numbers[:3]] + [int(numbers[-1][i])])
+    require(len(found) == 1, "No unique fourth-quarter midpoint in survey PDF")
+    return found[0]
+
+
+def modal_panels(rows, year, macro):
+    target, label = f"{year}-12-31", f"{year} Q4"
+    tag = "fftr_pathofmodes"
+    expected = f"{tag}_{year}q4"
+    data = {}
+    for r in rows:
+        if r.get("value_tag") != expected and not (r.get("question_tag") == tag and r.get("horizon_date") == target):
+            continue
+        key = r["panel_type"], r["aggregation"]
+        require(key[0] in PANELS and key[1] in STATISTICS and key not in data and
+                r["survey_release_date"] == macro["distributed"] and r["survey_due_date"] == macro["responsesDue"] and
+                r["subject"] == "fed_funds_target_range" and r["question_tag"] == tag and
+                r["question_type"] == "path_of_modes" and r["question_mode"] == "levels" and
+                r["value_tag"] == expected and r["horizon_date"] == target and
+                r["top_header_value"] == r["horizon"] == label and
+                sha(" ".join(r["question_text"].lower().split()).encode()) == CHANGE_QUESTION,
+                "Changed horizon, population or question in professional estimates")
+        data[key] = scaled(r["aggregation_value"], 1 if key[1] == "count" else 10000)
+    require(len(data) == 12, "Incomplete rate forecast panels")
+    panels = [[data[name, kind] for kind in STATISTICS] for name in PANELS]
+    for lower, middle, upper, count in panels:
+        require(lower <= middle <= upper and 10 <= count <= 500, "Invalid panel size or quartiles")
+    combined, dealers, others = panels
+    require(combined[-1] == dealers[-1] + others[-1], "Panel counts do not sum to the total")
+    require(min(dealers[1], others[1]) <= combined[1] <= max(dealers[1], others[1]),
+            "Combined median falls outside the panel medians")
+    return panels
+
+
+def compare_originals(pdf_ref, pdf, xls_ref, xls, reference, cal, revision_year=None, archived_table=None):
     extract = subprocess.run(["pdftotext", "-layout", "-", "-"], input=pdf, capture_output=True, timeout=14, check=True)
     require(0 < len(extract.stdout) < MAX_BYTES, "Native result PDF did not parse")
     text = extract.stdout.decode("utf-8")
@@ -271,6 +340,14 @@ def compare_originals(pdf_ref, pdf, xls_ref, xls, reference, cal):
     require(due < meeting < minutes < posted_day, "Impossible results chronology")
     capture_date = datetime.fromisoformat(max(xls_ref["firstCapturedAt"], pdf_ref["firstCapturedAt"])).astimezone(ZoneInfo("America/New_York")).date()
     require(posted_day <= capture_date <= reference, "Native receipt or scheduled public day is outside the reference dates")
+    if revision_year is not None:
+        year = revision_year or (due.year + 1)
+        item = {"distributed": str(distributed), "responsesDue": str(due), "meeting": str(meeting),
+                "minutes": str(minutes), "posted": str(posted_day), "year": year}
+        panels = modal_panels(workbook(xls), year, item)
+        printed = archived_table(pdf, text, year) if archived_table else modal_pdf(text, year)
+        require(printed == panels[0], "Policy rate quartiles or counts disagree with the report")
+        return dict(item, panels=panels)
     yearly = sorted(d for d in distributions if d.endswith("-12-31") and date.fromisoformat(d) > posted_day)
     require(yearly, "No prospective year-end survey target at publication")
     measures = []
@@ -298,11 +375,12 @@ def check_policy(sources):
     return index, calendar
 
 
-def native_bundle():
-    raw = sys.stdin.buffer.read(14_000_001)
-    require(len(raw) <= 14_000_000, "Capture bundle is too large")
+def native_bundle(revisions=False):
+    cap = 24_000_000 if revisions else 14_000_000
+    raw = sys.stdin.buffer.read(cap + 1)
+    require(len(raw) <= cap, "Capture bundle is too large")
     data = json.loads(raw)
-    require(set(data) == {"cutoff", "sources"} and len(data["sources"]) == 7, "Invalid native source bundle")
+    require(set(data) == {"cutoff", "sources"} and len(data["sources"]) == (9 if revisions else 7), "Invalid native source bundle")
     cutoff = datetime.fromisoformat(data["cutoff"].replace("Z", "+00:00"))
     require(cutoff.tzinfo is not None, "Invalid cutoff")
     sources = []
@@ -315,6 +393,16 @@ def native_bundle():
     urls = [ref["url"] for ref, body in sources]
     require(urls[:5] == [INDEX, HUB, HUB_SCRIPT, TERMS, CALENDAR], "Unrecognized policy and calendar references")
     index, cal = check_policy(sources[:5])
+    if revisions:
+        pairs = index_pairs(index)
+        require(len(pairs) >= 2 and [tuple(urls[5:7]), tuple(urls[7:9])] == pairs[:2], "Not the latest consecutive survey results")
+        day = cutoff.astimezone(ZoneInfo("America/New_York")).date()
+        latest = compare_originals(*sources[5], *sources[6], day, cal, 0)
+        prior = compare_originals(*sources[7], *sources[8], day, cal, latest["year"])
+        require(prior["meeting"] < latest["meeting"] and prior["posted"] < latest["posted"],
+                "Unordered survey postings")
+        print(json.dumps([prior, latest]))
+        return
     require(tuple(urls[5:]) == index_pairs(index)[0], "Native documents do not match the newest released survey in the index")
     result = compare_originals(*sources[5], *sources[6], cutoff.astimezone(ZoneInfo("America/New_York")).date(), cal)
     result["firstVerifiedBy"] = max(ref["firstCapturedAt"] for ref, body in sources)
@@ -323,13 +411,14 @@ def native_bundle():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--revisions-stdin", action="store_true", help="Compare the two latest dealer policy estimates")
     parser.add_argument("--native-stdin", action="store_true", help="Verify the latest in-memory native source bundle for the publisher")
     parser.add_argument("--collect", action="store_true")
     parser.add_argument("--issues", type=int, default=1, choices=range(1, 26), metavar="1..25")
     parser.add_argument("--receipt-date", default=datetime.now(ZoneInfo("America/New_York")).date().isoformat(), help="Private capture directory YYYY-MM-DD")
     args = parser.parse_args()
-    if args.native_stdin:
-        native_bundle()
+    if args.native_stdin or args.revisions_stdin:
+        native_bundle(args.revisions_stdin)
         return 0
     reference = date.fromisoformat(args.receipt_date)
     require(reference <= datetime.now(ZoneInfo("America/New_York")).date(), "Future capture date")

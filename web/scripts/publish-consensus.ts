@@ -21,6 +21,7 @@ import { visibleSessionRanges } from "../lib/consensus/regular-session-range.ts"
 import { loadTltPremarket } from "../lib/consensus/market-history-premarket.ts";
 import { loadTltClosingTrend } from "../lib/consensus/tlt-close-preparation.ts";
 import { holdingPanel } from "../lib/consensus/holding-target-source.ts";
+import { DEALER_POLICY } from "../lib/consensus/dealer-policy.ts";
 import { isIssuerObservation, replaceAnalystPanel } from "../lib/consensus/issuer-analyst.ts";
 import {twEquityId,twBondId,replaceTwInstitutions} from "../lib/consensus/tw-institution-point.ts";
 import {loadTwInstitutions} from "../lib/consensus/tw-institution-source.ts";
@@ -226,7 +227,7 @@ snapshot = attachReview(snapshot, review);
 const hadIssuerPanel=snapshot.signals.some(s=>isIssuerObservation(s.id));
 if (!scoped || sessionInputs || analystOnly || hadIssuerPanel) {
   const daily = [...await issuerPanel(root,snapshot),...await holdingPanel(root,snapshot.cutoff)];
-  if (daily.length || hadIssuerPanel)
+  if (daily.length || hadIssuerPanel || snapshot.signals.some(s=>s.id===DEALER_POLICY))
     snapshot = replaceAnalystPanel(snapshot,daily);
 }
 if (!scoped || sessionInputs || snapshot.signals.some(s=>s.id===WHOLESALE_ID)) {

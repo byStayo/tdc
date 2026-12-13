@@ -10,6 +10,20 @@ For each fund, recompute all three one-standard-deviation moves on each of 61 da
 
 The market comparison uses the dated four-equity relative put trading breadth when no term observation is available. Require the exact breadth signal, the same four verified profiles, complete session dates and the next eligible opening. Read the same turnover rule as the registered experiment. The comparison remains descriptive. The SPY volatility control still requires 61 exact original pairs.
 
+## TLT dealer policy revisions
+
+In **TLT → Every signal → Analyst revisions**, compare two estimates for the same end-of-quarter policy rate. These are dealer forecasts of the federal funds target or range midpoint. Long Treasury yields, TLT targets, analyst recommendations and ETF returns are different measures.
+
+Each full preparation uses the [New York Fed survey index](https://www.newyorkfed.org/markets/market-intelligence/survey-of-market-expectations), its [use conditions](https://www.newyorkfed.org/privacy/termsofuse) and the [Federal Reserve minutes calendar](https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm). The forecasts share seven input requests with the probability survey and require two additional original documents from the preceding meeting. Compare the fourth quarter of the year after the newer survey in BOTH releases, including during a year change. Keep the response deadline, scheduled publication day, first verified capture, latest check and issue separate. The New York Fed specifies no intraday release time.
+
+Both workbooks must contain the same question, the same horizon and all three panels. Reconcile quartiles and counts in the combined panel with each PDF. Require that dealer and nondealer respondents sum to the published count. Subtract the earlier dealer median from the later one in integer basis points. Changes in participants can affect the comparison. On failure the publisher withholds this observation independently of the probability panel. When present it supplies the bond view's professional estimate comparison. It does not supply company earnings, replace a trial, change votes or create a forecast label.
+
+`consensus:check-collected` and the publisher reproduce the observation from the owner-only `.consensus/private-nyfed-desk-survey/live/revisions` originals. A correction has its own document digest. An unchanged refresh preserves first verification. The public drawer includes both reports and both workbooks.
+
+`npm run consensus:check-dealer-history` runs offline against the retained November 23 archive. On December 13 the check reproduced all 15 intervening releases from February 2025 through November 2026. Fourteen comparable transitions included two increases, two declines and ten unchanged observations. Six early reports required local Poppler and Tesseract to read missing font glyphs. The historical check requires exact headings and agreement for all four cells of the selected quarter. Live receipts require native PDF text. Retrospective survey comparisons provide no new prospective outcomes.
+
+© 2025, 2026 Federal Reserve Bank of New York. Content from the New York Fed subject to the Terms of Use at newyorkfed.org. Markets Group, Survey of Market Expectations.
+
 ## Long Treasury yields and inflation compensation
 
 The preparer joins the [Treasury nominal and real curves](https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_real_yield_curve) and [Federal Reserve H.15](https://www.federalreserve.gov/releases/h15/) at 20 and 30 years. It reads only completed Treasury trading days after the 6 p.m. Eastern availability threshold. Preserve issuer dates, five-session changes in basis points and separate receipt times. H.15 republishes Treasury data with a lag. Every overlapping date must agree. The nominal-minus-real yield spread also reflects liquidity and risk premiums.

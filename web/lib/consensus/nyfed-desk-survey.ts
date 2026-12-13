@@ -1,3 +1,5 @@
+import {isDeepStrictEqual} from "node:util";
+import {dealerPolicySignal, rateIdentity, DEALER_POLICY, validateDealerPolicy, type RateSurvey} from "./dealer-policy.ts";
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import { lstat, readFile } from "node:fs/promises";
@@ -44,13 +46,15 @@ type Qualified = {
   pdf: {url: string; sha256: string}; xlsx: {url: string; sha256: string};
 };
 
-function latestPair(index: string) {
+function latestPair(index: string, count=1) {
+  const pairs:string[]=[];
   for (const row of index.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)) {
     const links = [...row[1].matchAll(/href="(\/medialibrary\/media\/markets\/survey\/(20\d{2})\/([a-z]+)-(20\d{2})-(sme-results\.pdf|data\.xlsx))"/g)];
     if (!links.some(l => l[5] === "sme-results.pdf")) continue;
     if (links.length !== 2 || links[0][5] !== "sme-results.pdf" || links[1][5] !== "data.xlsx" ||
         links.some(l=>l[2] !== l[4] || l[2] !== links[0][2] || l[3] !== links[0][3])) throw Error("Invalid native NY Fed survey links");
-    return links.map(l=>origin+l[1]);
+    pairs.push(...links.map(l=>origin+l[1]));
+    if(pairs.length===2*count)return pairs;
   }
   throw Error("Missing paired NY Fed survey original and spreadsheet");
 }
@@ -154,26 +158,30 @@ export function validateNyFedDeskSurvey(s: Signal, cutoff: string) {
   })) throw Error("NY Fed survey values differ from their verified bins");
 }
 
-async function readReceipt(path: string) {
+async function readReceipt<T=Receipt>(path: string, limit=14_000_000) {
   const st=await lstat(path);
-  if(!st.isFile() || st.mode & 0o077 || !st.size || st.size>14_000_000) throw Error("Invalid private NY Fed survey receipt");
-  return JSON.parse(await readFile(path,"utf8")) as Receipt;
+  if(!st.isFile() || st.mode & 0o077 || !st.size || st.size>limit) throw Error("Invalid private NY Fed survey receipt");
+  return JSON.parse(await readFile(path,"utf8")) as T;
 }
-async function evaluate(receipt: Receipt, cutoff: string, observedBy?: string): Promise<WithSurvey> {
-  if(receipt.version!==1 || !Array.isArray(receipt.sources) || receipt.sources.length!==7 || !instant(cutoff)) throw Error("Invalid native NY Fed survey archive");
+async function parseOriginals<T>(receipt: Receipt, cutoff: string, mode:"--native-stdin"|"--revisions-stdin") {
+  const count=mode==="--native-stdin"?7:9;
+  if(receipt.version!==1 || !Array.isArray(receipt.sources) || receipt.sources.length!==count || !instant(cutoff)) throw Error("Invalid native NY Fed survey archive");
   const sources=receipt.sources.map(p=>{
     const b=gunzipSync(Buffer.from(p.gzip,"base64"),{maxOutputLength:limit});
     checkCapture({bytes:b,retrievedAt:p.retrievedAt,sha256:p.sha256},cutoff);
     return {url:p.url,retrievedAt:p.retrievedAt,sha256:p.sha256,base64:b.toString("base64")};
   });
-  const q=await new Promise<Qualified>((ok,fail)=>{
-    const child=execFile("python3",[parser,"--native-stdin"],{timeout:20_000,maxBuffer:100_000},(error,out)=>{
+  return new Promise<T>((ok,fail)=>{
+    const child=execFile("python3",["-B",parser,mode],{timeout:20_000,maxBuffer:100_000},(error,out)=>{
       if(error) return fail(error);
       try {ok(JSON.parse(out));} catch(err){fail(err);}
     });
     child.stdin?.on("error",fail);
     child.stdin?.end(JSON.stringify({cutoff,sources}));
   });
+}
+async function evaluate(receipt: Receipt, cutoff: string, observedBy?: string): Promise<WithSurvey> {
+  const q=await parseOriginals<Qualified>(receipt,cutoff,"--native-stdin");
   const target=q.surveys.find(t=>t.targetDate>newYorkDate(cutoff));
   if(!target) throw Error("NY Fed survey produced no future target at first publication");
   const e:Evidence={version:1,distributed:q.distributed,responsesDue:q.responsesDue,elapsedMeetingTarget:q.elapsedMeetingTarget,
@@ -216,4 +224,95 @@ export async function collectNyFedDeskSurvey(read: (url:string)=>Promise<Capture
   } catch(error) {
     return {...base(now()),failureKind:sourceFailureKind(error)};
   }
+}
+
+const surveyDirectory = ".consensus/private-nyfed-desk-survey/live";
+async function policyFromReceipt(receipt:Receipt,cutoff:string,checkedAt?:string){
+  const [previous,current]=await parseOriginals<[RateSurvey,RateSurvey]>(receipt,cutoff,"--revisions-stdin");
+  const documents=receipt.sources.slice(5).map(({url,sha256})=>({url,sha256}));
+  const firstVerifiedAt=receipt.sources.map(s=>s.retrievedAt).sort().at(-1)!;
+  for(const [i,doc] of receipt.sources.slice(5).entries()){
+    if(newYorkDate(doc.retrievedAt)<(i<2?current:previous).posted)
+      throw Error("A dealer document precedes the scheduled release");
+  }
+  return dealerPolicySignal({version:1,previous,current,documents,firstVerifiedAt},checkedAt??firstVerifiedAt,cutoff);
+}
+
+function checkPath(directory:string,signal:Signal){
+  return resolve(directory, "checks", sha(signal.source.sha256+"@"+signal.source.retrievedAt)+".json");
+}
+async function checkRefresh(directory:string, signal:Signal, sources?:Packed[]){
+  const path=checkPath(directory,signal);
+  if(sources){
+    await durableDirectory(resolve(directory,"checks"),0o700);
+    const refresh={version:1,sources:sources.map(({url,sha256,retrievedAt})=>({url,sha256,retrievedAt}))};
+    try {await durableJSON(path,refresh,true);}
+    catch(error) {
+      if((error as NodeJS.ErrnoException).code!=="EEXIST")throw error;
+    }
+  }
+  const {version,sources:verified}=await readReceipt<{version:number;sources:Omit<Packed,"gzip">[]}>(path,12000);
+  if(version!==1 || !Array.isArray(verified) || verified.length!==9 ||
+     verified.some(d=>!instant(d.retrievedAt) || !fingerprint(d.sha256)) ||
+     verified.map(d=>d.retrievedAt).sort().at(-1)!==signal.source.retrievedAt ||
+     !isDeepStrictEqual(verified.slice(0,5).map(d=>d.url),fixedSources) ||
+     !isDeepStrictEqual(verified.slice(5).map(({url,sha256})=>({url,sha256})),signal.dealerPolicy?.documents) ||
+     (sources && !isDeepStrictEqual(verified,sources.map(({url,sha256,retrievedAt})=>({url,sha256,retrievedAt})))))
+    throw Error("No matching dealer survey refresh");
+}
+export async function verifyDealerPolicy(root:string,signals:Signal[],cutoff:string){
+  validateDealerPolicy(signals,cutoff);
+  const signal=signals.find(s=>s.id===DEALER_POLICY);
+  if(!signal)return;
+  const directory=resolve(root,surveyDirectory,"revisions");
+  await checkRefresh(directory,signal);
+  const path=resolve(directory,signal.source.sha256+".json");
+  const replay=await policyFromReceipt(await readReceipt(path,24_000_000),cutoff,signal.source.retrievedAt);
+  if(!isDeepStrictEqual(signal,replay))throw Error("Dealer rate revisions differ from the retained surveys");
+}
+
+// Fetch each source at most once. A missing older report must never suppress the
+// current probability distribution, which has its own evidence and age rules.
+export async function collectSurveyCoverage(read:(url:string)=>Promise<Capture>,root?:string,now=()=>new Date().toISOString()){
+  const directory=root?resolve(root,surveyDirectory):undefined;
+  const cache=new Map<string,Promise<Capture>>();
+  const once=(url:string)=>{
+    let r=cache.get(url);
+    if(!r){r=read(url);cache.set(url,r);}
+    return r;
+  };
+  const desk=await collectNyFedDeskSurvey(once,directory,now);
+  const rows:Signal[]=[desk];
+  if(desk.status!=="available")return rows;
+  try {
+    const links=latestPair((await once(NYFED_SURVEY_INDEX)).bytes.toString("utf8"),2);
+    const captures=await Promise.all([...fixedSources,...links].map(async url=>({url,...await once(url)})));
+    const cutoff=now();
+    const sources=captures.map(c=>{
+      checkCapture(c,cutoff);
+      return {url:c.url,sha256:c.sha256,retrievedAt:c.retrievedAt,gzip:gzipSync(c.bytes).toString("base64")};
+    });
+    const receipt:Receipt={version:1,sources};
+    let signal=await policyFromReceipt(receipt,cutoff);
+    if(directory){
+      const dir=resolve(directory,"revisions");
+      await durableDirectory(dir,0o700);
+      const path=resolve(dir,rateIdentity(sources.slice(5))+".json");
+      try {await durableJSON(path,receipt,true);}
+      catch(error){
+        if((error as NodeJS.ErrnoException).code!=="EEXIST")throw error;
+        const replay=await policyFromReceipt(await readReceipt(path,24_000_000),cutoff,signal.source.retrievedAt);
+        if(!isDeepStrictEqual(signal.dealerPolicy?.documents,replay.dealerPolicy?.documents) ||
+           !isDeepStrictEqual(signal.dealerPolicy?.current,replay.dealerPolicy?.current) ||
+           !isDeepStrictEqual(signal.dealerPolicy?.previous,replay.dealerPolicy?.previous))
+          throw Error("The stored dealer evidence no longer matches the fresh observations");
+        signal=replay;
+      }
+      await checkRefresh(dir,signal,sources);
+    }
+    rows.push(signal);
+  }catch(error){
+    console.warn("No verified pair of dealer policy forecasts ("+sourceFailureKind(error)+").");
+  }
+  return rows;
 }

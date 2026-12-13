@@ -71,9 +71,11 @@ export interface Signal {
   scores: Record<Horizon, number | null>;
   staleAfterDays: number;
   unit: string;
-  /** Original management range and a separately filed consolidated quarterly result. */
+  /** Policy forecast for an identical future period in two consecutive dealer surveys. */
+  dealerPolicy?: import("./dealer-policy.ts").DealerPolicyEvidence;
   /** First retrieval of the newest original dealer survey PDF. A refreshed index never resets it. */
   dealerFirstSeenAt?: string;
+  /** Original management range and a separately filed consolidated quarterly result. */
   issuerGuidance?: import("./issuer-guidance-match.ts").IssuerGuidanceMatch;
   /** Attributed prediction-market observations. No direct settlement or voting use. */
   eventOdds?: import("./event-odds.ts").EventOdds;
