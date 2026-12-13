@@ -4,8 +4,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { socialStatus } from "../lib/consensus/private-social-status.ts";
+import { acquirePublicationLock } from "../lib/publication-lock.ts";
 import { durableJSON } from "../lib/publication-storage.ts";
-import { collectStocktwits, privateStocktwits } from "../lib/consensus/stocktwits.ts";
+import { collectStocktwits, privateStocktwits, weekdayStocktwits } from "../lib/consensus/stocktwits.ts";
 
 const funds=[["SPY",7271,"NYSEArca"],["QQQ",9581,"NASDAQ"],["IWM",5930,"NYSEArca"],
   ["DIA",4979,"NYSEArca"],["TLT",7428,"NASDAQ"]] as const;
@@ -138,4 +139,31 @@ test("the digest reserves the private visit before fetching and writes only anon
   assert.equal(expired.stocktwitsExpiresAt,null);
   assert.ok(expired.stocktwits.every(s=>s.tags==="Withheld"));
   assert.ok(JSON.parse(data).readings.every((s:{text:unknown;tagVsText:unknown})=>s.text===null && s.tagVsText===null));
+});
+
+test("weekday evidence never touches X, Instagram or the following digest and preserves a competing lock",async t=>{
+  const root=await mkdtemp(join(tmpdir(),"tdc-weekday-st-"));
+  t.after(()=>rm(root,{force:true,recursive:true}));
+  const folder=join(root,".editorial");
+  await durableJSON(join(folder,"following-config.json"),{xPublic:{bearerToken:"synthetic"}});
+  const path=join(folder,"following-digest.json");
+  await durableJSON(path,{unchanged:true});
+  const requests:string[]=[];
+  t.mock.method(globalThis,"fetch",async(url:string)=>{
+    requests.push(url);
+    return new Response(null,{status:429});
+  });
+  const lock=join(folder,"following-digest.lock");
+  const release=await acquirePublicationLock(root,"test-digest","following-digest.lock");
+  try {
+    const original=await readFile(lock,"utf8");
+    await assert.rejects(weekdayStocktwits(root),/busy/);
+    assert.equal(await readFile(lock,"utf8"),original);
+    assert.deepEqual(requests,[]);
+  } finally { await release(); }
+  const summary=await weekdayStocktwits(root);
+  assert.equal(summary.status,"unavailable");
+  assert.deepEqual(requests,["https://api.stocktwits.com/api/2/streams/symbol/SPY.json?limit=30"]);
+  assert.deepEqual(JSON.parse(await readFile(path,"utf8")),{unchanged:true});
+  assert.doesNotMatch(JSON.stringify(summary),/synthetic|participants|body|username/);
 });

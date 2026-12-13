@@ -1,5 +1,13 @@
 # Prospective coverage by family
 
+## December 12 forward inventory
+
+The publisher registered a [second events comparison](../lib/consensus/inflation-odds-study-policy.ts) at 11:35:17 p.m. Eastern. The original Treasury auction comparison remains limited to TLT. The new SPY hypothesis tests whether lower implied odds of accelerating core inflation help explain the next session after controlling for the previous BLS reading. Only fresh, post-registration observations can enter. The first live replay exercised the importer and supplied no training label.
+
+There are now 12 policies across 11 of the 12 families without a daily market vote and 26 fund-level cohorts. Social still needs independent annotations and a permitted forward sample. The [Stocktwits diagnostics](BLUESKY_SAMPLE.md#stocktwits-private-coverage) isolate self-applied sentiment tags from the blind review. Neither discussion volume nor an author tag changes the model.
+
+## November 24 snapshot
+
 At 1:43 p.m. New York on November 24, liquidity, rates and FX voted on the daily market. Institutional positioning and capital flows also voted weekly and monthly. Eleven of the twelve other daily families have registered studies connecting a pre-open ETF observation with its first verified outcome. On the publishing host, five November 24 decisions are awaiting settlement, four equity premarket and one SPY options. The two new registrations are TLT Treasury auctions and QQQ issuer earnings. Social still requires an independently labelled sample. [As-issued edition](https://thedailyconsensus.com/consensus/2026-11-24T18-43-39-817Z.json) · [All families by horizon](https://thedailyconsensus.com/research/connections.html#family-status)
 
 The source counts below are the edition’s current MARKET observations. The study column describes the fund-level experiment. After-open expiry removed the MARKET premarket observation. Four funds still had genuine morning captures for that day.

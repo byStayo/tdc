@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import { setTimeout as pause } from "node:timers/promises";
+import { acquirePublicationLock, finishPublicationLock } from "../publication-lock.ts";
 import { durableJSON } from "../publication-storage.ts";
 import { marketInstruments, MINIMUM_PARTICIPANTS, X_STANCE_METHOD, xStanceAnalysis,
   type CueCounts, type LanguageCue } from "./bluesky.ts";
@@ -198,4 +199,22 @@ export async function privateStocktwits(folder:string,cutoff:string) {
     await durableJSON(join(folder,"stocktwits-current.json"),sample);
     return sample;
   } catch { return {status:"unavailable"} as const; }
+}
+
+/** The existing weekday harvester omits account-connected following feeds.
+ * This public-only endpoint neither loads their config nor writes their digest. */
+export async function weekdayStocktwits(root:string) {
+  const release=await acquirePublicationLock(root,"stocktwits-coverage","following-digest.lock");
+  let failure:{error:unknown}|undefined;
+  try {
+    const result=await privateStocktwits(join(root,".editorial"),new Date(Date.now()-15_000).toISOString());
+    if (!("readings" in result)) return {status:result.status};
+    return {status:result.status,cutoff:result.cutoff,expiresAt:result.expiresAt,
+      streams:result.readings.map(({instrument,state})=>({instrument,state}))};
+  } catch(error) {
+    failure={error};
+    throw error;
+  } finally {
+    await finishPublicationLock(release,failure);
+  }
 }

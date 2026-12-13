@@ -4,7 +4,7 @@ The free [Jetstream v2 live tail](https://bsky.network/docs/jetstream/) is a sep
 
 ## Stocktwits private coverage
 
-`npm run editorial:feeds -- --free-only` includes a separate Stocktwits source. This is also part of the normal following digest. The [official public MCP](https://github.com/stocktwits/stocktwits-mcp/blob/main/src/index.ts) documents a 30-row limit on the developer API. The [service terms](https://stocktwits.com/terms) govern use. Keep this as a private, current-only text check. Use no login or paid endpoint. No redistribution, training or live call is enabled by this integration.
+`npm run editorial:feeds -- --free-only` includes a separate Stocktwits source. The normal following digest includes it. The existing weekday harvester checks this public API in parallel with other evidence, without loading the account configuration, using X credits, or overwriting the following digest. Public-only preparation omits private social checks. The [official public MCP](https://github.com/stocktwits/stocktwits-mcp/blob/main/src/index.ts) documents a 30-row limit on the developer API. The [service terms](https://stocktwits.com/terms) govern use. Keep this as a private, current-only text check. Use no login or paid endpoint. No redistribution, training or live call is enabled by this integration.
 
 Each visit checks the five US ETF listings and follows the provider's decreasing page cursor in rounds until it reaches 24 hours, the end of a stream or 20 pages per fund. The visit reserves at most 100 requests for 65 minutes. Each request has 35 seconds and the whole visit has 210 seconds. Access and rate-limit responses stop further requests. A page cap is explicitly partial. A timeout, changed listing or duplicated cursor suppresses that fund.
 

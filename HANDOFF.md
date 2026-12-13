@@ -1,3 +1,11 @@
+## December 12 at 11:37 p.m. Eastern · Dated market odds and a free social check
+
+Commit `5b79fb32dfc6e156b087b8cc5badfe4fcdbb76f8` wired two credited [daily event datasets](web/docs/CONSENSUS_OPERATIONS.md#daily-inflation-and-fed-market-data) and a [separate SPY study](web/docs/PROSPECTIVE_FAMILY_COVERAGE.md#december-12-forward-inventory). Registration was recorded at 04:35:17.671 UTC on December 13. The earlier live CPI quote is ineligible. Twelve policies now cover 26 cohorts across eleven research families. The original TLT auction, holdouts, production model and scoring rules are unchanged.
+
+All five [Stocktwits streams](web/docs/BLUESKY_SAMPLE.md#stocktwits-private-coverage) delivered a recent page. The first bounded free digest reached the 24-hour boundary on IWM, DIA and TLT. It withheld SPY and QQQ after timeouts. The retry policy lengthens the time budget without increasing the number of requests. The existing weekday evidence command checks only the public stream under the following-digest lock. It does not read account configuration or use X credits. No scheduler was changed. The new social check keeps aggregate counts and delivery states. It omits participant identities and posts.
+
+The release path passed 29 focused tests including interruption recovery and publication integrity. Eight checks covered weekday separation and the private feed. The two market readings replayed offline. The chart maintained its two panels and all three data bars without overflow at 320, 390, 760 and 1280 pixels.
+
 ## December 12 at 10:49 p.m. Eastern · Regular price requests repaired
 
 The daily collectors split requests around Sunday records observed on December 6. A five-fund [private replay](web/docs/FREE_FEED_PATH.md#december-12-five-fund-price-review) matched every ordinary session and both issuer payments. QQQ, IWM and DIA had short-day discrepancies. Python and TypeScript reproduced the 195 comparisons and receipt hash `196f5372af76f20cb2fc0443c87f1118ba568423f89e5caa52c59a804944e6e4`. The 35 focused tests passed. Five checks reran after hardening disabled or malformed receipt handling. Targeted type checks passed. No forecast, sale, paid activation or outcome resulted from this trial.

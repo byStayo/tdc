@@ -3,6 +3,7 @@ export function editorialPreparationMode(args: string[]) {
     throw new Error("Usage: npm run editorial:prepare -- [--public-only | --weekday]");
   return {
     following: args.length === 0,
+    stocktwitsOnly: args[0] === "--weekday",
     freePriceAccount: args[0] !== "--public-only",
   };
 }
