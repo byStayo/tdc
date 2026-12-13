@@ -35,6 +35,17 @@ export function checkBinding(config:string, org?:string, projectId?:string) {
   return {projectName:project,orgId:p.orgId as string,projectId:p.projectId as string};
 }
 
+/** Determine intent from process start. Checkout, locks and public history
+ * checks may themselves consume the last seconds before the opening. */
+export function releaseWitness(mode:ReturnType<typeof releaseArgs>["mode"],startedAt:string,
+  opening:string|null|undefined,at:string) {
+  if(mode!=="--deploy"||!opening)return "none";
+  if([startedAt,opening,at].some(d=>!Number.isFinite(Date.parse(d))||new Date(d).toISOString()!==d)||at<startedAt)
+    throw Error("Invalid release clock");
+  if(startedAt>=opening)return "after_open";
+  return at<opening?"check":"missed";
+}
+
 export function deploymentUrl(output:string) {
   const value=output.trim();
   const prefix="https://"+project+"-", suffix="-"+team+".vercel.app";

@@ -5,7 +5,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { execFileSync } from "node:child_process";
 import { archiveArguments, archivePaths, canonicalDeployment, checkBinding, deliveryState, deploymentUrl, host, listedDeployments,
-  markSubmission, project, releaseArgs, team, verifyAction } from "../lib/consensus/release-checks.ts";
+  markSubmission, project, releaseArgs, releaseWitness, team, verifyAction } from "../lib/consensus/release-checks.ts";
 import { verify, verifyBeforeOpening } from "../scripts/verify-live-consensus.ts";
 
 const commit="3".repeat(40);
@@ -121,4 +121,19 @@ test("a lost response leaves an immutable receipt blocking both restarts and a c
     assert.equal(saved.baseDeployment,base.id);
     assert.equal((await stat(join(dir,name))).mode & 0o077,0);
   } finally {await rm(home,{recursive:true,force:true});}
+});
+
+test("preflight or build delays cannot erase an intended pre-open check",()=>{
+  const open="2026-12-14T14:30:00.000Z",before="2026-12-14T14:29:59.999Z",later="2026-12-14T14:30:03.100Z";
+  const evening="2026-12-13T23:30:00.000Z";
+  assert.equal(releaseWitness("--deploy",evening,open,before),"check");
+  assert.equal(releaseWitness("--deploy",before,open,open),"missed");
+  assert.equal(releaseWitness("--deploy",evening,open,later),"missed");
+  assert.equal(releaseWitness("--deploy",open,open,later),"after_open");
+  assert.equal(releaseWitness("--deploy",later,open,later),"after_open");
+  for (const mode of ["--verify","--preflight","--check"] as const)
+    assert.equal(releaseWitness(mode,before,open,later),"none");
+  assert.equal(releaseWitness("--deploy",before,null,later),"none");
+  assert.throws(()=>releaseWitness("--deploy",before,open,evening),/clock/);
+  assert.throws(()=>releaseWitness("--deploy",evening,"invalid",before),/clock/);
 });

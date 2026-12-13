@@ -14,12 +14,13 @@ import { verifyPublicationTree } from "../lib/consensus/history.ts";
 import { PUBLIC_ORIGIN } from "../lib/consensus/preopen-receipt.ts";
 import { QUARTERLY_PRICE_FILE } from "../lib/consensus/quarterly-price-check.ts";
 import { archiveArguments, archivePaths, canonicalDeployment, checkBinding, deliveryState, deploymentUrl,
-  host, listedDeployments, markSubmission, project, releaseArgs, team, verifyAction } from "../lib/consensus/release-checks.ts";
+  host, listedDeployments, markSubmission, project, releaseArgs, releaseWitness, team, verifyAction } from "../lib/consensus/release-checks.ts";
 import type { HistoryEntry, Snapshot } from "../lib/consensus/types.ts";
 import { acquirePublicationLock, finishPublicationLock } from "../lib/publication-lock.ts";
 import { durableJSON } from "../lib/publication-storage.ts";
 import { verify, verifyBeforeOpening } from "./verify-live-consensus.ts";
 
+const startedAt=new Date(performance.timeOrigin).toISOString();
 const root=fileURLToPath(new URL("../",import.meta.url));
 const args=releaseArgs(process.argv.slice(2));
 const receipts=join(root,".editorial","releases");
@@ -150,7 +151,6 @@ async function run() {
     const identity={commit:pin,edition:current.id,archiveSha256:sha(bytes),issues:history.length};
     const session=nextRuleTarget(current.issuedAt);
     const opening=session && exchangeSession(session)?.openAt;
-    const plannedWitness=!!(args.mode==="--deploy" && opening && new Date().toISOString()<opening);
     let url=before.url;
     if (args.mode!=="--verify") {
       const stage=await mkdtemp(join(tmpdir(),"tdc-reviewed-"));
@@ -175,8 +175,9 @@ async function run() {
     if (live.url!==url || (args.mode==="--deploy" && !(await byCommit(pin)).includes(live.url)))
       throw Error("The canonical production deployment differs from the submitted commit. Reconcile without resubmitting");
     await checkout();
-    const capture=plannedWitness && opening && new Date().toISOString()<opening;
-    if (plannedWitness && !capture) {
+    const witness=releaseWitness(args.mode,startedAt,opening,new Date().toISOString());
+    const capture=witness==="check";
+    if (witness==="missed") {
       console.error("The release crossed the opening. No pre-open receipt can be recorded");
       process.exitCode=2;
     }
@@ -185,7 +186,7 @@ async function run() {
     const extra=await verifyPublicExtras(current,!!capture);
     if ((await canonical()).id!==live.id) throw Error("The canonical site moved during live checks");
     const status=process.exitCode?"opening_needs_attention":"verified";
-    const receipt={...identity,...extra,status,deployment:live.id,url,checkedAt:new Date().toISOString(),
+    const receipt={...identity,...extra,status,deployment:live.id,url,startedAt,witness,checkedAt:new Date().toISOString(),
       preopenTarget:capture?session:null};
     const name=args.mode==="--verify"?pin+".verification":pin+".delivery";
     await durableJSON(join(receipts,name+".json"),receipt,args.mode==="--deploy");
