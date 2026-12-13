@@ -3,7 +3,7 @@ import { setTimeout as pause } from "node:timers/promises";
 import { acquirePublicationLock, finishPublicationLock } from "../publication-lock.ts";
 import { durableJSON } from "../publication-storage.ts";
 import { marketInstruments, MINIMUM_PARTICIPANTS, X_STANCE_METHOD, xStanceAnalysis,
-  type CueCounts, type LanguageCue } from "./bluesky.ts";
+  type CueCounts, type LanguageCue, type XAbstentionReason } from "./bluesky.ts";
 import { readResearchReceipt } from "./research-price-capture.ts";
 
 // The provider's public MCP uses /streams/symbol/{symbol}.json with
@@ -17,7 +17,7 @@ const funds=Object.keys(listings) as Fund[];
 const day=86_400_000, limit=30, maxPages=20;
 const method="stocktwits-native-single-fund-v1";
 type Stance="upward"|"downward";
-type Contribution={ author:number; at:number; id:number; text:string; tag:Stance|null; cue:LanguageCue };
+type Contribution={ author:number; at:number; id:number; text:string; tag:Stance|null; cue:LanguageCue; reason:XAbstentionReason|null };
 type State="window"|"end"|"page_limit"|"timeout"|"transport"|"access"|"rate_limited"|"invalid"|"skipped";
 type Frame={ symbol:Fund; cursor:number|null; received:number; pages:number; inside:number;
   observations:Contribution[]; state:State|null; lastAt:number };
@@ -55,8 +55,11 @@ function original(row:Record<string,unknown>,fund:Fund,post:number,at:number):Co
   if (tag!==undefined && tag!==null && tag!=="Bullish" && tag!=="Bearish") fail();
   const normalized=text.toLowerCase().replace(/https?:\/\/\S+/g," ").replace(/\s+/g," ").trim();
   // The text parser never gets the platform's own label.
-  const cue=xStanceAnalysis(text).cues[fund] ?? "unclassified";
-  return { author:account,at,id:post,text:normalized,tag:tag==="Bullish"?"upward":tag==="Bearish"?"downward":null,cue };
+  const result=xStanceAnalysis(text);
+  const cue=result.cues[fund] ?? "unclassified";
+  // An explicit market-wide view may coexist with no call on this fund.
+  const reason=cue==="unclassified" ? (result.abstentionReason ?? "noAttachedDirection") : null;
+  return { author:account,at,id:post,text:normalized,tag:tag==="Bullish"?"upward":tag==="Bearish"?"downward":null,cue,reason };
 }
 
 function accept(frame:Frame,data:unknown,cutoff:number,observedAt:number) {
@@ -103,6 +106,7 @@ function summarize(frame:Frame) {
   }
   const people=new Set<number>();
   const predicted=counts(), cross={upward:counts(),downward:counts()};
+  const reasons:Record<XAbstentionReason,number>={guardedContext:0,noSingleSubject:0,noAttachedDirection:0};
   let tagged=0,duplicates=0;
   if (usable) for (const r of frame.observations) {
     // Preserve the latest eligible row per author, even if untagged.
@@ -111,12 +115,16 @@ function summarize(frame:Frame) {
     if (people.has(r.author)) continue;
     people.add(r.author);
     predicted[r.cue]++;
+    if (r.reason) reasons[r.reason]++;
     if (r.tag) { tagged++;cross[r.tag][r.cue]++; }
   }
   return { instrument:frame.symbol,state,complete,pages:frame.pages,received:frame.received,
     withinWindow:usable ? frame.inside : null,originals:usable ? frame.observations.length : null,
     copied:usable ? duplicates : null,participants:usable ? people.size : null,
     text:people.size>=MINIMUM_PARTICIPANTS ? predicted : null,
+    // Suppress the diagnostic independently, including a small subset
+    // inside an otherwise large stream. No raw phrases or tag linkage.
+    abstentions:predicted.unclassified>=MINIMUM_PARTICIPANTS ? reasons : null,
     taggedParticipants:usable ? tagged : null,
     // This is disagreement with self-applied tags, never the blind benchmark.
     tagVsText:tagged>=MINIMUM_PARTICIPANTS ? cross : null };

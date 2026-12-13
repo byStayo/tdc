@@ -9,6 +9,7 @@ import { completedListingWindow, reviewListingWindow } from "../lib/consensus/li
 import { collectSessionMonitor } from "../lib/consensus/session-monitor.ts";
 import { prepareKibotPrimary } from "../lib/consensus/kibot-eod-primary.ts";
 import { prepareFirstRateRanges } from "../lib/consensus/firstrate-ranges.ts";
+import { prepareTltCoreRange } from "../lib/consensus/tlt-core-range.ts";
 import { prepareTltPremarket } from "../lib/consensus/market-history-premarket.ts";
 import { prepareMarketHistoryRanges } from "../lib/consensus/market-history-ranges.ts";
 import { prepareReviewSources } from "../lib/consensus/review-sources.ts";
@@ -80,6 +81,8 @@ try {
   // Check both keyless sources in public-only mode too. Only the explicit
   // review command writes the public monitor, never daily preparation.
   const sessionMonitor = await collectSessionMonitor(PROJECT_ROOT).catch(() => null);
+  const tltCoreRange = mode.freePriceAccount ?
+    await prepareTltCoreRange(PROJECT_ROOT).catch(()=>({status:"unverified"})) : {status:"skipped_public_only"};
   // Batch official closing executions once per completed week. Never feed the comparison to settlement or scoring.
   const lastComplete = sessionMonitor?.funds[0]?.regular?.session;
   const listingComparison = lastComplete && sessionMonitor.funds.every(f => f.regular?.session === lastComplete)
@@ -132,6 +135,7 @@ try {
     sessionMonitor,
     listingComparison,
     tltPremarket,
+    tltCoreRange,
     tltClosingTrend,
     tltSettlementQualification,
     kibotSubscriber,

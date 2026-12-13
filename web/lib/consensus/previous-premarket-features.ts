@@ -9,7 +9,7 @@ import { firstRatePremarketSignal, type PremarketSample } from "./firstrate-prem
 import { replayFirstRateRange } from "./firstrate-ranges.ts";
 import { digest } from "./history.ts";
 import { loadTltPremarket } from "./market-history-premarket.ts";
-import { reviewedMarketHistoryRangeSources } from "./market-history-ranges.ts";
+import { observedMarketHistoryRange } from "./market-history-ranges.ts";
 import { RANGE_FUNDS, rangeInstant, validateSessionRanges, type RangeFund, type SessionRange } from "./regular-session-range.ts";
 import { readResearchReceipt } from "./research-price-capture.ts";
 import { TLT_PREMARKET_ID } from "./tlt-premarket-signal.ts";
@@ -123,12 +123,12 @@ export async function readPreviousPremarketFeature(
 
     failure = "native-regular-range-not-verified-at-cutoff";
     const [hourly, equity] = await Promise.all([
-      reviewedMarketHistoryRangeSources(root, instrument, session, snapshot.cutoff),
+      observedMarketHistoryRange(root, instrument, session, snapshot.cutoff),
       instrument === "TLT" ? null : equityRange(root, instrument, session, snapshot.cutoff),
     ]);
     if (equity && equity.originalSha !== signal.source.sha256) return unavailable("firstrate-source-originals-disagree");
-    if (hourly && equity && hourly.row.closeFifth !== equity.row.closeFifth) return unavailable("regular-range-sources-disagree");
-    const selected = row.source === "firstrate" ? equity?.row : hourly?.row;
+    if (hourly && equity && hourly.closeFifth !== equity.row.closeFifth) return unavailable("regular-range-sources-disagree");
+    const selected = row.source === "firstrate" ? equity?.row : hourly;
     if (!selected || !isDeepStrictEqual({ ...selected, source: selected.source ?? "market-history" },
         { ...row, source: row.source ?? "market-history" })) return unavailable(failure);
 

@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { adjustETFPrices, ETF_CASH_SOURCES, officialCashLocation, type CashDistribution } from "./corporate-adjustment.ts";
 import { exchangeSession, exchangeSessions } from "./exchange-calendar.ts";
 import type { PriceEvidence, SessionPrice } from "./evaluation.ts";
+import { FIRST_RATE_LOCAL_REPLAY_MS } from "./firstrate-technicals.ts";
 import { confirmedHoldingPeriods } from "./holding-periods.ts";
 import { digest } from "./history.ts";
 import { readNasdaqHistoricalControl } from "./kibot-session-witnesses.ts";
@@ -56,7 +57,7 @@ export async function readTltIssuer(root: string, location: IssuerLocation, asOf
   if (fingerprint(input) !== meta.sha256) throw new Error("TLT issuer original differs from its capture");
   const output = execFileSync("python3", ["-B", "-c", "import json,sys\nfrom issuer_corporate_actions import issuer_cash\n" +
     "print(json.dumps(issuer_cash('TLT',sys.stdin.buffer.read(),'2002-01-01')))"],
-  { cwd: issuerScripts, input, encoding: "utf8", timeout: 10_000, maxBuffer: 100_000 });
+  { cwd: issuerScripts, input, encoding: "utf8", timeout: FIRST_RATE_LOCAL_REPLAY_MS, maxBuffer: 100_000 });
   const decoded = JSON.parse(output) as { symbol: string; source: string; sha256: string; cash: CashDistribution[] };
   if (decoded.source !== ETF_CASH_SOURCES.TLT || decoded.symbol !== "TLT" || decoded.sha256 !== meta.sha256 || !decoded.cash.length)
     throw new Error("TLT issuer history could not be reproduced");

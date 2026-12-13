@@ -49,6 +49,24 @@ test("all five public streams use bounded, anonymous API calls and compare singl
   assert.doesNotMatch(JSON.stringify(report),/private-name|81000|94000|Example|will rise|https?:/);
 });
 
+test("suppressed calls have anonymous reason totals only when ten distinct accounts abstain",async()=>{
+  for(const count of [9,10,12]){
+    const result=await collectStocktwits(cutoff,async url=>{
+      const d=fixture(url);
+      for(let i=0;i<count;i++)
+        d.messages[i].body="$"+d.symbol.symbol+(i<5 ? " will rise if inflation eases " : " volume chart ")+i;
+      return response(d);
+    });
+    for(const r of result.readings){
+      assert.equal(r.participants,12);
+      assert.equal(r.text?.unclassified,count);
+      assert.deepEqual(r.abstentions,count<10 ? null :
+        {guardedContext:5,noSingleSubject:0,noAttachedDirection:count-5});
+    }
+    assert.doesNotMatch(JSON.stringify(result),/volume chart|eases|private-name|81000|94000/i);
+  }
+});
+
 test("tag threshold is separate from discussion size and an untagged latest post cannot inherit an older tag",async()=>{
   const r=await collectStocktwits(cutoff,async url=>{
     const d=fixture(url,22),m=d.messages;

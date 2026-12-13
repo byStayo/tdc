@@ -12,6 +12,10 @@ Exclude reshares, replies, discussions, cross-fund mentions, ambiguous labels an
 
 Only the current private summaries go to `.editorial/stocktwits-current.json` and `.editorial/following-digest.json`. The board drops delivery details at expiry. No post text, identity, symbol-stream prices or links enter the reports. An active sample does not confer access to X or Instagram.
 
+### Private Stocktwits classifier diagnostics
+
+The free digest records aggregate reasons when the text classifier abstains on posts from at least ten distinct authors. The reasons distinguish guarded text, an ambiguous subject and a missing directional call tied to the subject. They help locate what the parser missed without retaining a message or author in the diagnostic. Native tags stay separate from text predictions. They never supply a missing prediction. These private measurements do not enter the public social reading, archive or consensus.
+
 ## Collection and interpretation
 
 ### Private check of market feeds

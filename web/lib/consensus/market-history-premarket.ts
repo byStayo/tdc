@@ -161,13 +161,18 @@ async function object(root: string, id: string) {
   throw Error("Missing or changed TLT premarket original");
 }
 
-export async function loadTltPremarket(root: string, asOf: string) {
+export async function readTltPremarketEvidence(root: string, asOf: string) {
   const session = latestFirstRateSession(asOf);
   const saved = await readResearchReceipt<{ review: Review; sha256: string }>(join(store(root), session + ".json"));
   if (!saved || saved.review.approvedAt > asOf) return null;
   if (saved.review.session !== session || digest(saved.review) !== saved.sha256 || !Array.isArray(saved.review.native) ||
     saved.review.native.length !== 4) throw Error("Dated TLT premarket receipt changed");
-  return replayTltPremarket(saved.review, await Promise.all(saved.review.native.map(id => object(root, id))), asOf);
+  const originals=await Promise.all(saved.review.native.map(id=>object(root,id)));
+  return {signal:replayTltPremarket(saved.review,originals,asOf),originals,session};
+}
+
+export async function loadTltPremarket(root: string, asOf: string) {
+  return (await readTltPremarketEvidence(root,asOf))?.signal ?? null;
 }
 
 export async function prepareTltPremarket(root: string, opts: {

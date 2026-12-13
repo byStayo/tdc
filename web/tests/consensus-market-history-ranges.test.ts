@@ -301,6 +301,31 @@ function provider(opts: { paid?: boolean; missing?: RangeFund; capturedAt?: stri
   };
   return { fetcher, publicCalls, signed, fees };
 }
+test("local replay and public catalogues cannot consume the single authenticated request clock",async t=>{
+  const root = await temp(t), p=provider();
+  const original=AbortSignal.timeout.bind(AbortSignal);
+  let budgets=0, beforePreflight=false;
+  t.mock.method(AbortSignal,"timeout",(ms:number)=>{
+    if (ms===102_000) ++budgets;
+    return original(ms);
+  });
+  const fetcher: typeof fetch=async (url,init)=>{
+    if (String(url).includes("/api/v1/stocks/us/") && budgets!==0) beforePreflight=true;
+    return p.fetcher(url,init);
+  };
+  const run = await prepareMarketHistoryRanges(root,{live:true,environmentKey:"fixture",fetcher,clock});
+  assert.equal(beforePreflight,false);
+  assert.equal(budgets,1);
+  assert.equal(p.publicCalls.length,5);
+  assert.equal(p.fees.length,1);
+  assert.equal(run.rows.length,5);
+  const stop=new AbortController();
+  stop.abort();
+  await prepareMarketHistoryRanges(root,{live:true,environmentKey:"fixture",fetcher,clock,signal:stop.signal});
+  assert.equal(p.publicCalls.length,5);
+  assert.equal(p.fees.length,1);
+});
+
 test("weekday fetch is bounded, reuses each native leg, observes individual watermark, and refuses paid balance before charge", async (t) => {
   const root = await temp(t),
     bad = provider({ paid: true });

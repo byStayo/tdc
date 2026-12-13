@@ -101,6 +101,21 @@ async function read(root: string, cutoff: string) {
   return verify(receipt, cutoff);
 }
 
+/** Read high and low only from the exact target row of an already verified
+ * regular daily file. Keep the public direction and price contracts unchanged. */
+export async function verifiedTltCoreBar(root:string, session:string, cutoff:string) {
+  if (!instant(cutoff) || prior(cutoff)!==session) throw Error("Not the last completed regular session");
+  const receipt=await readResearchReceipt<Receipt>(filename(root,session));
+  if (!receipt) throw Error("No daily OHLC receipt");
+  const verified=verify(receipt,cutoff).find(r=>r.fund==="TLT")!;
+  const daily=verified.bars.at(-1)!;
+  const source=receipt.packet.deliveries.find(d=>d.fund==="TLT")!;
+  const row=JSON.parse(source.text.trim().split(/\r?\n/)[verified.bars.length-1]);
+  if (daily.session!==session || row.timestamp.slice(0,10)!==session || daily.open!==row.open || daily.close!==row.close)
+    throw Error("Different TLT regular daily observation");
+  return {daily:{...daily,high:row.high as number,low:row.low as number},receipt:verified.receiptSha256};
+}
+
 /** Historical context only. Each observation keeps its real retrieval clock, never a backfilled forecast. */
 export async function loadFreeRegularDailyHistory(root: string, cutoff = now()): Promise<RegularDirection[]> {
   return (await read(root, cutoff)).flatMap(({fund, bars, retrievedAt, receiptSha256}) =>

@@ -7,8 +7,7 @@ import { exchangeSession, exchangeSessions, trailingExchangeSessions } from "./e
 import { digest } from "./history.ts";
 import { freeMarketHistoryBalance, MARKET_HISTORY_ETF_IDS } from "./market-history-boundaries.ts";
 import {
-  importMarketHistoryHours,
-  parseMarketHistoryHours,
+  decodeMarketHistoryHours,
   type DeliveredMarketHistoryHours,
   type MarketHistoryAdjustment,
   type MarketHistoryGrid,
@@ -47,7 +46,7 @@ type Native = DeliveredMarketHistoryHours;
 type Loaded = {
   file: string;
   delivery: Native;
-  parsed: Map<number, { high: number; low: number; close: number }>;
+  parsed: Map<number, { open: number; high: number; low: number; close: number }>;
   through: number;
   capturedAt: string;
 };
@@ -97,6 +96,7 @@ function loadLeg(
   grid: MarketHistoryGrid,
   basis: MarketHistoryAdjustment,
   cutoff: string,
+  hours?: "extended",
 ): Loaded {
   if (
     Object.keys(delivery.headers).some((h) =>
@@ -105,8 +105,7 @@ function loadLeg(
   )
     throw Error("Unexpected private header in the hourly receipt");
   freeMarketHistoryBalance(new Headers(delivery.headers));
-  const capture = importMarketHistoryHours(delivery, fund, cutoff, grid, basis);
-  const rows = parseMarketHistoryHours(capture, fund, grid, basis);
+  const { capture, rows } = decodeMarketHistoryHours(delivery, fund, cutoff, grid, basis, hours);
   if (rows[0].symbol_id !== MARKET_HISTORY_ETF_IDS[fund]) throw Error("Hourly source lists another security");
   return {
     file,
@@ -161,7 +160,7 @@ function completeRange(early: Loaded, late: Loaded, day: string) {
     close = bar.close;
     covered = Math.max(covered, t + HOUR);
   }
-  return covered === end && high > low ? { high, low, close } : null;
+  return covered === end && high > low ? { open: firstBar.open, high, low, close } : null;
 }
 
 /** Compute the exact fifth using the quoted decimal values, including points mathematically on a boundary. */
@@ -193,6 +192,37 @@ function verifiedFifth(values: LegTuple, day: string) {
     return null;
   return closeFifth(raw.high, raw.low, raw.close);
 }
+/** A full-day file can also contain the seven exact core buckets. Require the
+ * raw and split-only OHLC for every selected bucket, then the full daily bar.
+ * The 09:00 and 15:30 straddlers and outside-session trades cannot contribute.
+ * This path produces a fifth only. No hourly or price evidence is promoted. */
+export function checkedTltCoreFifth(day:string, originals:Native[], at:string,
+  daily:{session:string;open:number;high:number;low:number;close:number}) {
+  const clock=exchangeSession(day);
+  if (originals.length!==4 || !rangeInstant(at) || !clock || day!==daily.session ||
+      Date.parse(clock.closeAt)-Date.parse(clock.openAt)!==6.5*HOUR)
+    throw Error("Expected one full TLT core session");
+  const legs=originals.map((d,i)=>{
+    const q=new URL(d.source).searchParams;
+    if (q.get("start")!==day || q.get("end")!==day || q.get("limit")!=="5000" ||
+        q.get("format")!=="jsonl" || q.get("tz")!==grids[i%2]) throw Error("Wrong TLT core delivery");
+    return loadLeg("",d,"TLT",grids[i%2],bases[Math.floor(i/2)],at,"extended");
+  }) as LegTuple;
+  const fields=["open","high","low","close"] as const;
+  const raw=completeRange(legs[0],legs[1],day);
+  const fifth=verifiedFifth(legs,day);
+  if (!raw || fifth===null || fields.some(k=>raw[k]!==daily[k]))
+    throw Error("TLT core range disagrees with the regular daily delivery");
+  const times=[Date.parse(clock.openAt)];
+  for(let t=Date.parse(clock.closeAt)-HOUR;t>=times[0];t-=HOUR) times.push(t);
+  for(const [i,t] of times.entries()){
+    const grid=i===0 ? 0 : 1;
+    const a=legs[grid].parsed.get(t), b=legs[grid+2].parsed.get(t);
+    if (!a || !b || fields.some(k=>a[k]!==b[k])) throw Error("TLT hourly share bases differ");
+  }
+  return fifth;
+}
+
 /** Offline source qualification. Only the coarse derived observation is returned. */
 export function rangeFromSignedMarketHistory(
   fund: RangeFund,
@@ -264,6 +294,17 @@ export async function reviewedMarketHistoryRangeSources(
   };
   return { row, native: legs.map(leg => leg.delivery) };
 }
+/** Keep price-control consumers on the original authenticated range path. */
+export async function observedMarketHistoryRange(root:string,fund:RangeFund,day:string,at:string) {
+  const primary=await reviewedMarketHistoryRangeSources(root,fund,day,at);
+  if (fund!=="TLT") return primary?.row ?? null;
+  const {readTltCoreRange}=await import("./tlt-core-range.ts");
+  const supplemental=await readTltCoreRange(root,day,at);
+  if (primary && supplemental && primary.row.closeFifth!==supplemental.closeFifth)
+    throw Error("Differing verified TLT range observations");
+  return primary?.row ?? supplemental;
+}
+
 export async function loadMarketHistoryRanges(
   root: string,
   at: string,
@@ -275,7 +316,7 @@ export async function loadMarketHistoryRanges(
   for (const fund of RANGE_FUNDS)
     for (const day of dates) {
       try {
-        const row = (await reviewedMarketHistoryRangeSources(root, fund, day, at))?.row;
+        const row = await observedMarketHistoryRange(root, fund, day, at);
         if (row) {
           rows.push(row);
           break;
@@ -596,21 +637,20 @@ export async function prepareMarketHistoryRanges(root: string, opts: Preparation
   const lock = await acquirePublicationLock(dir, "daily-regular-session-range");
   let failure: { error: unknown } | undefined;
   try {
-    // The free provider can require a full minute of Retry-After. Allow that
-    // pause inside one shared deadline, retaining each per-request timeout.
-    const abort = AbortSignal.timeout(42_000 + 60_000),
-      slot = opts.signal ? AbortSignal.any([abort, opts.signal]) : abort;
-    const upstream = opts.fetcher ?? fetch;
-    const fetcher: typeof fetch = async (url, init) => {
-      slot.throwIfAborted();
-      return upstream(url, { ...init, signal: init?.signal ? AbortSignal.any([slot, init.signal]) : slot });
+    // The public catalogue has its own 15s deadline, and the caller can
+    // always cancel. Replaying retained evidence spends no request time.
+    const fetcher = opts.fetcher ?? fetch;
+    const publicRequest: typeof fetch = async (url, init) => {
+      opts.signal?.throwIfAborted();
+      if (!opts.signal) return fetcher(url, init);
+      const signal = init?.signal ? AbortSignal.any([opts.signal, init.signal]) : opts.signal;
+      return fetcher(url, { ...init, signal });
     };
     const stockKey = opts.live
       ? (opts.environmentKey ??
         process.env.MARKET_HISTORY_KEY ??
         (await readResearchReceipt<{ apiKey: string }>(join(home(root), "credentials.json")))?.apiKey)
       : undefined;
-    const account: FreeHourlyAccount | undefined = stockKey ? { key: stockKey, signal: slot } : undefined;
     const inventory = await buildInventory(root, dates, cutoff),
       diagnostics: Record<string, string> = {},
       failures: Partial<Record<RangeFund, string>> = {},
@@ -628,10 +668,10 @@ export async function prepareMarketHistoryRanges(root: string, opts: Preparation
       return true;
     }
     // Public catalogues are cheap and independent. Each security has a separate delivery clock.
-    const catalogue = account
+    const catalogue = stockKey
       ? await Promise.allSettled(
           RANGE_FUNDS.map(async (fund) =>
-            catalogueThrough((await marketHistoryPreview("stocks/us/" + fund, fetcher)).text, fund, clock()),
+            catalogueThrough((await marketHistoryPreview("stocks/us/" + fund, publicRequest)).text, fund, clock()),
           ),
         )
       : [];
@@ -695,6 +735,11 @@ export async function prepareMarketHistoryRanges(root: string, opts: Preparation
         failures[fund] = describe(error);
       }
     }
+    // Give the signed fee check and all requested grids ONE 102s deadline,
+    // including any provider-directed pause. Never reset it per fund or retry.
+    const abort = AbortSignal.timeout(42_000 + 60_000),
+      slot = opts.signal ? AbortSignal.any([abort, opts.signal]) : abort;
+    const account: FreeHourlyAccount | undefined = stockKey ? { key: stockKey, signal: slot } : undefined;
     let allowanceError: Error | undefined;
     async function requireFreeBalance(active: FreeHourlyAccount, day: string) {
       if (allowanceError) throw allowanceError;

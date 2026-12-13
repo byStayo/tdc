@@ -22,8 +22,11 @@ type PendingState =
   | "waiting_for_postclose_issuer"
   | "issuer_original_invalid"
   | "short_session_auction_required"
+  | "issuer_replay_timed_out"
   | "saved_proof_invalid"
   | "awaiting_independent_controls";
+const replayTimedOut = (error: unknown) => (error as NodeJS.ErrnoException | null)?.code === "ETIMEDOUT";
+const savedFailure = (error: unknown) => replayTimedOut(error) ? "issuer_replay_timed_out" as const : "saved_proof_invalid" as const;
 type Result = { session: string; status: PendingState; receipt?: string; evidenceAvailableAt?: string };
 
 function proof(session: string, hours: Hourly, raw: string, splits: string, priceDigest: string, issuer: Issuer) {
@@ -91,15 +94,15 @@ export async function preparePendingTltInputs(root: string, dates: string[], cut
     try {
       const saved = await readResearchReceipt<Proof>(path);
       if (saved) return await replay(saved);
-    } catch { return { session, status: "saved_proof_invalid" }; }
+    } catch (error) { return { session, status: savedFailure(error) }; }
 
     locations ??= issuerLocations(root, dates[0], cutoff);
-    let invalidIssuer = false;
+    let invalidIssuer = false, timeout = false;
     for (const location of await locations) {
       if (location.session < session) continue;
       let issuer;
       try { issuer = await issuerAt(location); }
-      catch { invalidIssuer = true; continue; }
+      catch (error) { invalidIssuer = true; timeout ||= replayTimedOut(error); continue; }
       if (!usable(issuer)) continue;
       const value = exact(issuer);
       await durableDirectory(dir, 0o700);
@@ -107,11 +110,11 @@ export async function preparePendingTltInputs(root: string, dates: string[], cut
       catch (error) {
         if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
         try { return await replay((await readResearchReceipt<Proof>(path))!); }
-        catch { return { session, status: "saved_proof_invalid" }; }
+        catch (error) { return { session, status: savedFailure(error) }; }
       }
       return accepted(value);
     }
-    return { session, status: invalidIssuer ? "issuer_original_invalid" : "waiting_for_postclose_issuer" };
+    return { session, status: timeout ? "issuer_replay_timed_out" : invalidIssuer ? "issuer_original_invalid" : "waiting_for_postclose_issuer" };
   }
   const results: Result[] = [];
   for (const day of dates) results.push(await inspect(day));

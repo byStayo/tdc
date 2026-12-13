@@ -6,11 +6,15 @@ import { join } from "node:path";
 import test, { type TestContext } from "node:test";
 import { exchangeSession } from "../lib/consensus/exchange-calendar.ts";
 import { replaceFirstRatePremarket } from "../lib/consensus/firstrate-premarket.ts";
-import { prepareMarketHistoryRanges } from "../lib/consensus/market-history-ranges.ts";
+import { collectFreeRegularDaily } from "../lib/consensus/free-regular-daily.ts";
+import { MARKET_HISTORY_ETF_IDS } from "../lib/consensus/market-history-boundaries.ts";
+import { prepareTltCoreRange,readTltCoreRange } from "../lib/consensus/tlt-core-range.ts";
+import { prepareMarketHistoryRanges, loadMarketHistoryRanges, observedMarketHistoryRange,
+  reviewedMarketHistoryRangeSources,checkedTltCoreFifth } from "../lib/consensus/market-history-ranges.ts";
 import { importMarketHistoryHours } from "../lib/consensus/market-history-closes.ts";
 import { etfHourSource } from "../lib/consensus/market-history-hourly-access.ts";
 import { durableJSON } from "../lib/publication-storage.ts";
-import { loadTltPremarket, prepareTltPremarket } from "../lib/consensus/market-history-premarket.ts";
+import { loadTltPremarket, prepareTltPremarket, readTltPremarketEvidence } from "../lib/consensus/market-history-premarket.ts";
 import { tltPremarketClocks, validateTltPremarket } from "../lib/consensus/tlt-premarket-signal.ts";
 import { verifySessionOriginals } from "../lib/consensus/session-signals.ts";
 import { missingSignals } from "../lib/consensus/registry.ts";
@@ -19,7 +23,7 @@ const friday = "2026-11-27", monday = "2026-11-30T12:45:00.000Z", nextOpen = "20
 const privateDir = ".consensus/private-market-history/tlt-premarket-v1";
 const controls = () => ({
   paid: false, late: false, missingFirst: false, witnessedGap: false, reportedLoss: false,
-  missingLast: false, badCount: false, differentSplit: false, differentInterior: false, partialHour: false, requests: [] as string[]
+  missingLast: false, badCount: false, differentSplit: false, differentInterior: false, partialHour: false, coreShift:false, requests: [] as string[]
 });
 
 function host(options = controls(), day = friday, at = monday) {
@@ -60,7 +64,8 @@ function host(options = controls(), day = friday, at = monday) {
       const shift = options.differentSplit && u.searchParams.get("adjust") === "splits" ? 3 : 0;
       // The 09:00-09:59 bar contains a deliberately dissimilar regular-session print and must be excluded.
       const shiftInterior = options.differentInterior && !half && i === 2 && u.searchParams.get("adjust") === "raw" ? 0.1 : 0;
-      const price = (half && i === 4 ? 100.455 : !half && i === 5 ? 900 : 100) + shift + shiftInterior;
+      const coreShift=options.coreShift && i===7 && !half && u.searchParams.get("adjust")==="splits" ? 0.05 : 0;
+      const price = coreShift + (half && i === 4 ? 100.455 : !half && i === 5 ? 900 : 100) + shift + shiftInterior;
       return {
         symbol: "TLT", symbol_id: 11418, timestamp: new Date(c.first + (i + (half ? 0.5 : 0)) * 3600000).toISOString(),
         open: price, high: price + 1, low: price - 1, close: price, volume: 20, trade_count: 3, vwap: price, is_gap: false, gap_fill_method: 0
@@ -275,4 +280,59 @@ test("the clock alone never releases a partial tape, an old coverage map or bars
     if (fault !== "stale-bars") assert.equal(c.requests.some(path => path.includes("/query/")), false);
     assert.equal(await loadTltPremarket(root,at), null);
   }
+});
+
+async function coreFixture(t: TestContext, shift=false, high=101) {
+  const day="2026-12-11", at="2026-12-13T05:00:00.000Z";
+  t.mock.timers.enable({apis:["Date"],now:Date.parse(at)});
+  const root=await fixture(t), c=controls();
+  c.coreShift=shift;
+  await prepareTltPremarket(root,options(host(c,day,at),at));
+  await collectFreeRegularDaily(root,async input=>{
+    const symbol=new URL(String(input)).pathname.split("/").at(-2)!;
+    const symbol_id=MARKET_HISTORY_ETF_IDS[symbol as keyof typeof MARKET_HISTORY_ETF_IDS];
+    const row={symbol,symbol_id,timestamp:day+"T05:00:00Z",open:100,high,low:99,close:100,vwap:100,
+      volume:1000,trade_count:80,is_gap:false,gap_fill_method:0};
+    return new Response(JSON.stringify(row)+"\n",{headers:{
+      "content-type":"application/x-ndjson",date:new Date(at).toUTCString(),
+      "x-session":"exchange America/New_York 00:00","x-hours":"regular","x-feed":"consolidated",
+      "x-format":"jsonl","x-row-count":"1","x-preview-limit":"100","x-data-through":day+"T23:59:59Z"
+    }});
+  });
+  return {root,day,at,c};
+}
+
+test("TLT uses only fully contained intervals and an identical daily OHLC, with no additional request or price control",async t=>{
+  const {root,day,at,c}=await coreFixture(t);
+  const requests=c.requests.length;
+  assert.equal((await prepareTltCoreRange(root)).status,"verified");
+  const observation=await observedMarketHistoryRange(root,"TLT",day,at);
+  assert.equal(observation?.closeFifth,3);
+  assert.equal(observation?.verifiedAt,at);
+  assert.deepEqual((await loadMarketHistoryRanges(root,at))?.rows,[observation]);
+  assert.equal(await readTltCoreRange(root,day,"2026-12-13T04:59:59.999Z"),null);
+  assert.equal(await reviewedMarketHistoryRangeSources(root,"TLT",day,at),null);
+  assert.equal((await prepareTltCoreRange(root)).status,"cached");
+  assert.equal(c.requests.length,requests);
+  const original=(await readTltPremarketEvidence(root,at))!.originals;
+  const daily={session:day,open:100,close:100,low:99,high:101};
+  assert.throws(()=>checkedTltCoreFifth(day,original.slice(1),at,daily));
+  assert.throws(()=>checkedTltCoreFifth(friday,original,at,{...daily,session:friday}));
+  for(const k of ["open","high","low","close"] as const)
+    assert.throws(()=>checkedTltCoreFifth(day,original,at,{...daily,[k]:daily[k]+0.05}));
+  const file=join(root,".consensus/private-market-history/free-regular-daily-v1",day+".json");
+  await writeFile(file,"{}");
+  await assert.rejects(readTltCoreRange(root,day,at));
+  assert.equal(await loadMarketHistoryRanges(root,at),undefined);
+});
+test("a split change inside the regular day invalidates the range even when the premarket remains valid",async t=>{
+  const {root,day,at}=await coreFixture(t,true);
+  await assert.rejects(prepareTltCoreRange(root),/range disagrees|share bases differ/);
+  assert.equal(await readTltCoreRange(root,day,at),null);
+  assert.equal((await loadTltPremarket(root,at))?.status,"available");
+});
+test("the separate daily source must independently reproduce the core high",async t=>{
+  const {root,day,at}=await coreFixture(t,false,102);
+  await assert.rejects(prepareTltCoreRange(root),/range disagrees/);
+  assert.equal(await readTltCoreRange(root,day,at),null);
 });

@@ -121,6 +121,12 @@ function verifyDeliveredPage(capture: MarketHistoryCapture, url: URL, grid: Mark
 /** Normalize an owner's completed HTTP response. The provider's Date is the original retrieval clock. */
 export function importMarketHistoryHours(delivery: DeliveredMarketHistoryHours, symbol: string, cutoff: string,
   grid: MarketHistoryGrid = "exchange", adjustment: MarketHistoryAdjustment = "raw", hours?: "extended"): MarketHistoryCapture {
+  return decodeMarketHistoryHours(delivery, symbol, cutoff, grid, adjustment, hours).capture;
+}
+
+/** Share the validated rows with callers that also need the normalized delivery. */
+export function decodeMarketHistoryHours(delivery: DeliveredMarketHistoryHours, symbol: string, cutoff: string,
+  grid: MarketHistoryGrid = "exchange", adjustment: MarketHistoryAdjustment = "raw", hours?: "extended") {
   const source = new URL(delivery.source);
   if (source.pathname !== `/query/v1/bars/stocks/us/${symbol}/1h` || typeof delivery.text !== "string")
     throw new Error("Expected a delivered signed-in Market History hourly response");
@@ -133,8 +139,8 @@ export function importMarketHistoryHours(delivery: DeliveredMarketHistoryHours, 
   const capture: MarketHistoryCapture = { source: delivery.source, text, sha256, count,
     capturedAt: new Date(served).toISOString(), through: headers["x-data-through"] ?? "",
     pages: [{ source: delivery.source, status: delivery.status, count, sha256, headers }] };
-  parseMarketHistoryHours(capture, symbol, grid, adjustment, hours);
-  return capture;
+  const rows = parseMarketHistoryHours(capture, symbol, grid, adjustment, hours);
+  return { capture, rows };
 }
 
 export function parseMarketHistoryHours(capture: MarketHistoryCapture, symbol: string, grid: MarketHistoryGrid = "exchange",
