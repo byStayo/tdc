@@ -8,6 +8,7 @@ import {
   replayAuctionDispersion,
   targetAfterAuction,
   TREASURY_ANNOUNCED,
+  TREASURY_AUCTIONED,
 } from "./auction-dispersion-source.ts";
 import { AUCTION_DISPERSION_POLICY } from "./auction-dispersion-policy.ts";
 import { collectMarketCalendars, type PublicDocument } from "./calendars.ts";
@@ -17,6 +18,7 @@ import { MARKETPARQUET_SOURCE } from "./marketparquet.ts";
 import { verifyPreopenWithMorningConfirmation } from "./preopen-receipt.ts";
 import { publicText, type Fetcher } from "./public-source.ts";
 import { createSecondaryStudy, type StudyPoint } from "./secondary-study.ts";
+import { collectRetailSource, readRetailRelease } from "./treasury-retail-source.ts";
 import { treasuryAuctionObservation } from "./treasury-auction-observation.ts";
 import { newYorkDate } from "./time.ts";
 import type { Snapshot } from "./types.ts";
@@ -122,14 +124,19 @@ export async function collectMarketCalendarsWithAuction(
     return source;
   });
   const calendar = calendars.signals.find((signal) => signal.id === "treasury-calendar");
+  // Reuse one TreasuryDirect delivery even if today's award-dispersion
+  // study and the monthly bond comparison both need it.
+  let results:Promise<PublicDocument>|undefined;
+  const cached=(url:string)=>url===TREASURY_AUCTIONED ? (results ??= read(url)) : read(url);
   const observation = await observationForEdition(
-    root,
-    announced,
-    calendar?.status === "available",
-    read,
-    fetcher,
+    root, announced, calendar?.status === "available", cached, fetcher,
   );
-  return { ...calendars, signals: [...calendars.signals, observation] };
+  const retail = root && announced && calendar?.status==="available" ?
+    await collectRetailSource(root,announced,cached,url=>readRetailRelease(url,fetcher)).catch(()=>{
+      console.error("Treasury retail comparison withheld. Run consensus:treasury-retail to replay the originals.");
+      return null;
+    }) : null;
+  return { ...calendars, signals: [...calendars.signals, observation, ...(retail ? [retail] : [])] };
 }
 
 async function observationForEdition(

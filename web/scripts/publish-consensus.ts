@@ -14,6 +14,8 @@ import { visibleSessionRanges } from "../lib/consensus/regular-session-range.ts"
 import { loadTltPremarket } from "../lib/consensus/market-history-premarket.ts";
 import { loadTltClosingTrend } from "../lib/consensus/tlt-close-preparation.ts";
 import { REVENUE_ID, TARGET_ID, replaceAnalystPanel } from "../lib/consensus/issuer-analyst.ts";
+import { RETAIL_AUCTION_ID, replaceRetailAuction } from "../lib/consensus/treasury-retail.ts";
+import { loadRetailSource } from "../lib/consensus/treasury-retail-source.ts";
 import { WHOLESALE_ID, replaceWholesale } from "../lib/consensus/wholesale-activity.ts";
 import { loadWholesale } from "../lib/consensus/wholesale-source.ts";
 import { hasProfiles, replaceOptionProfiles } from "../lib/consensus/option-profile.ts";
@@ -175,6 +177,15 @@ if (!scoped || sessionInputs || snapshot.signals.some(s=>s.id===WHOLESALE_ID)) {
     return null;
   });
   if (report || snapshot.signals.some(s=>s.id===WHOLESALE_ID)) snapshot=replaceWholesale(snapshot,report);
+}
+const retailAward = snapshot.signals.find(s=>s.id===RETAIL_AUCTION_ID);
+if (!scoped || sessionInputs || retailAward) {
+  // Never fall back to an earlier packet after a failed fresh verification.
+  const retail = scoped ? await loadRetailSource(root,snapshot.cutoff).catch(()=>{
+    console.error("Treasury retail award could not be verified. Withholding the comparison.");
+    return null;
+  }) : retailAward ?? null;
+  if (retail || retailAward) snapshot = replaceRetailAuction(snapshot,retail);
 }
 if (!scoped || sessionInputs || snapshot.signals.some(hasProfiles)) {
   const profiles = await optionProfiles(root,snapshot.cutoff).catch(()=>{

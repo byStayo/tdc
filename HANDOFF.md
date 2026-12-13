@@ -1,3 +1,11 @@
+## December 13 at 3:28 a.m. Eastern · Treasury and ETF evidence
+
+The daily collector and scoped publisher now use the [retail channel on long Treasury auctions](web/docs/CONSENSUS_OPERATIONS.md#retail-treasury-awards). Replayed 16 official XML originals and both catalogues. All eight matched the result PDFs. [Two later March totals differed](web/docs/FREE_FEED_PATH.md#december-13-retail-treasury-results). Keep the auction-day inputs. The 30-year change relative to 10 years was −4.00 bp. Fifteen focused tests passed, the initial TypeScript check passed and the combined 11-input dry run left all 18 score vectors unchanged. The candidate brings TLT from six to eight measured families with one issued daily vote. The market has three daily votes. No archive has been issued from this batch yet.
+
+The December 13 sample-only MarketParquet run obtained December 7 to 11 for all five ETFs. The older December 4 file required authentication. Seventeen sample days yielded 160 outcome rows, 45 selected and no fitted models. The sample is private and independent of the 615 public outcomes. No paid plan was activated. Keep the earlier issuer cutoff pending separate review.
+
+The [historical SEC news question](web/docs/SEC_CURRENT_REPORTS_STUDY.md) freezes the four-fund design and receipt hashes before joining the filing counts to returns.
+
 ## December 13 at 3 a.m. Eastern · Execution reports and language checks
 
 The automatic evidence collection now checks [two consecutive HRTF execution reports](web/docs/CONSENSUS_OPERATIONS.md#monthly-wholesale-market-orders). All five ETFs reconciled across 100 market-order groups. A second calculation using a separate ZIP reader reproduced every change. Seven monthly fields and the native document hashes are checked at issue time. The off-exchange panel shows fund changes and the options table shows 15 relative ranks. The integrated offline replay added ten observations to the current edition and reproduced all 18 vectors of family scores. Weighted daily market coverage in that dry run was 79.98%. Three families supplied votes. No archive or eligibility gate changed.

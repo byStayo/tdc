@@ -12,7 +12,9 @@ import { INSTRUMENTS, type Family, type Instrument, type Signal, type Snapshot }
 // No older snapshot has it and no old comparison is replaced or backfilled.
 // v3 uses newly issued option and issuer panels only in formerly empty
 // cells. Never fill an earlier observation with data from a later issue.
-export const PANEL_VERSION = "daily-evidence-balance-v3";
+// v4 compares nominal bond retail awards against the 10-year control only
+// on editions carrying that new, verified TreasuryDirect packet.
+export const PANEL_VERSION = "daily-evidence-balance-v4";
 export type PanelScore = -1 | 0 | 1 | null;
 export type PanelRow = {
   id: Family;
@@ -74,6 +76,18 @@ export function directionalPanel(snapshot: Snapshot, instrument: Instrument, ent
     }
     switch (id) {
       case "retail": {
+        if (bond) {
+          const s = read("treasury-retail-bond-allotments");
+          const values=s?.metrics.slice(0,4).map(m=>m.unit==="bp" && finite(m.value) ? Math.round(m.value*100) : NaN);
+          if (s && values?.length===4 && values.every(v=>Number.isSafeInteger(v) && v>=0 && v<1000000) &&
+              (!entryAt || effectiveStatus(s,entryAt)==="available")) {
+            const difference=values[0]-values[1]-(values[2]-values[3]);
+            return measured("treasury-retail-relative",difference,s.summary+
+              " The 30-year change minus the 10-year change was "+format(difference/100)+
+              " bp. A larger increase in the long-bond share counts positively.",s);
+          }
+          return pending("Needs comparable 30-year and 10-year retail awards from the Treasury.");
+        }
         const s = read("nyfed-sce-stock-outlook");
         const n = s && metric(s, "Reported monthly change");
         return s && finite(n) ? measured("household-outlook-change",n,

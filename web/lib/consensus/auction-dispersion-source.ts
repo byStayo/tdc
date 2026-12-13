@@ -328,6 +328,10 @@ function unpack(p: Packed, at: string) {
   return text;
 }
 
+// The retail channel and competitive dispersion use the same identity,
+// custody and dated original checks. The measurements remain independent.
+export { catalogRows as nominalTreasuryAuctions, tag as treasuryField, pack as packTreasuryCatalogue, unpack as unpackTreasuryCatalogue };
+
 type Receipt = {
   session: string;
   registeredAt: string;

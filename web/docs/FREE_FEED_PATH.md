@@ -1,5 +1,13 @@
 # Free feed access and alternatives
 
+## December 13 retail Treasury results
+
+The two [TreasuryDirect auction catalogues](https://www.treasurydirect.gov/auctions/announcements-data-results/) support [matched retail comparisons](CONSENSUS_OPERATIONS.md#retail-treasury-awards) without a subscription. Use Treasury's reported dollar amounts with attribution and publish the site's own ratios. The [federal works rule](https://www.copyright.gov/title17/92chap1.html#105) applies to the U.S. government material. This check uses no third-party prices.
+
+For March, June, September and December 2026 the results catalogue identified all eight sales. The shorter announcement catalogue included six. All eight original offerings and eight result XML files agreed. A separate calculation from the original documents verified each retail and gross amount against its PDF. See the [December 10 bond](https://www.treasurydirect.gov/instit/annceresult/press/preanre/2026/R_20261210_3.pdf) and [December 8 note](https://www.treasurydirect.gov/instit/annceresult/press/preanre/2026/R_20261208_2.pdf). The 30-year share fell to 4.13 bp from a 6.94 bp reference. The 10-year share rose to 10.88 bp from 9.69 bp. The change for the bond less the change for the note was −4.00 bp.
+
+The December 7 [issue-date allotment workbook](https://home.treasury.gov/data/investor-class-auction-allotments) included the six earlier sales. Excluding Federal Reserve purchases, the June and September totals matched. Its March totals differed from the auction results by −$90,200 on the 30-year and +$43,400 on the 10-year. The workbook's [Individuals category](https://home.treasury.gov/system/files/276/investor-class-descriptions.pdf) also covers trusts, partnerships and other entities. Keep the auction-day retail field and denominator together. Do not use issue-date aggregates to revise an earlier observation.
+
 ## December 13 public wholesale executions
 
 [HRT Financial](https://www.hudsonrivertrading.com/rule605/) links to the [HRTF public directory](https://public.s3.com/rule605/hrtf/). The [SEC Rule 605 amendments](https://www.sec.gov/files/rules/final/2024/34-99679.pdf) require public electronic reporting. The [technical plan](https://www.sec.gov/files/rules/sro/nms/2025/34-103243-rule-605-plan.pdf) defines the monthly file and its execution categories. Use only factual totals for an original calculation, consistent with the [Copyright Office guidance on facts](https://www.copyright.gov/help/faq/faq-general.html#protect). No claim of rights to republish files, raw order data or a vendor's presentation. Exclude sources with restrictions on analysis, including [Citadel Securities](https://www.citadelsecurities.com/terms-of-use/).
