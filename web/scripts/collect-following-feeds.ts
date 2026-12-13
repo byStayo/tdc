@@ -8,6 +8,7 @@ import { marketInstruments, marketStances, MINIMUM_PARTICIPANTS, X_STANCE_METHOD
 import { rssItems } from "../lib/consensus/collector.ts";
 import { nativeAnnotationFolder, startNativeAnnotationCapture, type NativeAnnotationCapture } from "../lib/consensus/social-annotation-capture.ts";
 import { instagramCaptionText } from "../lib/consensus/instagram-post-text.ts";
+import {xToneDelivery} from "../lib/consensus/sentisense-x-tone.ts";
 import { privateStocktwits } from "../lib/consensus/stocktwits.ts";
 import { sourceChunk, sourceResponse } from "../lib/consensus/source-failure.ts";
 import { INSTRUMENTS, type Instrument } from "../lib/consensus/types.ts";
@@ -369,11 +370,12 @@ export async function collectFollowingDigest(project: string, config: Record<str
       catch { return { finish: async () => "private_storage_unavailable" }; }
     };
     const [xCapture, igCapture] = await Promise.all([begin("x"), begin("instagram")]);
-    const [x, instagram, newsletters, stocktwits] = await Promise.all([
+    const [x, instagram, newsletters, stocktwits, xTone] = await Promise.all([
       dailyX(folder, config, cutoff, freeOnly, xCapture?.observe),
       platform(config.instagram, (input, at) => collectInstagram(input, at, igCapture), cutoff),
       collectNewsletters(cutoff),
       privateStocktwits(folder, cutoff),
+      xToneDelivery(project,cutoff).catch(()=>null),
     ]);
     // Annotation cannot introduce a provider request or stop the independent daily digest.
     const finish = async (capture: NativeAnnotationCapture | undefined, complete: boolean) =>
@@ -384,12 +386,13 @@ export async function collectFollowingDigest(project: string, config: Record<str
     const annotations = annotationStorage ? { x: xAnnotation, instagram: igAnnotation } : undefined;
     const freshExpiry = new Date(Date.parse(cutoff) + dayMs).toISOString();
     // Anyone reading the whole digest must stop using it when its oldest included read expires.
-    const expiresAt = x.expiresAt && x.expiresAt < freshExpiry ? x.expiresAt : freshExpiry;
+    const expiresAt = [freshExpiry,x.expiresAt??freshExpiry,xTone?.expiresAt??freshExpiry].sort()[0];
     const report = { schemaVersion: 1, cutoff, expiresAt,
       purpose: "Private editorial leads and social interpretation diagnostics. Check primary evidence before publication.",
-      x, instagram, newsletters, stocktwits };
+      x, instagram, newsletters, stocktwits, ...(xTone && { xTone }) };
     await durableJSON(output, report);
-    return { followingDigest: output, x: x.status, xCutoff: x.cutoff ?? null, instagram: instagram.status, stocktwits: stocktwits.status, ...(annotations && { annotations }),
+    return { followingDigest: output, ...(xTone && {xToneDaily:xTone.rows.filter(r=>r.daily).length,
+      xToneFortnight:xTone.rows.filter(r=>r.fortnight).length}), x: x.status, xCutoff: x.cutoff ?? null, instagram: instagram.status, stocktwits: stocktwits.status, ...(annotations && { annotations }),
       newsletters: newsletters.map(feed => ({ name: feed.name, status: feed.status, items: feed.entries.length })) };
   } catch (error) {
     failure = { error };

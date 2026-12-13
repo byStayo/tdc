@@ -196,6 +196,25 @@ export function renderPriceComparison(report:Prices) {
     These checks measure agreement between sources. They grant no forecast or training credit.</p>`;
 }
 
+export function renderXToneDelivery(report:Awaited<ReturnType<typeof socialStatus>>["xTone"]){
+  if(!report)return "";
+  const {from,through,rows}=report;
+  const fmt=new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",dateStyle:"medium",timeStyle:"short"});
+  return `<h3 id="x-tone">X · ETF sentiment via SentiSense</h3>
+    <p>${rows.filter(s=>s.daily).length} of 5 funds on ${text(through)}. ${rows.filter(s=>s.fortnight).length} of 5
+    from ${text(from)} through ${text(through)}. Both windows use New York dates.</p>
+    <table aria-label="X sentiment availability"><thead><tr><th>ETF</th><th>Daily</th><th>14 days</th></tr></thead>
+    <tbody>${rows.map(r=>{
+      const label=(ready:boolean)=>r.state==="checked" ? (ready?"Sample available":"Below minimum") :
+        r.state==="limited"?"Capped":r.state==="invalid"?"Failed verification":"Unavailable";
+      return `<tr><th scope="row">${text(r.fund)}</th><td>${label(r.daily)}</td><td>${label(r.fortnight)}</td></tr>`;
+    }).join("")}</tbody></table>
+    <p>One latest assessment per attributed handle. At least ten handles are required for each sample. Handles can change.
+    This source supplies fund sentiment labels. It cannot verify authors, reproduce post text or establish a forecast.
+    Run <code>npm run consensus:check-x-tone</code> for unexpired readings.</p>
+    <p>Checked ${text(fmt.format(new Date(report.checkedAt)))} ET. Expires ${text(fmt.format(new Date(report.expiresAt)))} ET.</p>`;
+}
+
 export function renderSocialContinuity(report:Awaited<ReturnType<typeof socialStatus>>["continuity"]){
   if(!report)return "";
   const {prior,recent,through,rows}=report;
@@ -436,6 +455,7 @@ export function renderStudyBoard(progress: Progress, replay: Replay, preview?: I
     ${social.stocktwitsExpiresAt ? `<p>Stocktwits check expires ${text(new Date(social.stocktwitsExpiresAt).toLocaleString("en-US",{timeZone:"America/New_York",dateStyle:"medium",timeStyle:"short"}))} ET.</p>` : ""}` : ""}
     ${social ? renderPlatformCoverage(social.platforms) : ""}
     ${social ? renderSocialContinuity(social.continuity) : ""}
+    ${social ? renderXToneDelivery(social.xTone) : ""}
     ${renderArchivePrices(archive)}
     ${renderPriceComparison(prices)}
     ${renderInternationalTest(international)}

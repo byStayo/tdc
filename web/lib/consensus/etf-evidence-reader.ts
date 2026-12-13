@@ -7,7 +7,7 @@ import {newYorkDate} from "./time.ts";
 export type EtfDocument={path:string;text:string;retrievedAt:string;sha256:string};
 const sha=(s:string)=>createHash("sha256").update(s).digest("hex");
 export const evidenceHash=(v:unknown)=>sha(JSON.stringify(v));
-const identities={
+export const identities={
   SPY:["kb/etf/3","SPDR","SPDR S&P 500 ETF Trust"],
   QQQ:["kb/etf/22","Invesco","Invesco QQQ Trust"],
   IWM:["kb/etf/17","iShares","iShares Russell 2000 ETF"],

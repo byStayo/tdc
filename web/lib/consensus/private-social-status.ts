@@ -1,4 +1,5 @@
 import { join } from "node:path";
+import {xToneDelivery} from "./sentisense-x-tone.ts";
 import { readSocialContinuity, readSourceCoverage } from "./sentisense-social.ts";
 import { readResearchReceipt } from "./research-price-capture.ts";
 import { toneResult, toneStatus, type SavedToneCheck } from "./fund-tone.ts";
@@ -90,7 +91,8 @@ export async function socialStatus(root:string,asOf:string) {
   });
   const platforms=await readSourceCoverage(root,asOf).catch(()=>null);
   const continuity=await readSocialContinuity(root,asOf).catch(()=>null);
-  return {platforms,continuity,x:account("x"),instagram:account("instagram"),stocktwits:rows,
+  const xTone=await xToneDelivery(root,asOf).catch(()=>null);
+  return {platforms,continuity,xTone,x:account("x"),instagram:account("instagram"),stocktwits:rows,
     stocktwitsExpiresAt:valid ? stock.expiresAt : null};
 }
 
