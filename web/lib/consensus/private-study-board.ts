@@ -350,6 +350,8 @@ function renderCollection(c: PendingCollection) {
     <h2>Awaiting review</h2>
     <p>Collection cutoff · ${text(checked)} ET. <strong>${c.available} of ${c.total} inputs current</strong> across all scopes.
     Compared with the published edition, ${c.advanced} have newer observations, ${c.added} became available and ${c.lost} lost coverage.</p>
+    ${c.losses.length ? `<h3>Inputs to check</h3>
+      <ul class="lost-inputs">${c.losses.map(row=>`<li>${text(label(row.family))} · <code>${text(row.id)}</code> · ${text(row.state)}</li>`).join("")}</ul>` : ""}
     ${renderPendingRules(c.rules)}
     <details class="collection"><summary>Compare inputs by family</summary>
       <p>Each input counts once, even when it covers several ETFs. A new download of an unchanged observation earns no update. These counts cannot enroll studies or change the score.</p>
@@ -534,7 +536,8 @@ export function renderStudyBoard(progress: Progress, replay: Replay, preview?: I
     #delivery h2{margin-top:0}#delivery .scope-grid div{min-width:0}
     .opening-next{margin:16px 0}.opening-next ul{margin:5px 0;padding-left:18px}
     #pending-rules meter{display:block;width:100%;max-width:100%;height:14px;margin-top:5px}
-    #pending-rules li{margin-block:10px;overflow-wrap:anywhere}
+    .lost-inputs{padding-inline-start:1.25rem}
+    .lost-inputs li,#pending-rules li{margin-block:10px;overflow-wrap:anywhere}
     #pending-rules .scope-grid div{min-width:0;overflow-wrap:anywhere}
     .scope-grid div{background:#182325;padding:12px}.scope-grid strong{display:block;font-size:16px}
     .omission{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 75px minmax(0,1fr);align-items:center;
@@ -650,5 +653,6 @@ export async function refreshStudyBoard(root: string, pin?: CollectionPin) {
     pendingRules:pending?.status==="checked"?{target:pending.target,verified:pending.verified,
       originalFailed:pending.originalFailed,gained:pending.gained,lost:pending.lost,postRegistration:pending.postRegistration}
       :pending?.status??null,
+    collectionLosses:collection?.status==="pending" ? collection.losses : null,
     collection:collection?.status ?? "none", inputTarget:preview.session, inputsMatched:preview.matched, approvedFundSessions:replay.approvedFundSessions, file:target };
 }

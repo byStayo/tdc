@@ -63,5 +63,5 @@ const scopes=INSTRUMENTS.map(scope=>{
     lost:items.filter(r=>r.change==="lost").map(r=>r.family)};
 });
 console.log(JSON.stringify({baseEdition,sha256,cutoff:draft.cutoff,checkedAt:now,...summary,
-  approvedForPublication:false,scopes},null,2));
-if(summary.originalFailed || summary.lost)process.exitCode=2;
+  approvedForPublication:false,signalLosses:result.losses,scopes},null,2));
+if(summary.originalFailed || summary.lost || result.losses.length)process.exitCode=2;

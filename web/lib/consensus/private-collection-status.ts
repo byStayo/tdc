@@ -20,12 +20,20 @@ export function collectionCounts(base:Snapshot, draft:Snapshot, pin:CollectionPi
       new Date(asOf).toISOString()!==asOf || Date.parse(asOf)-Date.parse(draft.cutoff)>=day ||
       pin.signals!==draft.signals.length) throw Error("Collection reference changed or expired");
   validateSnapshot(draft);
+  const losses: { family: typeof FAMILIES[number]["id"]; id:string; state:string }[] = [];
   const rows = FAMILIES.map(({id})=>{
     const inputs=draft.signals.filter(s=>s.family===id);
     const available=inputs.filter(s=>effectiveStatus(s,draft.cutoff)==="available");
     const prior=base.signals.filter(s=>s.family===id && effectiveStatus(s,base.cutoff)==="available");
     const currentIds=new Set(available.map(s=>s.id));
     const previous=new Map(prior.map(s=>[s.id,s]));
+    const missing=prior.filter(s=>!currentIds.has(s.id));
+    for(const s of missing) {
+      // Report only the identifier of a previously issued input. Never
+      // include provider responses, raw errors or private evidence here.
+      const row=inputs.find(r=>r.id===s.id);
+      losses.push({family:id,id:s.id,state:row ? effectiveStatus(row,draft.cutoff) : "absent"});
+    }
     return {
       family:id, available:available.length, total:inputs.length,
       added:available.filter(s=>!previous.has(s.id)).length,
@@ -33,14 +41,14 @@ export function collectionCounts(base:Snapshot, draft:Snapshot, pin:CollectionPi
         const old=previous.get(s.id)?.source.observedAt, next=s.source.observedAt;
         return old && next && Date.parse(next)>Date.parse(old);
       }).length,
-      lost:prior.filter(s=>!currentIds.has(s.id)).length,
+      lost:missing.length,
     };
   });
   const sum=(key:"total"|"available"|"added"|"advanced"|"lost")=>rows.reduce((n,r)=>n+r[key],0);
   if (pin.available!==sum("available") || sum("total")!==pin.signals ||
       new Set(draft.signals.map(s=>s.id)).size!==pin.signals) throw Error("Collection totals disagree");
   return { status:"pending" as const, cutoff:draft.cutoff, total:pin.signals, available:pin.available,
-    added:sum("added"), advanced:sum("advanced"), lost:sum("lost"), rows };
+    added:sum("added"), advanced:sum("advanced"), lost:sum("lost"), losses, rows };
 }
 
 export type PendingCollection = null | {status:"unverified"} |

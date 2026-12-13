@@ -22,6 +22,17 @@ test("a real pair of issues counts eight newly available inputs once across all 
   assert.doesNotMatch(JSON.stringify(r),/https|sha256|metrics|summary|collectionErrors|provider/);
 });
 
+test("the board separates a missing input from a failed delivery, without printing source data",()=>{
+  const row=base.signals.find(s=>s.status==="available"&&s.source.observedAt)!;
+  const prior={...base,signals:[{...row,id:"dropped-input"},{...row,id:"off-exchange",family:"institutions" as const}]};
+  const failed=draft.signals.find(s=>s.id==="off-exchange")!;
+  prior.signals[1].family=failed.family;
+  const result=collectionCounts(prior,draft,pin,asOf);
+  assert.equal(result.lost,2);
+  assert.deepEqual(result.losses.map(s=>[s.id,s.state]).sort(),[["dropped-input","absent"],["off-exchange","unavailable"]]);
+  assert.doesNotMatch(JSON.stringify(result.losses),/https|source|sha256|metrics|summary|collectionErrors|provider/);
+});
+
 test("unreviewed drafts cannot change the base, cutoff, file, input count or digest",()=>{
   for (const changes of [{baseEdition:draft.id},{sha256:"a".repeat(64)},{draft:"../other.json"},{signals:152},{available:128}])
     assert.throws(()=>collectionCounts(base,draft,{...pin,...changes},asOf));

@@ -4,6 +4,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test, { type TestContext } from "node:test";
+import { SourceTransportError } from "../lib/consensus/source-failure.ts";
 import { durableJSON } from "../lib/publication-storage.ts";
 import { AUCTION_DISPERSION_POLICY } from "../lib/consensus/auction-dispersion-policy.ts";
 import {
@@ -277,6 +278,28 @@ test("preserve the first source panel, bind each public capture clock, and withh
   damaged.originals[0].text = damaged.originals[0].text.replace("4.400", "4.100");
   await durableJSON(path, damaged);
   await assert.rejects(replayAuctionDispersion(dir, registration, target, current, now()), /original/);
+});
+
+test("a broken announcement connection gets one retry before the collection is pinned",async t=>{
+  await workspace(t);
+  for (const [issue,expected,success] of [
+    ["Source connection failed",2,true],["Source connection interrupted",2,false],
+    ["Source HTTP 429",1,false],["Source HTTP 503",1,false],["schema",1,false],
+  ] as const){
+    let reads=0;
+    const result=await collectMarketCalendarsWithAuction(async url=>{
+      if(url!==TREASURY_ANNOUNCED) throw Error("Other calendar");
+      reads++;
+      if(reads===2 && success) return document(catalogue());
+      if(issue==="schema") return document("{}");
+      throw new SourceTransportError(issue);
+    },rejectRead);
+    const s=result.signals.find(s=>s.id==="treasury-calendar")!;
+    assert.equal(reads,expected);
+    assert.equal(s.status,success?"available":"unavailable");
+    if(success) assert.equal(s.source.sha256,hash(catalogue()));
+    else assert.equal(result.catalysts.length,0);
+  }
 });
 
 test("an inactive or unavailable private auction source preserves the ordinary public calendar", async (t) => {
