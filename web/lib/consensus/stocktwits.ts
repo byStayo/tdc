@@ -14,8 +14,8 @@ const listings = {
 } as const;
 type Fund=keyof typeof listings;
 const funds=Object.keys(listings) as Fund[];
-const day=86_400_000, limit=30, maxPages=20;
-const method="stocktwits-native-single-fund-v1";
+const day=86_400_000, limit=30, requestLimit=100;
+const method="stocktwits-native-single-fund-v2";
 type Stance="upward"|"downward";
 type Contribution={ author:number; at:number; id:number; text:string; tag:Stance|null; cue:LanguageCue; comparison:LanguageCue; reason:XAbstentionReason|null };
 type State="window"|"end"|"page_limit"|"timeout"|"transport"|"access"|"rate_limited"|"invalid"|"skipped";
@@ -114,7 +114,7 @@ function accept(frame:Frame,data:unknown,cutoff:number,observedAt:number) {
   frame.cursor=previous;
   frame.lastAt=lastAt;
   frame.observations.push(...accepted);
-  frame.state=lastAt<=cutoff-day ? "window" : !cursor.more ? "end" : frame.pages>=maxPages ? "page_limit" : null;
+  frame.state=lastAt<=cutoff-day ? "window" : !cursor.more ? "end" : null;
 }
 
 function summarize(frame:Frame) {
@@ -190,7 +190,7 @@ async function getPage(frame:Frame,cutoff:number,fetcher:typeof fetch,deadline:A
   finally{reader.releaseLock();}
 }
 
-/** Bound both the whole request and each fund. Round-robin so that a busy
+/** Budget all attempts across the five streams. Round-robin so that a busy
  * SPY stream never starves a quieter ETF. No author, message, cursor,
  * user content, profile, price or link goes into the result. */
 export async function collectStocktwits(cutoff:string,fetcher:typeof fetch=fetch) {
@@ -201,20 +201,24 @@ export async function collectStocktwits(cutoff:string,fetcher:typeof fetch=fetch
   const frames:Frame[]=funds.map(symbol=>({symbol,cursor:null,received:0,pages:0,inside:0,
     observations:[],state:null,lastAt:Infinity}));
   const deadline=AbortSignal.timeout(210_000);
-  let stop=false;
-  for(let page=0;page<maxPages && frames.some(r=>!r.state);page++){
+  let stop=false, attempts=0;
+  // Once the quiet streams finish, the others can use the remaining budget.
+  // Count attempts, including network failures. Never reset on a new page.
+  while(frames.some(r=>!r.state)){
     for(const frame of frames) {
       if(frame.state) continue;
       if(stop || deadline.aborted){frame.state=stop?"skipped":"timeout";continue;}
+      if(attempts>=requestLimit){frame.state="page_limit";continue;}
+      attempts++;
       await getPage(frame,end,fetcher,deadline);
       if(frame.state==="rate_limited" || frame.state==="access") stop=true;
-      if(fetcher===fetch && !stop && frames.some(f=>!f.state)) await pause(300);
+      if(fetcher===fetch && !stop && attempts<requestLimit && frames.some(f=>!f.state)) await pause(300);
     }
   }
   const readings=frames.map(summarize);
   const served=readings.filter(r=>r.participants!==null).length;
   const status=readings.every(r=>r.complete)?"ok":served?"partial":"unavailable";
-  return {method,status,cutoff,expiresAt:new Date(end+day).toISOString(),textMethod:X_STANCE_METHOD,comparisonMethod,
+  return {method,attempts,status,cutoff,expiresAt:new Date(end+day).toISOString(),textMethod:X_STANCE_METHOD,comparisonMethod,
     privateOnly:true,minimum:MINIMUM_PARTICIPANTS,readings} as const;
 }
 

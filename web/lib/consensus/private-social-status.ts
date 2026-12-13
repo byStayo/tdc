@@ -33,7 +33,8 @@ export async function socialStatus(root:string,asOf:string) {
   const account=(key:"x"|"instagram")=>digest && fresh(digest,asOf) ?
     connections.get(digest[key]?.status ?? "") ?? "Check delivery" : "No current check";
   const funds=INSTRUMENTS.filter(f=>f!=="MARKET");
-  const valid = stock && stock.privateOnly===true && stock.method==="stocktwits-native-single-fund-v1" &&
+  const valid = stock && stock.privateOnly===true &&
+    (stock.method==="stocktwits-native-single-fund-v1" || stock.method==="stocktwits-native-single-fund-v2") &&
     stock.minimum===MINIMUM_PARTICIPANTS && fresh(stock,asOf) && Array.isArray(stock.readings) &&
     stock.readings.length===funds.length && funds.every((f,i)=>stock.readings[i]?.instrument===f);
   const rows = funds.map((fund,i)=>{

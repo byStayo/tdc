@@ -129,6 +129,41 @@ test("hard cap never claims a full day, even with fresh data on the last page",a
   assert.ok(report.readings.every(r=>r.state==="page_limit" && r.pages===20 && !r.complete));
 });
 
+test("a busy fund uses unspent pages from finished streams without starving them or exceeding the total allowance",async()=>{
+  for(const length of [27,97]) {
+    const requests:string[]=[];
+    const report=await collectStocktwits(cutoff,async url=>{
+      const path=new URL(String(url));
+      const symbol=path.pathname.split("/").at(-1)!.split(".")[0];
+      requests.push(symbol);
+      const prior=path.searchParams.get("max");
+      const i=prior?810001-Number(prior):0;
+      return response(fixture(url,1,i,symbol==="SPY" && i+1<length));
+    });
+    assert.deepEqual(requests.slice(0,5),funds.map(([t])=>t));
+    assert.equal(requests.length,Math.min(length+4,100));
+    assert.equal(report.readings[0].pages,Math.min(96,length));
+    assert.ok(report.readings.slice(1).every(x=>x.state==="end"&&x.pages===1));
+    assert.equal(report.readings[0].state,length===27 ? "end" : "page_limit");
+    assert.equal(report.status,length===27 ? "ok" : "partial");
+  }
+});
+
+test("failed requests also consume the 100-call allowance",async()=>{
+  let attempts=0;
+  const report=await collectStocktwits(cutoff,async url=>{
+    const path=new URL(String(url));
+    attempts++;
+    if(!path.pathname.endsWith("SPY.json"))return new Response(null,{status:502});
+    const prior=path.searchParams.get("max");
+    return response(fixture(url,1,prior?810001-Number(prior):0,true));
+  });
+  assert.equal(attempts,100);
+  assert.equal(report.readings[0].pages,96);
+  assert.equal(report.readings[0].state,"page_limit");
+  assert.ok(report.readings.slice(1).every(r=>r.state==="transport" && r.participants===null));
+});
+
 test("the digest reserves the private visit before fetching and writes only anonymous results",async t=>{
   const root=await mkdtemp(join(tmpdir(),"tdc-stocktwits-"));
   t.after(()=>rm(root,{force:true,recursive:true}));
