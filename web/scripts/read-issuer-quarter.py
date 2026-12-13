@@ -16,9 +16,20 @@ CONCEPTS = {"AMD": ("0000002488", "RevenueFromContractWithCustomerExcludingAsses
 
 def quarterly_dollars(xml, cik, tags, start, end, fiscal_year, fiscal_quarter):
     """Read positive, entity-wide USD facts from one three-month context per concept."""
+    return filed_dollars(xml, cik, tags, start, end, fiscal_year, "Q" + fiscal_quarter, "quarter")
+
+
+def filed_dollars(xml, cik, tags, start, end, fiscal_year, focus, length, decimals=None):
+    """Require the cover, form, period, units and optional disclosed rounding in a native statement."""
     if len(xml) > 5_000_000 or re.search(br"<!\s*(?:DOCTYPE|ENTITY)\b", xml, re.I):
         raise ValueError("Invalid XBRL document")
-    if not 75 <= (dt.date.fromisoformat(end) - dt.date.fromisoformat(start)).days <= 105:
+    bounds = {"quarter": (75, 105, ("Q1", "Q2", "Q3")),
+              "nine-month": (255, 288, ("Q3",)),
+              "year": (355, 375, ("FY",))}
+    if length not in bounds:
+        raise ValueError("Unknown fiscal duration")
+    low, high, labels = bounds[length]
+    if focus not in labels or not low <= (dt.date.fromisoformat(end) - dt.date.fromisoformat(start)).days <= high:
         raise ValueError("Invalid fiscal quarter duration")
     namespaces = {}
     for _, (prefix, uri) in ET.iterparse(io.BytesIO(xml), events=("start-ns",)):
@@ -40,8 +51,8 @@ def quarterly_dollars(xml, cik, tags, start, end, fiscal_year, fiscal_quarter):
         if not cid or cid in contexts or period is None:
             raise ValueError("Invalid consolidated XBRL context")
         contexts[cid] = (period.findtext(INSTANCE + "startDate"), period.findtext(INSTANCE + "endDate"))
-    report = {"EntityCentralIndexKey": cik, "DocumentType": "10-Q", "DocumentPeriodEndDate": end,
-              "DocumentFiscalYearFocus": fiscal_year, "DocumentFiscalPeriodFocus": "Q" + fiscal_quarter}
+    report = {"EntityCentralIndexKey": cik, "DocumentType": "10-K" if length == "year" else "10-Q", "DocumentPeriodEndDate": end,
+              "DocumentFiscalYearFocus": fiscal_year, "DocumentFiscalPeriodFocus": focus}
     usd = set()
     for unit in root.findall(INSTANCE + "unit"):
         if len(unit) != 1 or unit[0].tag != INSTANCE + "measure":
@@ -62,6 +73,8 @@ def quarterly_dollars(xml, cik, tags, start, end, fiscal_year, fiscal_quarter):
         tag = fact.tag.split("}")[-1]
         if (tag in amounts and period == (start, end) and fact.get("unitRef") in usd and
                 re.fullmatch(r"\{https?://fasb\.org/us-gaap/\d{4}\}" + re.escape(tag), fact.tag)):
+            if decimals is not None and fact.get("decimals") != str(decimals):
+                raise ValueError("Different reported precision")
             value = (fact.text or "").strip()
             if not re.fullmatch(r"[1-9]\d*(?:\.0+)?", value):
                 raise ValueError("Invalid reported positive USD quarterly amount")

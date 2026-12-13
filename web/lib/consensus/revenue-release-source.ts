@@ -8,6 +8,7 @@ import {readResearchReceipt} from "./research-price-capture.ts";
 import {rangeInstant} from "./regular-session-range.ts";
 import {revenueReleasePanel,revenueReviewPolicy,type ReleaseCompany} from "./revenue-release-panel.ts";
 import {sentisenseCredential,sentisenseResponse} from "./sentisense.ts";
+import {compareFiling,reportedRevenues,type Comparison} from "./revenue-filing.ts";
 import {newYorkDate} from "./time.ts";
 
 const plan="aecf2933112da7ae5de559cf0d5757b3cc9d7fd402d67fdc0ce8469e8b55cca9";
@@ -101,23 +102,39 @@ async function readOne(root:string,c:ReleaseCompany,universe:{hash:string;at:str
     rangeInstant(packet.startedAt) && packet.startedAt>=universe.at && packet.estimate.retrievedAt>=packet.startedAt &&
     Date.parse(packet.estimate.retrievedAt)-Date.parse(packet.startedAt)<60_000,"estimate receipt");
   const state=inspectReleaseEstimate(c,receipt.estimate,at);
-  return {...state,at:receipt.estimate.retrievedAt,proof:sha256};
+  const estimate=state.status==="captured"?{at:receipt.estimate.retrievedAt,end:String(state.end),
+    mean:Number(JSON.parse(receipt.estimate.text).data.estimates.find(
+      (q:{periodType:string})=>q.periodType===revenueReviewPolicy.quarter).revenueMean)}:null;
+  return {...state,estimate,at:receipt.estimate.retrievedAt,proof:sha256};
 }
 export function verifyRevenueCommitment(rows:ReadonlyArray<{ticker:string;at?:string;proof?:string}>) {
   validate(digest(revenueReviewPolicy)===plan && commitments[plan] &&
     digest([plan,rows.map(r=>[r.ticker,r.at,r.proof])])===commitments[plan],"sealed originals");
 }
-export async function revenueReleaseStatus(root:string,at=stamp()) {
+async function reviewReleases(root:string,at:string,capture:boolean) {
   const universe=await verifyUniverse(root,at);
   const rows=await Promise.all(revenueReleasePanel.map(async c=>{
     const item=await readOne(root,c,universe,at);
     return {ticker:c.ticker,funds:c.funds,period:c.period,event:c.event,kind:c.kind,notice:c.notice,
-      ...item,status:item?.status??(newYorkDate(at)<revenueReviewPolicy.cutoffDay?"pending":"missed")};
+      ...item,estimate:item?.estimate,status:item?.status??(newYorkDate(at)<revenueReviewPolicy.cutoffDay?"pending":"missed")};
   }));
   if(commitments[plan])verifyRevenueCommitment(rows);
-  return {method:revenueReviewPolicy.method,rows:rows.map(({ticker,funds,period,event,kind,notice,status})=>
-    ({ticker,funds,period,event,kind,notice,status})),
+  const original=newYorkDate(at)>=revenueReviewPolicy.cutoffDay?reportedRevenues(root,at,capture):null;
+  const asOf=capture?stamp():at;
+  return {method:revenueReviewPolicy.method,rows:rows.map(({ticker,funds,period,event,kind,notice,status,estimate},i)=>{
+    const filing:Comparison=!estimate?{state:"review"}:!original?{state:"scheduled"}:
+      compareFiling(revenueReleasePanel[i],estimate,original[i],asOf);
+    return {ticker,funds,period,event,kind,notice,status,filing};
+  }),
     verified:rows.filter(x=>x.status==="captured").length,plan,sealed:Boolean(commitments[plan])};
+}
+
+export function revenueReleaseStatus(root:string,at=stamp()){
+  return reviewReleases(root,at,false);
+}
+// Called only by the owner-side command under the publication lock.
+export function collectRevenueResults(root:string){
+  return reviewReleases(root,stamp(),true);
 }
 
 export async function captureReleaseEstimates(root:string,{scheduled,receive=sentisenseResponse,pause=wait}:Options) {

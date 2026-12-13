@@ -54,7 +54,7 @@ test("missing and replaced documents cannot trigger recapture or a false pass",a
   assert.equal(calls,0);
 });
 test("only the company announcements and status appear on the private board",()=>{
-  const rows=revenueReleasePanel.map(c=>({...c,status:"captured" as const,at,end:"2026-10-31",
+  const rows=revenueReleasePanel.map(c=>({...c,status:"captured" as const,filing:{state:"scheduled" as const},at,end:"2026-10-31",
     text:doc().text,proof:"private-value"}));
   const rendered=renderUpcomingReleases({rows,verified:4,sealed:true});
   assert.match(rendered,/4 of 4/);
@@ -63,4 +63,42 @@ test("only the company announcements and status appear on the private board",()=
   assert.doesNotMatch(rendered,/123456|private-value|fiscalPeriodEnd|2026-10-31|2026-12-13T/);
   assert.doesNotMatch(renderUpcomingReleases("review"),/href|Estimate sealed/);
   assert.doesNotMatch(renderUpcomingReleases({rows,verified:4,sealed:false}),/href|Estimate sealed/);
+});
+
+import {compareFiling} from "../lib/consensus/revenue-filing.ts";
+
+test("a prospective comparison excludes wrong report, time or currency precision and never returns amounts",()=>{
+  const c=revenueReleasePanel[2];
+  const q={at,end:"2026-11-30",mean:10_300_000_000};
+  const asOf="2026-12-29T23:00:00.000Z";
+  const identity={ticker:c.ticker,event:c.event,cik:"0000320187",period:c.period,end:q.end};
+  const row={...identity,status:"checked" as const,lowerUsd:10_399_500_000,upperUsd:10_400_500_000,basis:"exact" as const,
+    evidence:"f".repeat(64),verifiedAt:"2026-12-29T22:59:59Z",
+    accepted:["2026-12-17T22:00:00Z","2026-12-29T18:00:00Z"] as [string,string]};
+  assert.deepEqual(compareFiling(c,q,row,asOf),{state:"above",basis:"exact"});
+  for(const mean of [row.lowerUsd,10_400_000_000,row.upperUsd])
+    assert.deepEqual(compareFiling(c,{...q,mean},row,asOf),{state:"within_precision",basis:"exact"});
+  assert.deepEqual(compareFiling(c,{...q,mean:row.upperUsd+1},row,asOf),{state:"below",basis:"exact"});
+  for(const change of [{ticker:"DRI"},{period:"Q3 2027"},{cik:"0000000000"},{end:"2026-11-29"},
+    {evidence:""},{event:"2026-12-16"},{verifiedAt:"2026-12-29T23:00:01Z"},{lowerUsd:row.lowerUsd-1},
+    {upperUsd:row.upperUsd+1},{basis:"rounding_overlap" as const},
+    {accepted:["2026-12-16T18:00:00Z",row.accepted[1]] as [string,string]}])
+    assert.deepEqual(compareFiling(c,q,{...row,...change},asOf),{state:"review"});
+  assert.deepEqual(compareFiling(c,q,row,at),{state:"review"});
+  assert.deepEqual(compareFiling(c,{...q,at:"2026-12-17T05:00:00Z"},row,asOf),{state:"review"});
+  assert.equal(compareFiling(c,q,{...identity,status:"scheduled"},at).state,"scheduled");
+  assert.equal(compareFiling(c,q,{...identity,status:"awaiting_statement"},asOf).state,"awaiting_statement");
+});
+
+test("only the Q4 comparison uses an intersection of compatible rounded values",()=>{
+  const q={at,end:"2026-10-31",mean:2_000_000_001};
+  const asOf="2026-12-24T19:18:01.000Z";
+  const row={ticker:company.ticker,period:company.period,cik:"0000771497",event:company.event,end:q.end,
+    status:"checked" as const,basis:"rounding_overlap" as const,lowerUsd:2_000_000_000,upperUsd:2_000_050_000,
+    evidence:"b".repeat(64),accepted:["2026-12-16T13:00:00Z","2026-12-21T15:00:00Z"] as [string,string],
+    verifiedAt:"2026-12-21T15:00:01Z"};
+  assert.deepEqual(compareFiling(company,q,row,asOf),{state:"within_precision",basis:"rounding_overlap"});
+  assert.equal(compareFiling(company,q,{...row,basis:"exact"},asOf).state,"review");
+  assert.equal(compareFiling(company,q,{...row,upperUsd:2_000_100_000},asOf).state,"review");
+  assert.equal(compareFiling(company,q,{...row,lowerUsd:1_999_950_000,upperUsd:2_000_000_000},asOf).state,"below");
 });

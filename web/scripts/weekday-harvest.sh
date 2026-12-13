@@ -25,6 +25,10 @@ fi
 if ! "$node_bin" --experimental-strip-types scripts/collect-sentisense-social-private.ts --scheduled >&2; then
   printf '%s\n' 'Private platform check incomplete. Continuing with official collection.' >&2
 fi
+# The original revenue estimates are sealed. This stage only reads matching SEC filings.
+if ! "$node_bin" --experimental-strip-types scripts/review-revenue-releases.ts --scheduled >&2; then
+  printf '%s\n' 'Revenue checks need review. Continuing with the other releases.' >&2
+fi
 preparation_status=0
 "$node_bin" --experimental-strip-types scripts/prepare-daily-data.ts --weekday || preparation_status=$?
 if ! PATH="${node_bin%/*}:$PATH" /usr/bin/python3 -B scripts/research-tlt-share-counts.py --scheduled >&2; then

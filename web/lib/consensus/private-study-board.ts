@@ -5,6 +5,7 @@ import { durableDirectory, durableJSON, syncDirectory } from "../publication-sto
 import type {PendingRuleCheck} from "./pending-rule-check.ts";
 import {dailyRuleBoard,type DailyRuleBoard} from "./daily-rule-board.ts";
 import { privatePrelaunchStatus } from "./private-prelaunch-status.ts";
+import { filingLabels } from "./revenue-filing.ts";
 import { revenueReleaseStatus } from "./revenue-release-source.ts";
 import { privateJapanStatus } from "./private-japan-status.ts";
 import { privateFilingStatus } from "./private-filing-status.ts";
@@ -306,7 +307,8 @@ export function renderUpcomingReleases(result?:RevenueProgress){
     We check the original revenue estimate against the same fiscal quarter in each company’s filing. These checks carry no vote.</p>
     <div class="checks">${result.rows.map(row=>`<section><small>${text(row.funds.join(" · "))}</small>
       <h3>${text(row.ticker)} · ${text(row.period)}</h3><a href="${text(row.notice)}" rel="noreferrer">${text(row.event)} · ${text(row.kind)}</a>
-      <p>${row.status==="captured"?"Estimate sealed · Awaiting filing":"Estimate excluded · Check the original"}</p></section>`).join("")}</div>`;
+      <p>${row.status==="captured"?text(filingLabels[row.filing.state]):"Estimate excluded · Check the original"}</p>
+      ${"basis" in row.filing?`<small>${row.filing.basis==="exact"?"Exact filing match":"Overlapping rounding intervals"}</small>`:""}</section>`).join("")}</div>`;
 }
 
 function renderMonitor(progress: Progress, replay: Replay, intake: Intake, collection: PendingCollection, prices: Prices, international: International, filings: Filings, japan: Japan, archive: ArchivePrices, rules?:DailyRuleBoard, releases?:RevenueProgress) {
