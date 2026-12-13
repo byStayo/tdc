@@ -2,11 +2,13 @@ import { randomUUID } from "node:crypto";
 import { rename, unlink, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { durableDirectory, durableJSON, syncDirectory } from "../publication-storage.ts";
+import { privateOptionIntake } from "./family-monitor.ts";
 import { FAMILIES } from "./registry.ts";
 import { auditDirectionalPanel } from "./directional-panel-evaluation.ts";
 import { previewStudyInputs, type InputPreview } from "./study-input-preview.ts";
 import { studyReadiness } from "./study-readiness.ts";
 
+type Intake = Awaited<ReturnType<typeof privateOptionIntake>>;
 type Progress = Awaited<ReturnType<typeof studyReadiness>>;
 type Replay = Awaited<ReturnType<typeof auditDirectionalPanel>>;
 const text = (v: unknown) => String(v ?? "—").replaceAll("&","&amp;").replaceAll("<","&lt;")
@@ -14,9 +16,50 @@ const text = (v: unknown) => String(v ?? "—").replaceAll("&","&amp;").replaceA
 const label = (family: string) => FAMILIES.find(f => f.id === family)?.label ?? family;
 const ratio = (n: number | null, d: number) => d && n !== null ? n + " / " + d : "—";
 
+const stageName = { vote:"Vote", comparison:"Comparison", input:"Input only", absent:"No input", "current-only":"Temporary" };
+
+function renderMonitor(progress: Progress, replay: Replay, intake: Intake) {
+  const clearing = { before_cutoff:"All five reports arrived before this edition’s cutoff.",
+    after_cutoff:"All five reports arrived after the cutoff. They need a later edition to qualify by time.",
+    missing:"No complete report is saved.", review:"Check the private receipt." };
+  const { edition, scopes, rows } = replay.monitor;
+  if (edition !== replay.edition) throw Error("Study board edition mismatch");
+  const market = scopes.find(s => s.instrument === "MARKET")!;
+  const tracked = new Set<string>(progress.rows.map(r => r.family));
+  const grid = rows.map(({ family, cells }) => {
+    const target = family === "social" ? "social" : tracked.has(family) ? "study-" + family : "scores";
+    const title = `<a href="#${text(target)}">${text(label(family))}</a>`;
+    const content = cells.map(c => {
+      const { stage, instrument, available, expected, replay:count } = c;
+      const sources = stage === "current-only" ? "" : `<span>${available}/${expected} inputs</span>`;
+      const pairs = count && stage !== "current-only"
+        ? `<span>${count.paired} paired</span><span>${count.directional ? ratio(count.correct, count.directional) + " right" : "No calls"}</span>` : "";
+      return `<td class="${stage}"><span class="ticker" aria-hidden="true">${text(instrument)}</span>
+        <strong>${stageName[stage]}</strong>${sources}${c.matchedOptionPair ? "<span>+ OPRA pair</span>" : ""}${pairs}</td>`;
+    }).join("");
+    return `<tr data-family="${text(family)}"><th scope="row">${title}</th>${content}</tr>`;
+  }).join("");
+  const issued = new Intl.DateTimeFormat("en-US", { timeZone:"America/New_York", dateStyle:"medium", timeStyle:"short" }).format(new Date(replay.monitor.issuedAt));
+  return `<h1>${market.voting} of ${rows.length} daily market votes</h1>
+    <p>Published ${text(issued)} ET · ${market.measured} families have a market reading, including the ${market.voting} voting rules.
+    Open a family to see its next requirement. Each ETF has its own inputs and eligible outcomes.</p>
+    <nav><a href="#family-grid">All families</a><a href="#scores">Daily replay</a><a href="#studies">Next open</a></nav>
+    <div class="scope-grid">${scopes.map(({ instrument, voting, measured }) =>
+      `<div><b>${text(instrument)}</b><strong>${voting}/${rows.length} votes</strong>${measured} readings</div>`).join("")}</div>
+    <h2 id="family-grid">Daily connections</h2>
+    <p>Votes enter the published score, including neutral votes. Comparisons are research readings. An input alone provides context.
+    The counts under each ETF show eligible historical pairs, then correct calls out of nonzero readings. Neither count advances a forward study.</p>
+    <table class="matrix" aria-label="Connections and eligible training comparisons by ETF"><thead><tr><th scope="col">Family</th>
+      ${scopes.map(s => `<th scope="col">${text(s.instrument)}</th>`).join("")}</tr></thead><tbody>${grid}</tbody></table>
+    ${intake ? `<p><b>OCC customer volume · ${text(intake.day)}</b> · ${clearing[intake.status]}
+      This private check covers all contracts. It cannot replace a missing matched OPRA pair or add a vote.</p>` : ""}
+    <p id="social"><b>Social pulse</b> · The live aggregate expires. No posts or author counts enter this archive.
+    Directional testing requires a permitted sample, independent labels and a passing benchmark.</p>`;
+}
+
 // Local, self-contained and aggregate only. Never embed receipts, prices, identifiers
 // for individual observations, test labels, participant counts or model parameters.
-export function renderStudyBoard(progress: Progress, replay: Replay, preview?: InputPreview) {
+export function renderStudyBoard(progress: Progress, replay: Replay, preview?: InputPreview, intake: Intake = null) {
   const when = new Intl.DateTimeFormat("en-US", {timeZone:"America/New_York", dateStyle:"medium",timeStyle:"short"}).format(new Date(replay.asOf));
   const n = replay.combined.reduce((v,r) => v+r.directional,0);
   const correct = replay.combined.reduce((v,r) => v+r.correct,0);
@@ -37,7 +80,7 @@ export function renderStudyBoard(progress: Progress, replay: Replay, preview?: I
   };
   const groups = [...new Set(progress.rows.map(r => r.family))].map(family => {
     const rows = progress.rows.filter(r => r.family === family);
-    return `<details open><summary>${text(label(family))}</summary>${rows.map(r => `<div class="study"><b>${text(r.instrument)}</b>
+    return `<details open id="study-${text(family)}"><summary>${text(label(family))}</summary>${rows.map(r => `<div class="study"><b>${text(r.instrument)}</b>
       <div><strong>${text(stages[r.stage] ?? r.stage)}</strong><br>${text(r.confirmed)} confirmed · ${text(r.enrolled)} enrolled</div>
       <div>Training <b>${ratio(r.train,300)}</b><br>Validation ${ratio(r.validation,100)} · Test ${ratio(r.test,100)}</div>
       <div>${r.blockers.map(text).join(" ") || "Review the verified inputs and frozen decision before any release."}</div>
@@ -52,16 +95,32 @@ export function renderStudyBoard(progress: Progress, replay: Replay, preview?: I
     p,.study{color:#becac9}p{max-width:78ch}table{width:100%;border-collapse:collapse;text-align:right}th,td{padding:10px 3px;border-bottom:1px solid #2b3a3f}
     th:first-child{text-align:left}summary{cursor:pointer;font-size:18px;font-weight:600;padding:16px 0}details{border-top:1px solid #2b3a3f}
     .study{display:grid;grid-template-columns:60px 1fr 1.25fr 1.65fr;gap:14px;padding:14px;background:#141d20;margin-bottom:5px;font-size:14px}b{color:#f0f3ed}
-    .input{grid-column:1/-1;padding-top:10px;border-top:1px solid #2b3a3f}.input strong{display:inline-block;margin-right:9px}
-    .missing strong,.review strong{color:#f3bd85}.calendar strong{color:#abc6df}
+    .study .input{grid-column:1/-1;padding-top:10px;border-top:1px solid #2b3a3f}.study .input strong{display:inline-block;margin-right:9px}
+    .study .missing strong,.study .review strong{color:#f3bd85}.calendar strong{color:#abc6df}
+    a{color:#c9e6ff;text-underline-offset:4px}a:hover,a:focus-visible{color:white}
+    nav{display:flex;gap:16px;flex-wrap:wrap;margin:18px 0}
+    .scope-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;color:#becac9;font-size:13px}
+    .scope-grid div{background:#182325;padding:12px}.scope-grid strong{display:block;font-size:16px}
+    .matrix{table-layout:fixed}.matrix th:first-child{width:18%}.matrix th,.matrix td{text-align:left;vertical-align:top;overflow-wrap:anywhere}
+    .matrix td{font-size:13px;color:#becac9}.matrix span{display:block}.matrix .ticker{display:none}
+    .comparison strong{color:#aecff3}.matrix .input strong,.current-only strong{color:#e2d8bc}.absent strong{color:#f3bd85}
+    :target{scroll-margin-top:16px}:target summary,p:target{background:#1d302a}
+    @media(max-width:920px){
+      .scope-grid{grid-template-columns:repeat(3,1fr)}
+      .matrix,.matrix tbody,.matrix th,.matrix td{display:block}.matrix th:first-child{width:auto}
+      .matrix thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+      .matrix tr{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:18px}
+      .matrix th[scope=row]{grid-column:1/-1;font-size:16px}.matrix .ticker{display:block;color:#f0f3ed;font-weight:600}
+    }
+    @media(max-width:500px){.scope-grid,.matrix tr{grid-template-columns:repeat(2,1fr)}}
     @media(max-width:720px){.study{grid-template-columns:1fr;gap:6px}table{font-size:12px}}
-    </style><main><small>THE DAILY CONSENSUS · PRIVATE · ${text(when)} ET</small>
-    <h1>${progress.readyForReview} of ${progress.cohorts} ETF studies ready for review</h1>
-    <p>${progress.studies} signal families have studies to track. Each ETF needs its own training, validation and untouched test observations. A passing test still requires review before it can vote.</p>
-    <h2>Daily evidence replay</h2>
+    </style><main><small>THE DAILY CONSENSUS · PRIVATE · CHECKED ${text(when)} ET</small>
+    ${renderMonitor(progress, replay, intake)}
+    <h2 id="scores">Daily evidence replay</h2>
     <p>${replay.approvedFundSessions} eligible ETF outcomes. The balance got ${ratio(correct,n)} directions right. Always up got ${ratio(baseline,n)} on the same calls. Ties sit out. Several ETFs can share one date. This retrospective check supplies no training credit.</p>
     <table><thead><tr><th>ETF</th><th>Paired</th><th>Ties</th><th>Correct</th><th>Always up</th></tr></thead><tbody>${scores}</tbody></table>
-    <h2>What each study still needs</h2>
+    <h2 id="studies">${progress.readyForReview} of ${progress.cohorts} ETF studies ready for review</h2>
+    <p>${progress.studies} families have a forward study. Each ETF needs its own training, validation and untouched test observations. A passing test still requires review before it can vote.</p>
     ${preview ? `<p><strong>${text(preview.matched)} of ${text(preview.rows.length)} source checks matched</strong> for ${text(preview.session ?? "the next open")}. These checks read the saved edition. They cannot enroll a study or add a vote. Enrollment requires a public confirmation on the morning of the open.</p>` : ""}
     ${groups}
     <p>Edition ${text(replay.edition)} · ${text(replay.panelVersion)} · Training prefix only</p></main></html>`;
@@ -73,14 +132,15 @@ export async function refreshStudyBoard(root: string) {
   const progress = await studyReadiness(root);
   const replay = await auditDirectionalPanel(root);
   const preview = await previewStudyInputs(root, progress, replay.edition, replay.asOf);
-  await durableJSON(resolve(directory, "study-readiness.json"), { asOf: replay.asOf, ...progress, preview });
+  const intake = await privateOptionIntake(root,preview.session,replay.monitor.cutoff,replay.asOf);
+  await durableJSON(resolve(directory, "study-readiness.json"), { asOf: replay.asOf, ...progress, preview, optionIntake:intake });
   await durableJSON(resolve(directory, "directional-panel.json"), replay);
   const target = resolve(directory, "study-progress.html");
   const tmp = target + "." + randomUUID() + ".tmp";
-  await writeFile(tmp, renderStudyBoard(progress,replay,preview), { flag:"wx", mode:0o600 });
+  await writeFile(tmp, renderStudyBoard(progress,replay,preview,intake), { flag:"wx", mode:0o600 });
   try { await rename(tmp,target); await syncDirectory(directory); }
   finally { await unlink(tmp).catch((e: NodeJS.ErrnoException) => { if (e.code !== "ENOENT") throw e; }); }
-  return { edition: replay.edition, studies:progress.studies, cohorts:progress.cohorts, ready:progress.readyForReview,
+  return { edition: replay.edition, scopes: replay.monitor.scopes, optionIntake:intake, studies:progress.studies, cohorts:progress.cohorts, ready:progress.readyForReview,
     needsReview: progress.rows.filter(r => r.stage === "private_evidence_needs_review").length,
     inputTarget:preview.session, inputsMatched:preview.matched, approvedFundSessions:replay.approvedFundSessions, file:target };
 }

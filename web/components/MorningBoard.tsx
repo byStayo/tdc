@@ -211,7 +211,7 @@ function ListedOptions({ sample, instrument, reference }: { sample: NonNullable<
         <h3>Listed ETF options volume</h3>
         <a href={sample.source} target="_blank" rel="noopener noreferrer" aria-label="Market History options data"><ExternalLink size={16} /></a>
       </div>
-      <p className={styles.panelSubtitle}>Put share of traded contracts · {datedYear(sample.session)} · {datedYear(sample.expiry)} expiry{currentOptionActivity(sample.session, reference) ? "" : " · Older observation"}</p>
+      <p className={styles.panelSubtitle}>Put share of traded contracts · {datedYear(sample.session)} · {datedYear(sample.expiry)} expiry{currentOptionActivity(sample.session, reference, sample.method) ? "" : " · Older observation"}</p>
       <dl className={styles.futuresOptionsRows}>
         {rows.map(row => <div key={row.symbol}>
           <dt>{row.symbol}</dt>

@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { collectOptionActivity, optionSampleExpiry, validateOptionActivity } from "../lib/consensus/option-activity.ts";
-import { currentOptionActivity, latestOptionSession } from "../lib/consensus/option-activity-clock.ts";
+import { currentOptionActivity, latestOptionSession, ORIGINAL_OPTIONS, PRIOR_SESSION_OPTIONS } from "../lib/consensus/option-activity-clock.ts";
 
 const now = "2026-11-24T01:30:00.000Z";
 const previous = "2026-11-19";
@@ -145,4 +145,35 @@ test("Tuesday morning can use the Friday delivery; an old carried sample cannot 
     assert.equal(currentOptionActivity(sample.session, "2026-12-01T13:00:00.000Z"), false);
     assert.equal(latestOptionSession(tuesday, Date.parse("2026-11-23T21:14:00Z")), "2026-11-23");
   } finally { await rm(dir, { recursive: true, force: true }); }
+});
+
+test("previous-session policy retires Friday on Tuesday and preserves prior release rules", () => {
+  const monday = "2026-12-14T13:00:00.000Z", tuesday = "2026-12-15T14:30:00.000Z";
+  assert.equal(currentOptionActivity("2026-12-11",monday),true);
+  assert.equal(currentOptionActivity("2026-12-11",tuesday,PRIOR_SESSION_OPTIONS),false);
+  assert.equal(currentOptionActivity("2026-12-11",tuesday,ORIGINAL_OPTIONS),true);
+  assert.equal(currentOptionActivity("2026-12-14",tuesday),true);
+  assert.equal(currentOptionActivity("2026-12-15",tuesday),false);
+  assert.equal(currentOptionActivity("2026-12-13",monday),false);
+  assert.equal(currentOptionActivity("2026-12-24","2026-12-28T14:30:00.000Z"),true);
+  assert.equal(currentOptionActivity(session,now,PRIOR_SESSION_OPTIONS),false);
+});
+
+test("an unavailable summary tries yesterday, requires native evidence and records the new delivery rule", async t => {
+  const at = "2026-12-15T13:00:00.000Z";
+  t.mock.timers.enable({ apis:["Date"], now:Date.parse(at) });
+  const dir = await mkdtemp(join(tmpdir(),"tdc-opra-"));
+  t.after(() => rm(dir,{ recursive:true,force:true }));
+  const emptyCatalog = async (url:string) => {
+    if (url.endsWith("/stats")) return new Response(null,{status:503});
+    assert.match(url,/symbols.*prefix=(SPY|IWM|QQQ|TLT|DIA)270115[CP]/);
+    return Response.json({ count:0,symbols:[],truncated:false });
+  };
+  const sample = await collectOptionActivity(dir,emptyCatalog,at);
+  assert.equal(sample.method,PRIOR_SESSION_OPTIONS);
+  assert.equal(sample.session,"2026-12-14");
+  assert.ok(sample.rows.every(r => r.status === "unlisted"));
+  validateOptionActivity(sample,at);
+  assert.throws(() => validateOptionActivity({ ...sample,session,expiry },now),/Invalid options activity scope/);
+  assert.throws(() => validateOptionActivity({ ...sample,method:"unknown" as typeof sample.method },at),/Invalid options activity scope/);
 });

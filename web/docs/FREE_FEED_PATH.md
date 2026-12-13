@@ -1,5 +1,11 @@
 # Free feed access and alternatives
 
+## December 12 additional source checks
+
+[Market History’s published OPRA delivery](https://getmarkethistory.com/docs/coverage/) covers the preceding session. On December 11, SPY, QQQ and IWM had verified contract pairs for the January 15 expiry. DIA and TLT returned empty catalogs, including unfiltered symbol-prefix checks. [OCC batch reports](https://www.theocc.com/market-data/market-data-reports/other-market-data-info/batch-processing/volume-query-batch-processing) supplied all five customer-volume receipts. Those reports have a different scope and remain private under the [OCC use terms](https://www.theocc.com/specialpages/legal/terms-and-conditions).
+
+[FinTweet 2025](https://huggingface.co/datasets/michael-zus/fintweet-sentiment-2025/raw/main/README.md) assigns its trading labels using the following day’s return. Those labels cannot verify a writer’s actual stance. [Papers With Backtest](https://huggingface.co/datasets/paperswithbacktest/ETFs-Daily-Price) had a November 4 end date and subscriber-gated downloads. [OHLC](https://ohlc.io/pricing) limits its free plan to six predefined instruments and personal use. [FCS](https://fcsapi.com/faq) reserves commercial use for a qualifying plan and [QuoteLinks](https://www.quotelinks.com/api/) limits access to personal noncommercial use.
+
 ## December 12 next-day consolidated delivery
 
 The delivery rule for the [US consolidated equity catalog](https://getmarkethistory.com/docs/coverage/) has changed since November. The [TLT catalog](https://getmarkethistory.com/api/v1/stocks/us/TLT) showed Friday, December 11 prices through 23:59 UTC, updated Saturday at 08:38:14 UTC. The matched daily preparation used the [extended-hours query](https://getmarkethistory.com/docs/bars/) for all four raw and split-only hourly grids, independent of regular-hours consumption. Both endpoint minutes were recorded. All 215 active minutes and the inactive intervals accounted for the full 330-minute premarket. The change allows an ordinary next-day check before entry whenever the vendor has actually delivered the tape. It does not alter earlier studies, archived feature clocks, the options-tape policy or regular-session settlement.

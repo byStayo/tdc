@@ -1,5 +1,13 @@
 # The Daily Consensus completion plan
 
+### December 12 at 10:32 p.m. New York
+
+- [x] Trace all 15 families to the as-issued market and five ETF scopes on the private study board. Reproduce 75 fund-level research comparisons without consuming any new holdout.
+- [x] Verify Friday’s five private OCC reports and the three available OPRA pairs. Preserve the receipt cutoff and earlier delivery rules.
+- [x] Verify the prior-session TLT premarket delivery and three dated primary releases. Attach them only through a reviewed issue.
+- [ ] Reconcile the most recent 21 complete sessions for every ETF, including the half-day and both issuer distributions. Separate source qualification from published outcome evidence.
+- [ ] Capture the remaining regular ranges with the next free allowance and replay the Monday study inputs. Preserve pending statuses and future study gates.
+
 ### December 12 at 9:34 p.m. New York
 
 - [x] Restore the four equity sample downloads and approve 43 additional sessions. Publish the [reviewed edition](https://thedailyconsensus.com/consensus/2026-12-13T01-42-05-980Z.json) with 615 of 915 targets settled and 144 eligible forecast outcomes. Verify all 60 earlier archives, six published reports, and all 18 fund/market horizon combinations.

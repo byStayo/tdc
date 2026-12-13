@@ -3,19 +3,20 @@ import { resolve } from "node:path";
 import { durableDirectory, durableJSON } from "../publication-storage.ts";
 import { exchangeSession } from "./exchange-calendar.ts";
 import { OCC_VOLUME_SYMBOLS, previousOccSession } from "./occ-volume.ts";
-import { latestOptionSession } from "./option-activity-clock.ts";
+import { latestOptionSession, optionMethod, ORIGINAL_OPTIONS, PRIOR_SESSION_OPTIONS, type OptionMethod } from "./option-activity-clock.ts";
 import { readResearchReceipt } from "./research-price-capture.ts";
 import { marketHistoryPreview as delivery } from "./market-history-preview.ts";
 import { newYorkDate, newYorkTimestamp } from "./time.ts";
 
 export const OPTION_ACTIVITY_SOURCE = "https://getmarkethistory.com/docs/bars/";
-const METHOD = "opra-matched-monthly-volume-v1";
+// Contract selection and private pair hashes stay identical across availability rules.
+const METHOD = ORIGINAL_OPTIONS;
 const DAY = 86_400_000;
 type Fund = typeof OCC_VOLUME_SYMBOLS[number];
 type Read = (url: string, init?: RequestInit) => Promise<Response>;
 type Observed = { symbol: Fund; status: "observed"; putPercent: number; capturedAt: string; receipt: string };
 type Missing = { symbol: Fund; status: "unlisted" | "unavailable" };
-export type OptionActivity = { method: typeof METHOD; source: typeof OPTION_ACTIVITY_SOURCE; session: string;
+export type OptionActivity = { method: OptionMethod; source: typeof OPTION_ACTIVITY_SOURCE; session: string;
   expiry: string; rows: (Observed | Missing)[] };
 type ContractRow = { symbol: string; symbol_id: number; covered_through: string; first_timestamp: string };
 type Leg = { contract: string; symbolId: number; volume: number; catalogHash: string; metadataHash: string; barsHash: string };
@@ -135,7 +136,10 @@ function summarize(pair: Pair, symbol: Fund, session: string, expiry: string): O
 
 export async function collectOptionActivity(directory: string, fetcher: Read = fetch, now = new Date().toISOString(),
   previouslyIssued?: OptionActivity): Promise<OptionActivity> {
-  let through = Date.parse(now) - 2 * DAY;
+  const method = optionMethod(now);
+  // A missing summary can only trigger an attempt at the previous session.
+  // Every leg must still pass its own trade, session and delivery checks.
+  let through = Date.parse(now) - (method === ORIGINAL_OPTIONS ? 2 * DAY : 0);
   try {
     const stats = JSON.parse((await delivery("stats", fetcher)).text);
     const last = ["options/us", "stocks/us"].map(id => {
@@ -146,7 +150,7 @@ export async function collectOptionActivity(directory: string, fetcher: Read = f
       return at;
     });
     through = Math.min(...last);
-  } catch { /* Per-contract delivery and trade checks still apply at the documented 48-hour delay. */ }
+  } catch { /* Fall back only to the dated candidate selected above. */ }
   const session = latestOptionSession(now, through), expiry = optionSampleExpiry(session);
   const folder = resolve(directory, session);
   await durableDirectory(folder, 0o700);
@@ -181,12 +185,13 @@ export async function collectOptionActivity(directory: string, fetcher: Read = f
     return row;
   }
   const rows = await Promise.all(OCC_VOLUME_SYMBOLS.map(collect));
-  return { method: METHOD, source: OPTION_ACTIVITY_SOURCE, session, expiry, rows };
+  return { method, source: OPTION_ACTIVITY_SOURCE, session, expiry, rows };
 }
 
 /** Archives expose only dated whole-percent shares and opaque private evidence identifiers. */
 export function validateOptionActivity(activity: OptionActivity, cutoff: string) {
-  if (listKeys(activity) !== "expiry,method,rows,session,source" || activity.method !== METHOD || activity.source !== OPTION_ACTIVITY_SOURCE ||
+  if (listKeys(activity) !== "expiry,method,rows,session,source" || activity.source !== OPTION_ACTIVITY_SOURCE ||
+      (activity.method !== ORIGINAL_OPTIONS && (activity.method !== PRIOR_SESSION_OPTIONS || optionMethod(cutoff) !== PRIOR_SESSION_OPTIONS)) ||
       !exchangeSession(activity.session) || activity.session >= newYorkDate(cutoff) || activity.expiry !== optionSampleExpiry(activity.session) ||
       !Array.isArray(activity.rows) || activity.rows.length !== OCC_VOLUME_SYMBOLS.length) throw new Error("Invalid options activity scope");
   for (const [i, row] of activity.rows.entries()) {

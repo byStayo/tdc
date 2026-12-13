@@ -84,7 +84,8 @@ const matchedOptionVolume = Object.keys(futuresByETF).map(instrument => {
     const sample = snapshot.optionActivity;
     const row = sample?.rows.find(item => item.symbol === instrument);
     if (sample && row?.status === "observed" && row.capturedAt <= snapshot.cutoff && sample.session < session.session &&
-        currentOptionActivity(sample.session, snapshot.cutoff) && currentOptionActivity(sample.session, exchangeSession(session.session)!.openAt))
+        currentOptionActivity(sample.session, snapshot.cutoff, sample.method) &&
+        currentOptionActivity(sample.session, exchangeSession(session.session)!.openAt, sample.method))
       dates.push(sample.session);
   }
   return { instrument, selectedSessions: sessions.length, pairedSessions: dates.length, distinctObservationDates: new Set(dates).size };

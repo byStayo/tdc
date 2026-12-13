@@ -103,8 +103,8 @@ export function directionalPanel(snapshot: Snapshot, instrument: Instrument, ent
           " three-month volatility. Higher near-term risk counts negatively.",s);
         const sample=snapshot.optionActivity;
         const pair=sample?.rows.find(p=>p.symbol===instrument);
-        if (sample && pair?.status==="observed" && currentOptionActivity(sample.session,at) &&
-            (!entryAt || currentOptionActivity(sample.session,entryAt)) && pair.capturedAt <= at &&
+        if (sample && pair?.status==="observed" && currentOptionActivity(sample.session,at,sample.method) &&
+            (!entryAt || currentOptionActivity(sample.session,entryAt,sample.method)) && pair.capturedAt <= at &&
             finite(pair.putPercent) && pair.putPercent >= 0 && pair.putPercent <= 100)
           return { rule:"matched-options-volume", score:sign(50-pair.putPercent), kind:"observed",
             reason:"Puts accounted for " + pair.putPercent + "% of volume in one matched pair. Call-heavy volume counts positively. Buyer intent is unknown.",

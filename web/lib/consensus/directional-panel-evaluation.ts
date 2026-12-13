@@ -137,6 +137,7 @@ async function requireStableInputs(root: string) {
 /** Owner-only, offline. No caller-selected cutoff, feature override, price download, or ledger write. */
 export async function auditDirectionalPanel(root: string) {
   const { directionalPanel, PANEL_VERSION } = await import("./directional-panel.ts");
+  const { familyMonitor } = await import("./family-monitor.ts");
   const before = await requireStableInputs(root);
   const { state, index, selection, history, reservations } = before;
   const publication = await verifyPublicationTree(root);
@@ -156,5 +157,6 @@ export async function auditDirectionalPanel(root: string) {
     },
   }, directionalPanel);
   await assertStable();
-  return { ...report, panelVersion: PANEL_VERSION, edition: publication.current.id, settlementTransaction: state.transactionId };
+  return { ...report, panelVersion: PANEL_VERSION, edition: publication.current.id, settlementTransaction: state.transactionId,
+    monitor: familyMonitor(publication.current, report.rows) };
 }
