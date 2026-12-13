@@ -1,5 +1,15 @@
 # The Daily Consensus completion plan
 
+### December 13 at 3:29 p.m. New York
+
+- [x] Ensure the weekday collector reports a failed opening check when preparation still succeeds. Exercise closed days, stale issues, simultaneous errors and overwritten morning editions.
+- [x] Verify all five December 10 ETFIQ pairs and the registered method hash. Preserve the original count when the provider advances one session and confirms the earlier day. Test opposite signs, corrections, missing originals, carry-forward and rollovers separately. Check live rollover when it occurs.
+- [x] Verify 1,120 common options observations across the two vintages. Seal the [delta comparison](../../FUND_OPTION_DELTA_STUDY.md), run 975 prelaunch pairs including 196 test dates and reproduce the result independently. No ETF passed. Check the five comparisons and 15 family contributions on the owner board.
+- [x] Reproduce the two IWM labor and retail money controls, seal four company revenue estimates and add native BLS and SEC checks. Report the failed tests alongside the private evidence counts.
+- [ ] Confirm the next real five-stream social sample. Independent consented labels are still required. Preserve current-only retention and suppress any supplemental cohort with fewer than ten additional paired contributors.
+- [ ] Verify new Japanese yields when available. Check the trading morning’s dated analyst and Taiwan evidence, price coverage and the final deployed issue. The 89 older comparisons predate registration. They cannot enter Monday’s training count.
+- [ ] Obtain licensed independent price evidence and complete the chronological cohorts. Keep the strict check open until actual directions and model evidence pass.
+
 ### December 13 at 1:25 p.m. New York
 
 - [x] Verify three quarters of issuer earnings and two sets of Fed forecasts, issue the [reviewed edition](https://thedailyconsensus.com/consensus/2026-12-13T18-22-01-797Z.json), confirm the public files and check the deployed tables on phones and desktops.

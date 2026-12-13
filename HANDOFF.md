@@ -1,3 +1,14 @@
+## December 13 at 3:29 p.m. Eastern · Collector and private checks
+
+No new public edition from these comparisons. The exact release below remains live.
+
+- `647b05c` preserves both statuses through the weekday job. The verifier now rejects a stale issue on a trading morning, reports the actual witnessed edition and allows a clean holiday skip. 26 TypeScript and 10 Python tests passed. Verify a replacement edition again before its opening.
+- `3279b5c` checks the [two dated ETFIQ inputs](web/docs/ETF_FLOWS.md#keep-both-count-dates-for-the-same-opening) without adding another signal or request. All five current December 10 originals replayed, and the registered transformation still has digest `ae9d60669a61417ed0d1b49a0274651e4f666d738bd334940256243c0c48e8ff`. Rollover tests used synthetic data. 35 targeted tests and the expanded rendering test passed.
+- `b8953cf`, `0891983` and `2911db2` added live opening checks, a comparison that removes one family at a time on the same permitted dates, and a monthly JOLTS release check. The 141-day IWM comparison did not improve on openings alone. No enrollment or production activation followed. The next reviewed collection should include the new BLS observation.
+- `fbc956e` keeps the latest-post social check intact and allows an earlier-tag comparison only for ten additional qualifying contributors. This is a private check against author tags. No claim about independent labels or investment performance.
+- `a0b2779`, `030280c` and `1fc6e0d` fixed and verified the [five ETF exposure comparison](web/docs/CONSENSUS_OPERATIONS.md#historical-etf-delta-check). Both TypeScript runs returned `57082b37fff3b0296b38aeb14f332b733231e4e7a0d71230084c2aea85ffed2d`. Python independently verified every feature, all 975 outcomes, three baseline comparisons per ETF and 161,999 paired samples per fund. None passed. Eight tests, TypeScript, and Chrome at seven widths passed.
+- [Current price and rights checks](web/docs/FREE_FEED_PATH.md#december-13-price-sources-for-the-next-opening) found no eligible source election or new listing prices. Do not use an earlier study as a substitute for the dated publisher checks.
+
 ## December 13 at 1:25 p.m. Eastern · Earnings and rate expectations
 
 [Edition 2026-12-13T18-22-01-797Z](https://thedailyconsensus.com/consensus/2026-12-13T18-22-01-797Z.json) is live from `1ac6591a47b3f958665532909008c9ce8e2254e7`, Vercel `dpl_211T1GkVViEZd7CpUK1auF7Z1dbF`. Base `2026-12-13T17-02-56-152Z`, reviewed input `1beb468d4bc61b0ac50b6148ade4c1f46c92de3932711e537cdb0146ec5d45e7`, cutoff 18:21:17.597 UTC and exact archive byte SHA256 `2d7e1fd0d95e21108d5d4e4aa4135078c723b8fa6aee42ade7592a611d095276`. All 64 earlier index entries are identical. All 18 scores and their contributing families are unchanged.

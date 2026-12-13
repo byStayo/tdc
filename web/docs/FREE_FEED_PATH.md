@@ -1,5 +1,17 @@
 # Free feed access and alternatives
 
+## December 13 price sources for the next opening
+
+[Kibot EOD](https://www.kibot.com/subscribe.html#eod) lists $14 per 30 days. The [licence](https://www.kibot.com/license.html) covers internal analysis and aggregate results. The [operating procedure](CONSENSUS_OPERATIONS.md#optional-kibot-eod-subscriber-for-daily-outcomes) requires a verified owner subscription, a dated election before entry, two separate [adjustment modes](https://www.kibot.com/api/history-request.html) and an independent four-price and corporate-action check. A new election cannot replace earlier missing observations or change the early-close rule.
+
+[Market History](https://getmarkethistory.com/docs/bars/) supplies one consolidated control. Its hourly and daily bars share a source. Its [closing auction file](https://getmarkethistory.com/docs/auction-close/) covers only one boundary. [SentiSense](https://sentisense.ai/docs/api/stocks/#get-chart) restates chart history. It cannot supply a second native as-traded and split-only pair. [ROIC](https://www.roic.ai/api/v2/docs/stock-prices/historical) lists a single adjusted close alongside standard bars. [Portara’s QQQ page](https://portaracqg.com/etf/day/qqq) lists NYSE American, a $180 full history, and settlement as the usual closing field. The [Algoseek grant](https://algoseek.com/docs/license) is contract-specific. The [Stock Market API terms](https://stockmarketapi.ai/terms) allow retaining derived work but require removing live source records after cancellation. The unauthenticated test returned 401. No credentials were submitted for any new service.
+
+The [Nasdaq TotalView trade feed](https://databento.com/docs/datasets/xnas-itch) remains a candidate for trade-level checks with an activated licence. The [SpiderRock stock product](https://spiderrock.net/data/historical-data-analytics/historic-stock-price-data/) includes indicative imbalance information. An indication cannot stand in for an executed auction and final correction record.
+
+Open source checks included [Market-1t](https://github.com/fin-ai-lab/market-1t), which needs a Massive subscription, [TickerLake](https://github.com/AndrewFSee/TickerLake), which uses Yahoo, and [Market Log](https://github.com/usevelque/market-log), which reports trading hours. The [QQQ daily sample](https://huggingface.co/datasets/thayer/qqq-daily-open-close) has 2,512 rounded records through December 1 and lacks an executed listing auction and correction history. These checks yielded no eligible replacement prices.
+
+For social text, the [Fin-SoMe study](https://aclanthology.org/2020.lrec-1.749/) has 10,000 examples. The [distribution listing](https://lrec2020.lrec-conf.org/en/shared-lrs/) describes a noncommercial grant by arrangement. No independent five-fund account roster was established. [Bluesky Sentiment](https://huggingface.co/datasets/agentlans/bluesky-sentiment) uses model-generated emotions, and the [Federal Reserve Twitter study](https://www.federalreserve.gov/econres/feds/files/2023034pap.pdf) uses FinBERT. Neither supplies human directional labels for the five ETFs.
+
 ## December 13 daily ETF services and TLT
 
 Three documented TLT history requests each returned HTTP 401 without a key. No price records were returned, no account was created, and none of these checks established auction evidence.
