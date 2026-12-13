@@ -5,6 +5,7 @@ import csv
 import datetime as dt
 from email.utils import parsedate_to_datetime
 import hashlib
+import io
 import json
 from pathlib import Path
 import os
@@ -108,7 +109,7 @@ DETAIL_HASH = "7cf2b458ae8c3172cdfe5ca5d7512b95b167a59de986a9ca648384c81bfcb4ce"
 SUMMARY_HASH = "272ebd5921a3c675a8ab315d23157aa7998471ef3d89044cd6540a02d5bf4024"
 BUCKETS = {"0","250","1000","5000","10000","20000","50000","200000"}
 PATTERN = re.compile(r"(?:0|[1-9]\d{0,14})(?:\.\d{1,6})?")
-TICKERS = set(s.encode("ascii") for s in FUNDS)
+TICKERS = tuple((s+"|").encode("ascii") for s in FUNDS)
 
 def clock(text):
     t=dt.datetime.fromisoformat(text.replace("Z","+00:00"))
@@ -168,8 +169,9 @@ def market_orders(lines,code):
     for raw in lines:
         require(0<len(raw)<=32_768 and raw.startswith(prefix) and raw.count(b"|")==54,
                 "Wrong participant, period or layout")
-        columns=raw.split(b"|",7)
-        if columns[3] not in TICKERS or columns[6]!=b"MXXNN":
+        # All symbols still pass the participant, month and layout checks.
+        # Avoid allocating eight objects per row for unrelated instruments.
+        if not raw.startswith(TICKERS,len(prefix)) or raw.split(b"|",7)[6]!=b"MXXNN":
             continue
         r=raw.rstrip(b"\r\n").decode("ascii").split("|")
         symbol,lot,size=r[3:6]
@@ -202,7 +204,9 @@ def review(path,code,cutoff):
         require(len(entries)==1 and entries[0].filename=="HRTF"+code+".txt" and
                 entries[0].compress_type==8 and not entries[0].flag_bits&1 and 0<entries[0].file_size<=400_000_000,
                 "Invalid Rule 605 ZIP layout")
-        with z.open(entries[0]) as lines:
+        # Bounded line lengths still apply. Buffer deflated reads in native
+        # code so the edge checks do not make a ZIP call per detail row.
+        with z.open(entries[0]) as member, io.BufferedReader(member,buffer_size=262144) as lines:
             require(hashlib.sha256(lines.readline(4096).rstrip(b"\r\n")).hexdigest()==DETAIL_HASH,
                     "Unrecognized Rule 605 detail header")
             totals,rows=market_orders(iter(lambda:lines.readline(32769),b""),code)

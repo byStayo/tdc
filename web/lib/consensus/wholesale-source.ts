@@ -11,7 +11,9 @@ const filename=(root:string,month:string)=>join(folder(root),month+".json");
 const invoke=promisify(execFile);
 async function run(root:string,args:string[]) {
   const {stdout}=await invoke("python3",["-B","scripts/hrtf_605.py",...args],{
-    cwd:root,timeout:args[0]==="--capture"?120000:65000,maxBuffer:8192,
+    // Offline replay reads both compressed native months again. Leave room
+    // for a busy publication host without extending the live request budget.
+    cwd:root,timeout:args[0]==="--capture"?120000:240000,maxBuffer:8192,
   });
   return JSON.parse(stdout) as WholesaleActivity;
 }

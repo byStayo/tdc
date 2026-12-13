@@ -16,7 +16,12 @@ import { INSTRUMENTS, type Family, type Instrument, type Signal, type Snapshot }
 // on editions carrying that new, verified TreasuryDirect packet.
 // v5 fills only uncovered fund comparisons on new issues that carry
 // publisher-balanced news or the four-fund ratings intervals.
-export const PANEL_VERSION = "daily-evidence-balance-v5";
+// v6 adds an observed two-sided Fed comparison to previously missing
+// events cells on issues with all six same-meeting Kalshi closes.
+// v7 adds independently filed IWM issuer results and TLT's fund-level
+// income comparison. Neither one may replace a pre-existing observation.
+// v8 adds matched 20-year and 30-year Japanese yields for TLT.
+export const PANEL_VERSION = "daily-evidence-balance-v8";
 export type PanelScore = -1 | 0 | 1 | null;
 export type PanelRow = {
   id: Family;
@@ -179,6 +184,16 @@ export function directionalPanel(snapshot: Snapshot, instrument: Instrument, ent
         const prior=auction && metric(auction,"Median yield gap at previous three auctions");
         if (bond && auction && finite(gap) && finite(prior)) return measured("auction-dispersion",prior-gap,
           "The auction yield spread was " + format(gap) + " bp against " + format(prior) + " bp for prior auctions. A wider gap counts negatively.",auction);
+        const policy=read("pmp-fed-decision"), pair=policy?.eventOdds;
+        const move=policy && metric(policy,"Change in 25 bp cut minus hike");
+        if (!market && instrument!=="SPY" && policy && pair?.method==="pmp-fed-decision-v2" &&
+            finite(move) && Math.abs(move)<=200 && policy.source.observedAt &&
+            isPriorExchangeSession(policy.source.observedAt,at) && (!entryAt ||
+              (entry && entry.openAt===entryAt && newYorkDate(entryAt)<pair.meeting &&
+               isPriorExchangeSession(policy.source.observedAt,entryAt) && known(policy,entryAt))))
+          return measured("fed-quarter-point-spread",move,
+            "For the "+pair.meeting+" Fed decision, the price of a quarter-point cut minus a hike changed by "+
+            format(move,4)+" percentage points. A shift toward a cut counts positively. Larger moves are excluded.",policy);
         const desk=read("nyfed-desk-year-end-policy-expectations");
         const effr=index.get("fred-EFFR"), rate=effr?.series.at(-1)?.value;
         if (market && desk && effr && finite(rate)) {
@@ -231,6 +246,21 @@ export function directionalPanel(snapshot: Snapshot, instrument: Instrument, ent
         return pending("No qualifying news measurement for this scope.");
       }
       case "earnings": {
+        const fund=read("tlt-fund-income"), gap=fund?.series.at(-1)?.value;
+        if (bond && fund && finite(gap) && (!entryAt || known(fund,entryAt)))
+          return measured("fund-income-coverage",gap,fund.summary+" This compares income with payouts only.",fund);
+        if (instrument==="IWM") {
+          const pair=signals.filter(s=>/^iwm-software-revenue-(frog|qlys)$/.test(s.id));
+          if (pair.length===2 && pair.every(s=>!entryAt || known(s,entryAt))) {
+            const gaps=pair.map(s=>s.series.at(-1)?.value), weights=pair.map(s=>metric(s,"IWM weight"));
+            if (gaps.every(finite) && weights.every(finite)) {
+              const total=weights.reduce((a,b)=>a+b,0);
+              const direction=gaps.reduce((n,v)=>n+sign(v),0);
+              return measured("small-company-guidance",direction,pair.map(s=>s.summary).join(" ")+
+                " Together these software companies accounted for "+format(total)+"% of IWM. The comparison covers only those two holdings.",...pair);
+            }
+          }
+        }
         const rows=signals.filter(s=>/^sec-issuer-guidance-(amd|nvda)$/.test(s.id) && s.issuerGuidance);
         const moves:number[]=[];
         for (const s of rows) {
@@ -244,6 +274,10 @@ export function directionalPanel(snapshot: Snapshot, instrument: Instrument, ent
           pending("Requires filed revenue matched to original guidance for this scope.");
       }
       case "international": {
+        const yields=read("japan-20-30-year-yields"), avg=yields?.series.at(-1)?.value;
+        if (bond && yields && finite(avg) && (!entryAt || known(yields,entryAt)))
+          return measured("long-japan-rates",-avg,yields.summary+
+            " The average move was "+format(avg)+" bp. Falling long yields count positively in this international comparison.",yields);
         const spread=read("taiwan-semiconductor-relative"), relative=spread && metric(spread,"Semiconductor minus TAIEX");
         if (instrument==="QQQ" && spread && finite(relative)) return measured("twse-relative",relative,
           "Taiwan semiconductors moved " + format(relative) + " percentage points relative to the broad index.",spread);

@@ -125,7 +125,7 @@ function inflationRow(body:Record<string,unknown>, doc:OddsReceipt, anchor:CoreA
     {observedAt:at,retrievedAt:doc.receivedAt,sha256:hash(JSON.stringify(doc))});
 }
 
-function fedRow(body:Record<string,unknown>, doc:OddsReceipt) {
+function fedRow(body:Record<string,unknown>, doc:OddsReceipt, legacy=false) {
   const meeting = record(body.meeting), labels = record(body.venueLabels), coverage = record(body.coverage);
   const observedAt = lastOddsSession(doc.receivedAt);
   const previousDay = lastOddsSession(observedAt+"T16:00:00.000Z");
@@ -136,20 +136,32 @@ function fedRow(body:Record<string,unknown>, doc:OddsReceipt) {
       !Array.isArray(body.series) || body.series.length !== coverage.rows ||
       body.series.length > 5000 || !Array.isArray(body.outcomes) || body.outcomes.filter(v=>v==="HOLD").length !== 1)
     throw Error("The Fed comparison is not an attributed per-meeting observation");
+  const outcomes=body.outcomes;
+  const sides=["CUT-25","HIKE-25"];
+  const paired=!legacy && sides.every(key=>outcomes.filter(v=>v===key).length===1);
   const prices = new Map<string,number>();
   for (const item of body.series) {
     const row = record(item);
     if (typeof row.day !== "string" || row.day.length!==10 || publicDate(row.day)!==row.day ||
         row.day > doc.receivedAt.slice(0,10)) throw Error("Unexpected Fed series date");
-    if ((row.day!==observedAt && row.day!==previousDay) || row.outcome!=="HOLD" || row.venue!=="kalshi") continue;
-    if (row.source!=="live" || prices.has(row.day) || !quote(row.probability))
+    if ((row.day!==observedAt && row.day!==previousDay) || row.venue!=="kalshi" ||
+        typeof row.outcome!=="string" || (row.outcome!=="HOLD" && !(paired && sides.includes(row.outcome)))) continue;
+    const key=row.day+"/"+row.outcome;
+    if (row.source!=="live" || prices.has(key) || !quote(row.probability))
       throw Error("Unexpected Fed revision or duplicate outcome");
-    prices.set(row.day,row.probability);
+    prices.set(key,row.probability);
   }
-  if (prices.size!==2) throw Error("Two consecutive Kalshi Fed observations are required");
-  return oddsSignal({method:"pmp-fed-decision-v1",meeting:meeting.date,
-    kalshi:prices.get(observedAt)!, previousDay, previous:prices.get(previousDay)!},
-    {observedAt,retrievedAt:doc.receivedAt,sha256:hash(JSON.stringify(doc))});
+  const latest=(name:string)=>prices.get(observedAt+"/"+name);
+  const prior=(name:string)=>prices.get(previousDay+"/"+name);
+  const kalshi=latest("HOLD"),previous=prior("HOLD");
+  if(kalshi===undefined || previous===undefined) throw Error("Two consecutive Kalshi Fed observations are required");
+  const base={meeting:meeting.date,kalshi,previousDay,previous};
+  const meta={observedAt,retrievedAt:doc.receivedAt,sha256:hash(JSON.stringify(doc))};
+  // Keep both independently verified hold prices even if the provider omits
+  // one of the less active sides. A missing price never becomes zero.
+  if(prices.size!==6 || !paired) return oddsSignal({method:"pmp-fed-decision-v1",...base},meta);
+  return oddsSignal({method:"pmp-fed-decision-v2",...base,cut:latest("CUT-25")!,hike:latest("HIKE-25")!,
+    priorCut:prior("CUT-25")!,priorHike:prior("HIKE-25")!},meta);
 }
 
 export function verifiedOdds(id:OddsId, doc:OddsReceipt, anchor?:CoreAnchor) {
@@ -254,7 +266,8 @@ export async function replayEventOdds(root:string,snapshot:Snapshot,signal:Signa
       throw Error("Event probabilities expired between collection and publication");
     const original = await readResearchReceipt<OddsReceipt>(join(folder(root),signal.source.sha256+".json"));
     const anchor = info.method==="pmp-core-price-v1" ? await anchorFrom(root,info.anchor.source) : undefined;
-    if (!original || !isDeepStrictEqual(signal,verifiedOdds(signal.id as OddsId,original,anchor)))
+    if (!original || !isDeepStrictEqual(signal,info.method==="pmp-fed-decision-v1" ?
+        fedRow(checkedBody(FED_ODDS,original),original,true) : verifiedOdds(signal.id as OddsId,original,anchor)))
       throw Error("Prediction market observation differs from the private original");
     return info;
 }

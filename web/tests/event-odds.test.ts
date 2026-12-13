@@ -6,7 +6,7 @@ import { dirname, join } from "node:path";
 import test, { type TestContext } from "node:test";
 import { durableJSON } from "../lib/publication-storage.ts";
 import { CORE_ODDS, FED_ODDS, FOMC_URL, ODDS_CITATIONS, coreThreshold, lastOddsSession,
-  validateEventOdds, type CoreAnchor } from "../lib/consensus/event-odds.ts";
+  validateEventOdds, oddsSignal, type CoreAnchor } from "../lib/consensus/event-odds.ts";
 import { attachEventOdds, captureEventOdds, coreReference, ODDS_ENDPOINT, verifiedOdds,
   verifyOddsOriginals, type OddsReceipt } from "../lib/consensus/event-odds-source.ts";
 import { directionalPanel } from "../lib/consensus/directional-panel.ts";
@@ -115,6 +115,77 @@ test("Fed comparison excludes the weekend and futures, and rejects differing bas
   assert.equal(attachEventOdds(wrong,[{ id:FED_ODDS,value:signal }]).signals.at(-1)!.status,"unavailable");
   const missing=fixture();missing.signals=missing.signals.slice(0,1);
   assert.equal(attachEventOdds(missing,[{ id:FED_ODDS,value:signal }]).signals.at(-1)!.status,"unavailable");
+});
+
+function twoSided() {
+  const source=fed();
+  source.outcomes.push("CUT-25","HIKE-25","CUT-50","HIKE-50");
+  for(const [i,day] of ["2026-12-10","2026-12-11"].entries()){
+    for(const [outcome,probability] of Object.entries({"CUT-25":0.005,"HIKE-25":i?0.74:0.645,
+        "HIKE-50":0.025,"CUT-50":0.005}))
+      source.series.push({day,outcome,venue:"kalshi",source:"live",probability});
+    source.series.push({day,outcome:"CUT-25",venue:"futures",source:"live",probability:0.8});
+  }
+  source.coverage.rows=source.series.length;
+  return source;
+}
+
+test("matches two quarter-point contracts on the same completed dates without normalizing separate markets",t=>{
+  clock(t);
+  const row=verifiedOdds(FED_ODDS,receipt(twoSided(),true));
+  assert.equal(row.eventOdds?.method,"pmp-fed-decision-v2");
+  assert.deepEqual(row.metrics.map(m=>m.value),[22,24,0.5,0.5,64.5,74,-9.5]);
+  const active=attachEventOdds(fixture(),[{id:FED_ODDS,value:row},{id:CORE_ODDS,value:verifiedOdds(CORE_ODDS,receipt(cpi()),anchor)}]);
+  validateSnapshot(active);
+  assert.deepEqual(row.scores,{daily:null,weekly:null,monthly:null});
+  for(const fund of ["QQQ","DIA","IWM","TLT"] as const){
+    const get=(at?:string)=>directionalPanel(active,fund,at).find(r=>r.id==="events");
+    assert.equal(get()?.kind,"observed");
+    assert.equal(get()?.score,-1);
+    assert.equal(get("2026-12-14T14:30:00.000Z")?.score,-1);
+    assert.equal(get("2026-12-15T14:30:00.000Z")?.score,null);
+  }
+  assert.equal(directionalPanel(active,"SPY").find(r=>r.id==="events")?.rule,"core-cpi-acceleration");
+  assert.equal(directionalPanel(active,"MARKET").find(r=>r.id==="events")?.score,null);
+  const changed=structuredClone(row);
+  changed.metrics[4].value=30;
+  assert.throws(()=>validateEventOdds(changed,active));
+  assert.throws(()=>validateEventOdds({...row,eventOdds:{...row.eventOdds!,method:"pmp-fed-decision-v2",hike:NaN} as typeof row.eventOdds},active));
+});
+
+test("a missing price cannot become zero and a duplicated, revised or invalid price fails",t=>{
+  clock(t);
+  const page=twoSided();
+  const match=page.series.find(r=>r.day==="2026-12-11" && r.venue==="kalshi" && r.outcome==="CUT-25")!;
+  const run=()=>verifiedOdds(FED_ODDS,receipt(page,true));
+  match.probability=0;
+  assert.equal(run().eventOdds?.method,"pmp-fed-decision-v2");
+  match.source="reconstructed";assert.throws(run);
+  match.source="live";match.probability=1.001;assert.throws(run);
+  match.probability=0.1;page.series.push(match);page.coverage.rows++;assert.throws(run);
+  page.series=page.series.filter(r=>r!==match);page.coverage.rows=page.series.length;
+  assert.equal(run().eventOdds?.method,"pmp-fed-decision-v1");
+  const partial=attachEventOdds(fixture(),[{id:FED_ODDS,value:run()}]);
+  assert.equal(directionalPanel(partial,"QQQ").find(r=>r.id==="events")?.score,null);
+});
+
+test("an earlier hold-only archive replays from an original containing both sides without retrofitting the spread",async t=>{
+  clock(t);
+  const root=await mkdtemp(join(tmpdir(),"tdc-old-fed-"));
+  t.after(()=>rm(root,{recursive:true,force:true}));
+  const doc=receipt(twoSided(),true);
+  const source={observedAt:"2026-12-11",retrievedAt:cutoff,sha256:sha(JSON.stringify(doc))};
+  await durableJSON(join(root,".consensus/private-event-odds-v1",source.sha256+".json"),doc,true);
+  const prior=oddsSignal({method:"pmp-fed-decision-v1",previous:0.22,previousDay:"2026-12-10",
+    kalshi:0.24,meeting:"2027-01-27"},source);
+  const old=attachEventOdds(fixture(),[{id:FED_ODDS,value:prior}]);
+  await verifyOddsOriginals(root,old);
+  assert.equal(directionalPanel(old,"DIA").find(r=>r.id==="events")?.score,null);
+  const revised=verifiedOdds(FED_ODDS,doc);
+  await verifyOddsOriginals(root,attachEventOdds(fixture(),[{id:FED_ODDS,value:revised}]));
+  if(revised.eventOdds?.method!=="pmp-fed-decision-v2")throw Error("Expected two sides");
+  const mismatch=oddsSignal({...revised.eventOdds,hike:0.2},source);
+  await assert.rejects(verifyOddsOriginals(root,attachEventOdds(fixture(),[{id:FED_ODDS,value:mismatch}])));
 });
 
 test("both observations are nonvoting, fail closed at expiry and bind price, scope, attribution, release and calendar",t=>{

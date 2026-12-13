@@ -35,7 +35,15 @@ export type CoreAnchor = {
   nextRelease: string;
 };
 export type CorePrice = { method:"pmp-core-price-v1"; anchor:CoreAnchor; contract:string; probability:number; volume24h:number };
-export type FedPrice = { method:"pmp-fed-decision-v1"; meeting:string; kalshi:number; previousDay:string; previous:number };
+type Hold = {meeting:string; kalshi:number; previousDay:string; previous:number};
+export type QuarterPointPrices = Hold & {
+  method:"pmp-fed-decision-v2"; cut:number; hike:number; priorCut:number; priorHike:number;
+};
+export type FedPrice = (Hold & {method:"pmp-fed-decision-v1"}) | QuarterPointPrices;
+// The prices are separate markets. Their sum need not be 100 and the 50+
+// contracts are intentionally outside this symmetric comparison.
+export const quarterPointShift = (p:QuarterPointPrices) =>
+  Number((100*((p.cut-p.hike)-(p.priorCut-p.priorHike))).toFixed(4)) || 0;
 export type EventOdds = CorePrice | FedPrice;
 type Meta = { observedAt:string; retrievedAt:string; sha256:string };
 type Clock = Pick<Snapshot,"cutoff"|"signals"|"catalysts">;
@@ -140,21 +148,36 @@ export function oddsSignal(info: EventOdds, meta:Meta): Signal {
         attribution:"PredictionMarketsPicks · Kalshi core CPI market. Prior rate and next release from the U.S. Bureau of Labor Statistics." },
       staleAfterDays:(Math.min(dayMs,Date.parse(anchor.nextRelease)-Date.parse(observedAt))-1)/dayMs };
   }
-  if (info.method !== "pmp-fed-decision-v1" || !date(info.meeting) || !price(info.kalshi) || !price(info.previous) ||
+  const pair=info.method==="pmp-fed-decision-v2" ? info : null;
+  const keys=pair ? "cut,hike,kalshi,meeting,method,previous,previousDay,priorCut,priorHike" :
+    "kalshi,meeting,method,previous,previousDay";
+  if ((!pair && info.method !== "pmp-fed-decision-v1") ||
+      (pair && ![pair.cut,pair.hike,pair.priorCut,pair.priorHike].every(price)) ||
+      !date(info.meeting) || !price(info.kalshi) || !price(info.previous) ||
       observedAt !== lastOddsSession(retrievedAt) || info.meeting <= newYorkDate(retrievedAt) ||
       info.previousDay !== lastOddsSession(observedAt+"T16:00:00.000Z") ||
-      Object.keys(info).sort().join() !== "kalshi,meeting,method,previous,previousDay")
+      Object.keys(info).sort().join() !== keys)
     throw Error("Invalid Fed probability comparison");
   const expiry = newYorkTimestamp(info.meeting.replaceAll("-","")+"T000000")!;
   const label = meetingDate.format(Date.parse(info.meeting));
   const kalshi = percent(info.kalshi), previous = percent(info.previous);
+  const shift=pair ? quarterPointShift(pair) : 0;
+  const extra=pair ? [
+    {label:"Prior close · 25 bp cut",value:percent(pair.priorCut),unit:"%",date:info.previousDay},
+    {label:"Latest close · 25 bp cut",value:percent(pair.cut),unit:"%",date:observedAt},
+    {label:"Prior close · 25 bp hike",value:percent(pair.priorHike),unit:"%",date:info.previousDay},
+    {label:"Latest close · 25 bp hike",value:percent(pair.hike),unit:"%",date:observedAt},
+    {label:"Change in 25 bp cut minus hike",value:shift,unit:"pp",date:observedAt},
+  ] : [];
   return { ...common, id:FED_ODDS, title:"Fed rate decision on "+label, shortLabel:names[FED_ODDS],
-    summary:`Kalshi priced the chance of no change on ${label} at ${previous}% on ${meetingDate.format(Date.parse(info.previousDay))} and ${kalshi}% on ${meetingDate.format(Date.parse(observedAt))}.`,
+    summary:`Kalshi priced the chance of no change on ${label} at ${previous}% on ${meetingDate.format(Date.parse(info.previousDay))} and ${kalshi}% on ${meetingDate.format(Date.parse(observedAt))}.`+
+      (pair ? ` The price of a quarter-point hike moved from ${percent(pair.priorHike)}% to ${percent(pair.hike)}%, and a cut from ${percent(pair.priorCut)}% to ${percent(pair.cut)}%.` : ""),
     metrics:[{label:"Prior close · hold",value:previous,unit:"%",date:info.previousDay},
-      {label:"Latest close · hold",value:kalshi,unit:"%",date:observedAt}],
+      {label:"Latest close · hold",value:kalshi,unit:"%",date:observedAt},...extra],
     source:{ ...origin,url:ODDS_CITATIONS[FED_ODDS],frequency:"Daily close",
       attribution:"PredictionMarketsPicks · Kalshi daily Fed decision probabilities. Meeting date from the Federal Reserve." },
-    methodology:"The Kalshi KXFEDDECISION market prices an unchanged target range for this meeting. We compare the provider’s daily closes for the two most recent completed U.S. trading dates, excluding rate-level contracts, other venues and futures.",
+    methodology:"The Kalshi KXFEDDECISION market prices an unchanged target range for this meeting. We compare the provider’s daily closes for the two most recent completed U.S. trading dates, excluding rate-level contracts, other venues and futures."+
+      (pair ? " For a quarter-point move, subtract hike from cut on each date and compare the spreads. Separately traded outcomes can sum to more or less than 100%. Larger changes are excluded." : ""),
     limitation:"The provider supplies daily dates without execution times or liquidity. The comparison has no directional vote.",
     staleAfterDays:(Math.min(Date.parse(expiry),fedRollover(observedAt),Date.parse(observedAt)+5*dayMs)-Date.parse(observedAt)-1)/dayMs };
 }
@@ -173,7 +196,7 @@ export function validateEventOdds(s:Signal, snapshot:Clock) {
   if (!isDeepStrictEqual(s,expected) || retrievedAt > snapshot.cutoff ||
       snapshot.signals.some(x=>x.id==="prediction-markets") ||
       (info && Date.parse(snapshot.cutoff) - Date.parse(observedAt!) > s.staleAfterDays*dayMs) ||
-      (info?.method === "pmp-fed-decision-v1" && (info.meeting !== nextDecision(snapshot) ||
+      (info && info.method !== "pmp-core-price-v1" && (info.meeting !== nextDecision(snapshot) ||
         observedAt !== lastOddsSession(snapshot.cutoff))))
     throw Error("Event probability differs from its date, source, release or nonvoting policy");
 }

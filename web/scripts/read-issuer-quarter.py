@@ -9,7 +9,9 @@ import xml.etree.ElementTree as ET
 INSTANCE = "{http://www.xbrl.org/2003/instance}"
 SEC_CIK = "http://www.sec.gov/CIK"
 CONCEPTS = {"AMD": ("0000002488", "RevenueFromContractWithCustomerExcludingAssessedTax"),
-            "NVDA": ("0001045810", "Revenues")}
+            "NVDA": ("0001045810", "Revenues"),
+            "FROG": ("0001800667", "RevenueFromContractWithCustomerExcludingAssessedTax"),
+            "QLYS": ("0001107843", "RevenueFromContractWithCustomerExcludingAssessedTax")}
 
 
 def revenue(xml, ticker, start, end, fiscal_year, fiscal_quarter):

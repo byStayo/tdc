@@ -14,6 +14,10 @@ import { visibleSessionRanges } from "../lib/consensus/regular-session-range.ts"
 import { loadTltPremarket } from "../lib/consensus/market-history-premarket.ts";
 import { loadTltClosingTrend } from "../lib/consensus/tlt-close-preparation.ts";
 import { REVENUE_ID, TARGET_ID, replaceAnalystPanel } from "../lib/consensus/issuer-analyst.ts";
+import {JGB_ID,replaceJapanLongBonds} from "../lib/consensus/japan-long-bonds.ts";
+import {loadJapanLongBonds} from "../lib/consensus/japan-long-bonds-source.ts";
+import {isFundReport,replaceFundReports} from "../lib/consensus/fund-reports.ts";
+import {loadFundReports} from "../lib/consensus/fund-report-source.ts";
 import { etfEvidence,replaceEtfEvidence } from "../lib/consensus/etf-evidence.ts";
 import { loadEtfEvidence } from "../lib/consensus/etf-evidence-source.ts";
 import { RETAIL_AUCTION_ID, replaceRetailAuction } from "../lib/consensus/treasury-retail.ts";
@@ -188,6 +192,20 @@ if (!scoped || sessionInputs || retailAward) {
     return null;
   }) : retailAward ?? null;
   if (retail || retailAward) snapshot = replaceRetailAuction(snapshot,retail);
+}
+if (!scoped || sessionInputs || snapshot.signals.some(s=>s.id===JGB_ID)) {
+  const row=await loadJapanLongBonds(root,snapshot.cutoff).catch(()=>{
+    console.error("Japanese long-term yields failed the original table check.");
+    return null;
+  });
+  if (row || snapshot.signals.some(s=>s.id===JGB_ID)) snapshot=replaceJapanLongBonds(snapshot,row);
+}
+if (!scoped || sessionInputs || snapshot.signals.some(isFundReport)) {
+  const reports=await loadFundReports(root,snapshot.cutoff).catch(()=>{
+    console.error("Fund financial statements could not be verified. Withholding these comparisons.");
+    return [];
+  });
+  if (reports.length || snapshot.signals.some(isFundReport)) snapshot=replaceFundReports(snapshot,reports);
 }
 if (!scoped || sessionInputs || snapshot.signals.some(etfEvidence)) {
   const rows=await loadEtfEvidence(root,snapshot.cutoff);

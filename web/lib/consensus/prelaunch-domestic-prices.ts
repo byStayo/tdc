@@ -11,13 +11,15 @@ const original = "prelaunch-technical-momentum-volatility-v1";
 export const boundary = "2026-11-03T06:28:30.460Z";
 type PriceIndex = {method: string; before: string; cohorts: {instrument: RangeFund; raw: string[]; splitOnly: string[]}[]};
 
-export async function prelaunchPrices(root: string) {
+export async function prelaunchPrices(root: string, only?:RangeFund) {
+  if(only!==undefined && !RANGE_FUNDS.includes(only))throw Error("Unexpected prelaunch instrument");
   const directory = join(root,".consensus/private-technical-momentum");
   const index = await readResearchReceipt<PriceIndex>(join(directory,original + ".json"));
   if (!index || digest(index) !== controlHash || index.before !== boundary || index.method !== original)
     throw Error("The retained prelaunch control study differs from the registered original");
   const result = [];
   for (const [i,fund] of RANGE_FUNDS.entries()) {
+    if (only && only!==fund) continue;
     const expected = index.cohorts[i];
     const raw = await collectResearchPrices(directory,fund,[...domesticDates],{cachedOnly:true});
     const split = await collectResearchPrices(directory,fund,[...domesticDates],{cachedOnly:true,splitAdjusted:true});

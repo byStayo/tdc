@@ -6,6 +6,7 @@ import { durableJSON } from "../lib/publication-storage.ts";
 import { digest } from "../lib/consensus/history.ts";
 import { TREASURY_CURVE_ID } from "../lib/treasury-curve-editorial.ts";
 import { completedListingWindow, reviewListingWindow } from "../lib/consensus/listing-comparison.ts";
+import {collectJapanLongBonds} from "../lib/consensus/japan-long-bonds-source.ts";
 import { collectWholesale } from "../lib/consensus/wholesale-source.ts";
 import { collectEtfEvidence } from "../lib/consensus/etf-evidence-source.ts";
 import { collectIssuerAnalysts } from "../lib/consensus/issuer-analyst-source.ts";
@@ -47,6 +48,7 @@ let failure: { error: unknown } | undefined;
 const rangeAbort = new AbortController();
 const stocktwitsJob = mode.weekday
   ? weekdayStocktwits(PROJECT_ROOT).catch(()=>({status:"unavailable"})) : Promise.resolve(null);
+const japanLongJob=collectJapanLongBonds(PROJECT_ROOT).catch(()=>({status:"japan_long_yields_unavailable"}));
 // Public Rule 605 data. One list check and two files per new reporting month.
 const wholesaleJob=collectWholesale(PROJECT_ROOT).catch(()=>({status:"wholesale_review_required"}));
 // A daily run may reuse a retained analyst packet, but only a configured
@@ -163,6 +165,7 @@ try {
     internationalEquities,
     issuerAnalysts,
     fundComparisons,
+    japanLongYields:await japanLongJob,
     wholesaleMarketOrders,
     listingComparison,
     tltAuctionTrend,
@@ -180,6 +183,6 @@ try {
   throw error;
 } finally {
   rangeAbort.abort();
-  await Promise.all([rangeJob, tltPremarketJob, stocktwitsJob, issuerAnalystJob, wholesaleJob]);
+  await Promise.all([rangeJob, tltPremarketJob, stocktwitsJob, issuerAnalystJob, wholesaleJob, japanLongJob]);
   await finishPublicationLock(release, failure);
 }

@@ -1,3 +1,21 @@
+## December 13 at 4:29 a.m. Eastern · Long-end rates
+
+The Japanese Ministry’s English and Japanese monthly files agree on all 15 maturities across eight December observations. The 20- and 30-year average changed by −0.85 basis point on December 10. The next scheduled publication at December 13, 7:30 p.m. Eastern requires a fresh matched pair for December 11. No carry-forward is allowed after the next deadline. Eight tests passed. [TLT historical protocol](web/docs/JAPAN_BOND_STUDY.md) fixed before the first outcome join. No held-out launch session can enter.
+
+Six reader checks passed after buffering Rule 605 ZIP reads. The two original execution files must still verify, with the same network budget and a longer offline replay deadline. Combined replay and incremental type checking remain in progress on a busy host. These changes have no active deployment yet.
+
+## December 13 at 4:14 a.m. Eastern · IWM and TLT results
+
+Run `npm run consensus:fund-reports` to replay the [financial statement checks](web/docs/CONSENSUS_OPERATIONS.md#iwm-software-companies-and-tlt-fund-income). The two IWM software holdings reported $13.170 million and $0.549 million above their original outlooks. All 16 SEC files verified, including both quarters of N-PORT statements. September weights total 0.58%. These were selected after the results. The next quarter’s two forecasts are saved separately from outcomes. TLT’s financial statements also reconciled net investment income, distributions and operating losses on both bases. No new price labels result from these inputs.
+
+The integrated offline replay reproduced the prior 18 score vectors with 14 comparisons for the market and each equity fund, and ten for TLT. Three production daily families vote in the market and each equity fund, one in TLT. Four TypeScript and three Python fund-report tests passed, along with the existing issuer checks. The real online verification and release of the combined draft remain open.
+
+## December 13 at 4:04 a.m. Eastern · Two-sided Fed repricing
+
+[Daily Fed comparison](web/docs/CONSENSUS_OPERATIONS.md#daily-inflation-and-fed-market-data) reproduced the existing hold-only issue from its unchanged original. The same December 10 and 11 document supplied both quarter-point sides for January 27. The cut market held at 0.5%, the hike moved from 64.5% to 74% and the cut-minus-hike spread fell 9.5 percentage points. Do not sum or normalize different contracts. No second download.
+
+The combined offline review produced 14 market, 14 SPY, 14 QQQ, 13 IWM, 14 DIA and nine TLT measured comparisons. All 18 production score vectors stayed the same. Seventeen focused checks passed. The market still has three issued votes and the release awaits the remaining source checks.
+
 ## December 13 at 3:57 a.m. Eastern · ETF news and analyst coverage
 
 The [fund news and holdings reader](web/docs/CONSENSUS_OPERATIONS.md#fund-news-and-holdings-ratings) replayed 30 original deliveries with no new network requests. December 7 to 11 yielded 827 article and fund matches. After checks, 262 matched SPY, 60 QQQ, 10 IWM, eight DIA and 14 TLT. The 354 matches can overlap across funds. A separate calculation confirmed the portfolio and peer ranges and all 40 contribution checks. IWM’s upper bound of 77 was ten points below the peer median lower bound. All other ranges overlapped. The daily free-account route now requests only missing pages.

@@ -4,7 +4,7 @@
 
 - [x] Verify 716 dated SEC daily indexes and test 676 historical sessions for each of four funds. The four tests missed their required improvement.
 - [x] Verify 30 original [fund news and analyst sources](../../CONSENSUS_OPERATIONS.md#fund-news-and-holdings-ratings), reproduce daily article filtering and check 40 analyst contributions independently. Preserve social expiry and every as-issued forecast.
-- [ ] Check both sides of the next Fed decision and compare similar interest rate contracts. Replay old editions with their original method.
+- [x] Match six dated quotes for one Fed decision, compare the two quarter-point contracts and replay the hold-only edition from the original receipt.
 - [ ] Carry the reviewed observations through one pinned release and verify them on the public roadmap. Complete the outstanding auction, social and model checks in the earlier list.
 
 ### December 13 at 3 a.m. New York
