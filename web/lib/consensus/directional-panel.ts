@@ -14,7 +14,9 @@ import { INSTRUMENTS, type Family, type Instrument, type Signal, type Snapshot }
 // cells. Never fill an earlier observation with data from a later issue.
 // v4 compares nominal bond retail awards against the 10-year control only
 // on editions carrying that new, verified TreasuryDirect packet.
-export const PANEL_VERSION = "daily-evidence-balance-v4";
+// v5 fills only uncovered fund comparisons on new issues that carry
+// publisher-balanced news or the four-fund ratings intervals.
+export const PANEL_VERSION = "daily-evidence-balance-v5";
 export type PanelScore = -1 | 0 | 1 | null;
 export type PanelRow = {
   id: Family;
@@ -200,6 +202,11 @@ export function directionalPanel(snapshot: Snapshot, instrument: Instrument, ent
             (!entryAt || isPriorExchangeSession(point.date,entryAt)))
           return measured("issuer-target-breadth",point.value,targets.summary+
             " The comparison follows the majority of target changes in these shared holdings.",targets);
+        const fund=read("etf-analyst-range-"+instrument.toLowerCase()), distance=fund?.series.at(-1);
+        if (!bond && !market && fund && distance && finite(distance.value) && Math.abs(distance.value)<=200 &&
+            newYorkDate(at)===distance.date && (!entryAt || known(fund,entryAt)))
+          return measured("holdings-ratings-range",distance.value,fund.summary+
+            " Only a gap that survives the full range of missing ratings counts. Overlap is neutral.",fund);
         const s=read("quantisnow-monthly-ratings"), latest=s?.series.at(-1);
         return market && s && latest && latest.date.slice(0,7)<newYorkDate(at).slice(0,7) && latest.value>=0 && latest.value<=100 ?
           measured("ratings-breadth",latest.value-50,format(latest.value)+"% of upgrades and downgrades in " + latest.date.slice(0,7) + " were upgrades. Above half counts positively.",s)
@@ -211,6 +218,10 @@ export function directionalPanel(snapshot: Snapshot, instrument: Instrument, ent
           if (s && finite(revision)) return measured("payroll-revisions",-revision,
             "Payroll estimates changed by " + format(revision) + " jobs across two months. Downward revisions count positively for bonds.",s);
         }
+        const fund=read("etf-news-tone-"+instrument.toLowerCase()), point=fund?.series.at(-1);
+        if (!market && fund && point && finite(point.value) && Math.abs(point.value)<=100 &&
+            isPriorExchangeSession(point.date,at) && (!entryAt || (known(fund,entryAt) && isPriorExchangeSession(point.date,entryAt))))
+          return measured("fund-news-tone",point.value,fund.summary+" Each publication site gets equal weight.",fund);
         const s=read("gdelt-finance-news");
         const tone=s && metric(s,"Publisher-balanced tone"), publishers=s && metric(s,"Publishers represented");
         if (market && s && finite(tone) && finite(publishers) && publishers>0 && snapshot.news?.publishers===publishers &&

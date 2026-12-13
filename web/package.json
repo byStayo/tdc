@@ -47,6 +47,7 @@
     "consensus:prepare-firstrate": "node --experimental-strip-types scripts/prepare-firstrate.ts",
     "consensus:research-sec-current-reports": "node --experimental-strip-types scripts/research-sec-current-reports.ts",
     "consensus:research-international-funds": "node --experimental-strip-types scripts/research-international-funds.ts",
+    "consensus:etf-evidence": "node --experimental-strip-types scripts/prepare-etf-evidence.ts",
     "consensus:prepare-issuer-analysts": "node --experimental-strip-types scripts/prepare-issuer-analysts.ts",
     "consensus:prepare-international-funds": "node --experimental-strip-types scripts/prepare-international-funds.ts",
     "consensus:prepare-tlt-auction": "node --experimental-strip-types scripts/prepare-tlt-auction.ts",

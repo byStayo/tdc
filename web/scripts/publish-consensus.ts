@@ -14,6 +14,8 @@ import { visibleSessionRanges } from "../lib/consensus/regular-session-range.ts"
 import { loadTltPremarket } from "../lib/consensus/market-history-premarket.ts";
 import { loadTltClosingTrend } from "../lib/consensus/tlt-close-preparation.ts";
 import { REVENUE_ID, TARGET_ID, replaceAnalystPanel } from "../lib/consensus/issuer-analyst.ts";
+import { etfEvidence,replaceEtfEvidence } from "../lib/consensus/etf-evidence.ts";
+import { loadEtfEvidence } from "../lib/consensus/etf-evidence-source.ts";
 import { RETAIL_AUCTION_ID, replaceRetailAuction } from "../lib/consensus/treasury-retail.ts";
 import { loadRetailSource } from "../lib/consensus/treasury-retail-source.ts";
 import { WHOLESALE_ID, replaceWholesale } from "../lib/consensus/wholesale-activity.ts";
@@ -186,6 +188,10 @@ if (!scoped || sessionInputs || retailAward) {
     return null;
   }) : retailAward ?? null;
   if (retail || retailAward) snapshot = replaceRetailAuction(snapshot,retail);
+}
+if (!scoped || sessionInputs || snapshot.signals.some(etfEvidence)) {
+  const rows=await loadEtfEvidence(root,snapshot.cutoff);
+  if (rows.length || snapshot.signals.some(etfEvidence)) snapshot=replaceEtfEvidence(snapshot,rows);
 }
 if (!scoped || sessionInputs || snapshot.signals.some(hasProfiles)) {
   const profiles = await optionProfiles(root,snapshot.cutoff).catch(()=>{

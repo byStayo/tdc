@@ -1,5 +1,12 @@
 # The Daily Consensus completion plan
 
+### December 13 at 3:57 a.m. New York
+
+- [x] Verify 716 dated SEC daily indexes and test 676 historical sessions for each of four funds. The four tests missed their required improvement.
+- [x] Verify 30 original [fund news and analyst sources](../../CONSENSUS_OPERATIONS.md#fund-news-and-holdings-ratings), reproduce daily article filtering and check 40 analyst contributions independently. Preserve social expiry and every as-issued forecast.
+- [ ] Check both sides of the next Fed decision and compare similar interest rate contracts. Replay old editions with their original method.
+- [ ] Carry the reviewed observations through one pinned release and verify them on the public roadmap. Complete the outstanding auction, social and model checks in the earlier list.
+
 ### December 13 at 3 a.m. New York
 
 - [x] Check 6,065 prelaunch international ETF observations and independently reproduce 1,195 held-out outcomes. No candidate passed its directional threshold.

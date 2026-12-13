@@ -36,6 +36,7 @@ import { RANGE_POLICY_V2, validateSessionRanges } from "./regular-session-range.
 import { validateEventOdds } from "./event-odds.ts";
 import { TREASURY_AWARD_ID, validateTreasuryAuctionObservation } from "./treasury-auction-observation.ts";
 import { validateTltCloseSignal } from "./tlt-close-signal.ts";
+import { etfEvidence, validateEtfEvidence } from "./etf-evidence.ts";
 import { RETAIL_AUCTION_ID, validateRetailAuction } from "./treasury-retail.ts";
 import { WHOLESALE_ID, validateWholesale } from "./wholesale-activity.ts";
 import { hasProfiles, validateOptionProfiles } from "./option-profile.ts";
@@ -202,6 +203,7 @@ export function validateSnapshot(snapshot: Snapshot, mode: "candidate" | "archiv
   validateOptionProfiles(snapshot.signals,snapshot.cutoff);
   validateWholesale(snapshot.signals,snapshot.cutoff);
   validateRetailAuction(snapshot.signals,snapshot.cutoff);
+  validateEtfEvidence(snapshot.signals,snapshot.cutoff);
   validateFirstRateBreadth(snapshot.signals);
   validatePremarketBreadth(snapshot.signals, snapshot.cutoff);
   for (const catalyst of snapshot.catalysts) {
@@ -565,6 +567,10 @@ export async function publishSnapshot(
   try {
     await assertNoPendingEvaluation(root);
     await verifySessionOriginals(root, snapshot.signals, snapshot.cutoff);
+    if (snapshot.signals.some(etfEvidence)) {
+      const {verifyEtfOriginals}=await import("./etf-evidence-source.ts");
+      await verifyEtfOriginals(root,snapshot.signals,snapshot.cutoff);
+    }
     if (snapshot.signals.some(s=>s.id===RETAIL_AUCTION_ID)) {
       const { verifyRetailSource } = await import("./treasury-retail-source.ts");
       await verifyRetailSource(root,snapshot.signals,snapshot.cutoff);

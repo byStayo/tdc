@@ -7,6 +7,7 @@ import { digest } from "../lib/consensus/history.ts";
 import { TREASURY_CURVE_ID } from "../lib/treasury-curve-editorial.ts";
 import { completedListingWindow, reviewListingWindow } from "../lib/consensus/listing-comparison.ts";
 import { collectWholesale } from "../lib/consensus/wholesale-source.ts";
+import { collectEtfEvidence } from "../lib/consensus/etf-evidence-source.ts";
 import { collectIssuerAnalysts } from "../lib/consensus/issuer-analyst-source.ts";
 import { collectInternationalFunds } from "../lib/consensus/international-equity-source.ts";
 import { collectSessionMonitor } from "../lib/consensus/session-monitor.ts";
@@ -119,6 +120,10 @@ try {
     ? await prepareKibotPrimary(PROJECT_ROOT).catch(() => ({ status: "source_unavailable" }))
     : { status: "skipped_public_only" };
   const issuerAnalysts = await issuerAnalystJob;
+  // Serialize fund and company requests on the same free SentiSense account.
+  const fundComparisons = mode.freePriceAccount
+    ? await collectEtfEvidence(PROJECT_ROOT,{scheduled:true}).catch(()=>({status:"etf_evidence_unavailable"}))
+    : {status:"skipped_public_only"};
   const wholesaleMarketOrders=await wholesaleJob;
   const curve = evidence.sources.find(source => source.id === TREASURY_CURVE_ID && source.status === "ok");
   const consensus = await collect("publish-consensus.ts", curve ? ["--prepared-treasury", basename(output), digest(evidence)] : []);
@@ -157,6 +162,7 @@ try {
     sessionMonitor,
     internationalEquities,
     issuerAnalysts,
+    fundComparisons,
     wholesaleMarketOrders,
     listingComparison,
     tltAuctionTrend,

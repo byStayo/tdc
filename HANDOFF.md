@@ -1,3 +1,9 @@
+## December 13 at 3:57 a.m. Eastern · ETF news and analyst coverage
+
+The [fund news and holdings reader](web/docs/CONSENSUS_OPERATIONS.md#fund-news-and-holdings-ratings) replayed 30 original deliveries with no new network requests. December 7 to 11 yielded 827 article and fund matches. After checks, 262 matched SPY, 60 QQQ, 10 IWM, eight DIA and 14 TLT. The 354 matches can overlap across funds. A separate calculation confirmed the portfolio and peer ranges and all 40 contribution checks. IWM’s upper bound of 77 was ten points below the peer median lower bound. All other ranges overlapped. The daily free-account route now requests only missing pages.
+
+The combined local comparison added 20 new observations across the morning batch. Measured daily families were 14 market, 14 SPY, 13 QQQ, 12 IWM, 13 DIA and eight TLT. Every original was verified, weighted market coverage reached 79.98%, and all 18 family score vectors stayed unchanged. The new ETF checks and related regression tests passed 27 of 27. Scoped TypeScript passed. The free digest read 1,230 messages with only SPY and QQQ eligible for the private group-level language review. No AI schedule, live release, model reservation or historical edition changed in this step.
+
 ## December 13 at 3:43 a.m. Eastern · Company news and price checks
 
 The [SEC historical study](web/docs/CONSENSUS_OPERATIONS.md#sec-company-news-test) verified 716 original indexes from the existing archive and paired 676 sessions per equity ETF. Adding the count of standalone current reports increased forecast error on all four. Both languages reproduced 544 test outcomes across 136 distinct dates. No live training, votes or reservations changed. The separate international control hash also reproduced. Twelve tests, TypeScript and the owner board at 320, 390, 768 and 1280 pixels passed. Follow the News test link in `web/.consensus/private-research/study-progress.html`.
