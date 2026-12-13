@@ -1,5 +1,19 @@
 # Free feed access and alternatives
 
+## December 12 five-fund price review
+
+The [fixed private comparison](CONSENSUS_OPERATIONS.md#five-fund-comparison-through-december-11) covered 21 sessions per fund. The [Kibot evaluation feed](https://www.kibot.com/api/api-overview.html) and [Market History regular bars](https://getmarkethistory.com/docs/bars/) agreed on all 105 as-traded opens. All 100 full sessions passed both price limits, share basis and sign. The DIA November 20 and TLT December 1 issuer payments agreed with the separate action history. Two implementations reproduced every result.
+
+| ETF | Source checks passed | Five-session windows without a price exception | November 27 finding |
+| --- | ---: | ---: | --- |
+| SPY | 21/21 | 17/17 | Within limits |
+| QQQ | 20/21 | 12/17 | Raw and split-only prices differed |
+| IWM | 20/21 | 12/17 | Close gap of 30.68 basis points |
+| DIA | 20/21 | 12/17 | Close gap of 19.31 basis points |
+| TLT | 21/21 | 17/17 | Within limits |
+
+The direction matched in all 105 daily, 85 five-session and five 21-session windows. Every 21-session window spans the short day. The sign comparison measures agreement between providers. It cannot establish model accuracy or authorize recurring guest use.
+
 ## December 12 additional source checks
 
 [Market History’s published OPRA delivery](https://getmarkethistory.com/docs/coverage/) covers the preceding session. On December 11, SPY, QQQ and IWM had verified contract pairs for the January 15 expiry. DIA and TLT returned empty catalogs, including unfiltered symbol-prefix checks. [OCC batch reports](https://www.theocc.com/market-data/market-data-reports/other-market-data-info/batch-processing/volume-query-batch-processing) supplied all five customer-volume receipts. Those reports have a different scope and remain private under the [OCC use terms](https://www.theocc.com/specialpages/legal/terms-and-conditions).

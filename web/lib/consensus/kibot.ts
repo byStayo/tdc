@@ -14,6 +14,26 @@ export const MAX_KIBOT_RANGE_MS = 370 * 86400000;
 type Fetcher = (url: string, init?: RequestInit) => Promise<Response>;
 type SessionClock = typeof exchangeSession;
 
+// The EOD service returned a separate Sunday row for 2026-12-06.
+// Request regular-session date ranges on either side of each such weekend.
+// Never discard rows from responses. Every request still needs an exact match.
+export function kibotRequestWindows(dates: readonly string[]): string[][] {
+  const windows: string[][] = [];
+  const firstSunday = Date.UTC(2026, 11, 6);
+  let previousWeek: number | undefined;
+  for (const [index, day] of dates.entries()) {
+    const time = Date.parse(day);
+    if (!Number.isFinite(time) || new Date(time).toISOString().slice(0, 10) !== day ||
+        [0, 6].includes(new Date(time).getUTCDay()) || (index && dates[index - 1] >= day))
+      throw new Error("Expected ordered regular trading dates for Kibot");
+    const week = Math.max(-1, Math.floor((time - firstSunday) / (7 * 86400000)));
+    if (week !== previousWeek) windows.push([]);
+    windows.at(-1)!.push(day);
+    previousWeek = week;
+  }
+  return windows;
+}
+
 export function isFullKibotSession(openAt: string, closeAt: string): boolean {
   return Date.parse(closeAt) - Date.parse(openAt) === 6.5 * 3_600_000;
 }
@@ -117,6 +137,22 @@ export async function collectKibotSeries(
   }
 }
 
+/** The hash of one block is unchanged. Multiple blocks bind both endpoints, order and each original. */
+export async function collectKibotWindows(instrument: Exclude<Instrument, "MARKET">, ranges: string[][],
+  options: { unadjusted?: boolean; fetcher: Fetcher }) {
+  const sessions: SessionPrice[] = [];
+  const receipts = [];
+  for (const window of ranges.flatMap(kibotRequestWindows)) {
+    const result = await collectKibotSeries(instrument, window, options);
+    sessions.push(...result.sessions);
+    receipts.push({ from: window[0], through: window.at(-1)!, sha256: result.sha256 });
+  }
+  if (!receipts.length) throw Error("Kibot requires at least one reviewed session");
+  const sha256 = receipts.length === 1 ? receipts[0].sha256 :
+    createHash("sha256").update(JSON.stringify(receipts)).digest("hex");
+  return { sessions, receipts, sha256 };
+}
+
 export async function collectKibotPrices(from: string, cutoff: string, fetcher: Fetcher = fetch, unadjusted = false) {
   const today = newYorkDate(cutoff);
   const yesterday = new Date(Date.parse(today) - 86400000).toISOString().slice(0, 10);
@@ -128,7 +164,7 @@ export async function collectKibotPrices(from: string, cutoff: string, fetcher: 
   const evidence: PriceEvidence[] = [];
   const hashes: Record<string, string> = {};
   for (const instrument of INSTRUMENTS.filter(symbol => symbol !== "MARKET")) {
-    const { sessions, sha256 } = await collectKibotSeries(instrument, expectedSessions, { unadjusted, fetcher });
+    const { sessions, sha256 } = await collectKibotWindows(instrument, [expectedSessions], { unadjusted, fetcher });
     // As-traded bars are a reconciliation reference. The evaluator rejects this basis.
     evidence.push({ instrument, source: KIBOT_PRICE_CITATION, adjustment: unadjusted ? "unadjusted" : OUTCOME_PRICE_BASIS,
       expectedSessions, sessions });

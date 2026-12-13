@@ -6,7 +6,7 @@ import { exchangeSession, exchangeSessions } from "./exchange-calendar.ts";
 import type { PriceEvidence } from "./evaluation.ts";
 import { loadFirstRatePrices } from "./firstrate.ts";
 import { digest } from "./history.ts";
-import { collectKibotSeries, KIBOT_PRICE_CITATION, MAX_KIBOT_RANGE_MS, MAX_KIBOT_RESPONSE_BYTES, parseKibotDaily } from "./kibot.ts";
+import { collectKibotSeries, kibotRequestWindows, KIBOT_PRICE_CITATION, MAX_KIBOT_RANGE_MS, MAX_KIBOT_RESPONSE_BYTES, parseKibotDaily } from "./kibot.ts";
 import { KIBOT_SUBSCRIBER_REQUIRED, verifyKibotSubscriberProof, type KibotSubscriber, type KibotSubscriberProof } from "./kibot-subscriber.ts";
 import { ETF_SYMBOLS, marketParquetEvidence, reconcileMarketParquet, type MarketParquetDay, type ReferenceBars } from "./marketparquet.ts";
 import { marketParquetHourlyControls, type MarketParquetHourlyReference,
@@ -73,8 +73,10 @@ export async function collectLicensedControls(dates: string[], subscriber: Kibot
     throw new Error("Independent controls require the complete reviewed calendar");
   const chunks: LicensedControlChunk[] = [], reference = {} as ReferenceBars;
   for (const symbol of ETF_SYMBOLS) reference[symbol] = [];
-  for (let start = 0; start < dates.length; start += CONTROL_CHUNK_SESSIONS) {
-    const sessions = dates.slice(start, start + CONTROL_CHUNK_SESSIONS);
+  const ranges: string[][] = [];
+  for (let start = 0; start < dates.length; start += CONTROL_CHUNK_SESSIONS)
+    ranges.push(...kibotRequestWindows(dates.slice(start, start + CONTROL_CHUNK_SESSIONS)));
+  for (const sessions of ranges) {
     const hashes: Record<string, string> = {}, csv = {} as Record<ETF, string>;
     for (const symbol of ETF_SYMBOLS) {
       const response = await collectKibotSeries(symbol, sessions, { unadjusted: true, fetcher, subscriber,

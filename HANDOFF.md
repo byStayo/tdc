@@ -1,3 +1,7 @@
+## December 12 at 10:49 p.m. Eastern · Regular price requests repaired
+
+The daily collectors split requests around Sunday records observed on December 6. A five-fund [private replay](web/docs/FREE_FEED_PATH.md#december-12-five-fund-price-review) matched every ordinary session and both issuer payments. QQQ, IWM and DIA had short-day discrepancies. Python and TypeScript reproduced the 195 comparisons and receipt hash `196f5372af76f20cb2fc0443c87f1118ba568423f89e5caa52c59a804944e6e4`. The 35 focused tests passed. Five checks reran after hardening disabled or malformed receipt handling. Targeted type checks passed. No forecast, sale, paid activation or outcome resulted from this trial.
+
 ## December 12 at 10:32 pm Eastern · All-family evidence and options delivery
 
 The private study board now reports all 90 family and instrument combinations. The latest public market has 14 readings and three daily votes. SPY and QQQ each have 11 readings and three votes. IWM and DIA have ten readings and three votes. TLT has six readings and one vote. The 75 ETF comparisons use the same 22 approved training-prefix outcomes. Eleven families have 25 forward studies. Nine source checks matched the next open. There are zero completed studies eligible for review. The board keeps social data ephemeral. Its mobile and desktop checks covered 320 through 1280 pixels.

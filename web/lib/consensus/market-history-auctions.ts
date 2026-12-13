@@ -7,6 +7,7 @@ import { parseRegularDailyBars } from "./free-regular-daily.ts";
 import { digest } from "./history.ts";
 import { freeMarketHistoryBalance } from "./market-history-boundaries.ts";
 import { authenticatedFreeMarketHistoryResponse } from "./market-history-hourly-access.ts";
+import { RANGE_FUNDS, type RangeFund } from "./regular-session-range.ts";
 import { rangeInstant } from "./regular-session-range.ts";
 import { readResearchReceipt } from "./research-price-capture.ts";
 import { sourceChunk } from "./source-failure.ts";
@@ -32,8 +33,14 @@ export function listingCloseUrl(symbol: NasdaqFund, from: string, through: strin
 }
 
 export function tltSplitUrl(from: string, through: string) {
-  listingCloseUrl("TLT", from, through);
-  return base + "bars/stocks/us/TLT/1d?" + new URLSearchParams({ start: from, end: through, feed: "consolidated",
+  return dailySplitUrl("TLT",from,through);
+}
+
+export function dailySplitUrl(symbol: RangeFund, from: string, through: string) {
+  if (!RANGE_FUNDS.includes(symbol) || !exchangeSession(from) || !exchangeSession(through) ||
+      from > through || Date.parse(through) - Date.parse(from) > 35 * 86_400_000)
+    throw Error("Invalid ETF split-only comparison window");
+  return base + "bars/stocks/us/" + symbol + "/1d?" + new URLSearchParams({ start: from, end: through, feed: "consolidated",
     hours: "regular", adjust: "splits", tz: "exchange", limit: "100", format: "jsonl" });
 }
 
@@ -58,13 +65,17 @@ function delivery(c: AuctionOriginal, source: string, from: string, through: str
 }
 
 export function verifyTltDailySplits(from: string, through: string, c: AuctionOriginal, asOf: string) {
-  const { lines } = delivery(c, tltSplitUrl(from, through), from, through, asOf, true);
+  return verifyDailySplits("TLT",from,through,c,asOf);
+}
+
+export function verifyDailySplits(symbol: RangeFund, from: string, through: string, c: AuctionOriginal, asOf: string) {
+  const { lines } = delivery(c, dailySplitUrl(symbol,from,through), from, through, asOf, true);
   const h = c.headers;
   if (!h["x-data-through"] || h["x-hours"] !== "regular" || h["x-feed"] !== "consolidated" ||
       h["x-format"] !== "jsonl" || h["x-session"] !== "exchange America/New_York 00:00" ||
       [h["x-adjust"], h["x-adjustment"]].some(v => v !== undefined && v !== "splits"))
-    throw Error("Unverified TLT daily share basis");
-  const bars = parseRegularDailyBars(lines, "TLT", through);
+    throw Error("Unverified " + symbol + " daily share basis");
+  const bars = parseRegularDailyBars(lines, symbol, through);
   if (bars[0].session !== from) throw Error("Inexact split-only comparison window");
   return { from, through, receivedAt: c.receivedAt, sha256: digest(c), bars };
 }
@@ -97,6 +108,8 @@ async function acquire(root: string, source: string, through: string, options: O
   const request = (url: string) => authenticatedFreeMarketHistoryResponse(url, key, options.fetcher, options.signal);
   const fee = await request(base + "fee-rules?dataset=stocks%2Fus&scheme=regulatory_levy&at=" + through);
   try {
+    if (fee.headers.has("x-bars-charged") && fee.headers.get("x-bars-charged") !== "0")
+      throw Error("Unexpected fee on the free balance check");
     if (freeMarketHistoryBalance(fee.headers) < 11_000) throw Error("Retaining free allowance for regular-session collection");
   } finally { await fee.body?.cancel(); }
   const response = await request(source);
@@ -118,7 +131,7 @@ async function acquire(root: string, source: string, through: string, options: O
   return { source, status: response.status, receivedAt: now(), headers, raw, sha256: sha(raw) };
 }
 
-async function load<T>(root: string, symbol: NasdaqFund, from: string, through: string, options: Options, source: string,
+async function load<T>(root: string, symbol: RangeFund, from: string, through: string, options: Options, source: string,
   dir: string, verify: (c: AuctionOriginal, asOf: string) => T) {
   const cutoff = options.asOf ?? now();
   if (!rangeInstant(cutoff) || cutoff <= exchangeSession(through)!.closeAt || Date.parse(cutoff) > Date.now() ||
@@ -141,6 +154,10 @@ export function loadListingCloses(root: string, symbol: NasdaqFund, from: string
 }
 
 export function loadTltDailySplits(root: string, from: string, through: string, options: Options = {}) {
-  return load(root, "TLT", from, through, options, tltSplitUrl(from, through), "listing-basis-v1",
-    (original, cutoff) => verifyTltDailySplits(from, through, original, cutoff));
+  return loadDailySplits(root,"TLT",from,through,options);
+}
+
+export function loadDailySplits(root: string, symbol: RangeFund, from: string, through: string, options: Options = {}) {
+  return load(root, symbol, from, through, options, dailySplitUrl(symbol,from,through), "listing-basis-v1",
+    (original, cutoff) => verifyDailySplits(symbol,from,through,original,cutoff));
 }

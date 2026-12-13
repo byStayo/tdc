@@ -1,7 +1,6 @@
-import { createHash } from "node:crypto";
 import { outcomeWindowSessions, type PriceEvidence } from "./evaluation.ts";
 import { exchangeSessions } from "./exchange-calendar.ts";
-import { KIBOT_PRICE_CITATION, MAX_KIBOT_RANGE_MS, collectKibotSeries } from "./kibot.ts";
+import { KIBOT_PRICE_CITATION, MAX_KIBOT_RANGE_MS, collectKibotWindows } from "./kibot.ts";
 import { OUTCOME_PRICE_BASIS } from "./price-basis.ts";
 import { newYorkDate } from "./time.ts";
 import { INSTRUMENTS, type Snapshot } from "./types.ts";
@@ -28,16 +27,9 @@ export async function collectKibotDailyTargets(from: string, cutoff: string,
   const hashes: Record<string, string> = {};
   const requests: Record<string, { from: string; through: string; sha256: string }[]> = {};
   for (const instrument of INSTRUMENTS.filter(s => s !== "MARKET")) {
-    const sessions: PriceEvidence["sessions"] = [];
-    const receipts = [];
-    for (const window of windows) {
-      const result = await collectKibotSeries(instrument, window, { fetcher });
-      sessions.push(...result.sessions);
-      receipts.push({ from: window[0], through: window.at(-1)!, sha256: result.sha256 });
-    }
+    const { sessions, receipts, sha256 } = await collectKibotWindows(instrument, windows, { fetcher });
     requests[instrument] = receipts;
-    hashes[instrument] = receipts.length === 1 ? receipts[0].sha256 :
-      createHash("sha256").update(JSON.stringify(receipts)).digest("hex");
+    hashes[instrument] = sha256;
     evidence.push({ instrument, source: KIBOT_PRICE_CITATION, adjustment: OUTCOME_PRICE_BASIS,
       expectedSessions, sessions });
   }

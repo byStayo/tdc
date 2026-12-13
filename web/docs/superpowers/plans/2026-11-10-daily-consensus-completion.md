@@ -5,7 +5,8 @@
 - [x] Trace all 15 families to the as-issued market and five ETF scopes on the private study board. Reproduce 75 fund-level research comparisons without consuming any new holdout.
 - [x] Verify Friday’s five private OCC reports and the three available OPRA pairs. Preserve the receipt cutoff and earlier delivery rules.
 - [x] Verify the prior-session TLT premarket delivery and three dated primary releases. Attach them only through a reviewed issue.
-- [ ] Reconcile the most recent 21 complete sessions for every ETF, including the half-day and both issuer distributions. Separate source qualification from published outcome evidence.
+- [x] Compare 21 complete sessions for every ETF and independently replay the [105 price and 90 holding-window tests](../../FREE_FEED_PATH.md#december-12-five-fund-price-review). Both issuer payments and every full session passed.
+- [ ] Resolve the three November 27 source discrepancies. Preserve the short-session execution requirement for QQQ and TLT and get an independent production-permitted TLT control.
 - [ ] Capture the remaining regular ranges with the next free allowance and replay the Monday study inputs. Preserve pending statuses and future study gates.
 
 ### December 12 at 9:34 p.m. New York

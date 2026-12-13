@@ -6,7 +6,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { exchangeSession, exchangeSessions } from "../lib/consensus/exchange-calendar.ts";
 import { compareListingExecutions, compareTltShareBasis, completedListingWindow } from "../lib/consensus/listing-comparison.ts";
-import { listingCloseUrl, loadListingCloses, tltSplitUrl, verifyListingCloses, verifyTltDailySplits } from "../lib/consensus/market-history-auctions.ts";
+import { dailySplitUrl, verifyDailySplits, listingCloseUrl, loadListingCloses, tltSplitUrl, verifyListingCloses, verifyTltDailySplits } from "../lib/consensus/market-history-auctions.ts";
 
 const from = "2026-11-25", through = "2026-12-02", days = exchangeSessions(from, through);
 const at = "2026-12-03T12:00:00.000Z", delivered = "2026-12-03T11:59:00.000Z";
@@ -62,6 +62,18 @@ test("the native split-only control cannot accept a raw request, wrong ID, gap o
     {headers:{...c.headers,"x-adjust":"raw"}},capture([{...signed[0],symbol_id:9519},...signed.slice(1)],true),
     capture([{...signed[0],is_gap:true},...signed.slice(1)],true)])
     assert.throws(() => verifyTltDailySplits(from,through,{...c,...d},at));
+});
+
+test("all five regular share-basis controls require their own ticker, identity and signed source", () => {
+  const ids = { SPY:10860,QQQ:9519,IWM:6213,DIA:3116,TLT:11418 } as const;
+  for (const symbol of Object.keys(ids) as (keyof typeof ids)[]) {
+    const c = capture(signed.map(row => ({ ...row, symbol,symbol_id:ids[symbol] })),true);
+    c.source = dailySplitUrl(symbol,from,through);
+    assert.deepEqual(verifyDailySplits(symbol,from,through,c,at).bars,daily);
+    const other = symbol === "SPY" ? "TLT" : "SPY";
+    assert.throws(() => verifyDailySplits(other,from,through,c,at));
+    assert.throws(() => verifyDailySplits(other,from,through,{ ...c,source:dailySplitUrl(other,from,through) },at));
+  }
 });
 
 test("listing and dividend comparisons keep a basis break, prior close gap, direction flip and price exception visible", () => {
