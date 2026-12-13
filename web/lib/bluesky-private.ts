@@ -4,9 +4,10 @@ import { currentCommunity, MARKET_FEED_DAY, publicCommunity } from "./community.
 import { acquirePublicationLock, finishPublicationLock } from "./publication-lock.ts";
 import { collectBlueskySample, privateIdentifier, type Exclusions, type BlueskySample } from "./consensus/bluesky.ts";
 import { BlueskyFailure, blueskyFailureReport } from "./consensus/bluesky-failure.ts";
-import { collectFundFeedDay, collectMarketFeedDay, collectMarketFeedDepth, collectMarketFeedDiagnostic, publicMarketFeedDay } from "./consensus/bluesky-market-feeds.ts";
+import { collectFundFeedDay, collectMarketFeedDay, collectMarketFeedDepth, collectMarketFeedDiagnostic, publicMarketFeedDay, collectRankedDay, publicRankedDay } from "./consensus/bluesky-market-feeds.ts";
 
 export type PrivateBlueskyOperation = { kind: "collect"; seconds?: number; recentSeconds?: number } | { kind: "market-feeds" } | { kind: "market-depth" } | { kind: "fund-day" }
+  | { kind: "ranked-day" } | { kind: "publish-ranked-day" }
   | { kind: "market-day" } | { kind: "publish-market-day" } | { kind: "publish" } | { kind: "invalidate" } | { kind: "exclude"; identifier: string };
 async function privatePath(path: string, folder = false) {
   const stat = await lstat(path);
@@ -46,7 +47,7 @@ async function savePrivate(directory: string, name: string, data: unknown) {
   try { await rename(temporary, path); } catch (error) { await unlink(temporary).catch(() => {}); throw error; }
 }
 export async function runPrivateBluesky(root: string, operation: PrivateBlueskyOperation, collect: typeof collectBlueskySample = collectBlueskySample,
-  collectDay: typeof collectMarketFeedDay = collectMarketFeedDay) {
+  collectDay: typeof collectMarketFeedDay = collectMarketFeedDay, rankedDay:typeof collectRankedDay=collectRankedDay) {
   const directory = resolve(root, ".consensus/bluesky-private");
   await mkdir(directory, { recursive: true, mode: 0o700 }); await privatePath(directory, true);
   const release = await acquirePublicationLock(root, "bluesky-private").catch((error: unknown) => {
@@ -60,12 +61,27 @@ export async function runPrivateBluesky(root: string, operation: PrivateBlueskyO
   try {
     const candidate = resolve(directory, "candidate.json");
     const daily = resolve(directory, "market-day.json");
+    const ranked = resolve(directory, "ranked-day.json");
     const remove = (path: string) => unlink(path).catch((e) => { if (e.code !== "ENOENT") throw e; });
-    const removeCandidate = async () => { await remove(candidate); await remove(daily); };
+    const removeCandidate = async () => { await remove(candidate); await remove(daily); await remove(ranked); };
     const exclusions = await loadExclusions(directory);
     if (operation.kind === "fund-day") return await collectFundFeedDay(exclusions);
     if (operation.kind === "market-depth") return await collectMarketFeedDepth(exclusions);
     if (operation.kind === "market-feeds") return await collectMarketFeedDiagnostic(exclusions);
+    const proof=(sample:unknown)=>privateIdentifier(JSON.stringify([sample,exclusions]));
+    if(operation.kind==="ranked-day"){
+      await remove(ranked);
+      const sample=await rankedDay(exclusions);
+      if(sample.status==="sampled"){
+        publicRankedDay(sample);
+        await savePrivate(directory,"ranked-day.json",{sample,sha256:proof(sample)});
+      }
+      return {status:sample.status,method:sample.method,sampledRows:sample.sampledRows,
+        pages:sample.segments.reduce((n,s)=>n+s.pages,0),cappedFeeds:sample.segments.filter(s=>s.limitReached).length,
+        matchedRecords:sample.matchedRecords,copiesRemoved:sample.copiesRemoved,
+        participants:sample.readings.map(({instrument,participants})=>({instrument,participants})),
+        endedAt:sample.endedAt,expiresAt:sample.expiresAt,published:false,rawContentSaved:false};
+    }
     if (operation.kind === "market-day") {
       await remove(daily);
       const sample = await collectDay(exclusions);
@@ -86,6 +102,14 @@ export async function runPrivateBluesky(root: string, operation: PrivateBlueskyO
       try { await lstat(publicPath); await writeCurrent(null); }
       catch (error) { if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error; }
     };
+    if(operation.kind==="publish-ranked-day"){
+      await privatePath(ranked);
+      const {sample,sha256}=JSON.parse(await readFile(ranked,"utf8"));
+      if(!sample || sha256!==proof(sample))throw new BlueskyFailure("stream_schema");
+      const aggregate=publicRankedDay(sample);
+      await writeCurrent(aggregate);
+      return {status:"aggregate-staged",sampleId:aggregate.id,deploymentRequired:true,published:false};
+    }
     if (operation.kind === "publish-market-day") {
       await privatePath(daily);
       const aggregate = currentCommunity(JSON.parse(await readFile(daily, "utf8")));

@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
-import { access, mkdtemp, readFile, rm, stat } from "node:fs/promises";
+import { access, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { runPrivateBluesky } from "../lib/bluesky-private.ts";
-import { currentCommunity, MARKET_FEED_DAY, validateCommunity } from "../lib/community.ts";
-import { collectMarketFeedDay, publicMarketFeedDay } from "../lib/consensus/bluesky-market-feeds.ts";
+import { currentCommunity, MARKET_FEED_DAY, RANKED_FEED_DAY, validateCommunity } from "../lib/community.ts";
+import { collectMarketFeedDay, publicMarketFeedDay, collectRankedDay, publicRankedDay } from "../lib/consensus/bluesky-market-feeds.ts";
 import { privateIdentifier } from "../lib/consensus/bluesky.ts";
 import { INSTRUMENTS } from "../lib/consensus/types.ts";
 
@@ -60,4 +60,66 @@ test("market-day uses private opt-outs and lock, never replaces Jetstream and wi
     await runPrivateBluesky(root, { kind: "market-day" }, undefined, async () => ({ ...sample(), status: "insufficient_sample" }));
     await assert.rejects(runPrivateBluesky(root, { kind: "publish-market-day" }));
   } finally { await rm(root, { recursive: true, force: true }); }
+});
+
+function ranked():Awaited<ReturnType<typeof collectRankedDay>>{
+  const {feeds,...base}=sample();
+  return {...base,method:RANKED_FEED_DAY,sampledRows:6800,confirmedOriginals:18,copiesRemoved:4,
+    segments:Array.from({length:feeds},()=>({pages:18,rows:1700,limitReached:false}))};
+}
+
+test("only the fixed ranked collection can publish a larger sample with four valid page histories",()=>{
+  const input=ranked();
+  const result=publicRankedDay(input);
+  assert.equal(result.receivedEvents,6800);
+  assert.equal(currentCommunity(result,Date.parse(result.expiresAt)),null);
+  assert.throws(()=>validateCommunity({...result,receivedEvents:10001}));
+  assert.throws(()=>validateCommunity({...result,method:MARKET_FEED_DAY}));
+  assert.throws(()=>validateCommunity({...result,method:"bluesky-market-feed-depth-v1"}));
+  for(const patch of [
+    {scope:"private-diagnostic"},{method:"bluesky-market-feed-depth-v1"},{sampledRows:6820},{copiesRemoved:3},
+    {segments:input.segments.slice(0,3)},{confirmedOriginals:6801},{verifiedAt:input.endedAt},
+    {verifiedAt:new Date(Date.parse(input.endedAt)+105001).toISOString()},
+    {segments:input.segments.map(p=>({...p,limitReached:true}))},
+    {segments:input.segments.map(p=>({...p,pages:26}))},{segments:input.segments.map(p=>({...p,pages:16}))},
+    {rawContentSaved:true},{published:true},{bytes:50000001},{status:"insufficient_sample"},
+  ])assert.throws(()=>publicRankedDay(Object.assign(ranked(),patch)));
+  assert.doesNotMatch(JSON.stringify(result),/segments|pages|copiesRemoved|matchedRecords|verifiedAt|sourceDigest/);
+});
+
+test("ranked samples require separate collection, fresh proof and unchanged opt-outs at publication",async()=>{
+  const root=await mkdtemp(join(tmpdir(),"ranked-feed-day-"));
+  const dir=join(root,".consensus/bluesky-private");
+  const candidate=join(dir,"ranked-day.json");
+  const publication=join(root,"lib/community-current.json");
+  const stage=()=>runPrivateBluesky(root,{kind:"publish-ranked-day"});
+  const collect=()=>runPrivateBluesky(root,{kind:"ranked-day"},undefined,undefined,async()=>ranked());
+  try{
+    await runPrivateBluesky(root,{kind:"market-day"},undefined,async()=>sample());
+    await assert.rejects(stage());
+    await collect();
+    assert.equal((await stat(candidate)).mode&0o777,0o600);
+    await assert.rejects(access(publication));
+    const proof=JSON.parse(await readFile(candidate,"utf8"));
+    assert.equal(proof.sample.method,RANKED_FEED_DAY);
+    proof.sample.segments.reverse();
+    proof.sample.readings[0].distribution.upward++;
+    proof.sample.readings[0].distribution.unclassified--;
+    await writeFile(candidate,JSON.stringify(proof));
+    await assert.rejects(stage(),{reason:"stream_schema"});
+    await collect();
+    await writeFile(join(dir,"exclusions.json"),JSON.stringify({actors:[privateIdentifier("did:web:example.invalid")],records:[]}),{mode:0o600});
+    await assert.rejects(stage(),{reason:"stream_schema"});
+    await collect();
+    await stage();
+    const current=JSON.parse(await readFile(publication,"utf8"));
+    assert.equal(current.receivedEvents,6800);
+    assert.equal(current.method,RANKED_FEED_DAY);
+    await runPrivateBluesky(root,{kind:"exclude",identifier:"did:web:second.invalid"});
+    assert.equal(JSON.parse(await readFile(publication,"utf8")),null);
+    for(const name of ["candidate","market-day","ranked-day"])await assert.rejects(access(join(dir,name+".json")));
+    await collect();
+    await runPrivateBluesky(root,{kind:"ranked-day"},undefined,undefined,async()=>({...ranked(),status:"insufficient_sample"}));
+    await assert.rejects(stage());
+  }finally{await rm(root,{recursive:true,force:true});}
 });

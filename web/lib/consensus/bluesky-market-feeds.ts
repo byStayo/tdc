@@ -4,7 +4,7 @@ import { BlueskyFailure } from "./bluesky-failure.ts";
 import { publicBlueskyPost, socialObject } from "./social-annotation-source.ts";
 import { languageAudit, languageShape } from "./language-audit.ts";
 import { INSTRUMENTS } from "./types.ts";
-import { currentCommunity, MARKET_FEED_DAY, type CommunitySample } from "../community.ts";
+import { currentCommunity, MARKET_FEED_DAY, RANKED_FEED_DAY, type CommunitySample } from "../community.ts";
 
 // Pin the reviewed generator URIs without persisting any profile identifiers.
 // Discovery rank, title and recommendation changes must never silently replace a source.
@@ -143,8 +143,10 @@ async function collectFeedRows(exclusions: Exclusions, fetcher: typeof fetch,
   const conflicts = new Set<string>();
   const pageLimit = depth && pinned !== etfGenerators ? 25 : 1;
   let rows = 0, pages = 0;
+  const segments:{pages:number;rows:number;limitReached:boolean}[]=[];
   for (const feed of feeds) {
     const used = new Set<string>();
+    const segment={pages:0,rows:0,limitReached:false};
     const query = new URLSearchParams({ feed, limit: "100" });
     // Ranked feeds need not be chronological. Never infer completeness from an old post.
     for (let n = 0; n < pageLimit; n++) {
@@ -156,6 +158,8 @@ async function collectFeedRows(exclusions: Exclusions, fetcher: typeof fetch,
       }
       pages++;
       rows += items.length;
+      segment.pages++;
+      segment.rows+=items.length;
       for (const item of items) {
         if (item.reason || item.reply) continue;
         const candidate = inspect(socialObject(item.post));
@@ -170,7 +174,9 @@ async function collectFeedRows(exclusions: Exclusions, fetcher: typeof fetch,
       if (used.has(cursor)) throw new BlueskyFailure("stream_schema");
       used.add(cursor);
       query.set("cursor",cursor);
+      segment.limitReached=n===pageLimit-1;
     }
+    segments.push(segment);
   }
   if (!rows) throw new BlueskyFailure("stream_inactive");
   // Recheck visibility and version at AppView. Missing and changed posts are excluded.
@@ -227,6 +233,43 @@ async function collectFeedRows(exclusions: Exclusions, fetcher: typeof fetch,
     status: readings[0].distribution ? "sampled" : "insufficient_sample", minimumParticipants: MINIMUM_PARTICIPANTS,
     startedAt: new Date(start).toISOString(), endedAt: new Date(cutoff).toISOString(), verifiedAt: new Date().toISOString(),
     expiresAt: new Date(cutoff + 86_400_000).toISOString(), feeds: feeds.size, sampledRows: rows,
-    ...(depth && {pages, languages, limitPerFeed: 100 * pageLimit, marketSyntaxComparison: readings[0].distribution ? shadow : null, confirmedOriginals: verified.length, copiesRemoved: verified.length - readable.length}),
+    ...(depth && {pages, segments, languages, limitPerFeed: 100 * pageLimit, marketSyntaxComparison: readings[0].distribution ? shadow : null, confirmedOriginals: verified.length, copiesRemoved: verified.length - readable.length}),
     matchedRecords: readable.length, readings, bytes, sourceDigest: digest.digest("hex") };
+}
+
+/** An explicit current-only collection. The two diagnostics cannot be staged.
+ * Keep no text, identities, individual timestamps or syntax diagnostics. */
+export async function collectRankedDay(exclusions:Exclusions,fetcher:typeof fetch=fetch){
+  const s=await collectFeedRows(exclusions,fetcher,generators,86_400_000,true);
+  if(!s.segments || s.confirmedOriginals===undefined || s.copiesRemoved===undefined)
+    throw new BlueskyFailure("stream_schema");
+  return {
+    method:RANKED_FEED_DAY,scope:"current-only" as const,
+    status:s.status,published:s.published,rawContentSaved:s.rawContentSaved,
+    startedAt:s.startedAt,endedAt:s.endedAt,expiresAt:s.expiresAt,verifiedAt:s.verifiedAt,
+    sourceDigest:s.sourceDigest,bytes:s.bytes,minimumParticipants:s.minimumParticipants,
+    segments:s.segments,sampledRows:s.sampledRows,confirmedOriginals:s.confirmedOriginals,
+    copiesRemoved:s.copiesRemoved,matchedRecords:s.matchedRecords,readings:s.readings,
+  };
+}
+
+export function publicRankedDay(s:Awaited<ReturnType<typeof collectRankedDay>>,now=Date.now()):CommunitySample {
+  const verified=Date.parse(s.verifiedAt),lag=verified-Date.parse(s.endedAt);
+  const integer=(n:number)=>Number.isSafeInteger(n) && n>=0;
+  const validPages=Array.isArray(s.segments) && s.segments.length===4 &&
+    s.segments.every(p=>integer(p.pages) && p.pages>=1 && p.pages<=25 && integer(p.rows) &&
+      p.rows>=p.pages && p.rows<=p.pages*100 && typeof p.limitReached==="boolean" &&
+      (!p.limitReached || p.pages===25)) && s.segments.reduce((n,p)=>n+p.rows,0)===s.sampledRows;
+  if(!validPages || s.status!=="sampled" || s.scope!=="current-only" || s.method!==RANKED_FEED_DAY ||
+      s.published!==false || s.rawContentSaved!==false || !integer(s.bytes) || !s.bytes || s.bytes>50_000_000 ||
+      ![s.sampledRows,s.confirmedOriginals,s.copiesRemoved,s.matchedRecords].every(integer) ||
+      s.confirmedOriginals>s.sampledRows || s.matchedRecords+s.copiesRemoved!==s.confirmedOriginals ||
+      !Array.isArray(s.readings) || !s.readings.length || s.matchedRecords<s.readings[0].participants ||
+      !Number.isFinite(verified) || new Date(verified).toISOString()!==s.verifiedAt ||
+      verified>now || !Number.isFinite(lag) || lag<15_000 || lag>105_000)
+    throw new BlueskyFailure("stream_schema");
+  const result=currentCommunity({schemaVersion:1,method:s.method,id:s.sourceDigest,startedAt:s.startedAt,endedAt:s.endedAt,
+    expiresAt:s.expiresAt,receivedEvents:s.sampledRows,minimumParticipants:s.minimumParticipants,readings:s.readings},now);
+  if(!result)throw new BlueskyFailure("stream_inactive");
+  return result;
 }
