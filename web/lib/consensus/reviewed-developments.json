@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "reviewedAt": "2026-12-13T02:55:17.158Z",
+  "reviewedAt": "2026-12-13T06:57:00.001Z",
   "reviewer": "Codex subscription editorial review",
   "sources": [
     {
@@ -112,12 +112,12 @@
       "format": "document"
     },
     {
-      "id": "nvidia-fy27-q2-release",
-      "name": "NVIDIA · FY2027 Q2 release and Q3 outlook · SEC exhibit",
-      "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000073/q2fy27pr.htm",
-      "publishedAt": "2026-08-26",
-      "retrievedAt": "2026-11-03T18:30:31.301Z",
-      "sha256": "046fc73ace052d4dce99d75740a7d4cd632575e7b9141db585da95681affcfb8",
+      "id": "nvidia-fy27-q3-release",
+      "name": "NVIDIA · FY2027 Q3 release and Q4 outlook · SEC exhibit",
+      "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000088/q3fy27pr.htm",
+      "publishedAt": "2026-11-17T21:20:51.000Z",
+      "retrievedAt": "2026-11-18T19:18:56.668Z",
+      "sha256": "699e2bf368f8a57fd056d7edb7d9d97f8abf4e57ec086fe988fd4933a169ef35",
       "format": "document"
     },
     {
@@ -606,14 +606,14 @@
     },
     {
       "ticker": "NVDA",
-      "sourceId": "nvidia-fy27-q2-release",
-      "fiscalPeriod": "FY2027 Q3",
+      "sourceId": "nvidia-fy27-q3-release",
+      "fiscalPeriod": "FY2027 Q4",
       "revenue": {
         "kind": "midpoint_tolerance",
-        "midpoint": 108,
-        "tolerancePercent": 2
+        "midpoint": 130,
+        "tolerancePercent": 3
       },
-      "assumptions": "NVIDIA assumed no Data Center compute revenue from China in this outlook. The plus-or-minus 2% is the company’s guidance range, not a probability or confidence interval. These expectations can differ from eventual results."
+      "assumptions": "NVIDIA’s fourth quarter includes an extra week. Management excluded data center compute sales to China from its revenue outlook. The range extends 3% above and below its midpoint."
     },
     {
       "ticker": "AMD",

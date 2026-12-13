@@ -1,3 +1,7 @@
+## December 13 at 2:07 a.m. Eastern · Analyst and earnings connections
+
+The weekday data pass now checks ten SentiSense originals for five issuers. The [target and revenue checks](web/docs/CONSENSUS_OPERATIONS.md#analyst-targets-and-revenue-expectations) passed on real files. Refreshed NVIDIA guidance against the SEC exhibit. Replayed these two observations, the international comparison and TLT closing auctions together against the last edition. All 18 market and fund score sets stayed identical. The new inputs are observations pending release and prospective validation. No new votes or changes to earlier editions. The SentiSense key still needs the owner's Keep action before expiry.
+
 ## December 13 at 1:56 a.m. Eastern · Independent international test
 
 The [preregistered comparison](web/docs/CONSENSUS_OPERATIONS.md#prior-international-returns-and-the-next-us-session) sealed after 6,065 regular U.S. observations and 1,213 private controls on both bases per domestic ETF. Each fund had 716 training, 239 validation and 239 test pairs. Python independently reproduced the comparison over 1,195 test labels across 239 dates. The largest improvement was 0.002093 on TLT. No fund cleared the margin. No live outcomes or reserved tests were used.

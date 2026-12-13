@@ -13,6 +13,8 @@ import { loadDailySessionRanges } from "../lib/consensus/firstrate-ranges.ts";
 import { visibleSessionRanges } from "../lib/consensus/regular-session-range.ts";
 import { loadTltPremarket } from "../lib/consensus/market-history-premarket.ts";
 import { loadTltClosingTrend } from "../lib/consensus/tlt-close-preparation.ts";
+import { REVENUE_ID, TARGET_ID, replaceAnalystPanel } from "../lib/consensus/issuer-analyst.ts";
+import { issuerPanel } from "../lib/consensus/issuer-analyst-source.ts";
 import { INTERNATIONAL_ID, replaceInternationalFunds } from "../lib/consensus/international-equity.ts";
 import { loadInternationalFunds } from "../lib/consensus/international-equity-source.ts";
 import { loadTltAuctionTrend } from "../lib/consensus/tlt-auction-source.ts";
@@ -156,6 +158,13 @@ if (withPremarket !== snapshot.signals) {
 if (!reviewOnly && previous) snapshot = retainLastKnown(snapshot, previous);
 snapshot = attachEventOdds(snapshot, odds);
 snapshot = attachReview(snapshot, review);
+// Bind the forward comparison to this edition's actual issuer ranges, after
+// the reviewed earnings have replaced any older filing. No network on issue.
+if (!scoped || sessionInputs || analystOnly || snapshot.signals.some(s => s.id===TARGET_ID || s.id===REVENUE_ID)) {
+  const daily = await issuerPanel(root,snapshot);
+  if (daily.length || snapshot.signals.some(s => s.id===TARGET_ID || s.id===REVENUE_ID))
+    snapshot = replaceAnalystPanel(snapshot,daily);
+}
 snapshot = applyScoringPolicy(snapshot);
 snapshot = freezeConsensus(snapshot);
 const registry = JSON.parse(

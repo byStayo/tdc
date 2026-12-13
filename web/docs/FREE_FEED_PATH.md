@@ -1,5 +1,13 @@
 # Free feed access and alternatives
 
+## December 13 analyst expectations
+
+[SentiSense analyst ratings](https://sentisense.ai/docs/api/analyst-ratings/) delivered 149 dated company snapshots and five current-quarter revenue forecasts. The preview masks some recommendation data. We use only complete target and revenue bands. From December 4 to 11, mean targets rose for three companies and fell for one. One company had a change in analyst count and was excluded. Matching counts do not guarantee matching people.
+
+The four guided companies’ forecasts were within the issuers’ respective guidance ranges. The evidence was [AMD FY2026 Q4](https://ir.amd.com/news-events/press-releases/detail/1303/amd-reports-third-quarter-2026-financial-results), [Microsoft FY2027 Q2](https://www.microsoft.com/en-us/investor/events/fy-2027/earnings-fy-2027-q1), [NVIDIA FY2027 Q4](https://www.sec.gov/Archives/edgar/data/1045810/000104581026000088/q3fy27pr.htm) and [Qualcomm FY2027 Q1](https://investor.qualcomm.com/files/content_files/FY2026-4th-Quarter-Earnings-Release.pdf#page=3). NVIDIA’s quarter includes an extra week. The comparison concerns future revenue, with no conclusion about results or returns.
+
+[API terms](https://sentisense.ai/agreement/api-terms/) sections 3, 4.1(d), 4.2(c), 6 and 10.5(c) apply. Limit public use to original cross-company calculations. Keep the [source records](CONSENSUS_OPERATIONS.md#analyst-targets-and-revenue-expectations) private and honor upstream and retention conditions. [Key persistence](https://sentisense.ai/docs/api/keys/) requires the owner's account action.
+
 ## December 13 international funds and opening auction access
 
 The [international U.S.-listed equity measure](CONSENSUS_OPERATIONS.md#international-equity-funds) uses keyless [regular-session bars](https://getmarkethistory.com/docs/bars/) under [section 5](https://getmarkethistory.com/docs/terms/). Each fund's latest session agreed across the 100-row previews and the U.S. calendar. The separate [historical test](CONSENSUS_OPERATIONS.md#prior-international-returns-and-the-next-us-session) used 6,065 prelaunch observations and retained the raw records privately.

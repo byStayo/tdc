@@ -36,6 +36,7 @@ import { RANGE_POLICY_V2, validateSessionRanges } from "./regular-session-range.
 import { validateEventOdds } from "./event-odds.ts";
 import { TREASURY_AWARD_ID, validateTreasuryAuctionObservation } from "./treasury-auction-observation.ts";
 import { validateTltCloseSignal } from "./tlt-close-signal.ts";
+import { REVENUE_ID, TARGET_ID, validateAnalystPanel } from "./issuer-analyst.ts";
 import { INTERNATIONAL_ID, validateInternationalFunds } from "./international-equity.ts";
 import { TLT_AUCTION_TREND, validateAuctionTrend } from "./tlt-auction-trend.ts";
 import { validateOrderActivity } from "./order-activity.ts";
@@ -194,6 +195,7 @@ export function validateSnapshot(snapshot: Snapshot, mode: "candidate" | "archiv
   validateSessionSignals(snapshot.signals, snapshot.cutoff);
   validateAuctionTrend(snapshot.signals, snapshot.cutoff);
   validateInternationalFunds(snapshot.signals, snapshot.cutoff);
+  validateAnalystPanel(snapshot);
   validateFirstRateBreadth(snapshot.signals);
   validatePremarketBreadth(snapshot.signals, snapshot.cutoff);
   for (const catalyst of snapshot.catalysts) {
@@ -557,6 +559,10 @@ export async function publishSnapshot(
   try {
     await assertNoPendingEvaluation(root);
     await verifySessionOriginals(root, snapshot.signals, snapshot.cutoff);
+    if (snapshot.signals.some(s => s.id === REVENUE_ID || s.id === TARGET_ID)) {
+      const { verifyIssuerAnalystOriginals } = await import("./issuer-analyst-source.ts");
+      await verifyIssuerAnalystOriginals(root,snapshot);
+    }
     if (snapshot.signals.some(s => s.id === INTERNATIONAL_ID)) {
       const { verifyInternationalOriginals } = await import("./international-equity-source.ts");
       await verifyInternationalOriginals(root, snapshot.signals, snapshot.cutoff);

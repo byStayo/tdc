@@ -6,6 +6,7 @@ import { durableJSON } from "../lib/publication-storage.ts";
 import { digest } from "../lib/consensus/history.ts";
 import { TREASURY_CURVE_ID } from "../lib/treasury-curve-editorial.ts";
 import { completedListingWindow, reviewListingWindow } from "../lib/consensus/listing-comparison.ts";
+import { collectIssuerAnalysts } from "../lib/consensus/issuer-analyst-source.ts";
 import { collectInternationalFunds } from "../lib/consensus/international-equity-source.ts";
 import { collectSessionMonitor } from "../lib/consensus/session-monitor.ts";
 import { prepareKibotPrimary } from "../lib/consensus/kibot-eod-primary.ts";
@@ -44,7 +45,12 @@ let failure: { error: unknown } | undefined;
 const rangeAbort = new AbortController();
 const stocktwitsJob = mode.weekday
   ? weekdayStocktwits(PROJECT_ROOT).catch(()=>({status:"unavailable"})) : Promise.resolve(null);
-// Native range checks run during the independent public evidence pass. Always join them before issuing a draft or releasing the lock.
+// A daily run may reuse a retained analyst packet, but only a configured
+// key can initiate a fresh request. Public-only mode reads no account.
+const issuerAnalystJob = mode.freePriceAccount
+  ? collectIssuerAnalysts(PROJECT_ROOT, { scheduled: true }).catch(() => ({ status: "issuer_analysts_unavailable" }))
+  : Promise.resolve({ status: "skipped_public_only" });
+// Join the independent range checks before issuing a draft or releasing the lock.
 const rangeJob = prepareMarketHistoryRanges(PROJECT_ROOT, { live: mode.freePriceAccount, signal: rangeAbort.signal })
   .catch((error: Error) => ({ status: "unavailable", reason: error.message }));
 const tltPremarketJob = rangeJob.then(() => prepareTltPremarket(PROJECT_ROOT, { live: mode.freePriceAccount, signal: rangeAbort.signal }))
@@ -109,6 +115,7 @@ try {
   const kibotSubscriber = mode.freePriceAccount
     ? await prepareKibotPrimary(PROJECT_ROOT).catch(() => ({ status: "source_unavailable" }))
     : { status: "skipped_public_only" };
+  const issuerAnalysts = await issuerAnalystJob;
   const curve = evidence.sources.find(source => source.id === TREASURY_CURVE_ID && source.status === "ok");
   const consensus = await collect("publish-consensus.ts", curve ? ["--prepared-treasury", basename(output), digest(evidence)] : []);
   const issuerRevenue = await collect("research-issuer-revenue.ts", ["--collect-only"], 60_000)
@@ -145,6 +152,7 @@ try {
     priorPremarket,
     sessionMonitor,
     internationalEquities,
+    issuerAnalysts,
     listingComparison,
     tltAuctionTrend,
     tltPremarket,
@@ -161,6 +169,6 @@ try {
   throw error;
 } finally {
   rangeAbort.abort();
-  await Promise.all([rangeJob, tltPremarketJob, stocktwitsJob]);
+  await Promise.all([rangeJob, tltPremarketJob, stocktwitsJob, issuerAnalystJob]);
   await finishPublicationLock(release, failure);
 }

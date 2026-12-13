@@ -59,6 +59,11 @@ export async function sentisenseResponse(path: string, apiKey: unknown) {
     headers: { "X-SentiSense-API-Key": apiKey },
     signal: AbortSignal.timeout(15_000), redirect: "error", cache: "no-store",
   });
+  if (response.status !== 200 || response.redirected || (response.url && response.url !== ORIGIN + path) ||
+      response.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !== "application/json") {
+    await response.body?.cancel().catch(() => undefined);
+    throw Error("Incomplete SentiSense JSON response");
+  }
   const reader = response.body!.getReader();
   const chunks: Uint8Array[] = [];
   let length = 0;
