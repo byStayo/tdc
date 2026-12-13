@@ -3,7 +3,8 @@ import {join} from "node:path";
 import {nextRuleTarget} from "./daily-rule-window.ts";
 import {exchangeSession} from "./exchange-calendar.ts";
 import {PUBLIC_OUTCOME_INDEX,validateOutcomeIndex} from "./outcome-ledger.ts";
-import {verifyPreopenWithMorningConfirmation} from "./preopen-receipt.ts";
+import {scheduledPreopenSession,verifyPreopenWithMorningConfirmation} from "./preopen-receipt.ts";
+import type {StudyIntakeSummary} from "./study-intake-receipt.ts";
 import {newYorkDate} from "./time.ts";
 import type {Family,Instrument,Snapshot} from "./types.ts";
 
@@ -93,3 +94,23 @@ export async function openingDelivery(root:string,snapshot:Snapshot,target:strin
     needsAttention:receipt.proof==="invalid" || rows.some(r=>investigate.has(r.step))};
 }
 export type OpeningDelivery=NonNullable<Awaited<ReturnType<typeof openingDelivery>>>;
+
+// A repeated check can return an earlier receipt even if the clock crossed
+// the bell during verification. Only the current attempt can enter studies.
+export function openingCapture(issuedAt:string,session:string,observedAt:string,completedAt:string) {
+  const clock=exchangeSession(session);
+  if(!clock || completedAt<observedAt)throw Error("Invalid opening verification clock");
+  if(completedAt>=clock.openAt)return "opening_passed";
+  return scheduledPreopenSession(issuedAt,observedAt)===session
+    ? "same_day_preopen" : "awaiting_same_day_confirmation";
+}
+
+// The daily board covers only its own comparisons. Other study failures
+// and an unreadable receipt still need attention on this morning's run.
+export function openingNeedsAttention(delivery:Pick<OpeningDelivery,"needsAttention">, studies:{
+  studyIntake:Pick<StudyIntakeSummary,"status"|"failures">; trials:{failed:number};
+}) {
+  const {studyIntake, trials}=studies;
+  return delivery.needsAttention || trials.failed>0 || studyIntake.failures>0 ||
+    (studyIntake.status!=="complete" && studyIntake.status!=="empty");
+}

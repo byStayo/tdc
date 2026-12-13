@@ -5,6 +5,8 @@ import { join } from "node:path";
 import test, { type TestContext } from "node:test";
 import { durableJSON } from "../lib/publication-storage.ts";
 import { digest } from "../lib/consensus/history.ts";
+import { openingCapture, openingNeedsAttention } from "../lib/consensus/opening-delivery.ts";
+import { recordPreopenReceipt, scheduledOpening, verifyPreopenWithMorningConfirmation } from "../lib/consensus/preopen-receipt.ts";
 import { enrollWitnessedStudies, publisherSecondaryStudies } from "../lib/consensus/secondary-studies.ts";
 import { readStudyIntakeReceipts, studyIntake } from "../lib/consensus/study-intake-receipt.ts";
 
@@ -109,7 +111,9 @@ test("receipt failure never redirects a write or issues a new enrollment", async
   t.mock.method(console, "error", (...args: unknown[]) => logs.push(args.join(" ")));
   await mkdir(join(root, "UNEXPECTED"));
   await symlink(join(root, "UNEXPECTED"), join(root, ".consensus"));
-  assert.equal((await studyIntake(target).save(root)).status, "unverified");
+  const studyIntakeResult = await studyIntake(target).save(root);
+  assert.equal(studyIntakeResult.status, "unverified");
+  assert.equal(openingNeedsAttention({needsAttention:false}, {studyIntake:studyIntakeResult, trials:{failed:0}}), true);
   assert.equal((await readStudyIntakeReceipts(root)).preopen.status, "unverified");
   assert.deepEqual(await readdir(join(root, "UNEXPECTED")), []);
   assert.doesNotMatch(logs.join(), /UNEXPECTED|study-intake-/);
@@ -131,10 +135,58 @@ test("pre-open failures preserve verified peers without replaying capture or lea
   assert.equal(report.priorPremarket.status, "failed");
   assert.equal(report.fundFlows.enrolled, 1);
   assert.equal(report.studyIntake.status, "partial");
+  assert.equal(report.trials.failed, 0);
+  assert.equal(openingNeedsAttention({needsAttention:false}, report), true);
   assert.equal(report.studyIntake.accepted, 1);
   assert.ok(report.studyIntake.issues.some(x => x.study === "core" && x.reason === "capture_failed"));
   assert.ok(report.studyIntake.issues.some(x => x.study === "premarket" && x.reason === "enrollment_failed"));
   assert.ok(report.studyIntake.issues.some(x => x.study === "fund-flows" && x.reason === "proof_mismatch"));
   assert.deepEqual((await readStudyIntakeReceipts(root)).preopen, report.studyIntake);
   assert.doesNotMatch(JSON.stringify(report), /UNEXPECTED|private-labels/);
+});
+
+test("a fresh opening check distinguishes current failures from exclusions and earlier failures", async t => {
+  const {root} = await fixture(t);
+  const earlier = studyIntake(target);
+  earlier.observe("premarket")("enrollment_failed");
+  await earlier.save(root);
+
+  const current = studyIntake(target);
+  current.observe("fund-ratings")("no_source");
+  current.observe("fund-taiwan")("outside_scope");
+  const empty = await current.save(root);
+  assert.equal(empty.status, "empty");
+  assert.ok(empty.lastPartialAt);
+  const clear = {needsAttention:false};
+  assert.equal(openingNeedsAttention(clear, {studyIntake:empty, trials:{failed:0}}), false);
+
+  current.observe("market-taiwan")("accepted");
+  const complete = await current.save(root);
+  assert.equal(complete.status, "complete");
+  assert.equal(openingNeedsAttention(clear, {studyIntake:complete, trials:{failed:0}}), false);
+  assert.equal(openingNeedsAttention(clear, {studyIntake:complete, trials:{failed:1}}), true);
+  assert.equal(openingNeedsAttention({needsAttention:true}, {studyIntake:complete, trials:{failed:0}}), true);
+});
+
+test("a Sunday receipt cannot turn a late Monday verification into an upcoming confirmation", async t => {
+  const {root} = await fixture(t);
+  const session = "2026-12-14", issuedAt = "2026-12-13T18:00:00.000Z", evening = "2026-12-13T23:00:00.000Z";
+  const before = session + "T14:29:59.999Z", bell = session + "T14:30:00.000Z";
+  const id = issuedAt.replace(/[:.]/g, "-");
+  const snapshot = {id, issuedAt, engineVersion:"test"};
+  const archive = Buffer.from(JSON.stringify(snapshot));
+  const index = Buffer.from(JSON.stringify([{...snapshot, sha256:digest(snapshot)}]));
+  t.mock.timers.enable({apis:["Date"], now:Date.parse(evening)});
+  const save = (at:string) => recordPreopenReceipt(root, session, id, archive, index, at);
+  const original = await save(evening);
+  assert.equal(openingCapture(issuedAt, session, evening, evening), "awaiting_same_day_confirmation");
+  assert.equal(scheduledOpening(issuedAt, before).status, "verify");
+  assert.equal(openingCapture(issuedAt, session, before, before), "same_day_preopen");
+
+  t.mock.timers.setTime(Date.parse(bell));
+  for (const observedAt of [before, bell]) {
+    assert.deepEqual(await save(observedAt), original);
+    assert.equal(openingCapture(issuedAt, session, observedAt, bell), "opening_passed");
+  }
+  assert.deepEqual(await verifyPreopenWithMorningConfirmation(root, session, id, archive, bell), original);
 });

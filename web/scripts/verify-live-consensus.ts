@@ -2,7 +2,8 @@ import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 import { asIssuedConsensus } from "../lib/consensus/as-issued.ts";
-import { PUBLIC_ORIGIN, recordPreopenReceipt, scheduledOpening, scheduledPreopenSession } from "../lib/consensus/preopen-receipt.ts";
+import { openingCapture, openingNeedsAttention } from "../lib/consensus/opening-delivery.ts";
+import { PUBLIC_ORIGIN, recordPreopenReceipt, scheduledOpening } from "../lib/consensus/preopen-receipt.ts";
 import { enrollWitnessedStudies } from "../lib/consensus/secondary-studies.ts";
 import { studyIntake } from "../lib/consensus/study-intake-receipt.ts";
 import { QUARTERLY_PRICE_FILE } from "../lib/consensus/quarterly-price-check.ts";
@@ -55,31 +56,37 @@ async function verify(snapshot: Snapshot, session?: string) {
     verified.get(snapshot.id + ".json")!, verified.get("index.json")!, observedAt) : undefined;
   // A weekend or evening deployment proves the archive was public. It cannot
   // substitute for the independent check on the target New York morning.
-  const capture = !session ? undefined : scheduledPreopenSession(snapshot.issuedAt, observedAt) === session
-    ? "same_day_preopen" : "awaiting_same_day_confirmation";
+  const capture = session ? openingCapture(snapshot.issuedAt, session, observedAt, new Date().toISOString()) : undefined;
   const studies = session && preopen && capture === "same_day_preopen"
-    ? await enrollWitnessedStudies(root, session, snapshot.id) : { secondaryFamilies: {} };
+    ? await enrollWitnessedStudies(root, session, snapshot.id) : undefined;
   // A public byte match is independent of enrollment. Re-open the saved
   // issue under the same publication lock. Report missing study entries
   // without replacing a successful live receipt with a verification failure.
   let opening;
-  if(capture==="same_day_preopen"){
+  if(capture==="opening_passed"){
+    opening={needsAttention:true,status:capture,edition:snapshot.id,target:session};
+  }else if(capture==="same_day_preopen"){
     try{
+      if(!studies)throw Error("Missing morning intake");
       const {dailyRuleBoard}=await import("../lib/consensus/daily-rule-board.ts");
       const board=await dailyRuleBoard(root,snapshot.id,new Date().toISOString());
       const d=board.delivery;
       if(!d || board.edition!==snapshot.id || board.target!==session || d.target!==session || d.proof!=="confirmed")throw Error("Missing morning delivery proof");
       opening={edition:board.edition,target:d.target,proof:d.proof,expectedByDate:board.eligible,enrolled:board.enrolled,
-        needsAttention:d.needsAttention,review:d.review,missing:d.rows.filter(r=>r.step!=="close")};
-      if(d.needsAttention)process.exitCode=2;
+        needsAttention:openingNeedsAttention(d,studies),review:d.review,missing:d.rows.filter(r=>r.step!=="close")};
     }catch{
       opening={needsAttention:true,status:"replay_failed"};
-      process.exitCode=2;
     }
-    if(opening.needsAttention)console.error("Public edition verified. Check private opening records before counting comparisons.");
+  }
+  if(opening?.needsAttention){
+    process.exitCode=2;
+    console.error(capture==="opening_passed"
+      ? "Public edition verified. The opening passed before this check finished. No new enrollment."
+      : "Public edition verified. Check private opening records before counting comparisons.");
   }
   console.log(JSON.stringify({ edition: snapshot.id, health: health.status, reports: INSTRUMENTS.length,
-    matchedPublicFiles: session ? 4 : 5, matchedConsensusViews: INSTRUMENTS.length * HORIZONS.length, preopen, capture, opening, ...studies }));
+    matchedPublicFiles: session ? 4 : 5, matchedConsensusViews: INSTRUMENTS.length * HORIZONS.length, preopen, capture, opening,
+    ...(studies ?? { secondaryFamilies: {} }) }));
 }
 
 const readCurrent = async (): Promise<Snapshot> => JSON.parse((await file("lib/consensus/current.json")).toString());

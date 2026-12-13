@@ -33,6 +33,8 @@ if(draft.signals.some(s=>s.etfFlowUpdate)){
   const {readStudyArchive}=await import("../lib/consensus/study-input-preview.ts");
   await verifyFlowUpdates(root,draft,await readStudyArchive(root,baseEdition,draft.cutoff));
 }
+const {verifyManagerOriginals}=await import("../lib/consensus/manager-source.ts");
+await verifyManagerOriginals(root,draft.signals,draft.cutoff);
 const {verifyJoltsOriginals}=await import("../lib/consensus/jolts-source.ts");
 await verifyJoltsOriginals(root,draft.signals,draft.cutoff);
 const {verifyProjectionOriginals}=await import("../lib/consensus/fed-projections-source.ts");

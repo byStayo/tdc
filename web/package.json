@@ -18,6 +18,7 @@
     "consensus:review-nasdaq-sources": "node --experimental-strip-types scripts/review-nasdaq-sources.ts",
     "consensus:check-archive-prices": "node --experimental-strip-types scripts/check-archive-prices.ts",
     "consensus:review-december-prices": "node --experimental-strip-types scripts/review-december-prices.ts",
+    "consensus:check-bar-revisions": "node --experimental-strip-types scripts/check-market-history-corrections.ts",
     "consensus:check-trade-windows": "node --experimental-strip-types scripts/check-trade-windows.ts",
     "consensus:listing-check": "node --experimental-strip-types scripts/check-listing-executions.ts",
     "consensus:daily-reference": "node --experimental-strip-types scripts/check-tlt-daily-reference.ts",

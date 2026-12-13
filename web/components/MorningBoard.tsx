@@ -54,6 +54,7 @@ import { SentiSenseNotice, includesSentiSense } from "./SentiSenseNotice";
 import DirectionalPanel from "./DirectionalPanel";
 import { directionalPanel } from "@/lib/consensus/directional-panel";
 import CommunityPanel from "./CommunityPanel";
+import ManagerPositions from "./ManagerPositions";
 import RetailOutlook from "./RetailOutlook";
 import GuidancePanel from "./GuidancePanel";
 import ReportedEpsComparison from "./ReportedEpsComparison";
@@ -626,7 +627,8 @@ function SourceDrawer({
                 stepped={signal.source.frequency === "daily policy level"}
               />
             )}
-            {signal.issuerMargin ? <EarningsMarginTable evidence={signal.issuerMargin} /> :
+            {signal.managerFunds ? <ManagerPositions panel={signal.managerFunds} instrument={instrument} /> :
+             signal.issuerMargin ? <EarningsMarginTable evidence={signal.issuerMargin} /> :
              signal.fedProjections ? <FedProjectionTable evidence={signal.fedProjections}
                dealer={snapshot.signals.find(s => s.dealerPolicy && s.instruments.includes(instrument) && effectiveStatus(s,now)==="available")} /> :
              signal.dealerPolicy ? <DealerRateTable evidence={signal.dealerPolicy} /> : !!signal.metrics.length && (

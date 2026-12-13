@@ -46,6 +46,8 @@ import {BUYBACK_ID,replaceBuyback} from "../lib/consensus/treasury-buybacks.ts";
 import {loadBuybacks} from "../lib/consensus/treasury-buybacks-source.ts";
 import {JGB_ID,replaceJapanLongBonds} from "../lib/consensus/japan-long-bonds.ts";
 import {loadJapanLongBonds} from "../lib/consensus/japan-long-bonds-source.ts";
+import { MANAGER_FUNDS_ID, replaceManagerFunds } from "../lib/consensus/manager-funds.ts";
+import { loadManagerFunds } from "../lib/consensus/manager-source.ts";
 import {JOLTS_ID,replaceJolts} from "../lib/consensus/jolts-signal.ts";
 import {loadJolts} from "../lib/consensus/jolts-source.ts";
 import {FED_PROJECTIONS,replaceProjections} from "../lib/consensus/fed-projections.ts";
@@ -244,6 +246,13 @@ if (!scoped || sessionInputs || analystOnly || snapshot.signals.some(s=>s.id===M
     return null;
   });
   if (row || snapshot.signals.some(s=>s.id===MARGIN_ID)) snapshot=replaceIssuerMargin(snapshot,row);
+}
+if (!scoped || sessionInputs || snapshot.signals.some(s=>s.id===MANAGER_FUNDS_ID)) {
+  const row = await loadManagerFunds(root, snapshot.cutoff).catch(() => {
+    console.error("The 13F disclosures could not be verified for all three managers.");
+    return null;
+  });
+  snapshot = replaceManagerFunds(snapshot, row);
 }
 if (!scoped || sessionInputs || snapshot.signals.some(s=>s.id===JOLTS_ID)) {
   const report=await loadJolts(root,snapshot.cutoff).catch(()=>{

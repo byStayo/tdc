@@ -2,6 +2,20 @@
 
 Each production build generates `/research/connections.html` from the reviewed edition and completed evaluation. The home page and methodology link to it. From `web`, `npm run --silent consensus:connections -- --html` reproduces the standalone chart with the product features, every source label, its measurements and all 18 fund and horizon views. The chart includes the settled and pending forecast counts and the historical ETF price comparison. `--json` yields the same underlying counts. Supply an edition ID to reproduce only the information available when it was issued.
 
+## Quarterly ETF positions in SEC filings
+
+Daily preparation checks the [EDGAR submissions catalogues](https://www.sec.gov/search-filings/edgar-search-assistance/accessing-edgar-data) for Jane Street Group, Susquehanna International Group and Citadel Advisors. Look for `managerFunds` in the preparation receipt. Keep the delivery dates, checks and documents in `.consensus/private-etf-13f/v1`. Each successful check preserves the exact three catalogue versions. The reviewed draft and publisher reopen the original XML offline and check every table against its cover. A missing or ambiguous table, changed group, unmatched period, unsupported amendment or incomplete set of positions blocks this comparison. A missing confidential-treatment flag is disclosed. An affirmative omission blocks the comparison.
+
+The [SEC filing date](https://www.sec.gov/submit-filings/filer-support-resources/how-do-i-guides/determine-status-my-filing) can follow acceptance after hours. Keep the later availability bound, actual collection time and quarter end separate. A complete restatement supersedes the original in calculations. For June and September 2026 there are seven filings because of [Citadel’s June restatement](https://www.sec.gov/Archives/edgar/data/1423053/000110465926104387/xslForm13F_X02/primary_doc.xml).
+
+Open **Every signal → Institutional positioning** on the market page to see how many managers reported a larger position. Select a fund to compare individual amounts. Calls and puts refer to underlying shares. [Form 13F](https://www.sec.gov/rules-regulations/staff-guidance/frequently-asked-questions-about-form-13f) omits short positions. These quarter-end figures from three reporting groups cannot establish trading intent or current exposure. They carry no vote.
+
+## Five-fund corrections check
+
+Daily preparation matches the [Market History correction logs](https://getmarkethistory.com/docs/reliability/#corrections-and-changes) to the dates and retrieval times of the last 21 regular sessions in the chart. Inspect `barRevisions` alongside `sessionMonitor`. Use `npm run --silent consensus:check-bar-revisions -- 2026-11-12 2026-12-11` for the first saved window. Replay is offline. `--as-of=ISO` selects the most recent saved date on or before the UTC day supplied. A check completed after the requested instant is rejected. `--capture` requires the corresponding regular-session delivery and saves the five logs privately.
+
+A post-capture overlap or uncertain timing calls for manual review and produces exit 2. An unverifiable check exits 1. Review affected fields and sessions before issuing the chart. A volume or trade-count revision alone does not show a price change. The [official closing series](https://getmarkethistory.com/docs/auction-close/) has separate coverage. This check supplies neither listing auction proof nor an independent return label. It never changes a prior receipt.
+
 ## Job openings and hires
 
 Daily preparation reads the [BLS archive](https://www.bls.gov/bls/news-release/jolts.htm), the latest release and the previous one. Keep `.consensus/private-jolts-live/v1` private. The output combines the seasonally adjusted US totals from Tables 1 and 2. The agreement check covers both monthly changes, the two rates, the prior month’s first publication and the next scheduled release. Openings refer to the last business day. Hires cover the entire month. Dates on the chart mark month ends.
