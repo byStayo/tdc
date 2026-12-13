@@ -1,5 +1,14 @@
 # The Daily Consensus completion plan
 
+### December 13 at 12:05 p.m. New York
+
+- [x] Replay the two newest dealer rate surveys and 14 historical comparisons. Publish the TLT source table and test it on small screens.
+- [x] Publish the [interactive price checklist](https://thedailyconsensus.com/roadmap#price-evidence) and check all 15 missing fund dates. Five of those dates would cover 77 forecasts.
+- [x] Validate all five X queries against the ticker, effective publication second and attributed source using existing SentiSense access. Verify the private digest expiry and preserve native account requirements.
+- [x] Verify all six existing reports, 63 retained archives, the exact new [edition](https://thedailyconsensus.com/consensus/2026-12-13T17-02-56-152Z.json), 18 API views, the current community panel and deployed layouts.
+- [ ] Verify the final Monday edition before the open on the correct New York date, including TWSE and issuer comparisons.
+- [ ] Resolve missing regular-session evidence, reach the author and independent review requirements for social, then qualify the outstanding directional tests. Of 960 targets, 615 are settled, 125 are past due and 220 have future exits.
+
 ### December 13 at 10:55 a.m. New York
 
 - [x] Issue and verify [the reviewed release](https://thedailyconsensus.com/consensus/2026-12-13T15-50-07-725Z.json). Confirm 180 current observations, 14 research comparisons in every view, 89 original checks and all 18 published views.

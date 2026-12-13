@@ -1,5 +1,11 @@
 # Visual Daily Consensus — active build
 
+## December 13, 12:05 p.m. New York
+
+[TLT → Every signal → Analyst revisions](https://thedailyconsensus.com/) shows the two primary dealer surveys, including the combined cross-checks, response dates and four original sources. The [price checklist](https://thedailyconsensus.com/roadmap#price-evidence) accepts any combination of missing fund dates and counts the affected forecasts once per window.
+
+Live commit `a86f47c75e525856b903585878e2dc6a9519074c`, deployment `dpl_EhHh7G1m1eSpohomnJ1LLR3fm8gg`. Both additions fit eight screen widths in both themes. The session matrix, chart, ETF moves, permission preview and roadmap checks passed. Health and all 18 public views matched the [reviewed edition](https://thedailyconsensus.com/consensus/2026-12-13T17-02-56-152Z.json).
+
 ## December 13, 10:55 a.m. New York
 
 [The morning report](https://thedailyconsensus.com/) and [roadmap](https://thedailyconsensus.com/roadmap) now use the [15:50 UTC edition](https://thedailyconsensus.com/consensus/2026-12-13T15-50-07-725Z.json). Commit `f043242f671df2014e96f04b36c9dc2d31433d50`, deployment `dpl_5r6h6GAbHofvPNTymNMm4eQT3LKD`. Every view has 14 research comparisons. Three families vote daily on the market and equity funds. One votes on TLT. [Session history](https://thedailyconsensus.com/roadmap?session=2026-11-19#outcomes) distinguishes eligible outcomes, excluded targets, unissued days and missing prices.
