@@ -1,5 +1,12 @@
 # The Daily Consensus completion plan
 
+### December 13 at 12:23 a.m. New York
+
+- [x] Reconstruct the full December 11 core range for every fund. Verify TLT’s prior premarket from the original extended grids. Keep the range separate from the outcome ledger.
+- [x] Publish the [reviewed edition](https://thedailyconsensus.com/consensus/2026-12-13T05-19-25-787Z.json) with two dated event markets and three releases reviewed in all six scopes. Evaluate it and check the deployed views. 133 of 157 inputs are current.
+- [ ] Independently resolve the November 27 QQQ session and the 14 outstanding TLT sessions. 125 elapsed targets remain. A cross-volume match alone cannot establish the price.
+- [ ] Complete prospective evidence across 26 cohorts. Ten inputs matched for December 14 at this check. The off-day public witness requires confirmation on the actual morning. Social still needs an independently assessed, permitted sample. Three of 15 daily families vote.
+
 ### December 12 at 10:32 p.m. New York
 
 - [x] Trace all 15 families to the as-issued market and five ETF scopes on the private study board. Reproduce 75 fund-level research comparisons without consuming any new holdout.
