@@ -1,5 +1,4 @@
-import { createHash } from "node:crypto";
-import { lstat, readFile } from "node:fs/promises";
+import { privateStudyPacket } from "./private-study-packet.ts";
 import { join } from "node:path";
 import type { ConfluenceSummary } from "./confluence-study.ts";
 
@@ -14,23 +13,8 @@ export type PrivateConfluence = Display | "review" | null;
 /** Only include the three exact offline originals checked independently in Python. */
 export async function privateConfluenceStatus(root:string): Promise<PrivateConfluence> {
   const folder=join(root,".consensus/private-research/confluence-v1");
-  try {
-    try { if (!(await lstat(folder)).isDirectory()) return "review"; }
-    catch (error) { if ((error as NodeJS.ErrnoException).code==="ENOENT") return null; throw error; }
-    let result:PrivateConfluence = "review";
-    for (const [name,expected] of Object.entries(files)) {
-      const file=join(folder,name);
-      const info=await lstat(file);
-      if (!info.isFile() || (info.mode & 0o077) || !info.size || info.size>4_000_000) return "review";
-      const data=await readFile(file);
-      if (createHash("sha256").update(data).digest("hex")!==expected) return "review";
-      if (name==="comparison.json") {
-        const {results,average}=JSON.parse(data.toString("utf8")) as ConfluenceSummary;
-        result={results,average};
-      }
-    }
-    return result;
-  } catch {return "review";}
+  const item=await privateStudyPacket<ConfluenceSummary>(folder,files);
+  return item && item!=="review" ? {results:item.results,average:item.average}:item;
 }
 
 const controlNames = {

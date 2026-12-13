@@ -249,6 +249,12 @@ Run `npm run consensus:research-confluence` for an offline rebuild. The original
 
 Run `npm run consensus:evaluate-directions -- --board` and open `.consensus/private-research/study-progress.html#confluence`. Select one ETF or the across-fund average to compare all twelve inputs, the two related CFTC inputs together and all four controls. Missing or altered comparison, prediction or input files suppress the verified chart. No current-only social data, daily registration, archived observation or prospective outcome is reclassified.
 
+### CFTC weekly positions
+
+Commit `12b61e2` fixed the [five-fund population and criteria](FUTURES_ACCOUNTS.md) before the private comparison. Use `npm run consensus:research-futures-accounts` for a read-only rebuild and `python3 -B scripts/verify-futures-accounts.py` for the separate calendar, accounting, training and error calculations. The first run created the immutable `--inputs` and `--seal` receipts. Keep them and the original table under `.consensus/private-tff-accounts`. The replay reads 58 earlier weekly reports, both retained price bases and the registered prelaunch boundary. It does not call a provider or change prospective evidence.
+
+Run `npm run consensus:evaluate-directions -- --board` and open `.consensus/private-research/study-progress.html#futures-test`. Each of the five rows opens the same three comparisons. The board displays results only for the exact three receipts from the independent replay. Historical account changes cannot activate a vote or identify retail investors.
+
 ## Historical ETF delta check
 
 The [five-fund test](FUND_OPTION_DELTA_STUDY.md) used existing deliveries, with no new requests or live reservations. Commit `a0b2779` fixed the controls, and `030280c` fixed the implementation before evaluation. Two vintages of the same history agreed on 224 prelaunch days per fund. Only complete 21-session windows entered. January 30 was missing for SPY.

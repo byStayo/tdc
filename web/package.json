@@ -113,6 +113,7 @@
     "consensus:research-nyfed-desk-survey": "python3 -B scripts/research-nyfed-desk-survey.py",
     "consensus:research-spy-close-location": "node --experimental-strip-types scripts/research-spy-close-location.ts",
     "consensus:research-issuer-guidance-qqq": "node --experimental-strip-types scripts/research-issuer-guidance-qqq.ts",
+    "consensus:research-futures-accounts": "node --experimental-strip-types scripts/research-futures-accounts.ts",
     "consensus:research-confluence": "node --experimental-strip-types scripts/research-confluence.ts",
     "consensus:research-fund-delta": "node --experimental-strip-types scripts/research-fund-option-delta.ts",
     "consensus:research-jolts-iwm": "node --experimental-strip-types scripts/research-jolts-iwm.ts",
