@@ -8,6 +8,7 @@ import {dailyRuleBoard,type DailyRuleBoard} from "./daily-rule-board.ts";
 import { privatePrelaunchStatus, privateDeltaStatus } from "./private-prelaunch-status.ts";
 import { filingLabels } from "./revenue-filing.ts";
 import { revenueReleaseStatus } from "./revenue-release-source.ts";
+import { privateConfluenceStatus, renderConfluence, confluenceStyles, type PrivateConfluence } from "./private-confluence-status.ts";
 import { privateJapanStatus } from "./private-japan-status.ts";
 import { privateFilingStatus } from "./private-filing-status.ts";
 import { privateInternationalStatus } from "./private-international-status.ts";
@@ -377,7 +378,7 @@ export function renderUpcomingReleases(result?:RevenueProgress){
       ${"basis" in row.filing?`<small>${row.filing.basis==="exact"?"Exact filing match":"Overlapping rounding intervals"}</small>`:""}</section>`).join("")}</div>`;
 }
 
-function renderMonitor(progress: Progress, replay: Replay, intake: Intake, collection: PendingCollection, prices: Prices, international: International, filings: Filings, japan: Japan, archive: ArchivePrices, rules?:DailyRuleBoard, releases?:RevenueProgress, prelaunch?:Prelaunch, delta:Delta=null) {
+function renderMonitor(progress: Progress, replay: Replay, intake: Intake, collection: PendingCollection, prices: Prices, international: International, filings: Filings, japan: Japan, archive: ArchivePrices, rules?:DailyRuleBoard, releases?:RevenueProgress, prelaunch?:Prelaunch, delta:Delta=null, confluence:PrivateConfluence=null) {
   const clearing = { before_cutoff:"All five reports arrived before this edition’s cutoff.",
     after_cutoff:"All five reports arrived after the cutoff. They need a later edition to qualify by time.",
     missing:"No complete report is saved.", review:"Check the private receipt." };
@@ -403,7 +404,7 @@ function renderMonitor(progress: Progress, replay: Replay, intake: Intake, colle
   return `<h1>${market.voting} of ${rows.length} daily market votes</h1>
     <p>Published ${text(issued)} ET · ${market.measured} families have a market reading, including the ${market.voting} voting rules.
     Open a family to see its next requirement. Each ETF has its own inputs and eligible outcomes.</p>
-    <nav><a href="#family-grid">All families</a>${rules?.delivery?'<a href="#delivery">Opening checks</a>':""}${rules?'<a href="#qualification">Daily voting rules</a>':""}${archive?'<a href="#archive-checks">Pending outcomes</a>':""}${prices?'<a href="#price-checks">Price checks</a>':""}${international?'<a href="#international-test">International test</a>':""}${filings?'<a href="#filing-test">News test</a>':""}${delta?'<a href="#option-delta">Options test</a>':""}${japan?'<a href="#japan-test">TLT test</a>':""}${releases?'<a href="#next-earnings">Revenue checks</a>':""}${prelaunch?.some(r=>r.status!=="missing")?'<a href="#prelaunch-results">Historical tests</a>':""}<a href="#scores">Daily replay</a><a href="#family-impact">Family impact</a><a href="#studies">Next open</a></nav>
+    <nav><a href="#family-grid">All families</a>${confluence?'<a href="#confluence">12-input test</a>':""}${rules?.delivery?'<a href="#delivery">Opening checks</a>':""}${rules?'<a href="#qualification">Daily voting rules</a>':""}${archive?'<a href="#archive-checks">Pending outcomes</a>':""}${prices?'<a href="#price-checks">Price checks</a>':""}${international?'<a href="#international-test">International test</a>':""}${filings?'<a href="#filing-test">News test</a>':""}${delta?'<a href="#option-delta">Options test</a>':""}${japan?'<a href="#japan-test">TLT test</a>':""}${releases?'<a href="#next-earnings">Revenue checks</a>':""}${prelaunch?.some(r=>r.status!=="missing")?'<a href="#prelaunch-results">Historical tests</a>':""}<a href="#scores">Daily replay</a><a href="#family-impact">Family impact</a><a href="#studies">Next open</a></nav>
     <div class="scope-grid">${scopes.map(({ instrument, voting, measured }) =>
       `<div><b>${text(instrument)}</b><strong>${voting}/${rows.length} votes</strong>${measured} readings</div>`).join("")}</div>
     ${renderOpeningDelivery(rules)}
@@ -489,7 +490,7 @@ export function renderOmission(report:Replay["omission"]){
 const stockFields=[["delivery","Stocktwits"],["outlook","Short views"],["claims","Calls with reasons"],
   ["tags","Self-tags"],["tone","Tone vs. tags"]] as const;
 export function renderStudyBoard(progress: Progress, replay: Replay, preview?: InputPreview, intake: Intake = null,
-  social?: Awaited<ReturnType<typeof socialStatus>>, collection: PendingCollection = null, prices:Prices = null, international:International = null, filings:Filings = null, japan:Japan = null, archive:ArchivePrices = null, receipts?:Receipts, prelaunch?:Prelaunch, rules?:DailyRuleBoard, releases?:RevenueProgress, delta:Delta=null) {
+  social?: Awaited<ReturnType<typeof socialStatus>>, collection: PendingCollection = null, prices:Prices = null, international:International = null, filings:Filings = null, japan:Japan = null, archive:ArchivePrices = null, receipts?:Receipts, prelaunch?:Prelaunch, rules?:DailyRuleBoard, releases?:RevenueProgress, delta:Delta=null, confluence:PrivateConfluence=null) {
   if(rules && (rules.edition!==replay.edition || rules.asOf!==replay.asOf))throw Error("Daily rule board belongs to another edition");
   const when = new Intl.DateTimeFormat("en-US", {timeZone:"America/New_York", dateStyle:"medium",timeStyle:"short"}).format(new Date(replay.asOf));
   const n = replay.combined.reduce((v,r) => v+r.directional,0);
@@ -575,12 +576,13 @@ export function renderStudyBoard(progress: Progress, replay: Replay, preview?: I
     .delta+details summary{cursor:pointer;color:#aecff3}
     @media(max-width:460px){.delta{font-size:12px}.delta th,.delta td{padding-inline:1px}}
     @media(min-width:760px){.checks.historical{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    ${confluenceStyles}
     .checks section{background:#141d20;overflow-wrap:anywhere;padding:18px}.checks h3{margin:7px 0}
     .checks summary{padding:12px 0;cursor:pointer}.checks li{margin-bottom:6px}
     @media(max-width:500px){.scope-grid,.matrix tr{grid-template-columns:repeat(2,1fr)}}
     @media(max-width:720px){.study{grid-template-columns:1fr;gap:6px}table{font-size:12px}}
     </style><main><small>THE DAILY CONSENSUS · PRIVATE · CHECKED ${text(when)} ET</small>
-    ${renderMonitor(progress, replay, intake, collection, prices, international, filings, japan, archive,rules,releases,prelaunch,delta)}
+    ${renderMonitor(progress, replay, intake, collection, prices, international, filings, japan, archive,rules,releases,prelaunch,delta,confluence)}
     ${renderRuleProgress(rules)}
     ${receipts?renderIntakeReceipts(receipts):""}
     ${social ? `<h2 id="social-connections">Social connections</h2>
@@ -600,6 +602,7 @@ export function renderStudyBoard(progress: Progress, replay: Replay, preview?: I
     ${social ? renderXToneDelivery(social.xTone) : ""}
     ${renderArchivePrices(archive)}
     ${renderPriceComparison(prices)}
+    ${renderConfluence(confluence)}
     ${renderInternationalTest(international)}
     ${renderFilingTest(filings)}
     ${renderDeltaTest(delta)}
@@ -630,6 +633,7 @@ export async function refreshStudyBoard(root: string, pin?: CollectionPin) {
   const international = await privateInternationalStatus(root, replay.asOf).catch(() => "review" as const);
   const prelaunch=await privatePrelaunchStatus(root);
   const delta=await privateDeltaStatus(root);
+  const confluence=await privateConfluenceStatus(root);
   const japan=await privateJapanStatus(root).catch(()=>"review" as const);
   const filings=await privateFilingStatus(root).catch(()=>"review" as const);
   const releases=await revenueReleaseStatus(root,replay.asOf).catch(()=>"review" as const);
@@ -640,7 +644,7 @@ export async function refreshStudyBoard(root: string, pin?: CollectionPin) {
   await durableJSON(resolve(directory, "directional-panel.json"), replay);
   const target = resolve(directory, "study-progress.html");
   const tmp = target + "." + randomUUID() + ".tmp";
-  await writeFile(tmp, renderStudyBoard(progress,replay,preview,intake,social,collection,prices,international,filings,japan,archive,receipts,prelaunch,rules,releases,delta), { flag:"wx", mode:0o600 });
+  await writeFile(tmp, renderStudyBoard(progress,replay,preview,intake,social,collection,prices,international,filings,japan,archive,receipts,prelaunch,rules,releases,delta,confluence), { flag:"wx", mode:0o600 });
   try { await rename(tmp,target); await syncDirectory(directory); }
   finally { await unlink(tmp).catch((e: NodeJS.ErrnoException) => { if (e.code !== "ENOENT") throw e; }); }
   const pending=collection?.status==="pending"?collection.rules:null;

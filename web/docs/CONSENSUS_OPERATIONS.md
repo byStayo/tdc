@@ -241,7 +241,15 @@ Both the summary and detailed files must identify the same reporting period and 
 
 Publish only changes in HRTF's share of those executions, the median across funds, dates and provenance. The fund filter selects its own row. Keep the activity outside the directional vote. Interpreting fills as buy or sell pressure would require data the reports do not contain. Run `python3 -B -m unittest discover -s tests -p 'test_hrtf_605.py'` and the wholesale activity and venue rendering Node tests for changes.
 
-### Historical ETF delta check
+### Five-fund confluence test
+
+The [fixed protocol](CONFLUENCE_STUDY.md) was committed at `a6f9d13` before scoring. This private historical stress test has no path to activation. The original prelaunch controls, one-time ECB history and all other source receipts stay with the publisher. The full history matched all 455 rates in the separate seven-currency, 65-day delivery.
+
+Run `npm run consensus:research-confluence` for an offline rebuild. The original run first used `--inputs` to lock the non-target data, then `--seal` to create immutable prediction and comparison files. Neither flag can replace existing evidence. Keep the three files with the original ECB packet under `.consensus/private-research/confluence-v1`. Run `python3 -B scripts/verify-confluence.py` for the independent replay, including the five control histories, feature calendar, validation penalties, predicted probabilities, calibration and simultaneous bounds. The owner board checks the three resulting hashes without fitting on every refresh.
+
+Run `npm run consensus:evaluate-directions -- --board` and open `.consensus/private-research/study-progress.html#confluence`. Select one ETF or the across-fund average to compare all twelve inputs, the two related CFTC inputs together and all four controls. Missing or altered comparison, prediction or input files suppress the verified chart. No current-only social data, daily registration, archived observation or prospective outcome is reclassified.
+
+## Historical ETF delta check
 
 The [five-fund test](FUND_OPTION_DELTA_STUDY.md) used existing deliveries, with no new requests or live reservations. Commit `a0b2779` fixed the controls, and `030280c` fixed the implementation before evaluation. Two vintages of the same history agreed on 224 prelaunch days per fund. Only complete 21-session windows entered. January 30 was missing for SPY.
 
