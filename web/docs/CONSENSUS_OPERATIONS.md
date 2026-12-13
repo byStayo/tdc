@@ -114,6 +114,8 @@ Average first across funds on the same exchange date, then across those dates. R
 
 `npm run consensus:check-opening` checks the current issued edition under the publication lock. It opens no prices or returns. The private [opening checks](../.consensus/private-research/study-progress.html#delivery) show the target opening and close, source matches, readings released after registration, enrollments and first admitted outcomes. Market readings count once per equity fund. No number on this screen authorizes a vote.
 
+The opening and draft checks expect a registration for each of the 101 dedicated comparisons. A missing registration requires review even if its source has no new reading. Check the named policy, scope and ETF against the original saved registration. Never recreate an earlier timestamp. Other optional studies can be unregistered.
+
 The morning live verifier reopens the actual receipt and each trial after capture. A valid evening receipt still needs same-day confirmation. Exit 2 with a successful public check identifies a private intake issue. Inspect the affected family and ETF, registration, current phase, existing holdout and source records before the opening bell. The read-only check does not retry enrollment or treat a prior edition as current. Once trading starts, never backfill missing entries.
 
 After the close, the check separates an absent daily outcome from a pending transaction or a settled price with no admitted trial. A reserved outcome can correctly remain excluded. An admitted comparison needs a committed record and the matching edition, engine and ETF in the public daily outcome index. A corrupt receipt, duplicate outcome identity or failed replay requires review.

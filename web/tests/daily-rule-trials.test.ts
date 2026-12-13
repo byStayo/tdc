@@ -236,7 +236,7 @@ test("original CFTC publication through a witnessed opening and first TLT native
   t.mock.timers.enable({apis:["Date"],now:Date.parse(registered)});
   const advance=(time:string)=>t.mock.timers.setTime(Date.parse(time));
   const {study,rule}=active;
-  await study.register(root);
+  for (const trial of dailyRuleTrials)await trial.study.register(root);
   advance(session+"T13:00:00.000Z");
   const snapshot=await issued(root);
   advance(session+"T13:06:00.000Z");
@@ -378,4 +378,39 @@ test("original CFTC publication through a witnessed opening and first TLT native
   assert.equal(await status(),"private_evidence_needs_review");
   assert.equal(reads,1,"readiness rechecks identities without touching the held-out outcome");
 
+});
+
+test("a missing dedicated registration requires attention even while its feed is absent",async t=>{
+  const root=await mkdtemp(join(tmpdir(),"rule-missing-registration-"));
+  t.after(()=>rm(root,{recursive:true,force:true}));
+  t.mock.timers.enable({apis:["Date"],now:Date.parse(registered)});
+  for(const {study} of dailyRuleTrials)await study.register(root);
+  t.mock.timers.setTime(Date.parse(session+"T13:00:00.000Z"));
+  const source=await issued(root);
+  const snapshot=freezeConsensus({...source,signals:source.signals.slice(0,1),sourcesAttempted:1});
+  const at=session+"T13:06:00.000Z";
+  t.mock.timers.setTime(Date.parse(at));
+  const file=join(root,"public/consensus",edition+".json");
+  const index=Buffer.from(JSON.stringify([{id:edition,issuedAt,engineVersion:ENGINE_VERSION,sha256:digest(snapshot)}]));
+  await durableJSON(file,snapshot);
+  await durableJSON(join(root,"public/consensus/index.json"),JSON.parse(index.toString()));
+  await recordPreopenReceipt(root,session,edition,await readFile(file),index,session+"T13:05:00.000Z");
+  const board=()=>dailyRuleBoard(root,edition,at);
+  const before=await board();
+  assert.equal(before.registered,before.comparisons);
+  assert.equal(before.delivery?.needsAttention,false);
+  const path=join(root,active.study.registrationPath);
+  await rm(path);
+  const after=await board();
+  assert.equal(after.registered,before.comparisons-1);
+  assert.equal(after.delivery?.proof,"confirmed");
+  assert.equal(after.delivery?.needsAttention,true);
+  assert.equal(after.delivery?.review,1);
+  assert.deepEqual(after.delivery?.rows,[{rule:active.rule,family:"institutions",scope:"TLT",
+    instrument:"TLT",step:"registration"}]);
+  const html=renderOpeningDelivery(after);
+  assert.match(html,/Verify the original registration/);
+  assert.match(html,/bond-managers/);
+  assert.doesNotMatch(html,/registration\.json|private-labels|sha256|020601F/);
+  await assert.rejects(readFile(path),{code:"ENOENT"});
 });

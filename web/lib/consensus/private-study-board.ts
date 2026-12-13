@@ -84,7 +84,8 @@ export function renderOpeningDelivery(board?:DailyRuleBoard){
       const covered=(market:boolean)=>rows.filter(r=>(r.scope==="MARKET")===market).map(r=>text(r.instrument)).join(", ");
       const market=covered(true),funds=covered(false);
       const scope=[market&&"Market vs "+market,funds&&"Funds "+funds].filter(Boolean).join(" · ");
-      return [`<li><a href="#qualification-${text(id)}">${text(label)}</a> · ${scope}</li>`];
+      const names=step==="registration"?" · "+[...new Set(rows.map(r=>text(r.rule)))].join(", "):"";
+      return [`<li><a href="#qualification-${text(id)}">${text(label)}</a> · ${scope}${names}</li>`];
     });
     return `<div class="opening-next"><strong>${entries.length} · ${text(note)}</strong><ul>${families.join("")}</ul></div>`;
   }).join("");

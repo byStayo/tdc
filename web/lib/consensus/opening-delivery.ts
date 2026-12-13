@@ -8,10 +8,10 @@ import type {StudyIntakeSummary} from "./study-intake-receipt.ts";
 import {newYorkDate} from "./time.ts";
 import type {Family,Instrument,Snapshot} from "./types.ts";
 
-type Cell={family:Family;scope:Instrument;checks:readonly {instrument:Instrument;gate:string}[]};
+type Cell={rule:string;family:Family;scope:Instrument;checks:readonly {instrument:Instrument;gate:string;registeredAt:string|null}[]};
 type Proof="missing"|"earlier"|"confirmed"|"invalid";
 type Timing="before"|"morning"|"trading"|"closed";
-type Step="check"|"missed"|"confirm"|"inspect"|"later"|"close"|"price"|"transaction"|"admission"|"accepted";
+type Step="registration"|"check"|"missed"|"confirm"|"inspect"|"later"|"close"|"price"|"transaction"|"admission"|"accepted";
 type Receipt={proof:Proof;observedAt:string|null};
 const pending=(error:unknown)=>(error as NodeJS.ErrnoException)?.code==="ENOENT";
 
@@ -59,6 +59,7 @@ function next(gate:string,timing:Timing,proof:Proof,fundSettled:boolean|null):St
 }
 
 export const deliverySteps:Record<Step,string>={
+  registration:"Verify the original registration for this rule. A missing record cannot enroll a comparison.",
   check:"Recheck the original evidence. The records disagree.",
   missed:"The opening passed without enrollment. Leave the date out.",
   confirm:"Verify the live edition before the open.",
@@ -70,7 +71,7 @@ export const deliverySteps:Record<Step,string>={
   admission:"The daily outcome settled. Check selection and the holdout before counting this input.",
   accepted:"The first approved settlement includes this input."
 };
-const investigate=new Set<Step>(["check","missed","confirm","inspect","transaction","admission"]);
+const investigate=new Set<Step>(["registration","check","missed","confirm","inspect","transaction","admission"]);
 
 /** Display only. A source can be dated correctly but still fail an evidence,
  * phase or holdout check. Never retry intake or authorize publication here. */
@@ -83,9 +84,12 @@ export async function openingDelivery(root:string,snapshot:Snapshot,target:strin
   const receipt=await published(root,snapshot.id,target,asOf);
   const settled=timing==="closed"?await settledFunds(root,snapshot):null;
   const rows=groups.flatMap(g=>g.checks.flatMap(c=>{
-    const step=next(c.gate,timing,receipt.proof,settled?.has(c.instrument)??null);
+    // Registration is independent of today's feed availability. A lost
+    // registration can leave a never-enrolled trial completely empty.
+    const step=c.gate==="unregistered"||(!c.registeredAt&&c.gate!=="unverified")
+      ?"registration" as const:next(c.gate,timing,receipt.proof,settled?.has(c.instrument)??null);
     if(!step)return [];
-    return [{family:g.family,scope:g.scope,instrument:c.instrument,step}];
+    return [{rule:g.rule,family:g.family,scope:g.scope,instrument:c.instrument,step}];
   }));
   const count=(s:Step)=>rows.filter(r=>r.step===s).length;
   return {target,openAt:clock.openAt,closeAt:clock.closeAt,timing,...receipt,rows,

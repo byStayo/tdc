@@ -54,6 +54,8 @@ const result=await privateCollectionStatus(root,baseEdition,asOf,{
 if(result?.status!=="pending" || result.rules?.status!=="checked")
   throw Error("The collection, base or review window changed. Check the original preparation.");
 const {rows,...summary}=result.rules;
+const unregistered=board.groups.flatMap(g=>g.checks.filter(c=>!c.registeredAt)
+  .map(c=>({rule:g.rule,scope:g.scope,instrument:c.instrument})));
 const now=new Date().toISOString();
 const {nextRuleTarget}=await import("../lib/consensus/daily-rule-features.ts");
 if(now>summary.deadline || nextRuleTarget(now)!==summary.target)throw Error("The issue window closed during review");
@@ -65,5 +67,5 @@ const scopes=INSTRUMENTS.map(scope=>{
     lost:items.filter(r=>r.change==="lost").map(r=>r.family)};
 });
 console.log(JSON.stringify({baseEdition,sha256,cutoff:draft.cutoff,checkedAt:now,...summary,
-  approvedForPublication:false,signalLosses:result.losses,scopes},null,2));
-if(summary.originalFailed || summary.lost || result.losses.length)process.exitCode=2;
+  approvedForPublication:false,signalLosses:result.losses,unregistered,scopes},null,2));
+if(summary.originalFailed || summary.lost || result.losses.length || unregistered.length)process.exitCode=2;

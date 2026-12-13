@@ -15,7 +15,7 @@ try{
   if(!d)throw Error("Extend the reviewed exchange calendar before checking the next opening");
   const {rows,...details}=d;
   const actions=Object.entries(deliverySteps).flatMap(([step,message])=>{
-    const checks=rows.filter(r=>r.step===step).map(({family,scope,instrument})=>({family,scope,instrument}));
+    const checks=rows.filter(r=>r.step===step).map(({rule,family,scope,instrument})=>({rule,family,scope,instrument}));
     return checks.length?[{step,message,checks}]:[];
   });
   console.log(JSON.stringify({edition:id,asOf:board.asOf,...details,
