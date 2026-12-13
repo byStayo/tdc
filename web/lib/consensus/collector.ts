@@ -18,6 +18,7 @@ import { collectNyFedDeskSurvey } from "./nyfed-desk-survey.ts";
 import { collectRetailWithOriginals } from "./prospective-retail.ts";
 import { collectDealerPositionsWithStudy, DEALER_DIRECTORY } from "./dealer-study-sources.ts";
 import { collectSchwabRetailFlows } from "./schwab-retail-flows.ts";
+import {referenceForPublisher} from "./cboe-website-access.ts";
 import { collectVxCurve, VX_CURVE_ID } from "./vx-curve.ts";
 import { collectJapanPortfolioFlows } from "./japan-portfolio-flows.ts";
 import { archivedOnsReader, collectOnsInflation } from "./ons-inflation.ts";
@@ -919,7 +920,7 @@ export async function collectSnapshot(
       console.error("Market History options receipt check failed:", error.message);
       return undefined;
     }) : undefined,
-    collectMarketHistoryVolatility(fetcher, archiveRoot ? join(archiveRoot, ".consensus/private-volatility-indices") : undefined),
+    collectMarketHistoryVolatility(referenceForPublisher("index-history",fetcher), archiveRoot ? join(archiveRoot, ".consensus/private-volatility-indices") : undefined),
     (async () => {
       const signals = [];
       const read = async (url: string) => {
@@ -935,7 +936,7 @@ export async function collectSnapshot(
     })(),
     collectSchwabRetailFlows(fetcher, undefined,
       archiveRoot ? join(archiveRoot, ".consensus/private-retail-nmfp/live-collector") : undefined),
-    collectVxCurve(fetcher, archiveRoot ? join(archiveRoot, ".consensus/private-vx-curve/live") : undefined,
+    collectVxCurve(referenceForPublisher("settlements",fetcher), archiveRoot ? join(archiveRoot, ".consensus/private-vx-curve/live") : undefined,
       previous?.signals.find(signal => signal.id === VX_CURVE_ID)),
     collectDealerPositionsWithStudy(url => publicText(url, fetcher),
       archiveRoot ? join(archiveRoot, DEALER_DIRECTORY) : undefined),

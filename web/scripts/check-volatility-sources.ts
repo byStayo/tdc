@@ -2,6 +2,7 @@ import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 import { latestFirstRateSession } from "../lib/consensus/firstrate.ts";
 import { acquirePublicationLock, finishPublicationLock } from "../lib/publication-lock.ts";
+import {clearanceMessage,referenceForPublisher} from "../lib/consensus/cboe-website-access.ts";
 import { collectMarketHistoryVolatility, volatilityDisagreement } from "../lib/consensus/market-history-volatility.ts";
 
 const flags = process.argv.slice(2);
@@ -11,7 +12,9 @@ const root = fileURLToPath(new URL("../", import.meta.url));
 const directory = join(root, ".consensus/private-volatility-indices");
 const release = await acquirePublicationLock(root, "volatility-source-review");
 try {
-  const signals = refresh ? await collectMarketHistoryVolatility(fetch, directory) : null;
+  const approved=referenceForPublisher("index-history",fetch);
+  if(refresh && !approved)throw Error(clearanceMessage);
+  const signals = refresh ? await collectMarketHistoryVolatility(approved, directory) : null;
   const asOf = new Date().toISOString(), session = latestFirstRateSession(asOf);
   const symbols = ["VIX", "VIX9D", "VIX3M", "VXN", "RVX", "VXD", "VXTLT"] as const;
   const inspections = await Promise.all(symbols.map(symbol => volatilityDisagreement(directory, symbol, session, asOf)));

@@ -1,3 +1,4 @@
+import {clearanceMessage} from "./cboe-website-access.ts";
 import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
@@ -187,6 +188,7 @@ export function validateVxCurve(s: Signal, cutoff: string) {
   const { collectionNote, failureKind, ...base } = s, at = s.source.retrievedAt;
   if (!instant(at) || !instant(cutoff) || at > cutoff) throw new Error("Invalid VX publication clock");
   let expected = signal(at);
+  if(!collectionNote && !failureKind && isDeepStrictEqual(base,{...expected,status:"unavailable",summary:clearanceMessage}))return;
   if (s.status === "available") {
     const w = windowAt(at), day = s.source.observedAt, band = s.series[0]?.value;
     if (day !== w.observed || at < w.closed || at >= w.cutoff || ![-1,0,1].includes(band) ||
@@ -209,9 +211,14 @@ async function preserve<T>(file: string, value: T) {
   }
 }
 
-export async function collectVxCurve(fetcher: Fetcher = fetch, directory?: string, previous?: Signal,
+export function unavailableSettlementReference(at:string):Signal {
+  return {...signal(at),status:"unavailable",summary:clearanceMessage};
+}
+
+export async function collectVxCurve(fetcher: Fetcher | undefined, directory?: string, previous?: Signal,
   now = () => new Date().toISOString()): Promise<Signal> {
   const started = now();
+  if(!fetcher)return unavailableSettlementReference(started);
   try {
     const w = windowAt(started), folder = directory && join(directory,w.target), file = folder && join(folder,"verified.json");
     const saved = file && await readResearchReceipt<Receipt>(file);

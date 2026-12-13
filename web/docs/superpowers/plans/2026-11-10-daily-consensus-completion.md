@@ -1,5 +1,13 @@
 # The Daily Consensus completion plan
 
+### December 13 at 10:34 a.m. New York
+
+- [x] Verify three months of Danish household flows against positions and five overlapping H.15 dates against long Treasury curves.
+- [x] Check every one-, five- and 20-session implied move on 61 dates for five funds. Independently match the prior day’s option ranges with all 100 subsequent returns. Keep range misses out of accuracy scores.
+- [x] Require explicit exchange consent for website-based data verification. Keep previously published history unchanged.
+- [ ] Match the IWM and DIA holdings with dated issuer analyst coverage. Review the evidence after checking both endpoints.
+- [ ] Confirm the reviewed issue, verify its public record before the target opens and check for any newly settled outcomes.
+
 ### December 13 at 9:24 a.m. New York
 
 - [x] Verify the eligible November 19 issue for all five ETFs. Reproduce 140 fund sessions and the 740 elapsed price comparisons independently. Preserve 615 settlements and all reservations.

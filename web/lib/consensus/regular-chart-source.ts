@@ -152,25 +152,36 @@ async function replay(root:string,entry:Entry,stored:RecordFile,cutoff:string){
   return regularChartSignal(r.fund,day,computed.values,computed.retrievedAt,sha256,cutoff);
 }
 
-export async function readRegularCharts(root:string,cutoff:string){
+// Reuse one complete chart replay for the public summary and the private
+// options comparison. Only the signal belongs in the public snapshot.
+export type ChartEvidence={signal:Signal; verifiedAt:string; raw:Entry["raw"]; cash:CashDistribution[]};
+export async function readChartEvidence(root:string,cutoff:string):Promise<ChartEvidence[]>{
   const day=priorRegularDay(cutoff);
   const stored=await Promise.all(RANGE_FUNDS.map(f=>readResearchReceipt<RecordFile>(file(root,f,day))));
   if(stored.every(r=>!r))return [];
   const inputs=await windows(root,cutoff);
-  const readings:Signal[]=[];
+  const readings:ChartEvidence[]=[];
   for(const [i,record] of stored.entries()){
     if(!record||record.review.verifiedAt>cutoff)continue;
-    readings.push(await replay(root,inputs[i],record,cutoff));
+    const entry=inputs[i];
+    const signal=await replay(root,entry,record,cutoff);
+    readings.push({signal,verifiedAt:record.review.verifiedAt,raw:entry.raw,cash:entry.issuer.cash});
   }
   return readings;
 }
 
+export async function readRegularCharts(root:string,cutoff:string){
+  return (await readChartEvidence(root,cutoff)).map(r=>r.signal);
+}
+
 export async function verifyRegularChartOriginals(root:string,signals:Signal[],cutoff:string){
   const declared=signals.filter(s=>s.id.startsWith(CHART_PREFIX));
-  if(!declared.length)return;
+  if(!declared.length)return [];
   validateRegularCharts(declared,cutoff);
-  if(!isDeepStrictEqual(declared,await readRegularCharts(root,cutoff)))
+  const proofs=await readChartEvidence(root,cutoff);
+  if(!isDeepStrictEqual(declared,proofs.map(x=>x.signal)))
     throw Error("Declared regular chart differs from its original packet");
+  return proofs;
 }
 
 /** Run under the normal preparation lock, after all regular ranges and cash

@@ -14,12 +14,16 @@ if(rest.length || !/^[a-f0-9]{64}$/.test(sha256) || !/^\d{4}-\d\d-\d\dT\d\d-\d\d
 const path=".consensus/last-collection.json";
 const draft=await readResearchReceipt<Snapshot>(join(root,path));
 if(!draft || digest(draft)!==sha256)throw Error("Collection changed. Review the latest receipt.");
-const {verifyRegularChartOriginals}=await import("../lib/consensus/regular-chart-source.ts");
-await verifyRegularChartOriginals(root,draft.signals,draft.cutoff);
+const {checkReferenceRights}=await import("../lib/consensus/cboe-website-access.ts");
+checkReferenceRights(draft.signals,draft.cutoff);
+const {verifyChartAndOptionOriginals}=await import("../lib/consensus/etf-move-source.ts");
+await verifyChartAndOptionOriginals(root,draft.signals,draft.cutoff);
 const {verifySecFundReport}=await import("../lib/consensus/private-fund-report.ts");
 await verifySecFundReport(root,draft.signals,draft.cutoff);
 const {verifyDanishHouseholdOriginals}=await import("../lib/consensus/danish-household-source.ts");
 await verifyDanishHouseholdOriginals(root,draft.signals,draft.cutoff);
+const {verifyRealYieldOriginals}=await import("../lib/consensus/treasury-real-yields-source.ts");
+await verifyRealYieldOriginals(root,draft.signals,draft.cutoff);
 const asOf=new Date().toISOString();
 const board=await dailyRuleBoard(root,baseEdition,asOf);
 const result=await privateCollectionStatus(root,baseEdition,asOf,{

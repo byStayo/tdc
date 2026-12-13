@@ -1,0 +1,78 @@
+.comparison {
+  container-type:inline-size;
+  min-width:0;
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:12px;
+  font-variant-numeric:tabular-nums;
+}
+.inner {padding:23px}
+.heading,.legend,.legend span,.inspect,.controls{display:flex;align-items:center}
+.heading {justify-content:space-between;gap:12px;flex-wrap:wrap}
+.heading h3 {font-size:18px;letter-spacing:-.02em;font-weight:600;line-height:1.25;margin:0}
+.heading p,.legend,.axis,.grid small, .inspect>span, .comparison details p {
+  font-size:13px;color:var(--text-muted);line-height:1.45
+}
+.heading p {margin:6px 0 0}
+.heading .total {text-align:right;margin:0}
+.total strong {color:var(--text);display:block;font-size:23px;line-height:1.3;letter-spacing:-.04em}
+.total strong span {font-weight:500;color:var(--text-secondary);font-size:16px}
+.legend {margin:22px 0 16px;gap:6px 18px;flex-wrap:wrap}
+.legend span {gap:6px}
+.legend i {width:11px;height:11px}
+.inner i {display:block;border-radius:3px;background:var(--accent)}
+.inner i[data-level="1"] {background:var(--text-muted);background-image:repeating-linear-gradient(135deg,transparent,transparent 3px,var(--panel) 3px,var(--panel) 4px)}
+.inner i[data-level="2"] {background:var(--warning);position:relative}
+.inner i[data-level="2"]::after {content:"";position:absolute;left:50%;top:50%;width:4px;height:4px;border-radius:100%;background:var(--panel);transform:translate(-50%,-50%)}
+.grid {--cols:56px minmax(0,1fr) 74px 60px;display:grid;grid-template-columns:var(--cols);align-items:start;font-size:14px}
+.axis {grid-column:1/-1;display:grid;grid-template-columns:var(--cols);padding:0 0 8px;border-bottom:1px solid var(--border);margin-bottom:6px}
+.axis span:nth-last-child(-n+2), .count,.rank {text-align:right}
+.labels,.count,.rank {display:flex;flex-direction:column;line-height:36px}
+.labels strong {font-weight:600}
+.labels strong small {display:none}
+.inner .caption {margin:12px 0 0;max-width:68ch;line-height:1.45;font-size:13px;color:var(--text-muted)}
+.grid small {margin-left:2px;font-size:12px}
+.days {display:grid;grid-template-columns:repeat(20,minmax(0,1fr))}
+.days button {display:block;background:transparent;margin:0;padding:0;border:0;border-radius:5px;cursor:pointer}
+.days button[aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--text);background:var(--panel-hover)}
+.days button:hover {background:var(--panel-hover)}
+.days button span {display:flex;height:36px;align-items:center;justify-content:center}
+.days i {width:calc(100% - 6px);height:22px}
+.inspect {margin:12px 0 0;gap:6px 16px;border-top:1px solid var(--border-subtle);padding-top:12px;flex-wrap:wrap}
+.controls {gap:8px}
+.controls button {background:var(--panel-raised);border:1px solid var(--border);font:inherit;font-size:18px;cursor:pointer;color:var(--text);width:40px;height:40px;border-radius:50%;padding:0}
+.controls button:disabled {cursor:default;opacity:.42}
+.controls button:hover:not(:disabled){background:var(--panel-hover)}
+.controls time {font-size:14px;font-weight:600;min-width:58px;text-align:center}
+.inspect>span {color:var(--text-secondary)}
+.spoken {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.inner details {margin-top:14px;line-height:1.45;font-size:13px;color:var(--text-secondary)}
+.inner summary {width:fit-content;cursor:pointer}
+.inner details p {margin:8px 0 0;max-width:68ch}
+.inner a {text-decoration:underline;text-underline-offset:2px;color:var(--accent)}
+@container(max-width:620px){
+  .inner {padding:18px}
+  .heading .total {text-align:left}
+  .total strong {display:inline;margin-right:4px;vertical-align:baseline}
+  .grid {--cols:42px minmax(0,1fr) 55px 49px}
+  .axis,.legend {font-size:12px}
+  .days i {width:calc(100% - 4px);height:21px;border-radius:2px}
+}
+@container(max-width:439px){
+  .grid {--cols:42px minmax(0,1fr) 50px;grid-template-rows:auto auto}
+  .axis>span:last-child,.rank {display:none}
+  .labels strong {height:36px;line-height:1.15;display:flex;flex-direction:column;justify-content:center}
+  .labels strong small {display:block;font-size:10px;line-height:1.25;font-weight:500;margin:1px 0 0}
+  .grid .axis {font-size:11px}
+  .days button[aria-pressed=true]{box-shadow:none;background:var(--border);outline:1px solid var(--text);outline-offset:-1px}
+  .days button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .days i {width:calc(100% - 3px);min-width:3px}
+  .days i[data-level="2"]::after {width:3px;height:3px}
+  .legend {gap:4px 10px;margin-top:16px}
+}
+@container(max-width:299px){
+  .inner {padding:12px}
+  .grid {--cols:35px minmax(0,1fr) 43px;font-size:12px}
+  .days i {width:calc(100% - 2px)}
+  .axis>span:nth-child(2) {text-align:center}
+}

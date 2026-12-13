@@ -8,8 +8,13 @@ import { refreshPrivateCredit } from "../lib/consensus/private-credit.ts";
 import { refreshAnalystRatings } from "../lib/consensus/analyst-ratings.ts";
 import { refreshEtfFlows } from "../lib/consensus/etf-flows.ts";
 import { loadFirstRatePremarket, loadFirstRateTechnicals, replaceFirstRatePremarket, replaceTechnicalSignals } from "../lib/consensus/firstrate.ts";
+import {referenceForPublisher} from "../lib/consensus/cboe-website-access.ts";
+import {unavailableIndexReferences} from "../lib/consensus/market-history-volatility.ts";
+import {unavailableSettlementReference} from "../lib/consensus/vx-curve.ts";
 import { CHART_PREFIX } from "../lib/consensus/regular-chart.ts";
-import { readRegularCharts } from "../lib/consensus/regular-chart-source.ts";
+import {isMove} from "../lib/consensus/etf-move-check.ts";
+import {moveRows} from "../lib/consensus/etf-move-source.ts";
+import { readChartEvidence, type ChartEvidence } from "../lib/consensus/regular-chart-source.ts";
 import { replaceSessionSignals, sessionSignals } from "../lib/consensus/session-signals.ts";
 import { loadDailySessionRanges } from "../lib/consensus/firstrate-ranges.ts";
 import { visibleSessionRanges } from "../lib/consensus/regular-session-range.ts";
@@ -22,6 +27,8 @@ import {FOREIGN_DURATION_ID,replaceForeignDuration} from "../lib/consensus/forei
 import {loadForeignDuration} from "../lib/consensus/foreign-duration-source.ts";
 import {withRepoUse} from "../lib/consensus/repo-use-source.ts";
 import {savingsId} from "../lib/consensus/treasury-savings-point.ts";
+import {REAL_YIELDS_ID} from "../lib/consensus/treasury-real-yields.ts";
+import {loadRealYields} from "../lib/consensus/treasury-real-yields-source.ts";
 import {DANISH_ID} from "../lib/consensus/danish-households.ts";
 import {loadDanishHouseholds} from "../lib/consensus/danish-household-source.ts";
 import {loadSavings} from "../lib/consensus/treasury-savings-source.ts";
@@ -46,7 +53,7 @@ import { loadRetailSource } from "../lib/consensus/treasury-retail-source.ts";
 import { WHOLESALE_ID, replaceWholesale } from "../lib/consensus/wholesale-activity.ts";
 import { loadWholesale } from "../lib/consensus/wholesale-source.ts";
 import { hasProfiles, replaceOptionProfiles } from "../lib/consensus/option-profile.ts";
-import { optionProfiles } from "../lib/consensus/option-profile-source.ts";
+import { readOptionEvidence, type OptionEvidence } from "../lib/consensus/option-profile-source.ts";
 import { issuerPanel } from "../lib/consensus/issuer-analyst-source.ts";
 import { INTERNATIONAL_ID, replaceInternationalFunds } from "../lib/consensus/international-equity.ts";
 import { loadInternationalFunds } from "../lib/consensus/international-equity-source.ts";
@@ -123,6 +130,15 @@ let snapshot: Snapshot = reviewOnly || technicalsOnly || (sessionInputs && !with
   : inflationAndMoneyOnly ? await refreshInflationAndMoney(previous!, fetch, root)
   : await collectSnapshot(fetch, previous ?? undefined, resolve(root, ".consensus/private-operf-equity"),
       resolve(root, ".consensus/private-opra-volume"), root, treasuryDocuments);
+// A scoped release starts from a prior edition. Never carry forward
+// comparison records that cannot enter a newly collected one.
+if(scoped){
+  const withheld=[
+    ...(!referenceForPublisher("index-history",fetch)?unavailableIndexReferences(snapshot.cutoff):[]),
+    ...(!referenceForPublisher("settlements",fetch)?[unavailableSettlementReference(snapshot.cutoff)]:[]),
+  ];
+  snapshot.signals=snapshot.signals.map(s=>withheld.find(row=>row.id===s.id)??s);
+}
 if (snapshot.regularSessionRanges) {
   const retained = visibleSessionRanges(snapshot.regularSessionRanges, "MARKET", "daily", snapshot.cutoff);
   if (retained.length) snapshot.regularSessionRanges = {...snapshot.regularSessionRanges, rows:retained};
@@ -191,12 +207,14 @@ if (withPremarket !== snapshot.signals) {
       ...withPremarket.filter(s => ids.includes(s.id) && s.status === "unavailable")
         .map(s => `${s.id}: ${s.instruments.join(", ")}. ${s.summary}`)] };
 }
+let chartProofs:ChartEvidence[]=[];
+let optionProofs:OptionEvidence[]=[];
 if (updateSessions || snapshot.signals.some(s=>s.id.startsWith(CHART_PREFIX))) {
-  const charts=await readRegularCharts(root,snapshot.cutoff).catch(()=>{
+  chartProofs=await readChartEvidence(root,snapshot.cutoff).catch(()=>{
     console.warn("Opening hour and trend require a complete chart review.");
     return [];
   });
-  snapshot.signals=[...snapshot.signals.filter(s=>!s.id.startsWith(CHART_PREFIX)),...charts];
+  snapshot.signals=[...snapshot.signals.filter(s=>!s.id.startsWith(CHART_PREFIX)),...chartProofs.map(x=>x.signal)];
   if(updateSessions)snapshot.sourcesAttempted+=1;
 }
 if (!reviewOnly && previous) snapshot = retainLastKnown(snapshot, previous);
@@ -256,6 +274,14 @@ if (!scoped || sessionInputs || snapshot.signals.some(s=>s.id===iwmStatementId))
   });
   snapshot={...snapshot,sourcesAttempted:snapshot.sourcesAttempted+1,
     signals:[...snapshot.signals.filter(s=>s.id!==iwmStatementId),...filings]};
+}
+if (!scoped || sessionInputs || snapshot.signals.some(s=>s.id===REAL_YIELDS_ID)) {
+  const yields=await loadRealYields(root,snapshot.cutoff).catch(()=>{
+    console.error("The long Treasury yields did not pass the paired curve checks.");
+    return null;
+  });
+  snapshot={...snapshot,sourcesAttempted:snapshot.sourcesAttempted+1,
+    signals:[...snapshot.signals.filter(s=>s.id!==REAL_YIELDS_ID),...(yields?[yields]:[])]};
 }
 if (!scoped || sessionInputs || snapshot.signals.some(s=>s.id===DANISH_ID)) {
   const households=await loadDanishHouseholds(root,snapshot.cutoff).catch(()=>{
@@ -317,11 +343,21 @@ if (!scoped || sessionInputs || snapshot.signals.some(etfEvidence)) {
   if (rows.length || snapshot.signals.some(etfEvidence)) snapshot=replaceEtfEvidence(snapshot,rows);
 }
 if (!scoped || sessionInputs || snapshot.signals.some(hasProfiles)) {
-  const profiles = await optionProfiles(root,snapshot.cutoff).catch(()=>{
+  optionProofs = await readOptionEvidence(root,snapshot.cutoff).catch(()=>{
     console.error("ETF option profile originals could not be verified. Withholding all five.");
     return [];
   });
+  const profiles=optionProofs.map(p=>p.signal);
   if (profiles.length || snapshot.signals.some(hasProfiles)) snapshot=replaceOptionProfiles(snapshot,profiles);
+}
+snapshot.signals=snapshot.signals.filter(s=>!isMove(s));
+if(chartProofs.length && optionProofs.length){
+  try {
+    const moves=moveRows(chartProofs,optionProofs,snapshot.cutoff);
+    snapshot.signals.push(...moves);
+  } catch {
+    console.error("ETF expected moves unavailable. Verify the preceding-session fields and the dated regular closes.");
+  }
 }
 snapshot = await attachCurrencyEffect(root,snapshot);
 snapshot = withDailyBreadth(await withRepoUse(root,applyScoringPolicy(snapshot)));

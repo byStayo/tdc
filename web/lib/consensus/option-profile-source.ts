@@ -138,22 +138,30 @@ export async function retainOptionWindow(root:string, originals:OptionDelivery[]
   return rows;
 }
 
-export async function optionProfiles(root:string,cutoff:string) {
+export type OptionEvidence={signal:Signal; rows:Row[]};
+export async function readOptionEvidence(root:string,cutoff:string):Promise<OptionEvidence[]> {
   const day=priorRegularDay(cutoff);
   const receipt=await readResearchReceipt<Receipt>(windowFile(root,day));
   if (!receipt || receipt.packet.capturedAt>cutoff) return [];
   const daily=await readDailyOptions(root,day,cutoff);
   if (!daily) throw Error("Missing original daily options receipt");
-  return derive(receipt,daily,cutoff);
+  const profiles=derive(receipt,daily,cutoff);
+  return profiles.map((signal,i)=>({signal,rows:history(receipt.packet.originals[i],funds[i],day,receipt.packet.capturedAt)}));
+}
+
+export async function optionProfiles(root:string,cutoff:string) {
+  return (await readOptionEvidence(root,cutoff)).map(e=>e.signal);
 }
 
 export async function verifyOptionOriginals(root:string, signals:Signal[], cutoff:string) {
   validateOptionProfiles(signals,cutoff);
-  if (!signals.some(hasProfiles)) return;
-  const verified=await optionProfiles(root,cutoff);
+  if (!signals.some(hasProfiles)) return [];
+  const items=await readOptionEvidence(root,cutoff);
+  const verified=items.map(x=>x.signal);
   for (const s of funds) {
     const id=profileId(s);
     if (!isDeepStrictEqual(verified.find(r=>r.id===id),signals.find(r=>r.id===id)))
       throw Error("Option pressure does not match the original delivery");
   }
+  return items;
 }

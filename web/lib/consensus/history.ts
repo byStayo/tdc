@@ -43,6 +43,7 @@ import {twEquityId,twBondId,validateTwInstitutions} from "./tw-institution-point
 import {FOREIGN_DURATION_ID,validateForeignDuration} from "./foreign-duration-point.ts";
 import {repoUseId,repoUseInput} from "./repo-use.ts";
 import {dailyRuleWindow,nextRuleTarget} from "./daily-rule-window.ts";
+import {REAL_YIELDS_ID,validateRealYields} from "./treasury-real-yields.ts";
 import {DANISH_ID,validateDanishHouseholds} from "./danish-households.ts";
 import {savingsInput,savingsId,savingsWindow} from "./treasury-savings-point.ts";
 import {listedIncomeId,listedIncomeInput} from "./listed-income-point.ts";
@@ -62,6 +63,8 @@ import {validateCurrencyEffect} from "./tlt-currency.ts";
 import { TLT_AUCTION_TREND, validateAuctionTrend } from "./tlt-auction-trend.ts";
 import { validateOrderActivity } from "./order-activity.ts";
 import { validateFuturesOptions } from "./futures-options.ts";
+import {isMove,validateMoves} from "./etf-move-check.ts";
+import {checkReferenceRights} from "./cboe-website-access.ts";
 import { validateMarketHistoryVolatility } from "./market-history-volatility.ts";
 import { validateOptionActivity } from "./option-activity.ts";
 import { validateSectorSignal } from "./twse-sector.ts";
@@ -220,7 +223,9 @@ export function validateSnapshot(snapshot: Snapshot, mode: "candidate" | "archiv
   validateInternationalFunds(snapshot.signals, snapshot.cutoff);
   validateAnalystPanel(snapshot);
   validateDanishHouseholds(snapshot.signals,snapshot.cutoff);
+  validateRealYields(snapshot.signals,snapshot.cutoff);
   validateOptionProfiles(snapshot.signals,snapshot.cutoff);
+  validateMoves(snapshot.signals,snapshot.cutoff);
   validateWholesale(snapshot.signals,snapshot.cutoff);
   validateRetailAuction(snapshot.signals,snapshot.cutoff);
   validateEtfEvidence(snapshot.signals,snapshot.cutoff);
@@ -622,6 +627,7 @@ export async function publishSnapshot(
   options: { afterStep?: (step: PublicationStep) => void | Promise<void>; expectedCurrentId?: string | null } = {},
 ): Promise<{ changed: boolean; id: string; sha256: string }> {
   validateSnapshot(snapshot);
+  checkReferenceRights(snapshot.signals,snapshot.issuedAt);
   const currentPath = resolve(root, "lib/consensus/current.json"),
     archive = resolve(root, "public/consensus"),
     indexPath = resolve(archive, "index.json");
@@ -642,9 +648,9 @@ export async function publishSnapshot(
       const {verifySecFundReport}=await import("./private-fund-report.ts");
       await verifySecFundReport(root,snapshot.signals,snapshot.cutoff);
     }
-    if(snapshot.signals.some(s=>s.id.startsWith(CHART_PREFIX))){
-      const {verifyRegularChartOriginals}=await import("./regular-chart-source.ts");
-      await verifyRegularChartOriginals(root,snapshot.signals,snapshot.cutoff);
+    if(snapshot.signals.some(s=>s.id.startsWith(CHART_PREFIX)||hasProfiles(s)||isMove(s))){
+      const {verifyChartAndOptionOriginals}=await import("./etf-move-source.ts");
+      await verifyChartAndOptionOriginals(root,snapshot.signals,snapshot.cutoff);
     }
     if(snapshot.signals.some(s=>s.id===twEquityId || s.id===twBondId)){
       const {verifyTwInstitutionOriginals}=await import("./tw-institution-source.ts");
@@ -659,6 +665,10 @@ export async function publishSnapshot(
     if(snapshot.signals.some(s=>s.id===repoUseId)){
       const {verifyRepoUseOriginal}=await import("./repo-use-source.ts");
       await verifyRepoUseOriginal(root,snapshot.signals,snapshot.cutoff);
+    }
+    if(snapshot.signals.some(s=>s.id===REAL_YIELDS_ID)){
+      const {verifyRealYieldOriginals}=await import("./treasury-real-yields-source.ts");
+      await verifyRealYieldOriginals(root,snapshot.signals,snapshot.cutoff);
     }
     if(snapshot.signals.some(s=>s.id===DANISH_ID)){
       const {verifyDanishHouseholdOriginals}=await import("./danish-household-source.ts");
@@ -710,10 +720,6 @@ export async function publishSnapshot(
     if (snapshot.signals.some(s=>s.id===WHOLESALE_ID)) {
       const { verifyWholesale } = await import("./wholesale-source.ts");
       await verifyWholesale(root,snapshot.signals,snapshot.cutoff);
-    }
-    if (snapshot.signals.some(hasProfiles)) {
-      const { verifyOptionOriginals } = await import("./option-profile-source.ts");
-      await verifyOptionOriginals(root,snapshot.signals,snapshot.cutoff);
     }
     if (snapshot.signals.some(s => s.id === REVENUE_ID || s.id === TARGET_ID)) {
       const { verifyIssuerAnalystOriginals } = await import("./issuer-analyst-source.ts");

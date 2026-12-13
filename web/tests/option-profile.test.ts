@@ -138,3 +138,23 @@ test("new comparisons only fill missing cells and never replace original OPRA pa
     assert.equal(panel(fund,"2026-12-15T14:30:00.000Z").find(r=>r.id==="analysts")?.score,null);
   }
 });
+
+test("four aligned fund profiles preserve a market comparison if its term source is absent",async t=>{
+  const {withDailyBreadth}=await import("../lib/consensus/daily-rule-breadth.ts");
+  const {snapshot}=await example(t);
+  const noIndex={...snapshot,signals:snapshot.signals.filter(r=>r.id!=="market-history-iv-spx-term")};
+  const market=(s:Snapshot,when?:string)=>directionalPanel(s,"MARKET",when).find(r=>r.id==="options")!;
+  assert.equal(market(noIndex).score,null);
+  const checked=withDailyBreadth(noIndex);
+  const item=market(checked);
+  assert.equal(item.rule,"equity-option-turnover");
+  assert.equal(item.kind,"observed");
+  assert.equal(item.score,0);
+  assert.equal(market(checked,opened).score,0);
+  assert.equal(market(checked,"2026-12-15T14:30:00.000Z").score,null);
+  assert.equal(market({...checked,signals:checked.signals.filter(s=>s.id!==profileId("QQQ"))}).score,null);
+  const forged=structuredClone(checked);
+  forged.signals.find(s=>s.id==="daily-option-equity-breadth")!.series[0].value++;
+  assert.equal(market(forged).score,null);
+  assert.equal(market(withDailyBreadth(snapshot)).rule,"spx-term-band");
+});

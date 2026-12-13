@@ -1,5 +1,13 @@
 # Free feed access and alternatives
 
+## December 13 option checks and Treasury curves
+
+The [December 7 Cboe correction notice](https://cdn.cboe.com/resources/release_notes/2026/Announcement_Regarding_Restated_Values_VIX_and_Related_Indices.pdf) explains the VIX, VXN and RVX discrepancies. [Cboe website terms](https://www.cboe.com/terms/) restrict verification of another feed. The [Market History data licence](https://getmarkethistory.com/docs/terms/) permits derivative indicators from that vendor. It does not grant access to exchange website materials for verification. Preserve prior archives. No new index or CFE comparison qualifies under those terms alone.
+
+A separate [ETF calculation](CONSENSUS_OPERATIONS.md#etf-option-ranges-and-closing-moves) uses [SentiSense options](https://sentisense.ai/docs/api/options/) under [section 4.2(c)](https://sentisense.ai/agreement/api-terms/) and verified closing prices. Independent decimal arithmetic matched 915 expected-move checks and 100 close classifications through December 11. Of 20 sessions per fund, six SPY closes, five QQQ, four IWM, five DIA and two TLT fell outside the preceding session’s wider range. The two distribution adjustments changed no classifications. The five funds share dates and risk factors.
+
+The [long Treasury check](CONSENSUS_OPERATIONS.md#long-treasury-yields-and-inflation-compensation) matched both maturities across six dates, with five dates covered by H.15. From December 4 to 11 the 20-year nominal and real yields fell 12 and 10 basis points. The 30-year yields fell 11 and nine. Both nominal-minus-real spreads narrowed by two basis points. [Treasury methodology](https://home.treasury.gov/policy-issues/financing-the-government/interest-rate-statistics/treasury-yield-curve-methodology) and [Federal Reserve reuse](https://www.federalreserve.gov/disclaimer.htm) support the calculation.
+
 ## December 13 Danish household investment
 
 [Danmarks Nationalbank](https://www.nationalbanken.dk/media/ihwfapvw/portefoeljeinvesteringer_kilder_og_metoder_eng.pdf) publishes [DNPI](https://www.statbank.dk/DNPI) through [Statistics Denmark’s API](https://www.dst.dk/en/Statistik/hjaelp-til-statistikbanken/api). [Reuse terms](https://www.dst.dk/en/presse/kildeangivelse) permit commercial calculations with a source reference. Sector 1400 includes charities serving households. Geography US describes the issuer, and all currencies are included.

@@ -45,6 +45,7 @@ import type {
 } from "@/lib/consensus/types";
 import styles from "./MorningBoard.module.css";
 import MorningMarket from "./MorningMarket";
+import OptionMovePanel from "./OptionMovePanel";
 import RegularChartTable from "./RegularChartTable";
 import {CHART_PREFIX} from "@/lib/consensus/regular-chart-labels";
 import PublicationHeader from "./PublicationHeader";
@@ -180,7 +181,7 @@ function ImpliedVolatility({ signals, instrument, reference, inspect }: {
     (instrument === "MARKET" || s.instruments.includes(instrument)));
   const curve = inputs.find(s => s.id === "market-history-iv-spx-term");
   const rows = inputs.filter(s => s !== curve);
-  if (!rows.length) return null;
+  if (!rows.length || !inputs.some(s=>s.status==="available")) return null;
   const bands = ["Lowest fifth", "Second fifth", "Middle fifth", "Fourth fifth", "Highest fifth"];
   return (
     <section className={styles.panel} aria-label="Implied volatility by benchmark">
@@ -1440,6 +1441,8 @@ export default function MorningBoard({
     reference = historical ? snapshot.cutoff : now;
   const wholesale = snapshot.signals.find(s=>s.id==="hrtf-market-orders");
   const sessionRanges = visibleSessionRanges(snapshot.regularSessionRanges, instrument, horizon, reference);
+  const moveRows = snapshot.signals.filter(s=>s.id.startsWith("etf-implied-moves-") &&
+    (instrument==="MARKET"||s.instruments.includes(instrument)));
   const chartRows = horizon === "daily" ? snapshot.signals.filter(s =>
     s.id.startsWith(CHART_PREFIX) && (instrument === "MARKET" || s.instruments.includes(instrument)) &&
     effectiveStatus(s, reference) === "available") : [];
@@ -2168,6 +2171,8 @@ export default function MorningBoard({
                 </div>
                 <FuturesOptions signals={current} reference={reference} onInspect={() => setFamily("institutions")} />
                 <ImpliedVolatility signals={snapshot.signals} instrument={instrument} reference={reference} inspect={() => setFamily("options")} />
+                {moveRows.length>0 && <OptionMovePanel key={snapshot.id+instrument} rows={moveRows}
+                  older={moveRows.some(s=>effectiveStatus(s,reference)!=="available")} />}
                 <OptionProfileTable signals={snapshot.signals} instrument={instrument} reference={reference} />
                 {snapshot.optionActivity && <ListedOptions sample={snapshot.optionActivity} instrument={instrument} reference={reference} />}
                 {instrument !== "TLT" && snapshot.holdings && (

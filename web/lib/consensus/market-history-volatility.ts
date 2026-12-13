@@ -1,3 +1,4 @@
+import {clearanceMessage} from "./cboe-website-access.ts";
 import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import { readdir } from "node:fs/promises";
@@ -250,7 +251,12 @@ function signal(measure: Measure, retrievedAt: string, sample?: Evidence): Signa
     metrics: sample ? [{ date: sample.day, value: sample.value, unit, label }] : [], scores: { daily: null, weekly: null, monthly: null } };
 }
 
-export async function collectMarketHistoryVolatility(fetcher: Fetcher, directory?: string): Promise<Signal[]> {
+export function unavailableIndexReferences(at:string):Signal[] {
+  return ([...ranked,"spx-term"] as const).map(name=>({...signal(name,at),summary:clearanceMessage}));
+}
+
+export async function collectMarketHistoryVolatility(fetcher: Fetcher | undefined, directory?: string): Promise<Signal[]> {
+  if(!fetcher)return unavailableIndexReferences(new Date().toISOString());
   const keys = [...ranked, "VIX9D", "VIX3M"] as const;
   const entries = await Promise.all(keys.map(async key => {
     try { return [key, { reading: await collectIndex(key, fetcher, directory) }] as const; }
@@ -287,6 +293,8 @@ export function validateMarketHistoryVolatility(s: Signal) {
   const measure = ([...ranked, "spx-term"] as const).find(item => id(item) === s.id);
   if (!measure) throw new Error("Unknown volatility indicator");
   const { collectionNote, failureKind, ...reading } = s;
+  if(!collectionNote && !failureKind && s.summary===clearanceMessage &&
+      instant(s.source.retrievedAt) && isDeepStrictEqual(reading,{...signal(measure,s.source.retrievedAt),summary:clearanceMessage}))return;
   const { observedAt, vintageAt, retrievedAt, sha256 } = s.source;
   let sample: Evidence | undefined;
   if (s.status === "available") {

@@ -1,3 +1,5 @@
+import {optionDailyInput,optionMarketAnchor} from "./daily-option-point.ts";
+import {nextRuleTarget,dailyRuleWindow} from "./daily-rule-window.ts";
 import { dailyRuleBook } from "./daily-rule-book.ts";
 import { asIssuedConsensus, asIssuedSignals } from "./as-issued.ts";
 import { effectiveStatus, signalScore, ENGINE_VERSION } from "./engines/v2.ts";
@@ -25,7 +27,9 @@ import { INSTRUMENTS, type Family, type Instrument, type Signal, type Snapshot }
 // v8 adds matched 20-year and 30-year Japanese yields for TLT.
 // v9 adds primary-dealer forecasts, Treasury buybacks and a matched ECB
 // conversion of TLT's one-session return. Each needs new verified evidence.
-export const PANEL_VERSION = "daily-evidence-balance-v9";
+// v10 permits market turnover when the issue itself included all four
+// verified equity profiles and their explicit, reproducible breadth.
+export const PANEL_VERSION = "daily-evidence-balance-v10";
 export type PanelScore = -1 | 0 | 1 | null;
 export type PanelRow = {
   id: Family;
@@ -131,6 +135,27 @@ export function directionalPanel(snapshot: Snapshot, instrument: Instrument, ent
         if (s && finite(n) && [-1,0,1].includes(n)) return measured("spx-term-band",-n,
           "Nine-day implied volatility was " + (n === 0 ? "within 5% of" : n > 0 ? "more than 5% above" : "more than 5% below") +
           " three-month volatility. Higher near-term risk counts negatively.",s);
+        const breadth=market?read(optionMarketAnchor):undefined;
+        if(breadth && breadth.metrics.length===3 && breadth.series.length===1){
+          const target=nextRuleTarget(snapshot.issuedAt);
+          const window=target && dailyRuleWindow(target);
+          if(window && (!entryAt || entryAt===window.target.openAt)){
+            const issuedProfiles={...snapshot,signals:snapshot.signals.filter(r=>r.id!==optionMarketAnchor)};
+            const verified=optionDailyInput(issuedProfiles,"MARKET",window.prior.session,window.target.openAt);
+            if(verified && breadth.source.observedAt===verified.sourceDate &&
+               breadth.source.retrievedAt===verified.observedThrough){
+              const ranks=verified.inputs.map(key=>snapshot.signals.find(r=>r.id===key)!.metrics[0].value);
+              const counts=[1,-1,0].map(k=>ranks.filter(r=>Math.sign(3-r)===k).length);
+              const delta=counts[0]-counts[1];
+              if(breadth.metrics.every((m,i)=>m.value===counts[i] && m.date===verified.sourceDate && m.unit==="ETFs") &&
+                 breadth.series[0].date===verified.sourceDate && breadth.series[0].value===delta &&
+                 verified.candidate===sign(delta))
+                return measured("equity-option-turnover",delta,
+                  "Relative put trading was low in "+counts[0]+" of four equity funds, high in "+counts[1]+
+                  " and near the middle in "+counts[2]+". Low put trading counts positively. Trade intent is unknown.",breadth);
+            }
+          }
+        }
         const sample=snapshot.optionActivity;
         const pair=sample?.rows.find(p=>p.symbol===instrument);
         if (sample && pair?.status==="observed" && currentOptionActivity(sample.session,at,sample.method) &&

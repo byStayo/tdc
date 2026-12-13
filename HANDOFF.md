@@ -1,3 +1,11 @@
+## December 13 at 10:34 a.m. Eastern · Cross-checks for all five funds
+
+The relaunch branch includes the SEC workbook repair in `10d0287` and [Danish household purchases and holdings](web/docs/CONSENSUS_OPERATIONS.md#danish-household-purchases-and-holdings) in `e7303ac`. The three-month StatBank retrieval checked 36 cells and 12 subtotals. The new long Treasury comparison verified five H.15 dates at 20 and 30 years and joined the latest complete nominal and real curves through December 11.
+
+[ETF option ranges](web/docs/CONSENSUS_OPERATIONS.md#etf-option-ranges-and-closing-moves) reproduced 915 source calculations. Independent replay matched all 100 fund dates after two issuer distributions. The previous close’s 90% range contained 78 moves. These are historical comparisons. The six-view draft still has 89 of 101 daily comparisons and the same 18 published score vectors. The existing model and the prospective register remain separate. No written permission to use Cboe website materials for automated verification was established. The production collector now withholds those cross-checks and keeps prior issues intact.
+
+Both targeted test groups passed 35 checks each, including overlapping tests. Scoped TypeScript and nine Chrome layouts passed. No release of these additions yet.
+
 ## December 13 at 10 a.m. Eastern · Registered studies and a repaired SEC feed
 
 Pushed `9efec70` and `78efc2b` to the relaunch branch. A second simulated 500-date run verified the full train, validation, sealed test, approval and withdrawal path in isolation. Then the host registered 30 frozen policies between 14:46:52.028 and 14:46:52.646 UTC. All 101 comparisons are collecting training observations. Zero have a qualifying post-registration outcome. Preserve the original registrations and earlier reservations. Do not replay an older observation as new evidence.
