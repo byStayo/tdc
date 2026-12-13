@@ -166,7 +166,8 @@ test("both calendars and allowlisted original paths govern the exact dates and c
   assert.equal(sectorTargetDate(target), sourceDay);
   assert.equal(sectorTargetDate(sourceDay), null);
   assert.equal(sectorTargetDate("2026-11-26"), null);
-  assert.equal(sectorTargetDate("2027-11-29"), null);
+  assert.equal(sectorTargetDate("2027-11-29"), "2027-11-26");
+  assert.equal(sectorTargetDate("2028-11-27"), null);
   for (const url of Object.values(twseSectorUrls(sourceDay))) assert.equal(safeURL(url), url);
   for (const u of [
     "https://www.twse.com.tw/other",

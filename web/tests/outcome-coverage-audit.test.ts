@@ -94,9 +94,9 @@ test("a historical as-of needs dated ledger evidence and a completed exchange-ca
   const later = { asOf: "2026-11-19T20:00:00.000Z", ledgerObservedAt: afterClose };
   assert.throws(() => sessionAt([evening], [], "2026-11-19", engine, later), /ledger.*as-of/i);
   assert.throws(() => coverageAt([evening], [], targets(evening), engine, later), /ledger.*as-of/i);
-  const beyondCalendar = edition("2027-11-24T22:00:00.000Z");
+  const beyondCalendar = edition("2028-11-22T22:00:00.000Z");
   assert.throws(() => auditOutcomeCoverage([beyondCalendar], targets(beyondCalendar), [], engine,
-    "2027-11-24T22:01:00.000Z"), /reviewed exit/);
+    "2028-11-22T22:01:00.000Z"), /reviewed exit/);
 });
 
 test("a missing matured target is visible even if the evaluator forgets to list it", () => {

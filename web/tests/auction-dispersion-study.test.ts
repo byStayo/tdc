@@ -165,7 +165,8 @@ test("select the single nominal auction and exactly its previous three calendar 
   assert.equal(targetAfterAuction("2026-11-24")?.session, target);
   assert.equal(targetAfterAuction("2026-11-25")?.session, "2026-11-30");
   assert.equal(nextEligibleMorning("2026-11-27T13:00:00.000Z")?.session, "2026-11-30");
-  assert.equal(targetAfterAuction("2027-11-24"), null); // Crosses an exchange opening with unreviewed hours.
+  assert.equal(targetAfterAuction("2027-11-24")?.session, "2027-11-29"); // Skip the confirmed early close.
+  assert.equal(targetAfterAuction("2028-11-22"), null); // The intervening hours are still unreviewed.
   assert.equal(selectAuctionPanel(catalogue(), "2026-11-27"), null);
   const shared = { ...recent[0], cusip: "912000009", highYield: "", treasuryAuctionResultsXmlFileName: "" };
   assert.equal(selectAuctionPanel(catalogue([...recent, shared]), target), null);

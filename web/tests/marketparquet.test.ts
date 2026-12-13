@@ -31,9 +31,9 @@ test("preserves calendar gaps and prevents a dividend factor from crossing missi
 });
 
 test("an independently confirmed dividend after an unresolved market day cannot restate earlier approved prices", () => {
-  const sessions = ["2027-11-24", "2027-11-29", "2027-11-30"];
+  const sessions = ["2028-11-22", "2028-11-27", "2028-11-28"];
   const files = sessions.map(file);
-  const cashAtNewBlock = { ...cash, TLT: [{ session: "2027-11-26", amount: 1 }, { session: "2027-11-29", amount: 3 }] };
+  const cashAtNewBlock = { ...cash, TLT: [{ session: "2028-11-24", amount: 1 }, { session: "2028-11-27", amount: 3 }] };
   const prices = marketParquetEvidence(sessions, files, cashAtNewBlock);
   const tlt = prices.find(series => series.instrument === "TLT")!.sessions;
   assert.deepEqual(tlt.map(row => row.close), [100, 100, 100]);

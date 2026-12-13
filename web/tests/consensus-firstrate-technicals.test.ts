@@ -58,14 +58,14 @@ test("a missing session breaks a lookback and mixed last dates withhold market b
 });
 
 test("new-session cash and prior technicals are isolated across an unresolved listing-calendar date", () => {
-  const oldDay = "2027-11-24", nextDay = "2027-11-29", now = "2027-11-30T12:00:00.000Z";
+  const oldDay = "2028-11-22", nextDay = "2028-11-27", now = "2028-11-28T12:00:00.000Z";
   const current = structuredClone(approval);
   current.from = oldDay;
   current.through = nextDay;
   current.approvedAt = now;
   for (const issuer of current.issuers) {
     issuer.capturedAt = now;
-    issuer.cash = [{ session: "2027-11-26", amount: 2 }, { session: nextDay, amount: 1 }];
+    issuer.cash = [{ session: "2028-11-24", amount: 2 }, { session: nextDay, amount: 1 }];
   }
   for (const fund of current.symbols) {
     fund.reviewedThrough = nextDay;

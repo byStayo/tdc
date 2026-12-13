@@ -20,15 +20,34 @@ const EXCHANGE_CALENDAR_2027 = {
   ],
   note: "NYSE and Cboe publish dated closures. Nasdaq General 3 Rule 1030 and Equity 1 set ordinary business days and core hours. November 26 requires a Nasdaq short-session notice.",
 } as const;
-// Nasdaq specifies its own special hours. Each segment ends before a date whose
-// common core-market close remains unconfirmed. See docs/US_EQUITY_CALENDAR_REVIEW.md.
+// Preserve the original coverage and identifiers. Newly reviewed dates are
+// inserted separately so an earlier outcome's calendarVersion stays identical.
 const ORDINARY_SEGMENTS = [
   { id: "us-equities-core-2027-late-ordinary-reviewed-2026-11-24-v1", from: "2027-11-27", through: "2027-12-30" },
   { id: "us-equities-core-2028-h1-ordinary-reviewed-2026-11-24-v1", from: "2028-01-01", through: "2028-07-02" },
   { id: "us-equities-core-2028-summer-fall-reviewed-2026-11-24-v1", from: "2028-07-04", through: "2028-11-23" },
   { id: "us-equities-core-2028-winter-reviewed-2026-11-24-v1", from: "2028-11-25", through: "2028-12-31" },
 ] as const;
-const CALENDARS = [EXCHANGE_CALENDAR, EXCHANGE_CALENDAR_2027, ...ORDINARY_SEGMENTS] as const;
+const NASDAQ_2027_SOURCES = [
+  "https://www.nasdaq.com/market-activity/stock-market-holiday-schedule?display=b2b",
+  "https://www.nasdaq.com/docs/2027-trading-calendar",
+  "https://www.nyse.com/trade/hours-calendars",
+] as const;
+const CALENDARS = [
+  EXCHANGE_CALENDAR, EXCHANGE_CALENDAR_2027,
+  {
+    id: "us-equities-core-2027-11-26-reviewed-2026-12-13-v1",
+    from: "2027-11-26", through: "2027-11-26", reviewedOn: "2026-12-13", sources: NASDAQ_2027_SOURCES,
+    note: "Both exchanges designate a 1 p.m. Eastern close after Thanksgiving.",
+  },
+  ORDINARY_SEGMENTS[0],
+  {
+    id: "us-equities-core-2027-12-31-reviewed-2026-12-13-v1",
+    from: "2027-12-31", through: "2027-12-31", reviewedOn: "2026-12-13", sources: NASDAQ_2027_SOURCES,
+    note: "Nasdaq lists an ordinary session. NYSE observes no holiday for Saturday, January 1, 2028.",
+  },
+  ...ORDINARY_SEGMENTS.slice(1),
+] as const;
 export const REVIEWED_EXCHANGE_THROUGH = ORDINARY_SEGMENTS[3].through;
 
 const CLOSED = new Set([
@@ -39,7 +58,7 @@ const CLOSED = new Set([
   "2028-01-17", "2028-02-21", "2028-04-14", "2028-05-29", "2028-06-19",
   "2028-07-04", "2028-09-04", "2028-11-23", "2028-12-25",
 ]);
-const EARLY = new Set(["2026-11-27", "2026-12-24"]);
+const EARLY = new Set(["2026-11-27", "2026-12-24", "2027-11-26"]);
 
 export function hasReviewedCalendar(day: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || publicDate(day) !== day)
@@ -52,11 +71,14 @@ export function isUnresolvedExchangeDate(day: string): boolean {
   return !hasReviewedCalendar(day) && day >= EXCHANGE_CALENDAR.from && day <= REVIEWED_EXCHANGE_THROUGH;
 }
 
-// The two original versions cover adjacent years. Later versions are separated by real gaps.
-const CONTIGUOUS = [
-  { from: EXCHANGE_CALENDAR.from, through: EXCHANGE_CALENDAR_2027.through },
-  ...ORDINARY_SEGMENTS,
-] as const;
+// Join only adjacent evidence segments. An unresolved day still breaks
+// consecutive lookbacks and settlement windows on both sides of that date.
+const CONTIGUOUS: { from: string; through: string }[] = [];
+for (const { from, through } of CALENDARS) {
+  const last = CONTIGUOUS.at(-1);
+  if (last && Date.parse(from) - Date.parse(last.through) === 86_400_000) last.through = through;
+  else CONTIGUOUS.push({ from, through });
+}
 
 export function hasReviewedCalendarRange(from: string, through: string): boolean {
   return hasReviewedCalendar(from) && hasReviewedCalendar(through) && from <= through &&

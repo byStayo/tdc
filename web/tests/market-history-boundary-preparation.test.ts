@@ -58,7 +58,7 @@ test("the first newly delivered unsettled close reuses its exact previous hourly
 });
 
 test("a new interval starts with its own sessions when a retained request spans an unconfirmed close", async () => {
-  const old = "2027-11-24", current = "2027-11-29", next = "2027-11-30", calls: string[][] = [];
+  const old = "2028-11-22", current = "2028-11-27", next = "2028-11-28", calls: string[][] = [];
   const proof: PriceEvidence = { instrument: "TLT", source: MARKET_HISTORY_SOURCE, adjustment: OUTCOME_PRICE_BASIS,
     expectedSessions: [old, current, next], sessions: [old, current].map(day => ({ ...exchangeSession(day)!, open: 10, close: 11 })) };
   const reused = await prepareTltBoundaryQualification(".", noRequest, options(current, current, [proof]));
