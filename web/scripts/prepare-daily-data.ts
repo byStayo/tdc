@@ -6,6 +6,8 @@ import { durableJSON } from "../lib/publication-storage.ts";
 import { digest } from "../lib/consensus/history.ts";
 import { TREASURY_CURVE_ID } from "../lib/treasury-curve-editorial.ts";
 import { completedListingWindow, reviewListingWindow } from "../lib/consensus/listing-comparison.ts";
+import {collectDealerOutlook} from "../lib/consensus/dealer-auction-source.ts";
+import {collectBuybacks} from "../lib/consensus/treasury-buybacks-source.ts";
 import {collectJapanLongBonds} from "../lib/consensus/japan-long-bonds-source.ts";
 import { collectWholesale } from "../lib/consensus/wholesale-source.ts";
 import { collectEtfEvidence } from "../lib/consensus/etf-evidence-source.ts";
@@ -48,6 +50,8 @@ let failure: { error: unknown } | undefined;
 const rangeAbort = new AbortController();
 const stocktwitsJob = mode.weekday
   ? weekdayStocktwits(PROJECT_ROOT).catch(()=>({status:"unavailable"})) : Promise.resolve(null);
+const dealerJob=collectDealerOutlook(PROJECT_ROOT).catch(()=>({status:"dealer_outlook_unavailable"}));
+const buybackJob=collectBuybacks(PROJECT_ROOT).catch(()=>({status:"treasury_buybacks_unavailable"}));
 const japanLongJob=collectJapanLongBonds(PROJECT_ROOT).catch(()=>({status:"japan_long_yields_unavailable"}));
 // Public Rule 605 data. One list check and two files per new reporting month.
 const wholesaleJob=collectWholesale(PROJECT_ROOT).catch(()=>({status:"wholesale_review_required"}));
@@ -126,7 +130,10 @@ try {
   const fundComparisons = mode.freePriceAccount
     ? await collectEtfEvidence(PROJECT_ROOT,{scheduled:true}).catch(()=>({status:"etf_evidence_unavailable"}))
     : {status:"skipped_public_only"};
-  const wholesaleMarketOrders=await wholesaleJob;
+  // The draft fixes its cutoff on entry. Join every independent collector
+  // first so a slower source cannot miss its own publication window.
+  const [wholesaleMarketOrders,treasuryBuybacks,japanLongYields,dealerOutlook]=await Promise.all(
+    [wholesaleJob,buybackJob,japanLongJob,dealerJob]);
   const curve = evidence.sources.find(source => source.id === TREASURY_CURVE_ID && source.status === "ok");
   const consensus = await collect("publish-consensus.ts", curve ? ["--prepared-treasury", basename(output), digest(evidence)] : []);
   const issuerRevenue = await collect("research-issuer-revenue.ts", ["--collect-only"], 60_000)
@@ -165,7 +172,9 @@ try {
     internationalEquities,
     issuerAnalysts,
     fundComparisons,
-    japanLongYields:await japanLongJob,
+    treasuryBuybacks,
+    japanLongYields,
+    dealerOutlook,
     wholesaleMarketOrders,
     listingComparison,
     tltAuctionTrend,
@@ -183,6 +192,6 @@ try {
   throw error;
 } finally {
   rangeAbort.abort();
-  await Promise.all([rangeJob, tltPremarketJob, stocktwitsJob, issuerAnalystJob, wholesaleJob, japanLongJob]);
+  await Promise.all([rangeJob, tltPremarketJob, stocktwitsJob, issuerAnalystJob, wholesaleJob, japanLongJob, buybackJob, dealerJob]);
   await finishPublicationLock(release, failure);
 }

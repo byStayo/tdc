@@ -1,3 +1,5 @@
+import {ECB_FIXES, ecbPoints, FX_CURRENCIES} from "./ecb-fixes.ts";
+export {ecbPoints, FX_CURRENCIES} from "./ecb-fixes.ts";
 import { collectIssuerGuidance } from "./issuer-guidance-match.ts";
 import { REVENUE_ISSUERS } from "./issuer-revenue.ts";
 import { collectNews } from "./news.ts";
@@ -199,36 +201,15 @@ export async function macro(fetcher: Fetcher, treasuryDocuments?: ReadonlyMap<st
     }),
   );
 }
-export function ecbPoints(xml: string): Map<string, Point[]> {
-  const result = new Map<string, Point[]>();
-  for (const match of xml.matchAll(
-    /<Cube\s+time=['"](\d{4}-\d{2}-\d{2})['"]\s*>([\s\S]*?)<\/Cube>/g,
-  )) {
-    for (const value of match[2].matchAll(
-      /<Cube\s+currency=['"]([A-Z]{3})['"]\s+rate=['"]([0-9.]+)['"]\s*\/>/g,
-    )) {
-      if (
-        !publicDate(match[1]) ||
-        !Number.isFinite(Number(value[2])) ||
-        Number(value[2]) <= 0
-      )
-        continue;
-      result.set(value[1], [
-        ...(result.get(value[1]) ?? []),
-        { date: match[1], value: Number(value[2]) },
-      ]);
-    }
-  }
-  for (const points of result.values())
-    points.sort((a, b) => a.date.localeCompare(b.date));
-  return result;
-}
-export const FX_CURRENCIES = ["EUR", "JPY", "GBP", "CHF", "CAD", "AUD", "CNY"] as const;
-export async function currencies(fetcher: Fetcher): Promise<Signal[]> {
-  const url =
-    "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist-90d.xml";
+export async function currencies(fetcher: Fetcher, archiveRoot?:string): Promise<Signal[]> {
+  const url=ECB_FIXES;
   try {
     const response = await publicText(url, fetcher);
+    if(archiveRoot) {
+      // Keep a verified currency comparison optional if its archive cannot be retained.
+      const {retainEcb}=await import("./tlt-currency-source.ts");
+      await retainEcb(archiveRoot,{...response,url}).catch(()=>console.error("ECB receipt unavailable for the TLT comparison."));
+    }
     const rows = ecbPoints(response.text),
       usd = rows.get("USD");
     if (!usd?.length) throw new Error("No ECB dollar series");
@@ -899,7 +880,7 @@ export async function collectSnapshot(
     inflationAndMoney,
   ] = await Promise.all([
     macro(fetcher, treasuryDocuments),
-    currencies(fetcher),
+    currencies(fetcher, archiveRoot),
     positioning(fetcher),
     centralBanks(fetcher),
     calendar(fetcher),

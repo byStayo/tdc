@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { rename, unlink, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { durableDirectory, durableJSON, syncDirectory } from "../publication-storage.ts";
+import { privateJapanStatus } from "./private-japan-status.ts";
 import { privateFilingStatus } from "./private-filing-status.ts";
 import { privateInternationalStatus } from "./private-international-status.ts";
 import { privatePriceStatus } from "./private-price-status.ts";
@@ -20,6 +21,23 @@ const text = (v: unknown) => String(v ?? "—").replaceAll("&","&amp;").replaceA
   .replaceAll(">","&gt;").replaceAll('"',"&quot;");
 const label = (family: string) => FAMILIES.find(f => f.id === family)?.label ?? family;
 const ratio = (n: number | null, d: number) => d && n !== null ? n + " / " + d : "—";
+
+type Japan=Awaited<ReturnType<typeof privateJapanStatus>>;
+export function renderJapanTest(row:Japan) {
+  if(!row)return "";
+  const title='<h2 id="japan-test">Did Japanese yields improve the TLT forecast?</h2>';
+  if(row==="review")return title+"<p>Recheck the original bond comparison before using the result.</p>";
+  return title+`<p><strong>${row.researchPass?"Passed the research test.":"Did not pass the research test."}</strong>
+    We compared the previous TLT session alone with the same information plus the change in Japan’s 20- and 30-year yields.
+    We used the scheduled publication time and a later copy of the yield history. Earlier revisions may be missing.</p>
+    <table class="research" aria-label="TLT forecast errors"><thead>
+    <tr><th scope="col">ETF</th><th scope="col">Control</th><th scope="col">With yields</th><th scope="col">Gain</th></tr></thead>
+    <tbody><tr><th scope="row">TLT</th><td>${row.control.toFixed(6)}</td><td>${row.international.toFixed(6)}</td>
+    <td>${row.improvement.toFixed(6)}</td></tr></tbody></table>
+    <p>${row.samples.toLocaleString("en-US")} sessions through November 2, 2026 included ${row.train} for training, ${row.validation}
+    for validation and ${row.test} for testing. A gain above 0.01 in Brier score against every baseline is required.
+    We used only dates before launch. A negative gain indicates a worse forecast.</p>`;
+}
 
 type Filings=Awaited<ReturnType<typeof privateFilingStatus>>;
 export function renderFilingTest(rows:Filings) {
@@ -108,7 +126,7 @@ function renderCollection(c: PendingCollection) {
     </details></section>`;
 }
 
-function renderMonitor(progress: Progress, replay: Replay, intake: Intake, collection: PendingCollection, prices: Prices, international: International, filings: Filings) {
+function renderMonitor(progress: Progress, replay: Replay, intake: Intake, collection: PendingCollection, prices: Prices, international: International, filings: Filings, japan: Japan) {
   const clearing = { before_cutoff:"All five reports arrived before this edition’s cutoff.",
     after_cutoff:"All five reports arrived after the cutoff. They need a later edition to qualify by time.",
     missing:"No complete report is saved.", review:"Check the private receipt." };
@@ -133,7 +151,7 @@ function renderMonitor(progress: Progress, replay: Replay, intake: Intake, colle
   return `<h1>${market.voting} of ${rows.length} daily market votes</h1>
     <p>Published ${text(issued)} ET · ${market.measured} families have a market reading, including the ${market.voting} voting rules.
     Open a family to see its next requirement. Each ETF has its own inputs and eligible outcomes.</p>
-    <nav><a href="#family-grid">All families</a>${prices?'<a href="#price-checks">Price checks</a>':""}${international?'<a href="#international-test">International test</a>':""}${filings?'<a href="#filing-test">News test</a>':""}<a href="#scores">Daily replay</a><a href="#studies">Next open</a></nav>
+    <nav><a href="#family-grid">All families</a>${prices?'<a href="#price-checks">Price checks</a>':""}${international?'<a href="#international-test">International test</a>':""}${filings?'<a href="#filing-test">News test</a>':""}${japan?'<a href="#japan-test">TLT test</a>':""}<a href="#scores">Daily replay</a><a href="#studies">Next open</a></nav>
     <div class="scope-grid">${scopes.map(({ instrument, voting, measured }) =>
       `<div><b>${text(instrument)}</b><strong>${voting}/${rows.length} votes</strong>${measured} readings</div>`).join("")}</div>
     ${renderCollection(collection)}
@@ -151,7 +169,7 @@ function renderMonitor(progress: Progress, replay: Replay, intake: Intake, colle
 // Local, self-contained and aggregate only. Never embed receipts, prices, identifiers
 // for individual observations, test labels, participant counts or model parameters.
 export function renderStudyBoard(progress: Progress, replay: Replay, preview?: InputPreview, intake: Intake = null,
-  social?: Awaited<ReturnType<typeof socialStatus>>, collection: PendingCollection = null, prices:Prices = null, international:International = null, filings:Filings = null) {
+  social?: Awaited<ReturnType<typeof socialStatus>>, collection: PendingCollection = null, prices:Prices = null, international:International = null, filings:Filings = null, japan:Japan = null) {
   const when = new Intl.DateTimeFormat("en-US", {timeZone:"America/New_York", dateStyle:"medium",timeStyle:"short"}).format(new Date(replay.asOf));
   const n = replay.combined.reduce((v,r) => v+r.directional,0);
   const correct = replay.combined.reduce((v,r) => v+r.correct,0);
@@ -208,7 +226,7 @@ export function renderStudyBoard(progress: Progress, replay: Replay, preview?: I
     @media(max-width:500px){.scope-grid,.matrix tr{grid-template-columns:repeat(2,1fr)}}
     @media(max-width:720px){.study{grid-template-columns:1fr;gap:6px}table{font-size:12px}}
     </style><main><small>THE DAILY CONSENSUS · PRIVATE · CHECKED ${text(when)} ET</small>
-    ${renderMonitor(progress, replay, intake, collection, prices, international, filings)}
+    ${renderMonitor(progress, replay, intake, collection, prices, international, filings, japan)}
     ${social ? `<h2 id="social-connections">Social connections</h2>
     <p>X · ${text(social.x)} &nbsp; Instagram · ${text(social.instagram)}.
     The text check looks for a clear outlook in a complete Stocktwits sample. The tag check separately compares the language with authors’ own labels. Neither check measures forecast accuracy.</p>
@@ -219,6 +237,7 @@ export function renderStudyBoard(progress: Progress, replay: Replay, preview?: I
     ${renderPriceComparison(prices)}
     ${renderInternationalTest(international)}
     ${renderFilingTest(filings)}
+    ${renderJapanTest(japan)}
     <h2 id="scores">Daily evidence replay</h2>
     <p>${replay.approvedFundSessions} eligible ETF outcomes. The balance got ${ratio(correct,n)} directions right. Always up got ${ratio(baseline,n)} on the same calls. Ties sit out. Several ETFs can share one date. This retrospective check supplies no training credit.</p>
     <table><thead><tr><th>ETF</th><th>Paired</th><th>Ties</th><th>Correct</th><th>Always up</th></tr></thead><tbody>${scores}</tbody></table>
@@ -237,6 +256,7 @@ export async function refreshStudyBoard(root: string, pin?: CollectionPin) {
   const preview = await previewStudyInputs(root, progress, replay.edition, replay.asOf);
   const prices=await privatePriceStatus(root,replay.asOf).catch(()=>"review" as const);
   const international = await privateInternationalStatus(root, replay.asOf).catch(() => "review" as const);
+  const japan=await privateJapanStatus(root).catch(()=>"review" as const);
   const filings=await privateFilingStatus(root).catch(()=>"review" as const);
   const social = await socialStatus(root,replay.asOf);
   const collection = await privateCollectionStatus(root,replay.edition,replay.asOf,pin);
@@ -245,7 +265,7 @@ export async function refreshStudyBoard(root: string, pin?: CollectionPin) {
   await durableJSON(resolve(directory, "directional-panel.json"), replay);
   const target = resolve(directory, "study-progress.html");
   const tmp = target + "." + randomUUID() + ".tmp";
-  await writeFile(tmp, renderStudyBoard(progress,replay,preview,intake,social,collection,prices,international,filings), { flag:"wx", mode:0o600 });
+  await writeFile(tmp, renderStudyBoard(progress,replay,preview,intake,social,collection,prices,international,filings,japan), { flag:"wx", mode:0o600 });
   try { await rename(tmp,target); await syncDirectory(directory); }
   finally { await unlink(tmp).catch((e: NodeJS.ErrnoException) => { if (e.code !== "ENOENT") throw e; }); }
   return { edition: replay.edition, scopes: replay.monitor.scopes, optionIntake:intake, studies:progress.studies, cohorts:progress.cohorts, ready:progress.readyForReview,

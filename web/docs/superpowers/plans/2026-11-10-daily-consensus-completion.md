@@ -1,5 +1,11 @@
 # The Daily Consensus completion plan
 
+### December 13 at 4:53 a.m. New York
+
+- [x] Match 14 non-social research comparisons for every fund and the market in a combined offline replay. Validate all six views and three horizons. Preserve the live scores.
+- [x] Add [TLT survey revisions, bond buybacks and currency effects](../../CONSENSUS_OPERATIONS.md#long-bond-auction-sizes-buybacks-and-currency-effects). Verify Japanese yields and complete the fixed 1,182-session TLT historical screen. It failed the improvement threshold.
+- [ ] Collect sufficient current social evidence and independent permitted labels. Confirm the actual script-generated issue after the next Japanese release, test the provider inputs before each market entry and preserve prior qualifications. Re-run prospective model validation after verified new outcomes.
+
 ### December 13 at 3:57 a.m. New York
 
 - [x] Verify 716 dated SEC daily indexes and test 676 historical sessions for each of four funds. The four tests missed their required improvement.

@@ -3,6 +3,7 @@ import { effectiveStatus, signalScore, ENGINE_VERSION } from "./engines/v2.ts";
 import { exchangeSession, hasReviewedCalendar } from "./exchange-calendar.ts";
 import { FAMILIES } from "./registry.ts";
 import { currentOptionActivity, isPriorExchangeSession } from "./option-activity-clock.ts";
+import {fxInputSet,validateCurrencyEffect} from "./tlt-currency.ts";
 import { newYorkDate } from "./time.ts";
 import { INSTRUMENTS, type Family, type Instrument, type Signal, type Snapshot } from "./types.ts";
 
@@ -21,7 +22,9 @@ import { INSTRUMENTS, type Family, type Instrument, type Signal, type Snapshot }
 // v7 adds independently filed IWM issuer results and TLT's fund-level
 // income comparison. Neither one may replace a pre-existing observation.
 // v8 adds matched 20-year and 30-year Japanese yields for TLT.
-export const PANEL_VERSION = "daily-evidence-balance-v8";
+// v9 adds primary-dealer forecasts, Treasury buybacks and a matched ECB
+// conversion of TLT's one-session return. Each needs new verified evidence.
+export const PANEL_VERSION = "daily-evidence-balance-v9";
 export type PanelScore = -1 | 0 | 1 | null;
 export type PanelRow = {
   id: Family;
@@ -211,6 +214,15 @@ export function directionalPanel(snapshot: Snapshot, instrument: Instrument, ent
         return pending("An event date alone carries no direction. Needs measured auction or rate expectations.");
       }
       case "analysts": {
+        if(bond){
+          const dealers=read("treasury-dealer-supply-expectations"),revision=dealers?.series.at(-1)?.value;
+          const target=dealers?.metrics[7]?.value;
+          if(dealers && finite(revision) && finite(target) && newYorkDate(entryAt??at)<target+"-09-30" &&
+             (!entryAt || known(dealers,entryAt)))
+            return measured("dealer-supply-revisions",-revision,dealers.summary+
+              " Smaller expected auctions count positively because they would reduce new supply. These estimates can change.",dealers);
+          return pending("Requires two Treasury surveys for the same future fiscal year and all four long-bond categories.");
+        }
         const targets=read("issuer-price-target-breadth"), point=targets?.series.at(-1);
         if ((instrument==="SPY" || instrument==="QQQ") && targets && point && finite(point.value) && Math.abs(point.value)<=100 &&
             isPriorExchangeSession(point.date,at) &&
@@ -218,7 +230,7 @@ export function directionalPanel(snapshot: Snapshot, instrument: Instrument, ent
           return measured("issuer-target-breadth",point.value,targets.summary+
             " The comparison follows the majority of target changes in these shared holdings.",targets);
         const fund=read("etf-analyst-range-"+instrument.toLowerCase()), distance=fund?.series.at(-1);
-        if (!bond && !market && fund && distance && finite(distance.value) && Math.abs(distance.value)<=200 &&
+        if (!market && fund && distance && finite(distance.value) && Math.abs(distance.value)<=200 &&
             newYorkDate(at)===distance.date && (!entryAt || known(fund,entryAt)))
           return measured("holdings-ratings-range",distance.value,fund.summary+
             " Only a gap that survives the full range of missing ratings counts. Overlap is neutral.",fund);
@@ -285,6 +297,27 @@ export function directionalPanel(snapshot: Snapshot, instrument: Instrument, ent
         return !bond && s && finite(n) ? measured("taiex-total-return",n,
           "Taiwan’s total-return index changed by " + format(n) + "% in its latest session.",s) :
           pending("No eligible international comparison for this scope.");
+      }
+      case "fx": {
+        const effect=snapshot.tltCurrencyEffect;
+        if(bond && effect && isPriorExchangeSession(effect.through,at) &&
+           (!entryAt || isPriorExchangeSession(effect.through,entryAt))){
+          validateCurrencyEffect(snapshot);
+          const inputs=fxInputSet(snapshot.signals);
+          if(inputs.every(s=>index.has(s.id) && (!entryAt || known(s,entryAt))))
+            return measured("tlt-unhedged-currencies",effect.medianPoints,
+              "Currency conversion helped in "+effect.helped+" of seven currencies and hurt in "+effect.hurt+
+              " from "+effect.from+" to "+effect.through+". The median effect on TLT’s unhedged return was "+
+              format(effect.medianPoints,3)+" percentage points. This estimate uses earlier ECB fixes and a rounded dividend-adjusted closing return. It measures currency exposure only.",
+              ...inputs);
+        }
+        return pending("Requires all seven ECB reference rates on the same two full sessions as the TLT closing comparison.");
+      }
+      case "liquidity": {
+        const s=read("treasury-20-30-year-buybacks"),change=s?.series.at(-1)?.value;
+        return bond && s && finite(change) ? measured("treasury-buyback-acceptance",change,
+          s.summary+" A larger share accepted counts positively. More offers can lower the share even at an unchanged limit.",s) :
+          pending("Requires two settled Treasury buybacks with the same cap and verified final results for each issue.");
       }
       case "capital": {
         const s=read("etfiq-flow-"+instrument), n=s && metric(s,"Net creations / redemptions");

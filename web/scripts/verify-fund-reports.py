@@ -6,6 +6,9 @@ from the filing date, or substitute a bond fund's distributions for earnings.
 import argparse
 from datetime import datetime, timezone
 from decimal import Decimal
+from hashlib import sha256
+from io import BytesIO
+import gzip
 import importlib
 import json
 import os
@@ -197,6 +200,32 @@ def fund_income(data):
             "paidCents":paid, "openingNavCents":start, "closingNavCents":end, "operationsCents":-decline}
 
 
+def checked_statements(compressed, expected):
+    """Hash the complete original, stripping markup as plain() does without buffering its images."""
+    digest = sha256()
+    visible = bytearray()
+    incomplete = b""
+    total = 0
+    with gzip.GzipFile(fileobj=BytesIO(compressed)) as stream:
+        for chunk in iter(lambda: stream.read(262_144), b""):
+            total += len(chunk)
+            require(total <= 50_000_000, "Unbounded TLT financial statements")
+            digest.update(chunk)
+            # Keep tags spanning blocks together. All text outside tags is kept.
+            block = incomplete + chunk
+            start = block.rfind(b"<")
+            if start > block.rfind(b">"):
+                block, incomplete = block[:start], block[start:]
+            else:
+                incomplete = b""
+            require(len(incomplete) <= 2_000_000, "Unbounded markup in fund report")
+            visible.extend(re.sub(rb"<[^>]+>", b" ", block))
+            require(len(visible) <= 12_000_000, "Unexpected statement layout")
+    require(not incomplete, "Incomplete TLT markup")
+    require(digest.hexdigest() == expected, "Changed issuer statements")
+    return bytes(visible)
+
+
 def tlt(directory, cutoff):
     saved = json.loads(sec.protected(directory/"reports"/(TLT_REPLAY+".json"), 30_000))
     body = {k:saved[k] for k in ("evidence","firstComparedAt")}
@@ -205,13 +234,14 @@ def tlt(directory, cutoff):
             and sec.timestamp(saved["firstComparedAt"]) <= cutoff, "Changed fund verification journal")
     index = diagnose.checked_file(directory/"tlt-semiannual-index.bin",diagnose.SOURCES["tlt-semiannual-index"][3], 200_000)
     head = diagnose.identity(index,"TLT",diagnose.SEMIANNUAL,"N-CSRS","primary-document.htm")
-    html = diagnose.checked_file(directory/"tlt-august-statements.html.gz",diagnose.FINANCIAL_STATEMENTS,50_000_000,compressed=True)
+    html = checked_statements(sec.protected(directory/"tlt-august-statements.html.gz", 8_000_000),
+                              diagnose.FINANCIAL_STATEMENTS)
     earlier = saved["evidence"]["tlt"]["separateSixMonthCheck"]["financialStatement"]
     require(all(earlier[k] == head[k] for k in head) and head["periodEnd"] == "2026-08-31"
             and sec.timestamp(head["acceptedAt"]) < sec.timestamp(saved["firstComparedAt"]),
             "Different TLT series or report")
     return {**fund_income(html), "filedAt":head["acceptedAt"],"retrievedAt":saved["firstComparedAt"],
-            "sha256":quarter.sha(quarter.packed([quarter.sha(index),quarter.sha(html),saved["receiptSha256"]]))}
+            "sha256":quarter.sha(quarter.packed([quarter.sha(index),diagnose.FINANCIAL_STATEMENTS,saved["receiptSha256"]]))}
 
 
 def main():
@@ -243,7 +273,7 @@ def main():
                          ("TLT",lambda:tlt(base/"private-sec-etf-flows"/"issuer-diagnostic-v1",cutoff))]:
         try:
             report[symbol]=read()
-        except (ValueError, TypeError, OSError, KeyError, ET.ParseError, IndexError):
+        except (ValueError, TypeError, OSError, EOFError, KeyError, ET.ParseError, IndexError):
             report[symbol]=None
     print(json.dumps(report,separators=(",",":")))
 

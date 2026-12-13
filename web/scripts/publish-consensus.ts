@@ -14,6 +14,10 @@ import { visibleSessionRanges } from "../lib/consensus/regular-session-range.ts"
 import { loadTltPremarket } from "../lib/consensus/market-history-premarket.ts";
 import { loadTltClosingTrend } from "../lib/consensus/tlt-close-preparation.ts";
 import { REVENUE_ID, TARGET_ID, replaceAnalystPanel } from "../lib/consensus/issuer-analyst.ts";
+import {DEALER_OUTLOOK,replaceDealerOutlook} from "../lib/consensus/dealer-auction-outlook.ts";
+import {loadDealerOutlook} from "../lib/consensus/dealer-auction-source.ts";
+import {BUYBACK_ID,replaceBuyback} from "../lib/consensus/treasury-buybacks.ts";
+import {loadBuybacks} from "../lib/consensus/treasury-buybacks-source.ts";
 import {JGB_ID,replaceJapanLongBonds} from "../lib/consensus/japan-long-bonds.ts";
 import {loadJapanLongBonds} from "../lib/consensus/japan-long-bonds-source.ts";
 import {isFundReport,replaceFundReports} from "../lib/consensus/fund-reports.ts";
@@ -29,6 +33,7 @@ import { optionProfiles } from "../lib/consensus/option-profile-source.ts";
 import { issuerPanel } from "../lib/consensus/issuer-analyst-source.ts";
 import { INTERNATIONAL_ID, replaceInternationalFunds } from "../lib/consensus/international-equity.ts";
 import { loadInternationalFunds } from "../lib/consensus/international-equity-source.ts";
+import {attachCurrencyEffect} from "../lib/consensus/tlt-currency-source.ts";
 import { loadTltAuctionTrend } from "../lib/consensus/tlt-auction-source.ts";
 import { newestTltTrend, TLT_AUCTION_TREND } from "../lib/consensus/tlt-auction-trend.ts";
 import { pendingSettledTltInputs, TLT_CLOSE_ID } from "../lib/consensus/tlt-close-signal.ts";
@@ -193,6 +198,20 @@ if (!scoped || sessionInputs || retailAward) {
   }) : retailAward ?? null;
   if (retail || retailAward) snapshot = replaceRetailAuction(snapshot,retail);
 }
+if (!scoped || sessionInputs || snapshot.signals.some(s=>s.id===DEALER_OUTLOOK)) {
+  const row=await loadDealerOutlook(root,snapshot.cutoff).catch(()=>{
+    console.error("Primary dealer surveys could not be matched by tenor and year.");
+    return null;
+  });
+  if(row || snapshot.signals.some(s=>s.id===DEALER_OUTLOOK))snapshot=replaceDealerOutlook(snapshot,row);
+}
+if (!scoped || sessionInputs || snapshot.signals.some(s=>s.id===BUYBACK_ID)) {
+  const row=await loadBuybacks(root,snapshot.cutoff).catch(()=>{
+    console.error("Long Treasury buybacks could not be matched to the final results.");
+    return null;
+  });
+  if(row || snapshot.signals.some(s=>s.id===BUYBACK_ID))snapshot=replaceBuyback(snapshot,row);
+}
 if (!scoped || sessionInputs || snapshot.signals.some(s=>s.id===JGB_ID)) {
   const row=await loadJapanLongBonds(root,snapshot.cutoff).catch(()=>{
     console.error("Japanese long-term yields failed the original table check.");
@@ -218,6 +237,7 @@ if (!scoped || sessionInputs || snapshot.signals.some(hasProfiles)) {
   });
   if (profiles.length || snapshot.signals.some(hasProfiles)) snapshot=replaceOptionProfiles(snapshot,profiles);
 }
+snapshot = await attachCurrencyEffect(root,snapshot);
 snapshot = applyScoringPolicy(snapshot);
 snapshot = freezeConsensus(snapshot);
 const registry = JSON.parse(

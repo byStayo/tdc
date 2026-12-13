@@ -1,4 +1,6 @@
 """Guard the unit conversions and adjacent same-issuer fund columns."""
+import gzip
+from hashlib import sha256
 import importlib
 from pathlib import Path
 import sys
@@ -28,6 +30,19 @@ See notes to financial statements"""
 
 
 class FundReports(unittest.TestCase):
+    def test_all_statement_bytes_are_pinned_including_images(self):
+        page = b'<div style="background-image:url(data:image/png;base64,AbG+9w==)">\n' + SAMPLE + b"</div>"
+        stamp = sha256(page).hexdigest()
+        result = reports.checked_statements(gzip.compress(page), stamp)
+        self.assertNotIn(b"AbG+9w==", result)
+        self.assertEqual(reports.fund_income(result), reports.fund_income(SAMPLE))
+        for forged in [page.replace(b"AbG", b"AAG"), page.replace(b"8,200", b"8,300"), page + b" "]:
+            self.assertRaises(ValueError, reports.checked_statements, gzip.compress(forged), stamp)
+        large = page.replace(b"AbG+9w==", b"G"*540_000)
+        self.assertEqual(reports.checked_statements(gzip.compress(large), sha256(large).hexdigest()), result)
+        bad = b"<" + b"X"*2_100_000 + b">"
+        self.assertRaises(ValueError, reports.checked_statements, gzip.compress(bad), sha256(bad).hexdigest())
+
     def test_quarter_and_units(self):
         doc=b"Third Quarter 2026 Guidance: Management expects revenues for the third quarter of 2026 to be in the range of $22.75 million to $25.6 million"
         self.assertEqual(reports.range_usd("QLYS",doc,"Third"),[22_750_000,25_600_000])

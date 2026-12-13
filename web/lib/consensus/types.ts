@@ -179,6 +179,8 @@ export interface Snapshot {
   holdings?: import("./holdings").InstitutionalHoldings[];
   /** Scoped trade-volume observation, outside the scored options-risk input. */
   optionActivity?: import("./option-activity").OptionActivity;
+  /** Reuses the fund return and seven fixes without a second input or vote. */
+  tltCurrencyEffect?: import("./tlt-currency").CurrencyEffect;
   /** Dated daily technical context, separate from the scored family inputs. */
   regularSessionRanges?: import("./regular-session-range").SessionRanges;
 }

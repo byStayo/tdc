@@ -10,7 +10,9 @@ export async function loadFundReports(root:string,cutoff:string) {
   const candidates=eligibleFundReports(cutoff);
   if(!candidates.length)return [];
   const {stdout}=await promisify(execFile)("python3",["-B",script,"--root",root,"--cutoff",cutoff],
-    {timeout:60_000,maxBuffer:16_384,encoding:"utf8"});
+    // Local replay only, including the full compressed and uncompressed
+    // statement checks. No additional requests or later observations.
+    {timeout:240_000,maxBuffer:16_384,encoding:"utf8"});
   const replay=JSON.parse(stdout);
   const accepted=candidates.filter(s=>{
     const fund=s.instruments[0] as keyof typeof FUND_REPORT_FACTS;

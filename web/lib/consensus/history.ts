@@ -36,6 +36,8 @@ import { RANGE_POLICY_V2, validateSessionRanges } from "./regular-session-range.
 import { validateEventOdds } from "./event-odds.ts";
 import { TREASURY_AWARD_ID, validateTreasuryAuctionObservation } from "./treasury-auction-observation.ts";
 import { validateTltCloseSignal } from "./tlt-close-signal.ts";
+import {DEALER_OUTLOOK,validateDealerOutlook} from "./dealer-auction-outlook.ts";
+import {BUYBACK_ID,validateBuyback} from "./treasury-buybacks.ts";
 import {JGB_ID,validateJapanLongBonds} from "./japan-long-bonds.ts";
 import {isFundReport,validateFundReports} from "./fund-reports.ts";
 import { etfEvidence, validateEtfEvidence } from "./etf-evidence.ts";
@@ -44,6 +46,7 @@ import { WHOLESALE_ID, validateWholesale } from "./wholesale-activity.ts";
 import { hasProfiles, validateOptionProfiles } from "./option-profile.ts";
 import { REVENUE_ID, TARGET_ID, validateAnalystPanel } from "./issuer-analyst.ts";
 import { INTERNATIONAL_ID, validateInternationalFunds } from "./international-equity.ts";
+import {validateCurrencyEffect} from "./tlt-currency.ts";
 import { TLT_AUCTION_TREND, validateAuctionTrend } from "./tlt-auction-trend.ts";
 import { validateOrderActivity } from "./order-activity.ts";
 import { validateFuturesOptions } from "./futures-options.ts";
@@ -200,6 +203,7 @@ export function validateSnapshot(snapshot: Snapshot, mode: "candidate" | "archiv
   }
   validateSessionSignals(snapshot.signals, snapshot.cutoff);
   validateAuctionTrend(snapshot.signals, snapshot.cutoff);
+  validateCurrencyEffect(snapshot);
   validateInternationalFunds(snapshot.signals, snapshot.cutoff);
   validateAnalystPanel(snapshot);
   validateOptionProfiles(snapshot.signals,snapshot.cutoff);
@@ -208,6 +212,8 @@ export function validateSnapshot(snapshot: Snapshot, mode: "candidate" | "archiv
   validateEtfEvidence(snapshot.signals,snapshot.cutoff);
   validateFundReports(snapshot.signals,snapshot.cutoff);
   validateJapanLongBonds(snapshot.signals,snapshot.cutoff);
+  validateBuyback(snapshot.signals,snapshot.cutoff);
+  validateDealerOutlook(snapshot.signals,snapshot.cutoff);
   validateFirstRateBreadth(snapshot.signals);
   validatePremarketBreadth(snapshot.signals, snapshot.cutoff);
   for (const catalyst of snapshot.catalysts) {
@@ -413,6 +419,8 @@ export function observationDigest(snapshot: Snapshot): string {
     catalysts: snapshot.catalysts,
     forecasts: snapshot.forecasts ?? [],
     news: snapshot.news ?? null,
+    ...(snapshot.tltCurrencyEffect ? { tltCurrencyEffect: { ...snapshot.tltCurrencyEffect,
+      verifiedAt:null, archiveHash:null, auctionHash:null } } : {}),
     ...(snapshot.regularSessionRanges ? {
       regularSessionRanges: snapshot.regularSessionRanges.method === RANGE_POLICY_V2
         ? { method: RANGE_POLICY_V2, rows: snapshot.regularSessionRanges.rows.map(({ fund, session, closeFifth, source }) =>
@@ -571,6 +579,16 @@ export async function publishSnapshot(
   try {
     await assertNoPendingEvaluation(root);
     await verifySessionOriginals(root, snapshot.signals, snapshot.cutoff);
+    if (snapshot.signals.some(s=>s.id===DEALER_OUTLOOK)) {
+      const {verifyDealerOriginals}=await import("./dealer-auction-source.ts");
+      validateDealerOutlook(snapshot.signals,snapshot.issuedAt);
+      await verifyDealerOriginals(root,snapshot.signals,snapshot.cutoff);
+    }
+    if (snapshot.signals.some(s=>s.id===BUYBACK_ID)) {
+      const {verifyBuybackOriginals}=await import("./treasury-buybacks-source.ts");
+      validateBuyback(snapshot.signals,snapshot.issuedAt);
+      await verifyBuybackOriginals(root,snapshot.signals,snapshot.cutoff);
+    }
     if (snapshot.signals.some(s=>s.id===JGB_ID)) {
       const {verifyJapanOriginals}=await import("./japan-long-bonds-source.ts");
       validateJapanLongBonds(snapshot.signals,snapshot.issuedAt);
@@ -607,6 +625,10 @@ export async function publishSnapshot(
     if (snapshot.signals.some(s => s.id===TLT_AUCTION_TREND)) {
       const { verifyTltAuctionOriginals } = await import("./tlt-auction-source.ts");
       await verifyTltAuctionOriginals(root,snapshot.signals,snapshot.cutoff);
+      if (snapshot.tltCurrencyEffect) {
+        const {verifyCurrencyOriginal}=await import("./tlt-currency-source.ts");
+        await verifyCurrencyOriginal(root,snapshot);
+      }
     }
     if (snapshot.signals.some(signal => signal.eventOdds)) {
       const { verifyOddsOriginals } = await import("./event-odds-source.ts");

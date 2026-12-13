@@ -12,6 +12,8 @@ const HOSTS = new Set([
   "www.newyorkfed.org",
   "markets.newyorkfed.org",
   "home.treasury.gov",
+  "api.fiscaldata.treasury.gov",
+  "fiscaldata.treasury.gov",
   "www.mof.go.jp",
   "www.census.gov",
   "www.bea.gov",
@@ -38,6 +40,9 @@ export function safeURL(input: string): string {
   if (
     url.protocol !== "https:" ||
     !HOSTS.has(url.hostname) ||
+    (url.hostname === "api.fiscaldata.treasury.gov" && (!/^\/services\/api\/fiscal_service\/v1\/accounting\/od\/buybacks_(operations|security_details)$/.test(url.pathname) ||
+      url.hash || !url.search || url.search.length>360 || [...url.searchParams.keys()].some(k=>!["filter","sort","page[size]"].includes(k)))) ||
+    (url.hostname === "fiscaldata.treasury.gov" && !/^https:\/\/fiscaldata\.treasury\.gov\/static-data\/published-reports\/buybacks\/(?:announcement\/BBA|result\/BBR)_\d{14}\.xml$/.test(url.href)) ||
     (url.hostname === "www.twse.com.tw" && !/^https:\/\/www\.twse\.com\.tw\/(?:exchangeReport\/MI_INDEX\?(?:response=open_data&date=\d{8}|date=\d{8}&type=IND&response=json)|holidaySchedule\/holidaySchedule\?response=open_data&date=\d{4}0101)$/.test(url.href)) ||
     url.username ||
     url.password ||
