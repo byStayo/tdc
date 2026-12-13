@@ -6,7 +6,7 @@ import { marketInstruments, MINIMUM_PARTICIPANTS, X_STANCE_METHOD, xStanceAnalys
   type CueCounts, type LanguageCue, type XAbstentionReason } from "./bluesky.ts";
 import { CLAIM_METHOD, directFundClaim } from "./direct-fund-claims.ts";
 import { financialLexicon, type Polarity } from "./financial-lexicon.ts";
-import { financeLanguage, financeComparison } from "./fund-finance-language.ts";
+import { financeLanguage, financeComparison, EARLIER_TAG_METHOD, type EarlierTagResult } from "./fund-finance-language.ts";
 import { AFFECT_METHOD, fundAffect } from "./fund-affect.ts";
 import { fundTone, FUND_TONE_METHOD, toneCheck } from "./fund-tone.ts";
 import { languageAudit, languageShape } from "./language-audit.ts";
@@ -125,6 +125,29 @@ function accept(frame:Frame,data:unknown,cutoff:number,observedAt:number) {
   frame.state=lastAt<=cutoff-day ? "window" : !cursor.more ? "end" : null;
 }
 
+// `rows` is already ordered newest first across all funds. Once the
+// first eligible tag is selected, even an ambiguous text ends the search.
+// Exclude every author whose most recent original was already tagged.
+function earlierTags(rows:Contribution[], byText:Map<string,number>, dictionary:Polarity):EarlierTagResult|null {
+  const reached=new Set<number>(),selected=new Set<number>();
+  const scores=financeComparison();
+  let tagged=0;
+  for(const r of rows) {
+    if (byText.get(r.text)!==r.author || selected.has(r.author)) continue;
+    const latest=!reached.has(r.author);
+    reached.add(r.author);
+    if (!r.tag) continue;
+    selected.add(r.author);
+    if (latest) continue;
+    tagged++;
+    scores.add(financeLanguage(r.text,dictionary),r.affect,r.tag);
+  }
+  const result=scores.finish();
+  if(result.covered<MINIMUM_PARTICIPANTS)return null;
+  return {method:EARLIER_TAG_METHOD,affect:AFFECT_METHOD,tagged,
+    finance:{...result,paired:result.paired.covered>=MINIMUM_PARTICIPANTS?result.paired:null}};
+}
+
 // This compares language with an author's own tag across all five streams.
 // Only tag agreement is pooled. Combining fund directions would change the
 // question, especially for TLT. Never pool partial streams or stored counts.
@@ -164,7 +187,7 @@ function pooledAgreement(frames:Frame[],dictionary:Polarity|null) {
   if (tagged<MINIMUM_PARTICIPANTS) return null;
   return {method:"stocktwits-latest-author-v1",participants:people.size,tagged,strict,covered,
     matched:covered>=MINIMUM_PARTICIPANTS ? matched : null,
-    ...(dictionary?{finance:finance.finish()}:{}),
+    ...(dictionary?{finance:finance.finish(),earlierTags:earlierTags(rows,byText,dictionary)}:{}),
     affect:failed ? null : {method:AFFECT_METHOD,covered:affected,
       matched:affected>=MINIMUM_PARTICIPANTS ? agree : null,
       majority:affected>=MINIMUM_PARTICIPANTS ? Math.max(firstTag,affected-firstTag) : null}

@@ -500,3 +500,73 @@ test("the private financial language comparison uses the exact same people, drop
   await durableJSON(file,{...a,readings:a.readings.map((r,i)=>i?r:{...r,complete:false})});
   assert.equal((await checkSocialTone(root,cutoff))?.financialLanguage,null);
 });
+
+test("a disjoint sample chooses the latest tagged original before classification across all complete streams",async t=>{
+  const root=await mkdtemp(join(tmpdir(),"tdc-extra-tags-"));
+  t.after(()=>rm(root,{recursive:true,force:true}));
+  const file=join(root,".editorial","stocktwits-current.json");
+  const run=(n:number,problem?:"partial"|"copy"|"same-time"|"mixed"|"duplicate"|"reverse"|"missing"|"cross-stream"|"thin-affect")=>
+    collectStocktwits(cutoff,async url=>{
+      const index=funds.findIndex(([ticker])=>String(url).includes("/"+ticker+".json"));
+      if(problem==="partial" && index===4)return new Response("",{status:503});
+      const page=fixture(url,12,index*12);
+      for(const [j,m] of page.messages.entries()) {
+        const k=Math.floor(j/3),author=index*4+k;
+        const role=j%3;
+        const supplemental=author<n;
+        const upward=author%2===0;
+        const earlier=role===1;
+        m.user.id=94000+(problem==="cross-stream" && author===9 ? 0:author);
+        m.created_at=tick(20+role);
+        if(problem==="same-time")m.created_at=tick(20);
+        if(problem==="duplicate" && index===4 && j===0)m.id=810000;
+        m.body="$"+page.symbol.symbol+" "+(upward?"Excellent growth!":"Horrible losses.")+" "+author+" "+role;
+        m.entities.sentiment={basic:upward?"Bullish":"Bearish"};
+        if(supplemental && role===0)m.entities.sentiment=null;
+        if(supplemental && earlier && problem==="reverse")m.entities.sentiment={basic:upward?"Bearish":"Bullish"};
+        if(supplemental && earlier && author===0 && problem==="thin-affect")m.body="$SPY bullish";
+        if(supplemental && earlier && problem==="missing")m.entities.sentiment=null;
+        if(supplemental && earlier && author===0 && problem==="mixed")m.body="$SPY sell or buy?";
+        if(supplemental && earlier && author===0 && problem==="copy")m.body="$SPY Excellent growth! 1 0 https://example.org";
+        if(supplemental && role===0 && author===1 && problem==="copy")m.body="$SPY Excellent growth! 1 0";
+        if(role===2 && problem!=="missing")m.body="$"+page.symbol.symbol+" "+(upward?"Horrible losses.":"Excellent growth!")+author;
+      }
+      page.messages.sort((a,b)=>b.created_at.localeCompare(a.created_at)||b.id-a.id);
+      for(const [i,m] of page.messages.entries())if(problem!=="duplicate")m.id=810000-index*12-i;
+      return response(page);
+    },new Map([["growth",500],["losses",-550]]));
+  const a=await run(10);
+  const sample=a.pooledAgreement?.earlierTags;
+  assert.ok(sample);
+  assert.equal(a.pooledAgreement!.participants,20);
+  assert.equal(a.pooledAgreement!.tagged,10);
+  assert.equal(a.pooledAgreement!.finance?.matched,10);
+  assert.equal(sample.tagged,10);
+  assert.deepEqual(sample.finance.paired,{covered:10,finance:10,general:10,majority:5});
+  assert.equal((await run(10,"reverse")).pooledAgreement?.earlierTags?.finance.matched,0);
+  assert.equal((await run(10,"same-time")).pooledAgreement?.earlierTags?.finance.matched,10);
+  assert.equal((await run(10,"missing")).pooledAgreement?.earlierTags?.finance.matched,10);
+  assert.equal((await run(9)).pooledAgreement?.earlierTags,null);
+  assert.equal((await run(10,"mixed")).pooledAgreement?.earlierTags,null);
+  assert.equal((await run(10,"cross-stream")).pooledAgreement?.earlierTags,null);
+  const thin=(await run(10,"thin-affect")).pooledAgreement?.earlierTags;
+  assert.equal(thin?.finance.covered,10);
+  assert.equal(thin?.finance.paired,null);
+  assert.equal((await run(10,"copy")).pooledAgreement?.earlierTags,null);
+  assert.equal((await run(10,"partial")).pooledAgreement,null);
+  assert.equal((await run(10,"duplicate")).pooledAgreement,null);
+  assert.doesNotMatch(JSON.stringify(a),/Excellent|Horrible|9400|private-name|example.org/);
+  await durableJSON(file,a);
+  assert.equal((await socialStatus(root,cutoff)).earlierTags,true);
+  assert.equal((await checkSocialTone(root,cutoff))?.earlierTags?.matched,10);
+  assert.equal((await socialStatus(root,a.expiresAt)).earlierTags,false);
+  assert.equal(await checkSocialTone(root,a.expiresAt),null);
+  for(const patch of [{tagged:11},{method:"different"},{affect:"unknown"},{author:1},
+    {finance:{...sample.finance,covered:9}},{finance:{...sample.finance,paired:{...sample.finance.paired,covered:9}}},
+    {finance:{...sample.finance,paired:{...sample.finance.paired,finance:6}}}]){
+    await durableJSON(file,{...a,pooledAgreement:{...a.pooledAgreement,earlierTags:{...sample,...patch}}});
+    const result=await checkSocialTone(root,cutoff);
+    assert.equal(result?.earlierTags,null);
+    assert.ok(result?.financialLanguage);
+  }
+});

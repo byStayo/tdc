@@ -64,6 +64,12 @@ The separate `sbn-a2ff8e2-etf-language-v1` test reads one eligible text per pers
 
 Use `npm run consensus:check-social-tone` while the digest is current. Its `financialLanguage` counts compare each covered post to the author's own tag and to the most common tag within that set. For a direct comparison between VADER and the financial vocabulary, use **only** the `paired` counts. They require ten distinct people covered by both methods. Never pool readings from overlapping visits. General mood can match an author’s tag by chance and even correct interpretation says nothing about future returns.
 
+### Earlier self-tag comparison
+
+`stocktwits-latest-tagged-original-extra-v1` is separate from the existing latest-post check. It uses no extra network requests. It requires five complete, distinct streams and the private financial language dictionary. Compare only contributors whose latest eligible original on any fund was untagged. Sort by post time, then native ID, newest first. Reject language shared by different contributors, including untagged copies. Take the first remaining tagged original for each contributor across all funds. A neutral reading ends the search for that contributor. Both language methods score the exact same text without access to the tag.
+
+The `earlierTags` field of `npm run consensus:check-social-tone` is available only with at least ten **additional** people with classifiable tagged posts. They do not overlap the original tagged group. The comparison against VADER separately requires ten additional people scored by both methods. A smaller subset produces no counts or rates. The local board exposes availability only. The current private record expires with the same 24-hour sample. Self-tags do not establish independent labels or future price direction.
+
 ### Private Stocktwits classifier diagnostics
 
 The free digest records aggregate reasons when the text classifier abstains on posts from at least ten distinct authors. The reasons distinguish guarded text, an ambiguous subject and a missing directional call tied to the subject. They help locate what the parser missed without retaining a message or author in the diagnostic. Native tags stay separate from text predictions. They never supply a missing prediction. These private measurements do not enter the public social reading, archive or consensus.

@@ -565,6 +565,7 @@ export function renderStudyBoard(progress: Progress, replay: Replay, preview?: I
     ${social.stocktwitsFinance ? `<p><strong>Financial language vs. self-tags</strong> · ${text(social.stocktwitsFinance)}.
     ${social.stocktwitsFinance==="Direct comparison available"?"The direct comparison uses the same authors for both methods.":
       "A direct comparison needs ten tagged authors whose posts both methods can score."} An author’s tag describes a view. It gives no evidence of a correct forecast.</p>` : ""}
+    ${social.earlierTags ? `<p><strong>Earlier tagged posts</strong> · A separate comparison is available for authors whose latest post had no tag. Only their most recent tagged original enters this check.</p>` : ""}
     ${social.stocktwitsExpiresAt ? `<p>Stocktwits check expires ${text(new Date(social.stocktwitsExpiresAt).toLocaleString("en-US",{timeZone:"America/New_York",dateStyle:"medium",timeStyle:"short"}))} ET.</p>` : ""}` : ""}
     ${social ? renderPlatformCoverage(social.platforms) : ""}
     ${social ? renderSocialContinuity(social.continuity) : ""}

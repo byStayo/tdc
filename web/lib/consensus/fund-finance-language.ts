@@ -88,3 +88,26 @@ export function financialCheck(tagged:number,report:FinanceResult|undefined|null
   return {tagged,covered,matched,majority,coveragePct:Math.round(100*covered/tagged),
     agreementPct:Math.round(100*matched!/covered),majorityPct:Math.round(100*majority!/covered),paired};
 }
+
+// Disjoint from the original latest-post check. The newer post has no tag.
+// No supplementary count, rate or result is emitted for a thin sample.
+export const EARLIER_TAG_METHOD="stocktwits-latest-tagged-original-extra-v1";
+export type EarlierTagResult={
+  method:string; affect:string; tagged:number;
+  finance:Omit<FinanceResult,"paired"> & {paired:FinanceResult["paired"]|null};
+};
+
+export function earlierTagCheck(report:EarlierTagResult|undefined|null, remaining:number, moodMethod:string) {
+  if (!report || report.method!==EARLIER_TAG_METHOD || report.affect!==moodMethod ||
+      !Number.isSafeInteger(remaining) || remaining<n || report.tagged>remaining ||
+      Object.keys(report).sort().join()!=="affect,finance,method,tagged" || !report.finance ||
+      Object.keys(report.finance).sort().join()!=="covered,majority,matched,method,paired")return null;
+  const {paired}=report.finance;
+  if (paired!==null && (!paired || Object.keys(paired).sort().join()!=="covered,finance,general,majority" ||
+      paired.covered<n))return null;
+  // The supplement retains no smaller overlap. No general-language parent
+  // population is claimed or estimated. Check the matched subset directly.
+  const checked=financialCheck(report.tagged,{...report.finance,paired:paired ??
+    {covered:0,finance:null,general:null,majority:null}});
+  return !checked || typeof checked==="string"?null:{...checked,paired};
+}
