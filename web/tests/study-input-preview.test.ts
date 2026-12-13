@@ -33,7 +33,7 @@ test("the preview cannot create a registration, public witness or enrollment", a
   const preview = await previewStudyInputs(root, progress, edition, now);
   assert.equal(preview.session, "2026-12-14");
   assert.equal(preview.matched, 0);
-  assert.equal(preview.rows.length, 26);
+  assert.equal(preview.rows.length, 30);
   assert.ok(preview.rows.every(row => row.state === "review"));
   assert.deepEqual(await readdir(root), ["public"]);
 });

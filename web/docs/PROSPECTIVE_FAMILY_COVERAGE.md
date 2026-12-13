@@ -1,5 +1,11 @@
 # Prospective coverage by family
 
+## December 13 option turnover
+
+At 02:22:12 Eastern the publisher registered the [four-fund policy](../lib/consensus/option-pressure-policy.ts). Its first complete [historical input window](CONSENSUS_OPERATIONS.md#etf-option-turnover-and-relative-pricing) was verified at 02:22:18. Read the enrollment status with `npm run consensus:option-pressure-study -- --status`. QQQ, IWM, DIA and TLT each test whether greater call trading relative to the existing balance of open contracts adds information beyond the relative put premium. Both features use each ETF's own history. SPY retains its original term-structure test. There are now 13 policies and 30 ETF comparisons across 11 distinct families without daily market votes.
+
+Each ETF needs a genuine target-morning witness of the final pre-open edition. The saved five-fund profile and compact receipt must agree before the issue cutoff, and the new window must postdate registration. The first eligible native outcome after issue can enter training. Holdouts stay reserved. Per ETF the protocol freezes 300 training observations, 100 validation observations and 100 subsequent test observations. The one-time test requires a positive candidate coefficient, improvement above 0.01 against all three controls, positive lower confidence bounds and the preregistered multiplicity correction. A passing comparison goes to review.
+
 ## December 12 forward inventory
 
 The publisher registered a [second events comparison](../lib/consensus/inflation-odds-study-policy.ts) at 11:35:17 p.m. Eastern. The original Treasury auction comparison remains limited to TLT. The new SPY hypothesis tests whether lower implied odds of accelerating core inflation help explain the next session after controlling for the previous BLS reading. Only fresh, post-registration observations can enter. The first live replay exercised the importer and supplied no training label.

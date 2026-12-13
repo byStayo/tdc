@@ -22,6 +22,15 @@ export function latestOptionSession(cutoff: string, through: number): string {
   throw new Error("No recent completed exchange session in the options delivery window");
 }
 
+/** Check the same strictly preceding trading session for newly dated
+ * issuer evidence and current option windows. */
+export function isPriorExchangeSession(session:string, cutoff:string) {
+  try {
+    const now=Date.parse(cutoff);
+    return Number.isFinite(now) && session===latestOptionSession(cutoff,now);
+  } catch { return false; }
+}
+
 /** V2 requires the immediately preceding trading date, even on holidays.
  * Transport delay never grants an older pair another eligible entry day. */
 export function currentOptionActivity(session: string, cutoff: string, method: OptionMethod = optionMethod(cutoff)): boolean {

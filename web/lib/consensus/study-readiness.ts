@@ -6,11 +6,13 @@ import { EARNINGS_STUDY_POLICY } from "./earnings-study.ts";
 import { ETF_FLOW_STUDY_POLICY } from "./etf-flow-study-policy.ts";
 import { digest } from "./history.ts";
 import { resamplesForAlpha } from "./learning-audit.ts";
+import { OPTION_PRESSURE_POLICY } from "./option-pressure-policy.ts";
 import { PREMARKET_STUDY_POLICY } from "./premarket-study-policy.ts";
 import { PROSPECTIVE_FAMILY_RULES } from "./prospective-family-features.ts";
 import { readResearchReceipt } from "./research-price-capture.ts";
 import { JOINT_RETAIL_POLICY } from "./retail-joint-model.ts";
 import { publisherSecondaryStudies } from "./secondary-studies.ts";
+import type { Family } from "./types.ts";
 import type { Fitted, StudyFund, StudyPolicy, scoreSecondary } from "./secondary-study-model.ts";
 import { INFLATION_ODDS_POLICY } from "./inflation-odds-study-policy.ts";
 import { TWSE_SECTOR_STUDY_POLICY } from "./twse-sector-study-policy.ts";
@@ -28,13 +30,26 @@ const scopes = {
   retail: JOINT_RETAIL_POLICY.instruments, premarket: PREMARKET_STUDY_POLICY.instruments,
   "fund-flows": ETF_FLOW_STUDY_POLICY.instruments, analysts: ANALYST_STUDY_POLICY.instruments,
   institutions: DEALER_STUDY_POLICY.instruments, international: TWSE_SECTOR_STUDY_POLICY.instruments,
+  "option-pressure": OPTION_PRESSURE_POLICY.instruments,
   "inflation-odds": INFLATION_ODDS_POLICY.instruments,
   events: AUCTION_DISPERSION_POLICY.instruments, earnings: EARNINGS_STUDY_POLICY.instruments,
   technicals: PROSPECTIVE_FAMILY_RULES.filter(r => r.family === "technicals").map(r => r.instrument),
   options: PROSPECTIVE_FAMILY_RULES.filter(r => r.family === "options").map(r => r.instrument),
   news: PROSPECTIVE_FAMILY_RULES.filter(r => r.family === "news").map(r => r.instrument),
 } satisfies Record<Entry["name"], readonly StudyFund[]>;
-const familyOf = (name: Entry["name"]) => name === "fund-flows" ? "capital" : name === "inflation-odds" ? "events" : name;
+const familyOf = (name: Entry["name"]) => name === "fund-flows" ? "capital" : name === "inflation-odds" ? "events" : name === "option-pressure" ? "options" : name;
+/** Public scope is fixed by the registered policies. No private counts,
+ * stage, paths, source details or test outcomes are read by this function. */
+export function prospectiveStudyScope() {
+  const rows=publisherSecondaryStudies.flatMap(({name})=>
+    (scopes[name] as readonly StudyFund[]).map(instrument=>({
+      family:familyOf(name) as Family,instrument,horizon:"daily" as const,
+    })));
+  if (new Set(rows.map(r=>[r.family,r.instrument,r.horizon].join("/"))).size!==rows.length)
+    throw Error("Multiple studies address the same ETF, horizon and family. Review overlapping coverage.");
+  return rows;
+}
+
 const inactive = (name: Entry["name"], instrument: StudyFund, stage = "private_evidence_needs_review") => ({
   family: familyOf(name), instrument, horizon: "daily" as const, stage, registeredAt: null as string | null,
   enrolled: null, confirmed: null, train: null, validation: null, test: null, remaining: null,

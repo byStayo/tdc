@@ -16,7 +16,8 @@ export function validateSourceCitation(value: string): void {
   try { url = new URL(value); }
   catch { throw new Error("Unsafe public source URL"); }
   if (url.protocol !== "https:" || !HOSTS.has(url.hostname) || url.port || url.username || url.password ||
-      (url.hostname === "sentisense.ai" && url.href !== "https://sentisense.ai/docs/api/analyst-ratings/") ||
+      (url.hostname === "sentisense.ai" && !["https://sentisense.ai/docs/api/analyst-ratings/",
+        "https://sentisense.ai/docs/api/options/"].includes(url.href)) ||
       (url.hostname === "predictionmarketspicks.com" &&
         !/^https:\/\/predictionmarketspicks\.com\/tools\/(?:inflation-tracker|fed-rate-tracker\/divergence)$/.test(url.href)) ||
       (url.hostname === "data.gov.tw" && !/^https:\/\/data\.gov\.tw\/dataset\/(11555|11761)$/.test(url.href)) ||

@@ -10,6 +10,7 @@ import { outcomeWindowSessions } from "./evaluation.ts";
 import { availableExchangeSessions, exchangeSession, REVIEWED_EXCHANGE_THROUGH } from "./exchange-calendar.ts";
 import { latestFirstRateSession } from "./firstrate.ts";
 import { digest, validateSnapshot } from "./history.ts";
+import { optionPressureInput } from "./option-pressure-study.ts";
 import { inflationOddsInput } from "./inflation-odds-study.ts";
 import { volatilityDisagreement } from "./market-history-volatility.ts";
 import { readPreviousPremarketFeature } from "./previous-premarket-features.ts";
@@ -77,6 +78,7 @@ export async function previewStudyInputs(root: string, progress: Progress, editi
   const session = outcomeWindowSessions(snapshot.issuedAt, "daily", dates)[0] ?? null;
   const clock = session && exchangeSession(session);
   const lanes = new Map<FeatureLane, ReturnType<typeof previewFamilyInputs>>();
+  const optionChecks=new Map<string,ReturnType<typeof optionPressureInput>>();
   const check = async ({ family, instrument, registeredAt, stage }: Cohort): Promise<Result> => {
     if (!registeredAt || registeredAt > asOf || stage === "private_evidence_needs_review")
       return review("Check the private registration and phase records.");
@@ -84,6 +86,13 @@ export async function previewStudyInputs(root: string, progress: Progress, editi
     if (clock.openAt <= asOf) return missing("This open has passed. A newer public edition is required.");
     if (Date.parse(clock.closeAt) - Date.parse(clock.openAt) !== 390 * 60000)
       return calendar("The registered comparison requires a full session.");
+    if (family==="options" && instrument!=="SPY") {
+      if (!optionChecks.has(registeredAt)) optionChecks.set(registeredAt,optionPressureInput(root,snapshot,session,registeredAt));
+      const result=await optionChecks.get(registeredAt)!;
+      if (result.reason==="clock") return missing("Use a newly captured window for the prior session after registration.");
+      if (result.reason==="missing") return missing("Publish the five verified option windows for the preceding session.");
+      return result.reason===null && result.points.some(p=>p.instrument===instrument) ? matched : failed;
+    }
     const lane = laneOf(family);
     if (lane) {
       if (!lanes.has(lane)) lanes.set(lane, previewFamilyInputs(root, snapshot, session, lane));

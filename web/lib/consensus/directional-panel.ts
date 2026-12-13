@@ -2,7 +2,7 @@ import { asIssuedConsensus } from "./as-issued.ts";
 import { effectiveStatus, signalScore, ENGINE_VERSION } from "./engines/v2.ts";
 import { exchangeSession, hasReviewedCalendar } from "./exchange-calendar.ts";
 import { FAMILIES } from "./registry.ts";
-import { currentOptionActivity } from "./option-activity-clock.ts";
+import { currentOptionActivity, isPriorExchangeSession } from "./option-activity-clock.ts";
 import { newYorkDate } from "./time.ts";
 import { INSTRUMENTS, type Family, type Instrument, type Signal, type Snapshot } from "./types.ts";
 
@@ -10,7 +10,9 @@ import { INSTRUMENTS, type Family, type Instrument, type Signal, type Snapshot }
 // fitted model or changes any production vote. A revision needs a new policy ID.
 // v2 adds the fixed SPY contrast only when this new source was actually issued.
 // No older snapshot has it and no old comparison is replaced or backfilled.
-export const PANEL_VERSION = "daily-evidence-balance-v2";
+// v3 uses newly issued option and issuer panels only in formerly empty
+// cells. Never fill an earlier observation with data from a later issue.
+export const PANEL_VERSION = "daily-evidence-balance-v3";
 export type PanelScore = -1 | 0 | 1 | null;
 export type PanelRow = {
   id: Family;
@@ -112,7 +114,13 @@ export function directionalPanel(snapshot: Snapshot, instrument: Instrument, ent
           return { rule:"matched-options-volume", score:sign(50-pair.putPercent), kind:"observed",
             reason:"Puts accounted for " + pair.putPercent + "% of volume in one matched pair. Call-heavy volume counts positively. Buyer intent is unknown.",
             sources:[{id:"opra-"+instrument,title:instrument+" matched options",observed:sample.session,url:sample.source,attribution:"Market History · matched OPRA volume, calculated by The Daily Consensus."}] };
-        return pending("No current term spread or matched put and call volumes for this scope.");
+        const window=read("etf-option-profile-"+instrument.toLowerCase()), point=window?.series.at(-1);
+        if (!market && window && point && Number.isSafeInteger(point.value) && point.value>=1 && point.value<=5 &&
+            isPriorExchangeSession(point.date,at) &&
+            (!entryAt || isPriorExchangeSession(point.date,entryAt)))
+          return measured("relative-option-turnover",3-point.value,
+            "Put trading relative to open interest ranked in band "+point.value+" of 5. The lower two bands favor calls and the upper two favor puts. Trade intent is unknown.",window);
+        return pending("No current term spread, matched option pair or fund turnover comparison.");
       }
       case "technicals":
       case "premarket": {
@@ -172,6 +180,12 @@ export function directionalPanel(snapshot: Snapshot, instrument: Instrument, ent
         return pending("An event date alone carries no direction. Needs measured auction or rate expectations.");
       }
       case "analysts": {
+        const targets=read("issuer-price-target-breadth"), point=targets?.series.at(-1);
+        if ((instrument==="SPY" || instrument==="QQQ") && targets && point && finite(point.value) && Math.abs(point.value)<=100 &&
+            isPriorExchangeSession(point.date,at) &&
+            (!entryAt || isPriorExchangeSession(point.date,entryAt)))
+          return measured("issuer-target-breadth",point.value,targets.summary+
+            " The comparison follows the majority of target changes in these shared holdings.",targets);
         const s=read("quantisnow-monthly-ratings"), latest=s?.series.at(-1);
         return market && s && latest && latest.date.slice(0,7)<newYorkDate(at).slice(0,7) && latest.value>=0 && latest.value<=100 ?
           measured("ratings-breadth",latest.value-50,format(latest.value)+"% of upgrades and downgrades in " + latest.date.slice(0,7) + " were upgrades. Above half counts positively.",s)

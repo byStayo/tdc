@@ -19,7 +19,7 @@ const steps: Record<Family, string> = {
   social: "Restore X search and Instagram caption access. Verify consent, meet the sample minimum and test classifications against independent labels.",
   retail: "Test each new NY Fed household outlook against the next eligible equity ETF session.",
   institutions: "Test changes in long-term Treasury dealer holdings against TLT. Weekly positioning alone cannot supply a daily vote.",
-  options: "Compare the SPY volatility term structure with VIX rank on new sessions.",
+  options: "Test volatility across maturities for SPY. Compare option turnover with the put premium for the other four ETFs.",
   technicals: "Verify the price history and corporate actions for the one-day and five-day equity trend comparison.",
   premarket: "Verify the previous premarket move and closing range before the next open. Test both against that session’s outcome.",
   events: "Test inflation odds against the next SPY session and Treasury auction spreads against the next TLT session.",
@@ -113,7 +113,7 @@ function Validation({ data }: { data: Roadmap }) {
 
 export default function RoadmapBoard({ data, monitor }: { data: Roadmap; monitor: SessionMonitor }) {
   const params = useSearchParams();
-  const [filter, setFilter] = useState<Stage | "all" | "changed">("all");
+  const [filter, setFilter] = useState<Stage | "all" | "changed" | "study">("all");
   const instrument = INSTRUMENTS.find(v => v === params.get("scope")) ?? "MARKET";
   const horizon = HORIZONS.find(v => v === params.get("horizon")) ?? "daily";
   const view = data.views.find(v => v.instrument === instrument && v.horizon === horizon)!;
@@ -121,7 +121,13 @@ export default function RoadmapBoard({ data, monitor }: { data: Roadmap; monitor
   const change = (f: Row) => f.before !== null && f.before !== f.stage;
   const changed = view.families.filter(change);
   const previous = data.previous;
-  const shown = view.families.filter(f => filter === "all" || (filter === "changed" ? change(f) : f.stage === filter)).sort(stageOrder);
+  const studyFunds = (family: Family) => INSTRUMENTS.filter(symbol => data.studyScope.some(row =>
+    row.family === family && row.instrument === symbol && row.horizon === horizon));
+  const inStudy = (row: Row) => instrument === "MARKET" ? studyFunds(row.id).length > 0 : studyFunds(row.id).includes(instrument);
+  const studies = view.families.filter(inStudy);
+  const dailyFilter = horizon === "daily" && filter === "study";
+  const shown = (dailyFilter ? studies : view.families.filter(f => filter === "all" || filter === "study" ||
+    (filter === "changed" ? change(f) : f.stage === filter))).sort(stageOrder);
   const inputs = data.inputs.filter(i => i.instruments.includes(instrument));
   function select(key: string, value: string) {
     const url = new URL(window.location.href);
@@ -173,6 +179,7 @@ export default function RoadmapBoard({ data, monitor }: { data: Roadmap; monitor
           {(["all", "missing", "context", "voting", "changed"] as const).map(f => <button key={f} onClick={() => setFilter(f)} aria-pressed={filter === f}>
             {f === "all" ? "All" : f === "changed" ? "Changed" : labels[f]} <span>{f === "all" ? view.families.length : f === "changed" ? changed.length : count(f)}</span>
           </button>)}
+          {horizon === "daily" && <button onClick={()=>setFilter("study")} aria-pressed={dailyFilter}>Forward tests <span>{studies.length}</span></button>}
         </div>
       </div>
       <p>{previous && <>{changed.length} {changed.length === 1 ? "family changed" : "families changed"} status since <a href={archive(previous.id)}>{date(previous.issued, true)}</a>. </>}
@@ -183,7 +190,12 @@ export default function RoadmapBoard({ data, monitor }: { data: Roadmap; monitor
         {shown.map(f => {
           const sources = inputs.filter(i => i.family === f.id);
           const voting = f.contributors.map(id => sources.find(i => i.id === id)!.title);
-          const hasStudy = data.studies.some(id => id === f.id);
+          const funds = studyFunds(f.id);
+          const hasStudy = inStudy(f);
+          const next = f.id === "options" && horizon === "daily" && instrument !== "MARKET"
+            ? instrument === "SPY" ? "Test the gap between short and long volatility against the VIX rank."
+              : "Test whether option trading relative to open interest adds information beyond the put premium."
+            : steps[f.id];
           return <details className={s.row} key={f.id}>
             <summary>
               <strong>{f.label}</strong>
@@ -192,13 +204,13 @@ export default function RoadmapBoard({ data, monitor }: { data: Roadmap; monitor
               <span className={s.timeline} role="img" aria-label={f.stages.map((stage,i) => date(data.dates[i].issued) + " " + labels[stage]).join(", ")}>
                 {f.stages.map((stage,i) => <i className={s[stage]} key={data.dates[i].id} title={date(data.dates[i].issued) + " · " + labels[stage]}/>)}
               </span>
-              <span className={s.action}>{f.score === null ? steps[f.id] : <>Score {signed(f.score)} from {voting.length} {voting.length === 1 ? "reading" : "readings"}.</>}</span>
+              <span className={s.action}>{dailyFilter ? <>Daily test · {funds.join(", ")}<br/>{next}</> : f.score === null ? next : <>Score {signed(f.score)} from {voting.length} {voting.length === 1 ? "reading" : "readings"}.</>}</span>
               <ChevronDown className={s.chevron} size={16} aria-hidden="true"/>
             </summary>
             <div className={s.inside}>
               {change(f) && <p>The previous issue marked this family “{labels[f.before!]}”.</p>}
               {voting.length > 0 ? <p>Contributing inputs include {voting.join(", ")}.</p> :
-                <p>{hasStudy ? "A prospective ETF study is tracking this family. Any new voting rule needs independent testing and approval for this horizon." :
+                <p>{hasStudy ? `Daily forward test for ${new Intl.ListFormat("en-US").format(funds)}. A voting rule requires independent validation and review.` :
                   f.id === "social" ? "Social stays outside the vote. An aggregate requires at least ten eligible authors." : "No eligible score for this instrument and horizon."}</p>}
               {["technicals","premarket"].includes(f.id) && <a href="#connections">Review the separate session checks <ArrowRight size={14}/></a>}
               <ul>{sources.map(input => <li key={input.id}>
@@ -213,7 +225,7 @@ export default function RoadmapBoard({ data, monitor }: { data: Roadmap; monitor
         {shown.length === 0 && <p className={s.empty}>No families match this filter. <button onClick={() => setFilter("all")}>Show all families</button></p>}
       </div>
       <p className={s.note}>Each strip shows the last issue on each of {data.dates.length} publication dates under the same rules, oldest first.
-        { " " }{data.studies.length} families have prospective ETF studies. A study can cover a different fund or horizon.</p>
+        { " " }{data.studyScope.length} daily ETF tests cover {data.studies.length} families. The forward tests filter follows your selected fund.</p>
     </section>
     <Checks monitor={monitor}/>
     <Validation data={data}/>

@@ -14,6 +14,8 @@ import { visibleSessionRanges } from "../lib/consensus/regular-session-range.ts"
 import { loadTltPremarket } from "../lib/consensus/market-history-premarket.ts";
 import { loadTltClosingTrend } from "../lib/consensus/tlt-close-preparation.ts";
 import { REVENUE_ID, TARGET_ID, replaceAnalystPanel } from "../lib/consensus/issuer-analyst.ts";
+import { hasProfiles, replaceOptionProfiles } from "../lib/consensus/option-profile.ts";
+import { optionProfiles } from "../lib/consensus/option-profile-source.ts";
 import { issuerPanel } from "../lib/consensus/issuer-analyst-source.ts";
 import { INTERNATIONAL_ID, replaceInternationalFunds } from "../lib/consensus/international-equity.ts";
 import { loadInternationalFunds } from "../lib/consensus/international-equity-source.ts";
@@ -164,6 +166,13 @@ if (!scoped || sessionInputs || analystOnly || snapshot.signals.some(s => s.id==
   const daily = await issuerPanel(root,snapshot);
   if (daily.length || snapshot.signals.some(s => s.id===TARGET_ID || s.id===REVENUE_ID))
     snapshot = replaceAnalystPanel(snapshot,daily);
+}
+if (!scoped || sessionInputs || snapshot.signals.some(hasProfiles)) {
+  const profiles = await optionProfiles(root,snapshot.cutoff).catch(()=>{
+    console.error("ETF option profile originals could not be verified. Withholding all five.");
+    return [];
+  });
+  if (profiles.length || snapshot.signals.some(hasProfiles)) snapshot=replaceOptionProfiles(snapshot,profiles);
 }
 snapshot = applyScoringPolicy(snapshot);
 snapshot = freezeConsensus(snapshot);

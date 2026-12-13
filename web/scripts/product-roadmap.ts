@@ -85,7 +85,7 @@ export async function productRoadmap(root: string, snapshot: Snapshot, history: 
     priceGaps: checkedPriceGaps(performance.priceGaps, product.priceDueByInstrument, product.asOf),
     models, targets: product.targets, settled: product.settledRecords, selected: product.selected, due: product.due,
     awaiting: product.future, calendarMissing: product.calendarMissing, completeDays: product.completeDailyCohorts,
-    calls: product.calls, studies: product.forwardFamilies, reports: product.editorial, editions: product.editions,
+    calls: product.calls, studies: product.forwardFamilies, studyScope: product.studyScope, reports: product.editorial, editions: product.editions,
     inputs: snapshot.signals.map(s => {
       const row = lookup.get(s.id);
       if (!row) throw new Error("Unknown roadmap input");

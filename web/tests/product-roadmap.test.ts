@@ -41,6 +41,18 @@ test("the roadmap reconciles every view to the published votes and evaluated out
   const roadmap = await productRoadmap(root, current, snapshots, inputs, views, product);
   assert.equal(roadmap.views.length, 18);
   assert.equal(roadmap.models.length, 15);
+  assert.equal(roadmap.studies.length,11);
+  assert.equal(roadmap.studyScope.length,30);
+  const covered=(family:string)=>roadmap.studyScope.filter(r=>r.family===family).map(r=>r.instrument).sort();
+  assert.deepEqual(covered("options"),["DIA","IWM","QQQ","SPY","TLT"]);
+  assert.deepEqual(covered("events"),["SPY","TLT"]);
+  assert.deepEqual(covered("social"),[]);
+  for (const r of roadmap.studyScope) {
+    assert.deepEqual(Object.keys(r).sort(),["family","horizon","instrument"]);
+    assert.ok(roadmap.studies.includes(r.family));
+    assert.equal(r.horizon,"daily");
+  }
+  assert.ok(roadmap.studies.every(f=>roadmap.views[0].families.some(r=>r.id===f)));
   assert.equal(roadmap.models.filter(m => m.active).length, product.activeModels);
   assert.equal(roadmap.dates.at(-1)?.id, current.id);
   const previous = snapshots.filter(s => s.engineVersion === current.engineVersion && s.issuedAt < current.issuedAt).at(-1);

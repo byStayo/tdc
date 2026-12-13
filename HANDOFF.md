@@ -1,3 +1,9 @@
+## December 13 at 2:27 a.m. Eastern · Options and test coverage
+
+Retained five complete 252-session [options histories](web/docs/CONSENSUS_OPERATIONS.md#etf-option-turnover-and-relative-pricing). All latest observations matched the original December 11 receipts. Independent exact-ratio calculations reproduced 15 of 15 bands. The offline replay passed. Four [additional studies](web/docs/PROSPECTIVE_FAMILY_COVERAGE.md#december-13-option-turnover) were registered before the complete window and matched the intended Monday target in a dry run. A real morning witness and settlement are still required. Every earlier study, holdout and original score is unchanged.
+
+The private intake and roadmap now share the same policy-to-family mapping. The roadmap's daily filter shows 30 ETF comparisons across 11 families. The integrated candidate added analyst comparisons for SPY and QQQ and options comparisons for DIA and TLT. A replay against the latest archive kept all 18 score vectors unchanged. Targeted tests and strict TypeScript passed. These changes await the reviewed public release.
+
 ## December 13 at 2:07 a.m. Eastern · Analyst and earnings connections
 
 The weekday data pass now checks ten SentiSense originals for five issuers. The [target and revenue checks](web/docs/CONSENSUS_OPERATIONS.md#analyst-targets-and-revenue-expectations) passed on real files. Refreshed NVIDIA guidance against the SEC exhibit. Replayed these two observations, the international comparison and TLT closing auctions together against the last edition. All 18 market and fund score sets stayed identical. The new inputs are observations pending release and prospective validation. No new votes or changes to earlier editions. The SentiSense key still needs the owner's Keep action before expiry.

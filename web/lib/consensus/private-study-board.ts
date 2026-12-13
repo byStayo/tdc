@@ -153,7 +153,8 @@ export function renderStudyBoard(progress: Progress, replay: Replay, preview?: I
   };
   const groups = [...new Set(progress.rows.map(r => r.family))].map(family => {
     const rows = progress.rows.filter(r => r.family === family);
-    return `<details open id="study-${text(family)}"><summary>${text(label(family))}</summary>${rows.map(r => `<div class="study"><b>${text(r.instrument)}</b>
+    const rule=family==="options" ? "<p>SPY compares short and long volatility against the VIX rank. The other four funds test option turnover against the relative put volatility premium. Each test has its own eligible sessions.</p>" : "";
+    return `<details open id="study-${text(family)}"><summary>${text(label(family))}</summary>${rule}${rows.map(r => `<div class="study"><b>${text(r.instrument)}</b>
       <div><strong>${text(stages[r.stage] ?? r.stage)}</strong><br>${text(r.confirmed)} confirmed · ${text(r.enrolled)} enrolled</div>
       <div>Training <b>${ratio(r.train,300)}</b><br>Validation ${ratio(r.validation,100)} · Test ${ratio(r.test,100)}</div>
       <div>${r.blockers.map(text).join(" ") || "Review the verified inputs and frozen decision before any release."}</div>

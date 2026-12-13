@@ -36,6 +36,7 @@
     "consensus:analyst-study": "node --experimental-strip-types scripts/retail-joint.ts --analysts",
     "consensus:taiwan-sector-study": "node --experimental-strip-types scripts/retail-joint.ts --international",
     "consensus:family-study-status": "node --experimental-strip-types scripts/retail-joint.ts --all",
+    "consensus:option-pressure-study": "node --experimental-strip-types scripts/retail-joint.ts --option-pressure",
     "consensus:inflation-odds-study": "node --experimental-strip-types scripts/retail-joint.ts --inflation-odds",
     "consensus:auction-dispersion-study": "node --experimental-strip-types scripts/retail-joint.ts --events",
     "consensus:dealer-study": "node --experimental-strip-types scripts/retail-joint.ts --institutions",

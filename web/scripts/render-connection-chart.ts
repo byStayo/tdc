@@ -199,9 +199,9 @@ function currentProduct(product: Product, snapshot: Snapshot, readings: Reading[
       const status = input.score !== null ? '<span class="voting">Voted</span>' : input.available ? 'Observed only' : 'No current input';
       return '<td data-label="' + v.horizon + '">' + status + '</td>';
     }).join("");
-    const studied = product.forwardFamilies.some(id => id === family.id);
+    const studied = product.studyScope.filter(r => r.family === family.id).map(r=>r.instrument);
     return '<tr><th scope="row">' + escape(family.label) + '</th><td data-label="Current inputs">' + family.available + '/' +
-      family.expected + '</td>' + cells + '<td data-label="Prospective ETF study">' + (studied ? 'Connected' : '—') + '</td></tr>';
+      family.expected + '</td>' + cells + '<td data-label="Prospective ETF study">' + (studied.length ? escape(studied.join(", ")) : '—') + '</td></tr>';
   }).join("");
   return '<section id="product"><h2>Features and operating status</h2><p>Issue inputs are dated at the cutoff. The model and settlement report was evaluated ' +
     stamp(product.asOf) + '.</p><table><thead><tr><th scope="col">Feature</th><th scope="col">Verified in the release</th></tr></thead><tbody>' + grid +
@@ -210,7 +210,7 @@ function currentProduct(product: Product, snapshot: Snapshot, readings: Reading[
     prices + '</tbody></table><p>' + product.completeDailyCohorts + ' input-eligible daily sessions have settled for all five ETFs. Across the archive, ' +
     product.due + ' elapsed targets await prices and ' + product.future + ' have future exits. ' + product.calendarMissing + ' await calendar coverage and ' +
     product.unaccounted + ' are unaccounted for.</p>' + outcomeTable + '</section><section id="family-status"><h2>Which families voted</h2>' +
-    '<p>Votes are for the broad market at publication. A connected prospective study can pair a witnessed input with a later return for one or more ETFs.</p>' +
+    '<p>Votes are for the broad market at publication. The last column lists each ETF with a daily test of that family. A study pairs a witnessed input with a later return.</p>' +
     '<table><thead><tr><th scope="col">Family</th><th scope="col">Current inputs</th>' +
     horizons.map(v => '<th scope="col">' + escape(v.horizon) + '</th>').join("") +
     '<th scope="col">Prospective ETF study</th></tr></thead><tbody>' + familyRows + '</tbody></table></section>';
