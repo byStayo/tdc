@@ -6,6 +6,7 @@ import { durableJSON } from "../lib/publication-storage.ts";
 import { digest } from "../lib/consensus/history.ts";
 import { TREASURY_CURVE_ID } from "../lib/treasury-curve-editorial.ts";
 import { completedListingWindow, reviewListingWindow } from "../lib/consensus/listing-comparison.ts";
+import { collectInternationalFunds } from "../lib/consensus/international-equity-source.ts";
 import { collectSessionMonitor } from "../lib/consensus/session-monitor.ts";
 import { prepareKibotPrimary } from "../lib/consensus/kibot-eod-primary.ts";
 import { prepareFirstRateRanges } from "../lib/consensus/firstrate-ranges.ts";
@@ -82,6 +83,9 @@ try {
   // Check both keyless sources in public-only mode too. Only the explicit
   // review command writes the public monitor, never daily preparation.
   const sessionMonitor = await collectSessionMonitor(PROJECT_ROOT).catch(() => null);
+  const internationalEquities = await collectInternationalFunds(PROJECT_ROOT)
+    .then(s => ({status: s.status, session: s.series[0].date, funds: s.metrics.length, receipt: s.source.sha256}))
+    .catch(() => ({status: "unavailable"}));
   const tltCoreRange = mode.freePriceAccount ?
     await prepareTltCoreRange(PROJECT_ROOT).catch(()=>({status:"unverified"})) : {status:"skipped_public_only"};
   // Batch official closing executions once per completed week. Never feed the comparison to settlement or scoring.
@@ -140,6 +144,7 @@ try {
     firstRate,
     priorPremarket,
     sessionMonitor,
+    internationalEquities,
     listingComparison,
     tltAuctionTrend,
     tltPremarket,

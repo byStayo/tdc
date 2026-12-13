@@ -13,6 +13,8 @@ import { loadDailySessionRanges } from "../lib/consensus/firstrate-ranges.ts";
 import { visibleSessionRanges } from "../lib/consensus/regular-session-range.ts";
 import { loadTltPremarket } from "../lib/consensus/market-history-premarket.ts";
 import { loadTltClosingTrend } from "../lib/consensus/tlt-close-preparation.ts";
+import { INTERNATIONAL_ID, replaceInternationalFunds } from "../lib/consensus/international-equity.ts";
+import { loadInternationalFunds } from "../lib/consensus/international-equity-source.ts";
 import { loadTltAuctionTrend } from "../lib/consensus/tlt-auction-source.ts";
 import { newestTltTrend, TLT_AUCTION_TREND } from "../lib/consensus/tlt-auction-trend.ts";
 import { pendingSettledTltInputs, TLT_CLOSE_ID } from "../lib/consensus/tlt-close-signal.ts";
@@ -127,6 +129,14 @@ if (updateSessions) {
   snapshot = { ...snapshot, signals, sourcesAttempted: technicalsOnly || (sessionInputs && !withFlows) ? 3 : snapshot.sourcesAttempted + 3,
     collectionErrors: [...snapshot.collectionErrors.filter(msg => !msg.startsWith("daily-prices:")),
       ...(missing ? [`daily-prices: ${missing.instruments.join(", ")}. ${missing.summary}`] : [])] };
+}
+// Reuse one verified regular delivery. An older session cannot follow a
+// scoped refresh into a later day under the previous session's label.
+const international = snapshot.signals.find(s => s.id === INTERNATIONAL_ID);
+if (!scoped || sessionInputs || international) {
+  const funds = await loadInternationalFunds(root, snapshot.cutoff).catch(() => null);
+  if (!scoped || sessionInputs || funds?.source.sha256 !== international?.source.sha256)
+    snapshot = replaceInternationalFunds(snapshot, funds);
 }
 const premarket = updateSessions ? (await Promise.all([
   loadFirstRatePremarket(root, snapshot.cutoff).catch(() => []),

@@ -36,6 +36,7 @@ import { RANGE_POLICY_V2, validateSessionRanges } from "./regular-session-range.
 import { validateEventOdds } from "./event-odds.ts";
 import { TREASURY_AWARD_ID, validateTreasuryAuctionObservation } from "./treasury-auction-observation.ts";
 import { validateTltCloseSignal } from "./tlt-close-signal.ts";
+import { INTERNATIONAL_ID, validateInternationalFunds } from "./international-equity.ts";
 import { TLT_AUCTION_TREND, validateAuctionTrend } from "./tlt-auction-trend.ts";
 import { validateOrderActivity } from "./order-activity.ts";
 import { validateFuturesOptions } from "./futures-options.ts";
@@ -192,6 +193,7 @@ export function validateSnapshot(snapshot: Snapshot, mode: "candidate" | "archiv
   }
   validateSessionSignals(snapshot.signals, snapshot.cutoff);
   validateAuctionTrend(snapshot.signals, snapshot.cutoff);
+  validateInternationalFunds(snapshot.signals, snapshot.cutoff);
   validateFirstRateBreadth(snapshot.signals);
   validatePremarketBreadth(snapshot.signals, snapshot.cutoff);
   for (const catalyst of snapshot.catalysts) {
@@ -555,6 +557,10 @@ export async function publishSnapshot(
   try {
     await assertNoPendingEvaluation(root);
     await verifySessionOriginals(root, snapshot.signals, snapshot.cutoff);
+    if (snapshot.signals.some(s => s.id === INTERNATIONAL_ID)) {
+      const { verifyInternationalOriginals } = await import("./international-equity-source.ts");
+      await verifyInternationalOriginals(root, snapshot.signals, snapshot.cutoff);
+    }
     if (snapshot.signals.some(s => s.id===TLT_AUCTION_TREND)) {
       const { verifyTltAuctionOriginals } = await import("./tlt-auction-source.ts");
       await verifyTltAuctionOriginals(root,snapshot.signals,snapshot.cutoff);

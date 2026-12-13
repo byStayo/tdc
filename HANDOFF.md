@@ -1,3 +1,7 @@
+## December 13 at 1:38 a.m. Eastern · International equities
+
+Real [dollar-denominated fund readings](web/docs/CONSENSUS_OPERATIONS.md#international-equity-funds) now feed the daily preparer and reviewed publisher. The five public, keyless sources supplied 500 complete observations spanning July 23 through December 11. The Friday broad fund gained 0.3% from open to close. Three of four regional funds rose and one rounded to flat. The group replays offline and rejects a changed hash. The 26 relevant tests and TypeScript check passed. The [fixed five-ETF historical comparison](web/docs/INTERNATIONAL_EQUITY_STUDY.md) precedes acquisition of older history. No direction, settlement or production release yet.
+
 ## December 13 at 1:30 a.m. Eastern · TLT closing auctions
 
 The publisher can now recover one- and five-session moves from the [verified Nasdaq auction window](web/docs/CONSENSUS_OPERATIONS.md#tlt-closing-auction-trend). The 16 sessions through December 11 passed regular-price, split, early-close and distribution checks including December 1. The source replay reproduced +0.3% and +1.6% respectively and rejected a changed fingerprint. An earlier five-session extension failed the source check, so twenty sessions and volatility remain unavailable. Do not retry a guarded request. No TLT open, overdue label, vote or holdout was changed. The first 37 related tests and type check passed. The final duplicate-source check passed with 24 targeted tests. Public publication is pending the next reviewed edition.
