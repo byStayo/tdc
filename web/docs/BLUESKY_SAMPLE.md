@@ -56,6 +56,14 @@ Run the [VADER JavaScript port](https://github.com/vaderSentiment/vaderSentiment
 
 On that same complete, deduplicated set, compare positive and negative wording with the author's own tag. For the posts with both, count agreement and the size of the larger tag group. The latter measures what selecting the most common tag in hindsight would achieve. Require ten pairs before showing either count or rate. Keep the two tag directions, word scores and all source text out of this result. A general mood can be about anything in a post. The private board shows availability only. The command reports sample agreement until expiry. Neither supplies an ETF return, independent annotation or vote.
 
+### Financial language and matched comparisons
+
+The first owner-side digest caches the unmodified [SentiBigNomics dictionary](https://github.com/consose/SentiBigNomics/blob/a2ff8e2ea9936848ef9562b9e4db6dfed9588ad4/python/senti_bignomics.py) and [Apache 2.0 licence](https://github.com/consose/SentiBigNomics/blob/a2ff8e2ea9936848ef9562b9e4db6dfed9588ad4/LICENSE) from the same commit. Subsequent passes verify the SHA-256 of both. The parser accepts 7,295 unique signed literals. It never executes downloaded code. A broken or absent dictionary withholds the finance comparison only.
+
+The separate `sbn-a2ff8e2-etf-language-v1` test reads one eligible text per person across the five complete streams. It removes cashtags, handles and links. It abstains on ambiguity, questions and negation. Explicit trading phrases have priority over individual words. Otherwise each distinct term counts once. The listed market verbs receive ±0.7, other words keep their vocabulary values, and scores strictly between −0.2 and 0.2 abstain. This tests language, including descriptions of price moves. It supplies no trading call, independent human annotation or training record.
+
+Use `npm run consensus:check-social-tone` while the digest is current. Its `financialLanguage` counts compare each covered post to the author's own tag and to the most common tag within that set. For a direct comparison between VADER and the financial vocabulary, use **only** the `paired` counts. They require ten distinct people covered by both methods. Never pool readings from overlapping visits. General mood can match an author’s tag by chance and even correct interpretation says nothing about future returns.
+
 ### Private Stocktwits classifier diagnostics
 
 The free digest records aggregate reasons when the text classifier abstains on posts from at least ten distinct authors. The reasons distinguish guarded text, an ambiguous subject and a missing directional call tied to the subject. They help locate what the parser missed without retaining a message or author in the diagnostic. Native tags stay separate from text predictions. They never supply a missing prediction. These private measurements do not enter the public social reading, archive or consensus.

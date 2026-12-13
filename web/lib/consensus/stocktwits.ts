@@ -5,6 +5,8 @@ import { durableJSON } from "../publication-storage.ts";
 import { marketInstruments, MINIMUM_PARTICIPANTS, X_STANCE_METHOD, xStanceAnalysis,
   type CueCounts, type LanguageCue, type XAbstentionReason } from "./bluesky.ts";
 import { CLAIM_METHOD, directFundClaim } from "./direct-fund-claims.ts";
+import { financialLexicon, type Polarity } from "./financial-lexicon.ts";
+import { financeLanguage, financeComparison } from "./fund-finance-language.ts";
 import { AFFECT_METHOD, fundAffect } from "./fund-affect.ts";
 import { fundTone, FUND_TONE_METHOD, toneCheck } from "./fund-tone.ts";
 import { languageAudit, languageShape } from "./language-audit.ts";
@@ -126,7 +128,7 @@ function accept(frame:Frame,data:unknown,cutoff:number,observedAt:number) {
 // This compares language with an author's own tag across all five streams.
 // Only tag agreement is pooled. Combining fund directions would change the
 // question, especially for TLT. Never pool partial streams or stored counts.
-function pooledAgreement(frames:Frame[]) {
+function pooledAgreement(frames:Frame[],dictionary:Polarity|null) {
   if (frames.some(f=>f.state!=="window" && f.state!=="end")) return null;
   const rows=frames.flatMap(f=>f.observations);
   if (new Set(rows.map(r=>r.id)).size!==rows.length) return null;
@@ -136,12 +138,15 @@ function pooledAgreement(frames:Frame[]) {
     byText.set(r.text,seen===undefined || seen===r.author ? r.author : -1);
   }
   const people=new Set<number>();
+  const finance=financeComparison();
   let tagged=0,covered=0,matched=0,strict=0;
   let affected=0,agree=0,firstTag=0,failed=false;
   for (const r of rows.sort((a,b)=>b.at-a.at || b.id-a.id)) {
     if (byText.get(r.text)!==r.author || people.has(r.author)) continue;
     people.add(r.author);
+    const marketLanguage=dictionary?financeLanguage(r.text,dictionary):null;
     if (!r.tag) continue;
+    if(marketLanguage)finance.add(marketLanguage,r.affect,r.tag);
     tagged++;
     const mood=r.affect;
     if (mood===null) failed=true;
@@ -159,6 +164,7 @@ function pooledAgreement(frames:Frame[]) {
   if (tagged<MINIMUM_PARTICIPANTS) return null;
   return {method:"stocktwits-latest-author-v1",participants:people.size,tagged,strict,covered,
     matched:covered>=MINIMUM_PARTICIPANTS ? matched : null,
+    ...(dictionary?{finance:finance.finish()}:{}),
     affect:failed ? null : {method:AFFECT_METHOD,covered:affected,
       matched:affected>=MINIMUM_PARTICIPANTS ? agree : null,
       majority:affected>=MINIMUM_PARTICIPANTS ? Math.max(firstTag,affected-firstTag) : null}
@@ -282,7 +288,7 @@ async function getPage(frame:Frame,cutoff:number,fetcher:typeof fetch,deadline:A
 /** Budget all attempts across the five streams. Round-robin so that a busy
  * SPY stream never starves a quieter ETF. No author, message, cursor,
  * user content, profile, price or link goes into the result. */
-export async function collectStocktwits(cutoff:string,fetcher:typeof fetch=fetch) {
+export async function collectStocktwits(cutoff:string,fetcher:typeof fetch=fetch,dictionary:Polarity|null=null) {
   const end=Date.parse(cutoff);
   if (!Number.isFinite(end) || new Date(end).toISOString()!==cutoff || end>Date.now() || Date.now()-end>300_000)
     throw Error("A fresh private Stocktwits cutoff is required");
@@ -308,7 +314,7 @@ export async function collectStocktwits(cutoff:string,fetcher:typeof fetch=fetch
   const served=readings.filter(r=>r.participants!==null).length;
   const status=readings.every(r=>r.complete)?"ok":served?"partial":"unavailable";
   return {method,attempts,status,cutoff,expiresAt:new Date(end+day).toISOString(),textMethod:X_STANCE_METHOD,toneMethod:FUND_TONE_METHOD,comparisonMethod,outlookMethod:OUTLOOK_METHOD,claimMethod:CLAIM_METHOD,
-    privateOnly:true,minimum:MINIMUM_PARTICIPANTS,readings,pooledAgreement:pooledAgreement(frames)} as const;
+    privateOnly:true,minimum:MINIMUM_PARTICIPANTS,readings,pooledAgreement:pooledAgreement(frames,dictionary)} as const;
 }
 
 // Call only with the following-digest lock held. A crashed or aborted visit
@@ -322,7 +328,8 @@ export async function privateStocktwits(folder:string,cutoff:string) {
     if (last && (!Number.isSafeInteger(last.at) || last.at<=0 || now-last.at<65*60_000))
       return {status:"cooldown"} as const;
     await durableJSON(file,{at:now});
-    const sample=await collectStocktwits(cutoff);
+    const dictionary=await financialLexicon(folder).catch(()=>null);
+    const sample=await collectStocktwits(cutoff,fetch,dictionary);
     await durableJSON(join(folder,"stocktwits-current.json"),sample);
     return sample;
   } catch { return {status:"unavailable"} as const; }

@@ -467,3 +467,36 @@ test("VADER checks general mood independently of explicit calls and the native m
   await durableJSON(file,{...a,readings:a.readings.map((r,i)=>i?r:{...r,complete:false})});
   assert.equal((await checkSocialTone(root,cutoff))?.generalMood,null);
 });
+
+test("the private financial language comparison uses the exact same people, drops thin samples and expires",async t=>{
+  const root=await mkdtemp(join(tmpdir(),"tdc-finance-"));
+  t.after(()=>rm(root,{recursive:true,force:true}));
+  const file=join(root,".editorial","stocktwits-current.json");
+  const run=(max:number,reverse=false)=>collectStocktwits(cutoff,async url=>{
+    const index=funds.findIndex(([ticker])=>String(url).includes("/"+ticker+".json"));
+    const page=fixture(url,3,index*3);
+    for(const [i,m] of page.messages.entries()){
+      const id=index*3+i;
+      m.body="$"+page.symbol.symbol+" "+(id>=max?"chart":id%2?"Horrible losses.":"Excellent growth!")+" "+id;
+      if(reverse)m.entities.sentiment={basic:id%2?"Bullish":"Bearish"};
+    }
+    return response(page);
+  },new Map([["growth",500],["losses",-550]]));
+  const a=await run(12);
+  assert.deepEqual(a.pooledAgreement?.finance?.paired,{covered:12,finance:12,general:12,majority:6});
+  assert.equal((await run(12,true)).pooledAgreement?.finance?.paired.finance,0);
+  assert.doesNotMatch(JSON.stringify(a),/Horrible|growth|private-name|9400|example.org/i);
+  await durableJSON(file,a);
+  assert.equal((await socialStatus(root,cutoff)).stocktwitsFinance,"Direct comparison available");
+  const d=await checkSocialTone(root,cutoff),c=d?.financialLanguage;
+  assert.ok(c&&typeof c==="object");
+  assert.equal(c.coveragePct,80);
+  assert.equal(c.paired?.finance,12);
+  assert.equal((await socialStatus(root,a.expiresAt)).stocktwitsFinance,null);
+  const small=await run(9);
+  assert.equal(small.pooledAgreement?.finance?.matched,null);
+  await durableJSON(file,small);
+  assert.equal((await checkSocialTone(root,cutoff))?.financialLanguage,"Too few paired views");
+  await durableJSON(file,{...a,readings:a.readings.map((r,i)=>i?r:{...r,complete:false})});
+  assert.equal((await checkSocialTone(root,cutoff))?.financialLanguage,null);
+});

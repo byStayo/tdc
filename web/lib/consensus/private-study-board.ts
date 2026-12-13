@@ -472,6 +472,8 @@ export function renderStudyBoard(progress: Progress, replay: Replay, preview?: I
     <tbody>${social.stocktwits.map(row=>`<tr><th scope="row">${text(row.fund)}</th>${stockFields.map(([key,field])=>`<td><span aria-hidden="true" class="ticker">${field}</span>${text(row[key])}</td>`).join("")}</tr>`).join("")}</tbody></table>
     ${social.stocktwitsCheck ? `<p><strong>Text check across funds</strong> · ${text(social.stocktwitsCheck)}. Each person counts once across all five streams. Market directions stay separate.</p>` : ""}
     ${social.stocktwitsMood ? `<p><strong>General mood vs. self-tags</strong> · ${text(social.stocktwitsMood)}. VADER scores the language in each post. The comparison uses the most common self-tag for that same set of posts.</p>` : ""}
+    ${social.stocktwitsFinance ? `<p><strong>Financial language vs. self-tags</strong> · ${text(social.stocktwitsFinance)}.
+    The comparison uses only posts that both methods can score. A tag describes the author’s view. It gives no evidence of a correct forecast.</p>` : ""}
     ${social.stocktwitsExpiresAt ? `<p>Stocktwits check expires ${text(new Date(social.stocktwitsExpiresAt).toLocaleString("en-US",{timeZone:"America/New_York",dateStyle:"medium",timeStyle:"short"}))} ET.</p>` : ""}` : ""}
     ${social ? renderPlatformCoverage(social.platforms) : ""}
     ${social ? renderSocialContinuity(social.continuity) : ""}
