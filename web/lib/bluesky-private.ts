@@ -4,6 +4,7 @@ import { currentCommunity, MARKET_FEED_DAY, publicCommunity } from "./community.
 import { acquirePublicationLock, finishPublicationLock } from "./publication-lock.ts";
 import { collectBlueskySample, privateIdentifier, type Exclusions, type BlueskySample } from "./consensus/bluesky.ts";
 import { BlueskyFailure, blueskyFailureReport } from "./consensus/bluesky-failure.ts";
+import { cachedFinancialLexicon } from "./consensus/financial-lexicon.ts";
 import { collectFundFeedDay, collectMarketFeedDay, collectMarketFeedDepth, collectMarketFeedDiagnostic, publicMarketFeedDay, collectRankedDay, publicRankedDay } from "./consensus/bluesky-market-feeds.ts";
 
 export type PrivateBlueskyOperation = { kind: "collect"; seconds?: number; recentSeconds?: number } | { kind: "market-feeds" } | { kind: "market-depth" } | { kind: "fund-day" }
@@ -65,13 +66,22 @@ export async function runPrivateBluesky(root: string, operation: PrivateBlueskyO
     const remove = (path: string) => unlink(path).catch((e) => { if (e.code !== "ENOENT") throw e; });
     const removeCandidate = async () => { await remove(candidate); await remove(daily); await remove(ranked); };
     const exclusions = await loadExclusions(directory);
-    if (operation.kind === "fund-day") return await collectFundFeedDay(exclusions);
-    if (operation.kind === "market-depth") return await collectMarketFeedDepth(exclusions);
+    if (operation.kind === "fund-day" || operation.kind === "market-depth") {
+      const vocabulary = await cachedFinancialLexicon(resolve(root, ".editorial")).catch(() => null);
+      const result = operation.kind === "fund-day" ? await collectFundFeedDay(exclusions, fetch, vocabulary) :
+        await collectMarketFeedDepth(exclusions, fetch, undefined, vocabulary);
+      if (JSON.stringify(await loadExclusions(directory)) !== JSON.stringify(exclusions))
+        throw new BlueskyFailure("invalid_exclusions");
+      return result;
+    }
     if (operation.kind === "market-feeds") return await collectMarketFeedDiagnostic(exclusions);
     const proof=(sample:unknown)=>privateIdentifier(JSON.stringify([sample,exclusions]));
     if(operation.kind==="ranked-day"){
       await remove(ranked);
-      const sample=await rankedDay(exclusions);
+      const vocabulary=await cachedFinancialLexicon(resolve(root, ".editorial")).catch(() => null);
+      const sample=await rankedDay(exclusions, fetch, vocabulary);
+      if (JSON.stringify(await loadExclusions(directory)) !== JSON.stringify(exclusions))
+        throw new BlueskyFailure("invalid_exclusions");
       if(sample.status==="sampled"){
         publicRankedDay(sample);
         await savePrivate(directory,"ranked-day.json",{sample,sha256:proof(sample)});

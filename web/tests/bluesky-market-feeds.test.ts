@@ -53,6 +53,24 @@ test("market feeds confirm every post, deduplicate per fund and keep identities 
   assert.doesNotMatch(JSON.stringify(sample), /fixture|did:|at:\/\/|bullish|bearish|bafyre|\$SPY/);
 });
 
+test("a diagnostic uses only confirmed, uncopied, latest originals for discussion tone", async t => {
+  t.mock.timers.enable({ apis:["Date"], now });
+  const rows = Array.from({length:15}, (_,i)=>view(i,60,"$SPY rally "+i));
+  rows.push(view(20,60,"$SPY rally 0 https://fixture.invalid"));
+  rows.push(view(5,35,"$SPY crash today"));
+  rows.push(view(6,35,"$SPY chart update"));
+  rows.push(view(8,35,"$SPY and $QQQ crash"));
+  const { read } = fixture(rows, rows.filter(p=>p!==rows[1]));
+  const r = await collectMarketFeedDepth({actors:[privateIdentifier(rows[2].author.did)],records:[]},read,pins,new Map());
+  const checks = r.languageComparison;
+  assert.equal(r.copiesRemoved,2);
+  assert.equal(checks?.[0].check?.participants,12);
+  assert.deepEqual(checks?.[0].check?.discussionTone,{positive:9,negative:2});
+  assert.deepEqual(checks?.[1].check?.discussionTone,{positive:9,negative:1});
+  assert.equal(checks?.[2].check,null);
+  assert.doesNotMatch(JSON.stringify(checks),/fixture|did:|at:\/\/|rally|chart|crash|\$SPY|bafyre/);
+});
+
 test("removed, edited, late, old, excluded, blocked and labelled posts cannot clear the ten-account minimum", async t => {
   t.mock.timers.enable({ apis: ["Date"], now });
   const posts = Array.from({ length: 15 }, (_, i) => view(i));

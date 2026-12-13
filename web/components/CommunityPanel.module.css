@@ -6,6 +6,19 @@
 .window { margin:14px 0 6px; color:var(--text-muted); font-size:12px; line-height:1.7; }
 .lead { color:var(--text-secondary); line-height:1.6; font-size:14px; }
 .lead strong { color:var(--text); font-size:24px; font-variant-numeric:tabular-nums; }
+.tone { max-width:720px; margin:24px 0; }
+.tone h4, .calls { margin:0; font-size:15px; font-weight:600; line-height:1.4; }
+.tone dl { display:flex; flex-wrap:wrap; gap:12px 24px; margin:0 0 12px; }
+.tone dl > div, .tone dt { display:flex; align-items:center; gap:6px; }
+.tone dt { font-size:13px; color:var(--text-secondary); }
+.tone dt::before { content:""; display:block; width:8px; height:8px; border-radius:50%; background:var(--border); }
+.tone dd { margin:0; font-size:14px; font-weight:600; font-variant-numeric:tabular-nums; }
+.band { display:flex; background:var(--border); height:8px; border-radius:4px; overflow:hidden; margin:14px 0 12px; }
+.tone dl > div:first-child dt::before, .band > span:first-child { background:var(--positive); }
+.tone dl > div:nth-child(2) dt::before, .band > span:nth-child(2) { background:var(--negative); }
+.calls { padding-top:20px; border-top:1px solid var(--border); }
+.calls + .lanes { margin-top:14px; }
+.method a { color:inherit; text-underline-offset:2px; }
 .lanes { display:grid; gap:14px; margin:24px 0; max-width:720px; }
 .lane { display:grid; grid-template-columns:145px 1fr; align-items:center; gap:16px; }
 .lane dt { font-size:13px; color:var(--text-secondary); }

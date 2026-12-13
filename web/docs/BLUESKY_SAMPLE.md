@@ -110,9 +110,15 @@ Run `npm run consensus:bluesky-private -- --market-depth` to check up to 25 page
 
 The checks confirm each candidate again using [getPosts](https://github.com/bluesky-social/atproto/blob/main/packages/bsky/lexicons/app/bsky/feed/getPosts.json), exclude matching text shared by different authors after removing links and normalizing case and spacing, and count only the latest qualifying original per participant per subject. The separate market syntax comparison applies the existing X classifier in memory when at least ten participants qualify. Its abstention counts help distinguish a lack of explicit calls from a lack of posts. These diagnostics cannot provide manual labels, an X sample, a consensus vote or a public aggregate. They leave both the current-day candidate and the Jetstream candidate intact. No post text or user identifiers are saved.
 
+### Discussion tone and explicit outlooks
+
+The two wider diagnostics compare explicit statements about a named index, claims about the ETF itself, and financial language. They recheck the opt-out list at the end. Each breakdown requires ten distinct accounts with a reading in that category. Use `--market-depth` and `--fund-day` for private checks. Neither command writes a candidate.
+
 ### Ranked daily community sample
 
 `npm run consensus:bluesky-private -- --ranked-day` collects a new, current-only sample from the same four pinned [AppView feeds](https://docs.bsky.app/docs/api/app-bsky-feed-get-feed). Each feed supplies one to 25 pages of at most 100 entries. A cursor is scoped to its feed. Repeated cursors, incomplete HTTP requests, a missing feed, an invalid page, more than 50 MB or a run over 90 seconds fail the check. Reaching the predefined limit is a ranked sample only. It cannot establish a full day of posts or substitute for Jetstream. A saved private diagnostic is ineligible.
+
+An approved `--ranked-day` capture can use the same [pinned financial dictionary](#financial-language-and-matched-comparisons) as the private digest. The collector verifies its local copy and licence before reading the feeds. Without that check it retains the original version. In `bluesky-ranked-language-day-v2` a current-only tone breakdown uses the most recent original for each account in each view. A post mentioning multiple tracked funds can supply overall discussion tone. It stays unclear in the individual fund views. Count positive and negative wording only if ten accounts combined express one of those two tones. Everything else stays unclear. This includes ambiguous language and cases where no label applies. Per-account classifications and private syntax counts never reach the API. The public rules for explicit outlooks are unchanged.
 
 Keep both post creation and indexing within the 24 hours ending 15 seconds before the request. Recheck each candidate’s visibility, revision, text digest, labels, timing and opt-outs. Remove matching normalized text across accounts before keeping the latest contribution per account per view. Require ten distinct accounts for each displayed distribution. Unclassified language supplies no direction.
 

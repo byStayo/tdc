@@ -3,18 +3,20 @@ import type { BlueskySample, CueCounts } from "./consensus/bluesky.ts";
 
 export const COMMUNITY_CONTACT = "support@thedailyconsensus.com";
 export const RANKED_FEED_DAY = "bluesky-ranked-day-v1" as const;
+export const RANKED_TONE_DAY = "bluesky-ranked-language-day-v2" as const;
+export type DiscussionTone = { positive: number; negative: number };
 export const MARKET_FEED_DAY = "bluesky-market-feeds-day-v1" as const;
 export const COMMUNITY_LABELS = { upward: "Upward language", downward: "Downward language", mixed: "Mixed language", unclassified: "Unclassified" } as const;
 export interface CommunitySample {
   schemaVersion: 1;
-  method: "bluesky-language-cues-v1" | BlueskySample["method"] | typeof MARKET_FEED_DAY | typeof RANKED_FEED_DAY;
+  method: "bluesky-language-cues-v1" | BlueskySample["method"] | typeof MARKET_FEED_DAY | typeof RANKED_FEED_DAY | typeof RANKED_TONE_DAY;
   id: string;
   startedAt: string;
   endedAt: string;
   expiresAt: string;
   receivedEvents: number;
   minimumParticipants: 10;
-  readings: { instrument: Instrument; participants: number; distribution: CueCounts | null }[];
+  readings: { instrument: Instrument; participants: number; distribution: CueCounts | null; tone?: DiscussionTone | null }[];
 }
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
 const keys = (value: Record<string, unknown>, expected: string[]) => Object.keys(value).sort().join("|") === [...expected].sort().join("|");
@@ -22,7 +24,8 @@ const integer = (value: unknown): value is number => typeof value === "number" &
 /** Strict allowlist prevents accidentally shipping stream content or account identifiers. */
 export function validateCommunity(value: unknown): asserts value is CommunitySample {
   if (!isObject(value) || !keys(value, ["schemaVersion", "method", "id", "startedAt", "endedAt", "expiresAt", "receivedEvents", "minimumParticipants", "readings"])) throw new Error("Invalid community aggregate");
-  const ranked = value.method === RANKED_FEED_DAY;
+  const hasTone = value.method === RANKED_TONE_DAY;
+  const ranked = value.method === RANKED_FEED_DAY || hasTone;
   const feedDay = value.method === MARKET_FEED_DAY || ranked;
   if (value.schemaVersion !== 1 || (!feedDay && value.method !== "bluesky-language-cues-v1" && value.method !== "bluesky-market-stance-v2") || value.minimumParticipants !== 10 || typeof value.id !== "string" || !/^[a-f0-9]{64}$/.test(value.id) || !integer(value.receivedEvents) || value.receivedEvents === 0 || (feedDay && value.receivedEvents > (ranked ? 10_000 : 400))) throw new Error("Invalid community aggregate metadata");
   for (const date of [value.startedAt, value.endedAt, value.expiresAt]) if (typeof date !== "string" || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(date) || !Number.isFinite(Date.parse(date))) throw new Error("Invalid community dates");
@@ -33,7 +36,14 @@ export function validateCommunity(value: unknown): asserts value is CommunitySam
   const marketCount = (value.readings[0] as Record<string, unknown>)?.participants;
   if (!integer(marketCount) || marketCount < 10) throw new Error("Insufficient community sample for publication");
   value.readings.forEach((row, i) => {
-    if (!isObject(row) || !keys(row, ["instrument", "participants", "distribution"]) || row.instrument !== INSTRUMENTS[i] || !integer(row.participants) || row.participants > marketCount || row.participants > Number(value.receivedEvents)) throw new Error("Invalid community row");
+    if (!isObject(row) || !keys(row, hasTone ? ["instrument", "participants", "distribution", "tone"] : ["instrument", "participants", "distribution"]) || row.instrument !== INSTRUMENTS[i] || !integer(row.participants) || row.participants > marketCount || row.participants > Number(value.receivedEvents)) throw new Error("Invalid community row");
+    if (hasTone && row.tone !== null) {
+      const tone = row.tone;
+      if (!isObject(tone) || !keys(tone, ["positive", "negative"]) ||
+          !integer(tone.positive) || !integer(tone.negative) ||
+          tone.positive + tone.negative < 10 || tone.positive + tone.negative > row.participants)
+        throw new Error("Invalid discussion tone");
+    }
     if (row.participants < 10) { if (row.distribution !== null) throw new Error("Small sample must be suppressed"); }
     else {
       if (!isObject(row.distribution) || !keys(row.distribution, Object.keys(COMMUNITY_LABELS)) || Object.values(row.distribution).some((v) => !integer(v)) || Object.values(row.distribution).reduce<number>((sum, v) => sum + Number(v), 0) !== row.participants) throw new Error("Invalid community distribution");

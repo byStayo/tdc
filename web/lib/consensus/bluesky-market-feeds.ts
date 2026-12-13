@@ -2,9 +2,11 @@ import { createHash } from "node:crypto";
 import { marketInstruments, marketStances, xStanceAnalysis, MINIMUM_PARTICIPANTS, privateIdentifier, type CueCounts, type Exclusions } from "./bluesky.ts";
 import { BlueskyFailure } from "./bluesky-failure.ts";
 import { publicBlueskyPost, socialObject } from "./social-annotation-source.ts";
+import { communityLanguage, compareCommunityLanguage } from "./community-language.ts";
+import type { Polarity } from "./financial-lexicon.ts";
 import { languageAudit, languageShape } from "./language-audit.ts";
 import { INSTRUMENTS } from "./types.ts";
-import { currentCommunity, MARKET_FEED_DAY, RANKED_FEED_DAY, type CommunitySample } from "../community.ts";
+import { currentCommunity, MARKET_FEED_DAY, RANKED_FEED_DAY, RANKED_TONE_DAY, type CommunitySample } from "../community.ts";
 
 // Pin the reviewed generator URIs without persisting any profile identifiers.
 // Discovery rank, title and recommendation changes must never silently replace a source.
@@ -45,15 +47,15 @@ export async function collectMarketFeedDay(exclusions: Exclusions, fetcher: type
 
 /** Wider coverage trial only. It cannot become a first-page daily sample or a Jetstream receipt. */
 export async function collectMarketFeedDepth(exclusions: Exclusions, fetcher: typeof fetch = fetch,
-  pinned: Readonly<Record<string, readonly string[]>> = generators) {
+  pinned: Readonly<Record<string, readonly string[]>> = generators, vocabulary: Polarity | null = null) {
   return { method: "bluesky-market-feed-depth-v1", scope: "private-diagnostic",
-    ...await collectFeedRows(exclusions, fetcher, pinned, 86_400_000, true) };
+    ...await collectFeedRows(exclusions, fetcher, pinned, 86_400_000, true, { vocabulary, diagnostic: true }) };
 }
 
 /** A generator title is never a post label. Text must independently identify the fund. */
-export async function collectFundFeedDay(exclusions: Exclusions, fetcher: typeof fetch = fetch) {
+export async function collectFundFeedDay(exclusions: Exclusions, fetcher: typeof fetch = fetch, vocabulary: Polarity | null = null) {
   return { method: "bluesky-five-fund-feeds-v1", scope: "private-diagnostic",
-    ...await collectFeedRows(exclusions, fetcher, etfGenerators, 86_400_000, true) };
+    ...await collectFeedRows(exclusions, fetcher, etfGenerators, 86_400_000, true, { vocabulary, diagnostic: true }) };
 }
 
 export function publicMarketFeedDay(sample: Awaited<ReturnType<typeof collectMarketFeedDay>>, now = Date.now()): CommunitySample {
@@ -73,7 +75,8 @@ export function publicMarketFeedDay(sample: Awaited<ReturnType<typeof collectMar
 }
 
 async function collectFeedRows(exclusions: Exclusions, fetcher: typeof fetch,
-  pinned: Readonly<Record<string, readonly string[]>>, lookback: 840_000 | 86_400_000, depth = false) {
+  pinned: Readonly<Record<string, readonly string[]>>, lookback: 840_000 | 86_400_000, depth = false,
+  language?: { vocabulary: Polarity | null; diagnostic: boolean }) {
   const cutoff = Date.now() - 15_000, start = cutoff - lookback;
   const deadline = AbortSignal.timeout(90_000);
   const digest = createHash("sha256");
@@ -132,7 +135,8 @@ async function collectFeedRows(exclusions: Exclusions, fetcher: typeof fetch,
     const instruments = marketInstruments(post.text);
     if (!instruments.length) return;
     const direct = instruments.length===2 ? instruments[1] : null;
-    return { language: depth && direct && direct!=="MARKET" ? languageShape(post.text,direct) : null,
+    return { languageCheck: language ? communityLanguage(post.text, instruments, language.vocabulary, language.diagnostic) : null,
+      language: depth && direct && direct!=="MARKET" ? languageShape(post.text,direct) : null,
       uri: post.uri, actor: privateIdentifier(post.did), cid: row.cid, created, indexed, instruments,
       textHash: privateIdentifier(post.text), cues: marketStances(post.text),
       shadow: depth ? xStanceAnalysis(post.text) : null,
@@ -233,23 +237,36 @@ async function collectFeedRows(exclusions: Exclusions, fetcher: typeof fetch,
     status: readings[0].distribution ? "sampled" : "insufficient_sample", minimumParticipants: MINIMUM_PARTICIPANTS,
     startedAt: new Date(start).toISOString(), endedAt: new Date(cutoff).toISOString(), verifiedAt: new Date().toISOString(),
     expiresAt: new Date(cutoff + 86_400_000).toISOString(), feeds: feeds.size, sampledRows: rows,
+    ...(language && { languageComparison: INSTRUMENTS.map(instrument => ({ instrument,
+      check: compareCommunityLanguage(readable, instrument, language.vocabulary !== null) })) }),
     ...(depth && {pages, segments, languages, limitPerFeed: 100 * pageLimit, marketSyntaxComparison: readings[0].distribution ? shadow : null, confirmedOriginals: verified.length, copiesRemoved: verified.length - readable.length}),
     matchedRecords: readable.length, readings, bytes, sourceDigest: digest.digest("hex") };
 }
 
 /** An explicit current-only collection. The two diagnostics cannot be staged.
  * Keep no text, identities, individual timestamps or syntax diagnostics. */
-export async function collectRankedDay(exclusions:Exclusions,fetcher:typeof fetch=fetch){
-  const s=await collectFeedRows(exclusions,fetcher,generators,86_400_000,true);
+export async function collectRankedDay(exclusions:Exclusions,fetcher:typeof fetch=fetch, vocabulary:Polarity|null=null){
+  const s=await collectFeedRows(exclusions,fetcher,generators,86_400_000,true,
+    vocabulary ? { vocabulary, diagnostic: false } : undefined);
   if(!s.segments || s.confirmedOriginals===undefined || s.copiesRemoved===undefined)
     throw new BlueskyFailure("stream_schema");
+  // Preserve the existing ranking, participants and explicit calls. The only
+  // additional fields permitted on a new capture are anonymous mood counts.
+  const readings = s.readings.map((row,i) => {
+    if (!vocabulary) return row;
+    const comparison = s.languageComparison?.[i];
+    if (comparison?.instrument !== row.instrument ||
+        (comparison.check?.participants ?? 0) !== (row.distribution ? row.participants : 0))
+      throw new BlueskyFailure("stream_schema");
+    return { ...row, tone: comparison.check?.discussionTone ?? null };
+  });
   return {
-    method:RANKED_FEED_DAY,scope:"current-only" as const,
+    method:vocabulary ? RANKED_TONE_DAY : RANKED_FEED_DAY,scope:"current-only" as const,
     status:s.status,published:s.published,rawContentSaved:s.rawContentSaved,
     startedAt:s.startedAt,endedAt:s.endedAt,expiresAt:s.expiresAt,verifiedAt:s.verifiedAt,
     sourceDigest:s.sourceDigest,bytes:s.bytes,minimumParticipants:s.minimumParticipants,
     segments:s.segments,sampledRows:s.sampledRows,confirmedOriginals:s.confirmedOriginals,
-    copiesRemoved:s.copiesRemoved,matchedRecords:s.matchedRecords,readings:s.readings,
+    copiesRemoved:s.copiesRemoved,matchedRecords:s.matchedRecords,readings,
   };
 }
 
@@ -260,7 +277,7 @@ export function publicRankedDay(s:Awaited<ReturnType<typeof collectRankedDay>>,n
     s.segments.every(p=>integer(p.pages) && p.pages>=1 && p.pages<=25 && integer(p.rows) &&
       p.rows>=p.pages && p.rows<=p.pages*100 && typeof p.limitReached==="boolean" &&
       (!p.limitReached || p.pages===25)) && s.segments.reduce((n,p)=>n+p.rows,0)===s.sampledRows;
-  if(!validPages || s.status!=="sampled" || s.scope!=="current-only" || s.method!==RANKED_FEED_DAY ||
+  if(!validPages || s.status!=="sampled" || s.scope!=="current-only" || (s.method!==RANKED_FEED_DAY && s.method!==RANKED_TONE_DAY) ||
       s.published!==false || s.rawContentSaved!==false || !integer(s.bytes) || !s.bytes || s.bytes>50_000_000 ||
       ![s.sampledRows,s.confirmedOriginals,s.copiesRemoved,s.matchedRecords].every(integer) ||
       s.confirmedOriginals>s.sampledRows || s.matchedRecords+s.copiesRemoved!==s.confirmedOriginals ||

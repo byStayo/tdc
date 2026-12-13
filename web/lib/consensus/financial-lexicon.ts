@@ -62,10 +62,15 @@ async function download(file:typeof dictionary,request:typeof fetch){
 
 // First-run installation happens before reading any author or message. A
 // missing optional diagnostic never suppresses an otherwise good delivery.
+export async function cachedFinancialLexicon(folder:string):Promise<Polarity|null>{
+  const saved=await readResearchReceipt<Original>(join(folder,"financial-vocabulary-"+financialLexiconRevision+".json"));
+  return saved ? decode(saved) : null;
+}
+
 export async function financialLexicon(folder:string,request?:typeof fetch):Promise<Polarity|null>{
   const file=join(folder,"financial-vocabulary-"+financialLexiconRevision+".json");
-  const saved=await readResearchReceipt<Original>(file);
-  if(saved)return decode(saved);
+  const saved=await cachedFinancialLexicon(folder);
+  if(saved)return saved;
   if(!request && resolve(folder)!==base)return null;
   const [terms,source]=await Promise.all([download(license,request??fetch),download(dictionary,request??fetch)]);
   const original={revision:financialLexiconRevision,license:terms,source};

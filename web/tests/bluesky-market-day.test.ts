@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { runPrivateBluesky } from "../lib/bluesky-private.ts";
-import { currentCommunity, MARKET_FEED_DAY, RANKED_FEED_DAY, validateCommunity } from "../lib/community.ts";
+import { currentCommunity, MARKET_FEED_DAY, RANKED_FEED_DAY, RANKED_TONE_DAY, validateCommunity } from "../lib/community.ts";
 import { collectMarketFeedDay, publicMarketFeedDay, collectRankedDay, publicRankedDay } from "../lib/consensus/bluesky-market-feeds.ts";
 import { privateIdentifier } from "../lib/consensus/bluesky.ts";
 import { INSTRUMENTS } from "../lib/consensus/types.ts";
@@ -67,6 +67,30 @@ function ranked():Awaited<ReturnType<typeof collectRankedDay>>{
   return {...base,method:RANKED_FEED_DAY,sampledRows:6800,confirmedOriginals:18,copiesRemoved:4,
     segments:Array.from({length:feeds},()=>({pages:18,rows:1700,limitReached:false}))};
 }
+
+test("discussion tone requires its own method, ten scored accounts, known counts and unchanged expiry", () => {
+  const original = ranked();
+  const readings = original.readings.map((row, i) => ({ ...row, tone: i ? null : { positive: 8, negative: 2 } }));
+  const v2 = { ...original, method: RANKED_TONE_DAY, readings } as const;
+  const current = publicRankedDay(v2);
+  assert.deepEqual(current.readings[0].tone, { positive: 8, negative: 2 });
+  assert.equal(current.readings[1].tone, null);
+  assert.deepEqual(current.readings[0].distribution, original.readings[0].distribution);
+  assert.equal(currentCommunity(current, Date.parse(current.expiresAt)), null);
+  assert.throws(() => publicRankedDay({ ...v2, scope: "private-diagnostic" } as never));
+  assert.throws(() => validateCommunity({ ...current, method: RANKED_FEED_DAY }));
+  assert.throws(() => validateCommunity({ ...current, readings: original.readings }));
+  for (const tone of [
+    { positive: 0, negative: 9 }, { positive: 5, negative: 7 }, { positive: 11, negative: -1 },
+    { positive: 5.5, negative: 4.5 }, { positive: "8", negative: 2 },
+    { positive: 10, negative: 0, post: "fixture" }, undefined, {},
+  ]) {
+    assert.throws(() => validateCommunity({ ...current, readings: [{...readings[0], tone}, ...readings.slice(1)] }));
+  }
+  assert.throws(() => validateCommunity({ ...current, readings: [readings[0],
+    {...readings[1], tone: {positive: 9, negative: 1}}, ...readings.slice(2)] }));
+  assert.equal(publicRankedDay({ ...v2, readings: readings.map(row => ({ ...row, tone:null })) }).readings[0].tone, null);
+});
 
 test("only the fixed ranked collection can publish a larger sample with four valid page histories",()=>{
   const input=ranked();
