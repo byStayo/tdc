@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { rename, unlink, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { durableDirectory, durableJSON, syncDirectory } from "../publication-storage.ts";
+import { privatePriceStatus } from "./private-price-status.ts";
 import { privateOptionIntake } from "./family-monitor.ts";
 import { FAMILIES } from "./registry.ts";
 import { auditDirectionalPanel } from "./directional-panel-evaluation.ts";
@@ -17,6 +18,26 @@ const text = (v: unknown) => String(v ?? "—").replaceAll("&","&amp;").replaceA
   .replaceAll(">","&gt;").replaceAll('"',"&quot;");
 const label = (family: string) => FAMILIES.find(f => f.id === family)?.label ?? family;
 const ratio = (n: number | null, d: number) => d && n !== null ? n + " / " + d : "—";
+
+type Prices = Awaited<ReturnType<typeof privatePriceStatus>>|"review";
+export function renderPriceComparison(report:Prices) {
+  if (!report) return "";
+  const heading = '<h2 id="price-checks">Price source comparison</h2>';
+  if (report==="review") return heading+'<p>Verify the private price receipts before using this comparison.</p>';
+  const {rows}=report;
+  const opens=rows.reduce((n,r)=>n+r.opens,0), closes=rows.reduce((n,r)=>n+r.closes,0);
+  const listing=rows.reduce((n,r)=>n+(r.listing??0),0);
+  const payments=rows.flatMap(r=>r.payments.map(day=>r.fund+" "+day));
+  const exceptions=rows.flatMap(r=>r.exceptions.map(day=>r.fund+" "+day));
+  return heading+`<p>${text(report.from)} to ${text(report.through)} · SentiSense and Plover agreed on ${opens} of 105 opens and ${closes} of 105 closes.
+    The table counts windows that also passed the Market History price limits, share checks and any applicable dividend adjustments.</p>
+    <table aria-label="Historical price checks by ETF"><thead><tr><th scope="col">ETF</th><th scope="col">1 day</th><th scope="col">5 days</th><th scope="col">21 days</th></tr></thead>
+    <tbody>${rows.map(r=>`<tr><th scope="row">${text(r.fund)}</th><td>${ratio(r.daily,21)}</td><td>${ratio(r.weekly,17)}</td><td>${ratio(r.monthly,1)}</td></tr>`).join("")}</tbody></table>
+    ${exceptions.length?`<p>Failed session checks affect every window containing ${text(exceptions.join(", "))}.</p>`:""}
+    ${payments.length?`<p>Verified issuer ex-dates include ${text(payments.join(", "))}.</p>`:""}
+    <p>${listing} of 32 Nasdaq closing executions matched for QQQ and TLT. Neither November 27 opening auction price is verified here.
+    These checks measure agreement between sources. They grant no forecast or training credit.</p>`;
+}
 
 export function renderPlatformCoverage(p:Awaited<ReturnType<typeof socialStatus>>["platforms"]){
   if(!p) return `<p>No current SentiSense check. The weekday collector needs a configured free API key.</p>`;
@@ -50,7 +71,7 @@ function renderCollection(c: PendingCollection) {
     </details></section>`;
 }
 
-function renderMonitor(progress: Progress, replay: Replay, intake: Intake, collection: PendingCollection) {
+function renderMonitor(progress: Progress, replay: Replay, intake: Intake, collection: PendingCollection, prices: Prices) {
   const clearing = { before_cutoff:"All five reports arrived before this edition’s cutoff.",
     after_cutoff:"All five reports arrived after the cutoff. They need a later edition to qualify by time.",
     missing:"No complete report is saved.", review:"Check the private receipt." };
@@ -75,7 +96,7 @@ function renderMonitor(progress: Progress, replay: Replay, intake: Intake, colle
   return `<h1>${market.voting} of ${rows.length} daily market votes</h1>
     <p>Published ${text(issued)} ET · ${market.measured} families have a market reading, including the ${market.voting} voting rules.
     Open a family to see its next requirement. Each ETF has its own inputs and eligible outcomes.</p>
-    <nav><a href="#family-grid">All families</a><a href="#scores">Daily replay</a><a href="#studies">Next open</a></nav>
+    <nav><a href="#family-grid">All families</a>${prices?'<a href="#price-checks">Price checks</a>':""}<a href="#scores">Daily replay</a><a href="#studies">Next open</a></nav>
     <div class="scope-grid">${scopes.map(({ instrument, voting, measured }) =>
       `<div><b>${text(instrument)}</b><strong>${voting}/${rows.length} votes</strong>${measured} readings</div>`).join("")}</div>
     ${renderCollection(collection)}
@@ -93,7 +114,7 @@ function renderMonitor(progress: Progress, replay: Replay, intake: Intake, colle
 // Local, self-contained and aggregate only. Never embed receipts, prices, identifiers
 // for individual observations, test labels, participant counts or model parameters.
 export function renderStudyBoard(progress: Progress, replay: Replay, preview?: InputPreview, intake: Intake = null,
-  social?: Awaited<ReturnType<typeof socialStatus>>, collection: PendingCollection = null) {
+  social?: Awaited<ReturnType<typeof socialStatus>>, collection: PendingCollection = null, prices:Prices = null) {
   const when = new Intl.DateTimeFormat("en-US", {timeZone:"America/New_York", dateStyle:"medium",timeStyle:"short"}).format(new Date(replay.asOf));
   const n = replay.combined.reduce((v,r) => v+r.directional,0);
   const correct = replay.combined.reduce((v,r) => v+r.correct,0);
@@ -149,7 +170,7 @@ export function renderStudyBoard(progress: Progress, replay: Replay, preview?: I
     @media(max-width:500px){.scope-grid,.matrix tr{grid-template-columns:repeat(2,1fr)}}
     @media(max-width:720px){.study{grid-template-columns:1fr;gap:6px}table{font-size:12px}}
     </style><main><small>THE DAILY CONSENSUS · PRIVATE · CHECKED ${text(when)} ET</small>
-    ${renderMonitor(progress, replay, intake, collection)}
+    ${renderMonitor(progress, replay, intake, collection, prices)}
     ${social ? `<h2>Social connections</h2>
     <p>X · ${text(social.x)} &nbsp; Instagram · ${text(social.instagram)}.
     Stocktwits checks a post’s own tag against the text parser. A tag cannot substitute for independent review.</p>
@@ -157,6 +178,7 @@ export function renderStudyBoard(progress: Progress, replay: Replay, preview?: I
     <tbody>${social.stocktwits.map(row=>`<tr><th scope="row">${text(row.fund)}</th><td>${text(row.delivery)}</td><td>${text(row.tags)}</td></tr>`).join("")}</tbody></table>
     ${social.stocktwitsExpiresAt ? `<p>Stocktwits check expires ${text(new Date(social.stocktwitsExpiresAt).toLocaleString("en-US",{timeZone:"America/New_York",dateStyle:"medium",timeStyle:"short"}))} ET.</p>` : ""}` : ""}
     ${social ? renderPlatformCoverage(social.platforms) : ""}
+    ${renderPriceComparison(prices)}
     <h2 id="scores">Daily evidence replay</h2>
     <p>${replay.approvedFundSessions} eligible ETF outcomes. The balance got ${ratio(correct,n)} directions right. Always up got ${ratio(baseline,n)} on the same calls. Ties sit out. Several ETFs can share one date. This retrospective check supplies no training credit.</p>
     <table><thead><tr><th>ETF</th><th>Paired</th><th>Ties</th><th>Correct</th><th>Always up</th></tr></thead><tbody>${scores}</tbody></table>
@@ -173,6 +195,7 @@ export async function refreshStudyBoard(root: string, pin?: CollectionPin) {
   const progress = await studyReadiness(root);
   const replay = await auditDirectionalPanel(root);
   const preview = await previewStudyInputs(root, progress, replay.edition, replay.asOf);
+  const prices=await privatePriceStatus(root,replay.asOf).catch(()=>"review" as const);
   const social = await socialStatus(root,replay.asOf);
   const collection = await privateCollectionStatus(root,replay.edition,replay.asOf,pin);
   const intake = await privateOptionIntake(root,preview.session,replay.monitor.cutoff,replay.asOf);
@@ -180,7 +203,7 @@ export async function refreshStudyBoard(root: string, pin?: CollectionPin) {
   await durableJSON(resolve(directory, "directional-panel.json"), replay);
   const target = resolve(directory, "study-progress.html");
   const tmp = target + "." + randomUUID() + ".tmp";
-  await writeFile(tmp, renderStudyBoard(progress,replay,preview,intake,social,collection), { flag:"wx", mode:0o600 });
+  await writeFile(tmp, renderStudyBoard(progress,replay,preview,intake,social,collection,prices), { flag:"wx", mode:0o600 });
   try { await rename(tmp,target); await syncDirectory(directory); }
   finally { await unlink(tmp).catch((e: NodeJS.ErrnoException) => { if (e.code !== "ENOENT") throw e; }); }
   return { edition: replay.edition, scopes: replay.monitor.scopes, optionIntake:intake, studies:progress.studies, cohorts:progress.cohorts, ready:progress.readyForReview,

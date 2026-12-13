@@ -1,5 +1,11 @@
 # The Daily Consensus completion plan
 
+### December 13 at 1:11 a.m. New York
+
+- [x] Restore private options for all five funds through December 11 and check daily social provider availability separately from account authorizations.
+- [x] Compare two additional daily series on 105 fund-sessions through December 11. Cross-check 32 closing executions, both issuer distributions, 85 five-session and five 21-session windows. [Reproduce the table](../../CONSENSUS_OPERATIONS.md#daily-prices-against-listing-executions).
+- [ ] Establish the two November 27 opening executions and independent permitted controls for the missing TLT records. No source agreement substitutes for a listing execution. Restore the full options comparison after the disputed closes agree.
+
 ### December 13 at 12:23 a.m. New York
 
 - [x] Reconstruct the full December 11 core range for every fund. Verify TLT’s prior premarket from the original extended grids. Keep the range separate from the outcome ledger.

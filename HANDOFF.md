@@ -1,3 +1,9 @@
+## December 13 at 1:11 a.m. Eastern · Private daily controls
+
+The [comparison](web/docs/CONSENSUS_OPERATIONS.md#daily-prices-against-listing-executions) now replays for all five funds. Thirty-five earlier observations completed the Plover ranges. SentiSense and Plover matched exactly on 105 opens and 105 closes. All 32 retained QQQ and TLT Nasdaq closing executions matched both. The only regular-session limit exception was QQQ on November 20. The [fixed report](web/.consensus/private-research/study-progress.html#price-checks) shows 104 of 105 single-session, 80 of 85 five-session and four of five 21-session windows within limits. This compares sources, independent of any forecast. No new approval follows from this agreement.
+
+Both issuer distributions matched, including the December 1 TLT ex-date. Nasdaq's opening execution prices on the half-day remain unverified. The closing matches are separate from the final regular-minute prices. The added source test and the original Decimal issuer replay matched offline. Targeted tests, TypeScript, and Chrome checks of the new table and link at 320, 390, 768 and 1280 pixels passed. No model or public data changed.
+
 ## December 13 at 12:55 a.m. Eastern · Private options and platform delivery
 
 - Verified and retained the December 11 options session across SPY, QQQ, IWM, DIA and TLT. The second run reused the receipt. The [free preview](https://sentisense.ai/docs/api/keys/) expires on December 16 at 12:31 a.m. Eastern. The owner has the private keep link. A newly validated five-fund response after the owner keeps the key recognizes the change. See [access and fallback](web/docs/CONSENSUS_OPERATIONS.md).

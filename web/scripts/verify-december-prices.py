@@ -4,6 +4,7 @@ from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal as D, getcontext
 from hashlib import sha256
 import json
+import sys
 from pathlib import Path
 from urllib.parse import urlencode
 from zoneinfo import ZoneInfo
@@ -207,7 +208,7 @@ def calculate(fund, a, a_split, b, b_split, cash):
     return result
 
 
-def verify():
+def verify(with_cash=False):
     assert len(DAYS) == 21 and SHORT in DAYS
     raw_plan = Path(__file__).with_name("december-etf-source-review.json").read_bytes()
     assert sha256(raw_plan).hexdigest() == PLAN_HASH
@@ -220,15 +221,24 @@ def verify():
     assert digest(preview["packet"]) == preview["sha256"] and preview["packet"]["session"] == DAYS[-1]
     deliveries = preview["packet"]["deliveries"]
     assert [d["fund"] for d in deliveries] == list(SYMBOLS) == plan["funds"] and len(report["checked"]) == 5
+    verified = {}
     for symbol, control, row in zip(SYMBOLS,deliveries,report["checked"]):
         proof = row["proof"]
         assert proof["canonical"] == preview["sha256"]
+        cash = actions(symbol,proof,chosen)
+        verified[symbol] = [{"session":day, "amount":float(amount)} for day, amount in sorted(cash.items())]
         calculated = calculate(symbol,kibot(symbol,"raw",proof["original"],chosen),kibot(symbol,"splits",proof["split"],chosen),
                                daily(symbol,control,proof,chosen,False),daily(symbol,control,proof,chosen,True),
-                               actions(symbol,proof,chosen))
+                               cash)
         assert calculated == row["result"], "Source result differs for " + symbol
-    return {"sha256":digest(report),"funds":len(SYMBOLS),"sessions":len(DAYS),"windows":(21+17+1)*len(SYMBOLS)}
+    result = {"sha256":digest(report),"funds":len(SYMBOLS),"sessions":len(DAYS),"windows":(21+17+1)*len(SYMBOLS)}
+    if with_cash:
+        result["verifiedCash"] = verified
+    return result
 
 
 if __name__ == "__main__":
-    print(json.dumps(verify()))
+    # An explicit private pipe can reuse the issuer checks without another network call.
+    if sys.argv[1:] not in ([], ["--with-verified-cash"]):
+        raise SystemExit("Expected [--with-verified-cash]")
+    print(json.dumps(verify(with_cash=bool(sys.argv[1:]))))

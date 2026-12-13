@@ -14,6 +14,7 @@
     "consensus:evaluate-directions": "node --experimental-strip-types scripts/evaluate-directional-panel.ts",
     "consensus:session-monitor": "node --experimental-strip-types scripts/collect-session-monitor.ts",
     "consensus:volatility-review": "node --experimental-strip-types scripts/check-volatility-sources.ts",
+    "consensus:review-nasdaq-sources": "node --experimental-strip-types scripts/review-nasdaq-sources.ts",
     "consensus:review-december-prices": "node --experimental-strip-types scripts/review-december-prices.ts",
     "consensus:listing-check": "node --experimental-strip-types scripts/check-listing-executions.ts",
     "consensus:daily-reference": "node --experimental-strip-types scripts/check-tlt-daily-reference.ts",
