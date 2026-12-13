@@ -22,6 +22,7 @@ import { collectInternationalFunds } from "../lib/consensus/international-equity
 import { collectSessionMonitor } from "../lib/consensus/session-monitor.ts";
 import { prepareKibotPrimary } from "../lib/consensus/kibot-eod-primary.ts";
 import { prepareFirstRateRanges } from "../lib/consensus/firstrate-ranges.ts";
+import { prepareRegularCharts } from "../lib/consensus/regular-chart-source.ts";
 import { prepareTltCoreRange } from "../lib/consensus/tlt-core-range.ts";
 import { prepareTltPremarket } from "../lib/consensus/market-history-premarket.ts";
 import { prepareMarketHistoryRanges } from "../lib/consensus/market-history-ranges.ts";
@@ -131,6 +132,8 @@ try {
       .catch((error: Error) => ({ status: "unavailable", error: error.message.slice(0, 180) }));
   const tltClosingTrend = await prepareTltClosingTrend(PROJECT_ROOT).catch((error: Error) =>
     ({ status: "unavailable", error: error.message.slice(0, 220) }));
+  const regularCharts = await prepareRegularCharts(PROJECT_ROOT,
+    {live:mode.freePriceAccount,signal:AbortSignal.timeout(55_000)}).catch(()=>({status:"regular_chart_unavailable"}));
   const kibotSubscriber = mode.freePriceAccount
     ? await prepareKibotPrimary(PROJECT_ROOT).catch(() => ({ status: "source_unavailable" }))
     : { status: "skipped_public_only" };
@@ -202,6 +205,7 @@ try {
     tltAuctionTrend,
     tltPremarket,
     tltCoreRange,
+    regularCharts,
     tltClosingTrend,
     tltSettlementQualification,
     kibotSubscriber,

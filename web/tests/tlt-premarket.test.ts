@@ -10,7 +10,7 @@ import { collectFreeRegularDaily } from "../lib/consensus/free-regular-daily.ts"
 import { MARKET_HISTORY_ETF_IDS } from "../lib/consensus/market-history-boundaries.ts";
 import { prepareTltCoreRange,readTltCoreRange } from "../lib/consensus/tlt-core-range.ts";
 import { prepareMarketHistoryRanges, loadMarketHistoryRanges, observedMarketHistoryRange,
-  reviewedMarketHistoryRangeSources,checkedTltCoreFifth } from "../lib/consensus/market-history-ranges.ts";
+  reviewedMarketHistoryRangeSources,checkedTltCoreFifth,checkedOpeningHour } from "../lib/consensus/market-history-ranges.ts";
 import { importMarketHistoryHours } from "../lib/consensus/market-history-closes.ts";
 import { etfHourSource } from "../lib/consensus/market-history-hourly-access.ts";
 import { durableJSON } from "../lib/publication-storage.ts";
@@ -316,6 +316,11 @@ test("TLT uses only fully contained intervals and an identical daily OHLC, with 
   assert.equal(c.requests.length,requests);
   const original=(await readTltPremarketEvidence(root,at))!.originals;
   const daily={session:day,open:100,close:100,low:99,high:101};
+  assert.deepEqual(checkedOpeningHour("TLT",day,original,at,daily,true),{open:100,high:101,low:99,close:100});
+  assert.throws(()=>checkedOpeningHour("TLT",day,original,at,{...daily,close:100.1},true));
+  assert.throws(()=>checkedOpeningHour("TLT",day,original,at,daily,false));
+  assert.throws(()=>checkedOpeningHour("SPY",day,original,at,daily,true));
+  assert.throws(()=>checkedOpeningHour("TLT",day,original.toReversed(),at,daily,true));
   assert.throws(()=>checkedTltCoreFifth(day,original.slice(1),at,daily));
   assert.throws(()=>checkedTltCoreFifth(friday,original,at,{...daily,session:friday}));
   for(const k of ["open","high","low","close"] as const)

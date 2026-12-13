@@ -59,6 +59,7 @@
     "consensus:etf-evidence": "node --experimental-strip-types scripts/prepare-etf-evidence.ts",
     "consensus:prepare-issuer-analysts": "node --experimental-strip-types scripts/prepare-issuer-analysts.ts",
     "consensus:prepare-international-funds": "node --experimental-strip-types scripts/prepare-international-funds.ts",
+    "consensus:prepare-regular-charts": "node --experimental-strip-types scripts/prepare-regular-charts.ts",
     "consensus:prepare-tlt-auction": "node --experimental-strip-types scripts/prepare-tlt-auction.ts",
     "consensus:prepare-tlt-close": "node --experimental-strip-types scripts/prepare-tlt-close.ts",
     "consensus:research-tlt-boundaries": "node --experimental-strip-types scripts/research-market-history-boundaries.ts",

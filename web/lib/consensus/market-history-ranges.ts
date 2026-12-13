@@ -223,6 +223,36 @@ export function checkedTltCoreFifth(day:string, originals:Native[], at:string,
   return fifth;
 }
 
+/** Recheck the seven wholly regular buckets on each share basis before
+ * using the one from 09:30 through 10:29. Overlapping volumes are never
+ * summed. This private chart input grants no new price-control status. */
+export function checkedOpeningHour(fund:RangeFund, day:string, originals:Native[], at:string,
+  daily:{session:string;open:number;high:number;low:number;close:number}, extended:boolean) {
+  const clock=exchangeSession(day);
+  if(!clock || day!==daily.session || originals.length!==4 || !rangeInstant(at) ||
+      Date.parse(clock.closeAt)-Date.parse(clock.openAt)!==6.5*HOUR || (extended && fund!=="TLT"))
+    throw Error("Expected four original hourly deliveries for one full session");
+  const legs=originals.map((d,i)=>{
+    const query=new URL(d.source).searchParams;
+    if (extended && (query.get("start")!==day || query.get("end")!==day || query.get("hours")!=="extended"))
+      throw Error("Different extended TLT window");
+    return loadLeg("",d,fund,grids[i%2],bases[Math.floor(i/2)],at,extended?"extended":undefined);
+  }) as LegTuple;
+  const fields=["open","high","low","close"] as const;
+  for(const leg of [0,2] as const){
+    const verified=completeRange(legs[leg],legs[leg+1],day);
+    if(!verified||fields.some(k=>verified[k]!==daily[k]))throw Error("Hourly and daily session ranges differ");
+  }
+  const start=Date.parse(clock.openAt),end=Date.parse(clock.closeAt);
+  for(let t=start;t<end;t+=t===start?HOUR/2:HOUR){
+    const i=t===start?0:1;
+    const a=legs[i].parsed.get(t),b=legs[i+2].parsed.get(t);
+    if(!a||!b||fields.some(k=>a[k]!==b[k]))throw Error("Unverified hourly chart bucket");
+  }
+  const {open,high,low,close}=legs[0].parsed.get(start)!;
+  return {open,high,low,close};
+}
+
 /** Offline source qualification. Only the coarse derived observation is returned. */
 export function rangeFromSignedMarketHistory(
   fund: RangeFund,

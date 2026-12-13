@@ -56,6 +56,26 @@ export async function verifiedTltCoreBar(root:string, session:string, cutoff:str
   return {daily:{...daily,high:row.high as number,low:row.low as number},receipt:verified.receiptSha256};
 }
 
+/** Private chart input from one verified five-fund packet. Parsing the high,
+ * low and activity here avoids a second read of a mutable file. Never include
+ * the provisional row that parseDailyPreview excluded from trading history. */
+export async function readRegularChartWindows(root:string, cutoff:string) {
+  const receipt=await readResearchReceipt<Receipt>(filename(root,prior(cutoff)));
+  if(!receipt) throw Error("Missing five-fund chart originals");
+  return verify(receipt,cutoff).map(({fund,bars,retrievedAt,receiptSha256},i)=>{
+    const lines=receipt.packet.deliveries[i].text.trim().split(/\r?\n/);
+    if (bars.length<21) throw Error("Missing chart sessions");
+    const raw=bars.slice(-21).map((bar,j)=>{
+      const row=JSON.parse(lines[bars.length-21+j]);
+      if (row.timestamp.slice(0,10)!==bar.session||row.open!==bar.open||row.close!==bar.close)
+        throw Error("Unexpected daily chart row");
+      return {...bar,high:row.high as number,low:row.low as number,volume:row.volume as number,
+        trade_count:row.trade_count as number};
+    });
+    return {fund,raw,retrievedAt,receiptSha256};
+  });
+}
+
 /** Historical context only. Each observation keeps its real retrieval clock, never a backfilled forecast. */
 export async function loadFreeRegularDailyHistory(root: string, cutoff = now()): Promise<RegularDirection[]> {
   return (await read(root, cutoff)).flatMap(({fund, bars, retrievedAt, receiptSha256}) =>

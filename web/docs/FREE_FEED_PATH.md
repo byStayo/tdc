@@ -1,5 +1,11 @@
 # Free feed access and alternatives
 
+## December 13 first-hour and swing reconciliation
+
+The [daily chart procedure](CONSENSUS_OPERATIONS.md#opening-hour-and-20-session-technicals) passed 105 regular-versus-split daily price, volume and trade-count comparisons from November 12 through December 11. It matched the two sets of seven in-session hourly intervals against the latest daily range on all five funds. DIA’s November 20 and TLT’s December 1 distributions matched their ex-dates and amounts. An independent decimal implementation reinvested each payment forward and matched all 30 rounded or categorical values. The ordinary-session TLT comparison remains a single market-data provider with multiple deliveries. It does not supply the independent opening control required for settlement.
+
+The [Kibot licence](https://www.kibot.com/license.html) covers model and non-reconstructible derived outputs. The [guest tier](https://www.kibot.com/api/api-overview.html) is intended for evaluation. The producer keeps that tier out of its recurring settlement controls. The [IEX order events](https://getmarkethistory.com/docs/guides/us-stocks-l3-order-book/) are venue-specific and cannot identify a Nasdaq opening trade. The [dxFeed tick format](https://docs.dxfeed.com/dxfeed/api/com/dxfeed/event/market/TimeAndSale.html) supports corrections. Its [terms](https://dxfeed.com/general-terms-and-conditions-for-services/) require specific rights for derived outputs. A paid quote alone cannot establish the actual executions and final corrections on November 27.
+
 ## December 13 checks across dates and issuers
 
 ### Taiwan total return

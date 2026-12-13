@@ -8,6 +8,8 @@ import { refreshPrivateCredit } from "../lib/consensus/private-credit.ts";
 import { refreshAnalystRatings } from "../lib/consensus/analyst-ratings.ts";
 import { refreshEtfFlows } from "../lib/consensus/etf-flows.ts";
 import { loadFirstRatePremarket, loadFirstRateTechnicals, replaceFirstRatePremarket, replaceTechnicalSignals } from "../lib/consensus/firstrate.ts";
+import { CHART_PREFIX } from "../lib/consensus/regular-chart.ts";
+import { readRegularCharts } from "../lib/consensus/regular-chart-source.ts";
 import { replaceSessionSignals, sessionSignals } from "../lib/consensus/session-signals.ts";
 import { loadDailySessionRanges } from "../lib/consensus/firstrate-ranges.ts";
 import { visibleSessionRanges } from "../lib/consensus/regular-session-range.ts";
@@ -186,6 +188,14 @@ if (withPremarket !== snapshot.signals) {
     collectionErrors: [...snapshot.collectionErrors.filter(msg => !ids.some(id => msg.startsWith(id + ":"))),
       ...withPremarket.filter(s => ids.includes(s.id) && s.status === "unavailable")
         .map(s => `${s.id}: ${s.instruments.join(", ")}. ${s.summary}`)] };
+}
+if (updateSessions || snapshot.signals.some(s=>s.id.startsWith(CHART_PREFIX))) {
+  const charts=await readRegularCharts(root,snapshot.cutoff).catch(()=>{
+    console.warn("Opening hour and trend require a complete chart review.");
+    return [];
+  });
+  snapshot.signals=[...snapshot.signals.filter(s=>!s.id.startsWith(CHART_PREFIX)),...charts];
+  if(updateSessions)snapshot.sourcesAttempted+=1;
 }
 if (!reviewOnly && previous) snapshot = retainLastKnown(snapshot, previous);
 snapshot = attachEventOdds(snapshot, odds);

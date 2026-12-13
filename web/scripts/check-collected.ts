@@ -14,6 +14,8 @@ if(rest.length || !/^[a-f0-9]{64}$/.test(sha256) || !/^\d{4}-\d\d-\d\dT\d\d-\d\d
 const path=".consensus/last-collection.json";
 const draft=await readResearchReceipt<Snapshot>(join(root,path));
 if(!draft || digest(draft)!==sha256)throw Error("Collection changed. Review the latest receipt.");
+const {verifyRegularChartOriginals}=await import("../lib/consensus/regular-chart-source.ts");
+await verifyRegularChartOriginals(root,draft.signals,draft.cutoff);
 const asOf=new Date().toISOString();
 const board=await dailyRuleBoard(root,baseEdition,asOf);
 const result=await privateCollectionStatus(root,baseEdition,asOf,{

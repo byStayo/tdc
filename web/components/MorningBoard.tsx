@@ -45,6 +45,8 @@ import type {
 } from "@/lib/consensus/types";
 import styles from "./MorningBoard.module.css";
 import MorningMarket from "./MorningMarket";
+import RegularChartTable from "./RegularChartTable";
+import {CHART_PREFIX} from "@/lib/consensus/regular-chart-labels";
 import PublicationHeader from "./PublicationHeader";
 import ResearchSection from "./ResearchSection";
 import { SentiSenseNotice, includesSentiSense } from "./SentiSenseNotice";
@@ -1438,6 +1440,9 @@ export default function MorningBoard({
     reference = historical ? snapshot.cutoff : now;
   const wholesale = snapshot.signals.find(s=>s.id==="hrtf-market-orders");
   const sessionRanges = visibleSessionRanges(snapshot.regularSessionRanges, instrument, horizon, reference);
+  const chartRows = horizon === "daily" ? snapshot.signals.filter(s =>
+    s.id.startsWith(CHART_PREFIX) && (instrument === "MARKET" || s.instruments.includes(instrument)) &&
+    effectiveStatus(s, reference) === "available") : [];
   const consensus = asIssuedConsensus(snapshot, instrument, horizon),
     current = snapshot.signals.filter((signal) =>
       signal.instruments.includes(instrument),
@@ -2261,8 +2266,9 @@ export default function MorningBoard({
               <ResearchSection
                 number="03"
                 title="Price chart & technicals"
-                description={sessionRanges.length ? "Saved regular-session range" : "Current TradingView display · separate from saved consensus"}
+                description={chartRows.length ? "First hour, volatility and 20-session returns" : sessionRanges.length ? "Saved regular-session range" : "Current TradingView display · separate from saved consensus"}
               >
+                {chartRows.length>0 && <RegularChartTable rows={chartRows} session={datedYear(chartRows[0].metrics[0].date)}/>}
                 {sessionRanges.length > 0 && (
                   <div className={styles.marketContext}>
                     <strong>Close within the regular-session range</strong>

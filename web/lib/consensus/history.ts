@@ -12,6 +12,7 @@ import { FAMILIES } from "./registry.ts";
 import { MARKETPARQUET_AGGREGATE_FILE, validateMarketParquetAggregate } from "./marketparquet-aggregate.ts";
 import { KIBOT_RESEARCH_FILE, validateKibotResearch } from "./kibot-research.ts";
 import { publicDate } from "../public-normalization.ts";
+import { CHART_PREFIX, validateRegularCharts } from "./regular-chart.ts";
 import { validateSessionSignals, verifySessionOriginals } from "./session-signals.ts";
 import { dailyRuleBook } from "./daily-rule-book.ts";
 import { validateDailyBreadth } from "./daily-rule-breadth.ts";
@@ -211,6 +212,7 @@ export function validateSnapshot(snapshot: Snapshot, mode: "candidate" | "archiv
     )
       throw new Error("Invalid metric");
   }
+  validateRegularCharts(snapshot.signals, snapshot.cutoff);
   validateSessionSignals(snapshot.signals, snapshot.cutoff);
   validateAuctionTrend(snapshot.signals, snapshot.cutoff);
   validateCurrencyEffect(snapshot);
@@ -634,6 +636,10 @@ export async function publishSnapshot(
       await verifyTaiwanTurn(root, signal, snapshot.cutoff);
     }
     await verifySessionOriginals(root, snapshot.signals, snapshot.cutoff);
+    if(snapshot.signals.some(s=>s.id.startsWith(CHART_PREFIX))){
+      const {verifyRegularChartOriginals}=await import("./regular-chart-source.ts");
+      await verifyRegularChartOriginals(root,snapshot.signals,snapshot.cutoff);
+    }
     if(snapshot.signals.some(s=>s.id===twEquityId || s.id===twBondId)){
       const {verifyTwInstitutionOriginals}=await import("./tw-institution-source.ts");
       validateTwInstitutions(snapshot.signals,snapshot.issuedAt);
