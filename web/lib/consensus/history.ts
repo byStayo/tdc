@@ -33,6 +33,7 @@ import { validateFirstRateBreadth, validateFirstRateTechnical } from "./firstrat
 import { validateTltPremarket } from "./tlt-premarket-signal.ts";
 import { validateFirstRatePremarket, validatePremarketBreadth } from "./firstrate-premarket.ts";
 import { RANGE_POLICY_V2, validateSessionRanges } from "./regular-session-range.ts";
+import { validateEventOdds } from "./event-odds.ts";
 import { TREASURY_AWARD_ID, validateTreasuryAuctionObservation } from "./treasury-auction-observation.ts";
 import { validateTltCloseSignal } from "./tlt-close-signal.ts";
 import { validateOrderActivity } from "./order-activity.ts";
@@ -88,6 +89,7 @@ export function validateSnapshot(snapshot: Snapshot, mode: "candidate" | "archiv
     snapshot.id === "2026-11-04T22-24-25-360Z" &&
     digest(snapshot) === "cbfa41bc9745578cb32c7d6a5f872b29c4b10664d1df729f0114826ae7be973e";
   for (const signal of snapshot.signals) {
+    validateEventOdds(signal, snapshot);
     validatePrivateCredit(signal);
     validateIssuerGuidance(signal, snapshot.cutoff);
     validateTicRelease(signal, snapshot.cutoff);
@@ -365,6 +367,11 @@ export function observationDigest(snapshot: Snapshot): string {
       ...signal,
       summary: signal.status === "unavailable" ? null : signal.summary,
       collectionNote: undefined,
+      eventOdds: signal.eventOdds?.method === "pmp-core-price-v1" ? {
+        ...signal.eventOdds,
+        anchor: { ...signal.eventOdds.anchor,
+          source: { ...signal.eventOdds.anchor.source, retrievedAt:null, sha256:null } },
+      } : signal.eventOdds,
       etfFlowPeers: signal.etfFlowPeers && {
         category: signal.etfFlowPeers.category, creations: signal.etfFlowPeers.creations,
         redemptions: signal.etfFlowPeers.redemptions, flat: signal.etfFlowPeers.flat, navDate: signal.etfFlowPeers.navDate,
@@ -546,6 +553,10 @@ export async function publishSnapshot(
   try {
     await assertNoPendingEvaluation(root);
     await verifySessionOriginals(root, snapshot.signals, snapshot.cutoff);
+    if (snapshot.signals.some(signal => signal.eventOdds)) {
+      const { verifyOddsOriginals } = await import("./event-odds-source.ts");
+      await verifyOddsOriginals(root, snapshot);
+    }
     const { current: prior, history: index } = await reconcilePublication(root);
     if (options.expectedCurrentId !== undefined && (prior?.id ?? null) !== options.expectedCurrentId)
       throw new Error("Current edition changed after collection; review a new draft");

@@ -1141,6 +1141,63 @@
   color: var(--text-secondary);
 }
 
+.odds {
+  margin: 16px 0 28px;
+  padding: 10px clamp(16px, 2vw, 24px) 4px;
+  font-variant-numeric: tabular-nums;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel);
+  line-height: 1.5;
+}
+.oddsHead, .odds footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+.oddsHead h3 { margin: 0; font: 550 18px/1.3 var(--font); letter-spacing: -.025em; }
+.oddsHead button, .odds footer a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--accent);
+  background: none;
+  border: 0;
+  font-size: 12px;
+  font-weight: 550;
+  min-height: 44px;
+  padding: 0;
+  cursor: pointer;
+}
+.odds footer a { padding-inline: 6px; text-decoration: underline; text-underline-offset: 3px; }
+.oddsGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 306px),1fr)); gap: 0 36px; }
+.oddsGrid article {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 16px 0;
+  border-top: 1px solid var(--border);
+}
+.oddsGrid h4 { text-wrap: balance; color: var(--text); font: 550 15px/1.4 var(--font); margin: 5px 0 8px; }
+.oddsGrid dl { margin: 0 0 9px; }
+.oddsGrid p { text-wrap: pretty; }
+.oddsGrid p, .odds footer { margin: auto 0 0; color: var(--text-muted); font-size: 12px; }
+.odds footer { border-top: 1px solid var(--border); padding: 5px 0; }
+.oddsTrack, .oddsTrack dd { display: flex; align-items: center; gap: 12px; font-size: 13px; }
+.oddsTrack dt { width: 80px; color: var(--text-secondary); }
+.oddsTrack dd { margin: 0; min-width: 0; flex: 1; }
+.oddsTrack b { min-width: 48px; padding-block: 4px; text-align: right; font-weight: 600; }
+.oddsTrack dd span, .oddsTrack i { display: block; height: 5px; border-radius: 4px; }
+.oddsTrack dd span { background: var(--border); flex: 1; }
+.oddsTrack i { background: var(--accent); }
+@media (max-width: 700px) {
+  .odds footer { padding-top: 12px; }
+  .odds footer > span:last-child { display: flex; flex-wrap: wrap; align-items: center; }
+  .odds footer > span:last-child span { flex-basis: 100%; }
+  .odds footer a { padding: 0 16px 0 0; }
+}
 .calendarExpand {
   margin: 12px 0 28px;
   border: 1px solid var(--border);

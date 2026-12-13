@@ -6,6 +6,7 @@ import { privateOptionIntake } from "./family-monitor.ts";
 import { FAMILIES } from "./registry.ts";
 import { auditDirectionalPanel } from "./directional-panel-evaluation.ts";
 import { previewStudyInputs, type InputPreview } from "./study-input-preview.ts";
+import { socialStatus } from "./private-social-status.ts";
 import { studyReadiness } from "./study-readiness.ts";
 
 type Intake = Awaited<ReturnType<typeof privateOptionIntake>>;
@@ -59,7 +60,8 @@ function renderMonitor(progress: Progress, replay: Replay, intake: Intake) {
 
 // Local, self-contained and aggregate only. Never embed receipts, prices, identifiers
 // for individual observations, test labels, participant counts or model parameters.
-export function renderStudyBoard(progress: Progress, replay: Replay, preview?: InputPreview, intake: Intake = null) {
+export function renderStudyBoard(progress: Progress, replay: Replay, preview?: InputPreview, intake: Intake = null,
+  social?: Awaited<ReturnType<typeof socialStatus>>) {
   const when = new Intl.DateTimeFormat("en-US", {timeZone:"America/New_York", dateStyle:"medium",timeStyle:"short"}).format(new Date(replay.asOf));
   const n = replay.combined.reduce((v,r) => v+r.directional,0);
   const correct = replay.combined.reduce((v,r) => v+r.correct,0);
@@ -116,11 +118,17 @@ export function renderStudyBoard(progress: Progress, replay: Replay, preview?: I
     @media(max-width:720px){.study{grid-template-columns:1fr;gap:6px}table{font-size:12px}}
     </style><main><small>THE DAILY CONSENSUS · PRIVATE · CHECKED ${text(when)} ET</small>
     ${renderMonitor(progress, replay, intake)}
+    ${social ? `<h2>Social connections</h2>
+    <p>X · ${text(social.x)} &nbsp; Instagram · ${text(social.instagram)}.
+    Stocktwits checks a post’s own tag against the text parser. A tag cannot substitute for independent review.</p>
+    <table aria-label="Private Stocktwits delivery"><thead><tr><th>ETF</th><th>Stocktwits</th><th>Tag check</th></tr></thead>
+    <tbody>${social.stocktwits.map(row=>`<tr><th scope="row">${text(row.fund)}</th><td>${text(row.delivery)}</td><td>${text(row.tags)}</td></tr>`).join("")}</tbody></table>
+    ${social.stocktwitsExpiresAt ? `<p>Stocktwits check expires ${text(new Date(social.stocktwitsExpiresAt).toLocaleString("en-US",{timeZone:"America/New_York",dateStyle:"medium",timeStyle:"short"}))} ET.</p>` : ""}` : ""}
     <h2 id="scores">Daily evidence replay</h2>
     <p>${replay.approvedFundSessions} eligible ETF outcomes. The balance got ${ratio(correct,n)} directions right. Always up got ${ratio(baseline,n)} on the same calls. Ties sit out. Several ETFs can share one date. This retrospective check supplies no training credit.</p>
     <table><thead><tr><th>ETF</th><th>Paired</th><th>Ties</th><th>Correct</th><th>Always up</th></tr></thead><tbody>${scores}</tbody></table>
     <h2 id="studies">${progress.readyForReview} of ${progress.cohorts} ETF studies ready for review</h2>
-    <p>${progress.studies} families have a forward study. Each ETF needs its own training, validation and untouched test observations. A passing test still requires review before it can vote.</p>
+    <p>${new Set(progress.rows.filter(r=>r.registeredAt).map(r=>r.family)).size} families have a registered forward study. Each ETF needs its own training, validation and untouched test observations. A passing test still requires review before it can vote.</p>
     ${preview ? `<p><strong>${text(preview.matched)} of ${text(preview.rows.length)} source checks matched</strong> for ${text(preview.session ?? "the next open")}. These checks read the saved edition. They cannot enroll a study or add a vote. Enrollment requires a public confirmation on the morning of the open.</p>` : ""}
     ${groups}
     <p>Edition ${text(replay.edition)} · ${text(replay.panelVersion)} · Training prefix only</p></main></html>`;
@@ -132,12 +140,13 @@ export async function refreshStudyBoard(root: string) {
   const progress = await studyReadiness(root);
   const replay = await auditDirectionalPanel(root);
   const preview = await previewStudyInputs(root, progress, replay.edition, replay.asOf);
+  const social = await socialStatus(root,replay.asOf);
   const intake = await privateOptionIntake(root,preview.session,replay.monitor.cutoff,replay.asOf);
   await durableJSON(resolve(directory, "study-readiness.json"), { asOf: replay.asOf, ...progress, preview, optionIntake:intake });
   await durableJSON(resolve(directory, "directional-panel.json"), replay);
   const target = resolve(directory, "study-progress.html");
   const tmp = target + "." + randomUUID() + ".tmp";
-  await writeFile(tmp, renderStudyBoard(progress,replay,preview,intake), { flag:"wx", mode:0o600 });
+  await writeFile(tmp, renderStudyBoard(progress,replay,preview,intake,social), { flag:"wx", mode:0o600 });
   try { await rename(tmp,target); await syncDirectory(directory); }
   finally { await unlink(tmp).catch((e: NodeJS.ErrnoException) => { if (e.code !== "ENOENT") throw e; }); }
   return { edition: replay.edition, scopes: replay.monitor.scopes, optionIntake:intake, studies:progress.studies, cohorts:progress.cohorts, ready:progress.readyForReview,

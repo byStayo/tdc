@@ -5,7 +5,7 @@ import { collectAuctionStudyOnly } from "../lib/consensus/auction-dispersion-stu
 import { secondaryFamilyStudies } from "../lib/consensus/secondary-family-studies.ts";
 
 const flags = process.argv.slice(2);
-const group = ["--premarket", "--fund-flows", "--analysts", "--institutions", "--international", "--events", "--families", "--all"].includes(flags[0]) ? flags[0] : "--retail";
+const group = ["--premarket", "--fund-flows", "--analysts", "--institutions", "--international", "--events", "--inflation-odds", "--families", "--all"].includes(flags[0]) ? flags[0] : "--retail";
 if (group !== "--retail") flags.shift();
 const [action = "--status", ...extra] = flags;
 if (extra.length || (!["--register", "--status", "--advance"].includes(action) && !(group === "--events" && action === "--capture")))

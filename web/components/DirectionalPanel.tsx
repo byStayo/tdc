@@ -68,6 +68,9 @@ export default function DirectionalPanel({ rows, instrument, cutoff }: {
             {row.sources.map(source => <div key={source.id} className={s.citation}>
               <a href={source.url} target="_blank" rel="noopener noreferrer">{source.title} <ArrowUpRight size={13}/></a>
               <div>{source.observed.slice(0, 10)} · {source.attribution}</div>
+              {source.id==="pmp-core-cpi-yoy" && <div>Converted to percentages · {" "}
+                <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>
+              </div>}
             </div>)}
           </details>}
         </div>

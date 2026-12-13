@@ -8,6 +8,7 @@ import { earningsStudy } from "../lib/consensus/earnings-study.ts";
 import { premarketStudy } from "../lib/consensus/premarket-study.ts";
 import { auctionDispersionStudy } from "../lib/consensus/auction-dispersion-study.ts";
 import { analystStudy } from "../lib/consensus/analyst-study.ts";
+import { inflationOddsStudy } from "../lib/consensus/inflation-odds-study.ts";
 import { twseSectorStudy } from "../lib/consensus/twse-sector-study.ts";
 import { dealerStudy } from "../lib/consensus/dealer-study.ts";
 import { QUARTERLY_PRICE_FILE } from "../lib/consensus/quarterly-price-check.ts";
@@ -99,7 +100,7 @@ async function verify(snapshot: Snapshot, session?: string) {
       console.error("Private fund-flow enrollment failed.", error instanceof Error ? error.message : String(error));
       fundFlows = { status: "failed" };
     }
-    for (const [name, study] of [["analysts", analystStudy], ["institutions", dealerStudy], ["international", twseSectorStudy], ["events", auctionDispersionStudy]] as const) {
+    for (const [name, study] of [["analysts", analystStudy], ["institutions", dealerStudy], ["international", twseSectorStudy], ["events", auctionDispersionStudy], ["inflation-odds", inflationOddsStudy]] as const) {
       try { secondaryFamilies[name] = await study.enroll(root, session, snapshot.id); }
       catch (error) {
         console.error("Private enrollment failed for", name, error instanceof Error ? error.message : String(error));

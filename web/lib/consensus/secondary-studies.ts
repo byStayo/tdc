@@ -4,6 +4,7 @@ import { digest } from "./history.ts";
 import { readReservations, reservationAnchors, type EvaluationReservation } from "./learning-audit.ts";
 import { auctionDispersionStudy } from "./auction-dispersion-study.ts";
 import { analystStudy } from "./analyst-study.ts";
+import { inflationOddsStudy } from "./inflation-odds-study.ts";
 import { twseSectorStudy } from "./twse-sector-study.ts";
 import { dealerStudy } from "./dealer-study.ts";
 import { premarketStudy } from "./premarket-study.ts";
@@ -22,6 +23,7 @@ export const publisherSecondaryStudies = [
   { name: "institutions", study: dealerStudy },
   { name: "international", study: twseSectorStudy },
   { name: "events", study: auctionDispersionStudy },
+  { name: "inflation-odds", study: inflationOddsStudy },
   ...secondaryFamilyStudies,
   { name: "earnings", study: earningsStudy },
 ] as const;

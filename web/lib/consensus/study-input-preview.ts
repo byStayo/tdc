@@ -10,6 +10,7 @@ import { outcomeWindowSessions } from "./evaluation.ts";
 import { availableExchangeSessions, exchangeSession, REVIEWED_EXCHANGE_THROUGH } from "./exchange-calendar.ts";
 import { latestFirstRateSession } from "./firstrate.ts";
 import { digest, validateSnapshot } from "./history.ts";
+import { inflationOddsInput } from "./inflation-odds-study.ts";
 import { volatilityDisagreement } from "./market-history-volatility.ts";
 import { readPreviousPremarketFeature } from "./previous-premarket-features.ts";
 import { PRIMARY_DEALER_POSITION_ID } from "./primary-dealer-positions.ts";
@@ -141,7 +142,17 @@ export async function previewStudyInputs(root: string, progress: Progress, editi
       return p && p.nativeAt > registeredAt ? matched :
         calendar("Needs two comparable dealer reports and a verified roster before the first eligible open.");
     }
-    if (family === "events") {
+    if (family === "events" && instrument === "SPY") {
+      const input = await inflationOddsInput(root, snapshot, session, registeredAt);
+      switch (input.reason) {
+        case null: return {state:"matched", detail:"Verified core CPI odds against the previous BLS rate. Await the morning witness."};
+        case "calendar": return calendar("The inflation study needs a full session.");
+        case "release": return calendar("Wait for a new first-release CPI reference and a later contract.");
+        case "clock": return missing("Need core CPI odds after registration and the prior close, less than 24 hours old at the open.");
+        case "missing": return missing("Need the exact core CPI contract at the previous BLS rate with positive trading volume.");
+      }
+    }
+    if (family === "events" && instrument === "TLT") {
       const s = signal("treasury-calendar");
       if (!s || s.family !== "events" || s.source.url !== TREASURY_ANNOUNCED || !s.source.sha256)
         return missing("The announced Treasury auction calendar is missing.");

@@ -8,6 +8,7 @@ import { marketInstruments, marketStances, MINIMUM_PARTICIPANTS, X_STANCE_METHOD
 import { rssItems } from "../lib/consensus/collector.ts";
 import { nativeAnnotationFolder, startNativeAnnotationCapture, type NativeAnnotationCapture } from "../lib/consensus/social-annotation-capture.ts";
 import { instagramCaptionText } from "../lib/consensus/instagram-post-text.ts";
+import { privateStocktwits } from "../lib/consensus/stocktwits.ts";
 import { sourceChunk, sourceResponse } from "../lib/consensus/source-failure.ts";
 import { INSTRUMENTS, type Instrument } from "../lib/consensus/types.ts";
 import { newYorkDate } from "../lib/consensus/time.ts";
@@ -368,10 +369,11 @@ export async function collectFollowingDigest(project: string, config: Record<str
       catch { return { finish: async () => "private_storage_unavailable" }; }
     };
     const [xCapture, igCapture] = await Promise.all([begin("x"), begin("instagram")]);
-    const [x, instagram, newsletters] = await Promise.all([
+    const [x, instagram, newsletters, stocktwits] = await Promise.all([
       dailyX(folder, config, cutoff, freeOnly, xCapture?.observe),
       platform(config.instagram, (input, at) => collectInstagram(input, at, igCapture), cutoff),
       collectNewsletters(cutoff),
+      privateStocktwits(folder, cutoff),
     ]);
     // Annotation cannot introduce a provider request or stop the independent daily digest.
     const finish = async (capture: NativeAnnotationCapture | undefined, complete: boolean) =>
@@ -385,9 +387,9 @@ export async function collectFollowingDigest(project: string, config: Record<str
     const expiresAt = x.expiresAt && x.expiresAt < freshExpiry ? x.expiresAt : freshExpiry;
     const report = { schemaVersion: 1, cutoff, expiresAt,
       purpose: "Private editorial leads and social interpretation diagnostics. Check primary evidence before publication.",
-      x, instagram, newsletters };
+      x, instagram, newsletters, stocktwits };
     await durableJSON(output, report);
-    return { followingDigest: output, x: x.status, xCutoff: x.cutoff ?? null, instagram: instagram.status, ...(annotations && { annotations }),
+    return { followingDigest: output, x: x.status, xCutoff: x.cutoff ?? null, instagram: instagram.status, stocktwits: stocktwits.status, ...(annotations && { annotations }),
       newsletters: newsletters.map(feed => ({ name: feed.name, status: feed.status, items: feed.entries.length })) };
   } catch (error) {
     failure = { error };

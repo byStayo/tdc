@@ -108,7 +108,7 @@ export function verifyDevelopmentSource(c: Candidate, doc: Document): ReviewedSo
 const relative = (source: ReviewedSource) => join(archive, source.id + "-" + source.sha256 + ".json");
 const details = (s: ReviewedSource) => [s.id, s.url, s.name, s.publishedAt, s.retrievedAt, s.sha256].join("\n");
 
-async function loadReviewedOriginal(root: string, source: ReviewedSource) {
+export async function loadReviewedOriginal(root: string, source: ReviewedSource) {
   if (!/^release-(?:fed|prod2|cpi|ppi|empsit|jolts)-\d{4}-\d\d-\d\d$/.test(source.id) ||
     !/^[a-f0-9]{64}$/.test(source.sha256)) throw Error("Unexpected development identity");
   const stored = await readResearchReceipt<Saved>(join(root,relative(source)));

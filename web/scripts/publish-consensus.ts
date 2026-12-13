@@ -23,7 +23,8 @@ import { applyScoringPolicy } from "../lib/consensus/scoring-policy.ts";
 import { readReservations, reservationAnchors, validateActiveModelTree } from "../lib/consensus/learning-audit.ts";
 import type { ActiveModel } from "../lib/consensus/model.ts";
 import { retainLastKnown } from "../lib/consensus/last-known.ts";
-import { attachReview } from "../lib/consensus/reviewed.ts";
+import { attachEventOdds, captureEventOdds } from "../lib/consensus/event-odds-source.ts";
+import { attachReview, type ReviewPacket } from "../lib/consensus/reviewed.ts";
 import type { Snapshot } from "../lib/consensus/types.ts";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -52,8 +53,10 @@ const reviewOnly = process.argv.includes("--review-only"),
   taiwanOnly = process.argv.includes("--taiwan-only"),
   etfFlowsOnly = process.argv.includes("--etf-flows-only"),
   technicalsOnly = process.argv.includes("--technicals-only"),
-  now = new Date().toISOString();
-const scoped = [reviewOnly, privateCreditOnly, taiwanOnly, analystOnly, etfFlowsOnly, technicalsOnly, inflationAndMoneyOnly].filter(Boolean).length;
+  sessionInputs = process.argv.includes("--session-inputs"),
+  withFlows = process.argv.includes("--with-etf-flows");
+if (withFlows && !sessionInputs) throw Error("--with-etf-flows requires --session-inputs");
+const scoped = [reviewOnly, privateCreditOnly, taiwanOnly, analystOnly, etfFlowsOnly, technicalsOnly, sessionInputs, inflationAndMoneyOnly].filter(Boolean).length;
 if (scoped > 1) throw new Error("Select only one scoped publication mode");
 if (scoped && !previous)
   throw new Error(
@@ -62,13 +65,19 @@ if (scoped && !previous)
 const treasuryPacket = process.argv[2] === "--prepared-treasury";
 if (treasuryPacket && (process.argv.length !== 5 || scoped))
   throw new Error("Expected a prepared Treasury evidence filename and packet hash");
+const review: ReviewPacket = JSON.parse(await readFile(resolve(root, "lib/consensus/reviewed-developments.json"), "utf8"));
+const updateSessions = !scoped || technicalsOnly || sessionInputs;
+// Originals must be in hand before the collection cutoff. Issuance replays
+// the reviewed deliveries under the publication lock without new requests.
+const odds = !scoped || sessionInputs ? await captureEventOdds(root, review.sources, previous) : undefined;
+const now = new Date().toISOString();
 const treasuryDocuments = treasuryPacket
   ? await preparedTreasuryDocuments(root, process.argv[3], process.argv[4], now).catch(() => undefined) : undefined;
-let snapshot: Snapshot = reviewOnly || technicalsOnly
+let snapshot: Snapshot = reviewOnly || technicalsOnly || (sessionInputs && !withFlows)
   ? { ...previous!, id: now.replace(/[:.]/g, "-"), issuedAt: now, cutoff: now }
   : privateCreditOnly ? await refreshPrivateCredit(previous!, publicText)
   : taiwanOnly ? await refreshTaiwan(previous!, publicText, undefined, root)
-  : etfFlowsOnly ? await refreshEtfFlows(previous!, publicText, undefined, root)
+  : etfFlowsOnly || withFlows ? await refreshEtfFlows(previous!, publicText, undefined, root)
   : analystOnly ? await refreshAnalystRatings(previous!, publicText, undefined, root)
   : inflationAndMoneyOnly ? await refreshInflationAndMoney(previous!, fetch, root)
   : await collectSnapshot(fetch, previous ?? undefined, resolve(root, ".consensus/private-operf-equity"),
@@ -78,7 +87,7 @@ if (snapshot.regularSessionRanges) {
   if (retained.length) snapshot.regularSessionRanges = {...snapshot.regularSessionRanges, rows:retained};
   else delete snapshot.regularSessionRanges;
 }
-if (!scoped || technicalsOnly) {
+if (updateSessions) {
   const ranges = await loadDailySessionRanges(root, snapshot.cutoff, message => console.warn("ETF range:", message))
     .catch((error: Error) => { console.warn("ETF ranges unavailable.", error.message); return undefined; });
   if (ranges) snapshot.regularSessionRanges = ranges;
@@ -107,16 +116,16 @@ if (!scoped || technicalsOnly) {
       Object.assign(missing, { title, shortLabel: title, summary: reason, limitation: reason, reason });
     }
   }
-  snapshot = { ...snapshot, signals, sourcesAttempted: technicalsOnly ? 2 : snapshot.sourcesAttempted + 2,
+  snapshot = { ...snapshot, signals, sourcesAttempted: technicalsOnly || (sessionInputs && !withFlows) ? 2 : snapshot.sourcesAttempted + 2,
     collectionErrors: [...snapshot.collectionErrors.filter(msg => !msg.startsWith("daily-prices:")),
       ...(missing ? [`daily-prices: ${missing.instruments.join(", ")}. ${missing.summary}`] : [])] };
 }
-const premarket = !scoped || technicalsOnly ? (await Promise.all([
+const premarket = updateSessions ? (await Promise.all([
   loadFirstRatePremarket(root, snapshot.cutoff).catch(() => []),
   loadTltPremarket(root, snapshot.cutoff).then(row => row ? [row] : []).catch(() => []),
 ])).flat() : undefined;
 const previousWindows = replaceFirstRatePremarket(snapshot.signals, premarket, snapshot.cutoff);
-const sessionRows = !scoped || technicalsOnly ? await sessionSignals(root, snapshot.cutoff) : undefined;
+const sessionRows = updateSessions ? await sessionSignals(root, snapshot.cutoff) : undefined;
 const withPremarket = replaceSessionSignals(previousWindows, sessionRows, snapshot.cutoff);
 if (sessionRows !== undefined) snapshot.sourcesAttempted += 2;
 if (withPremarket !== snapshot.signals) {
@@ -127,12 +136,7 @@ if (withPremarket !== snapshot.signals) {
         .map(s => `${s.id}: ${s.instruments.join(", ")}. ${s.summary}`)] };
 }
 if (!reviewOnly && previous) snapshot = retainLastKnown(snapshot, previous);
-const review = JSON.parse(
-  await readFile(
-    resolve(root, "lib/consensus/reviewed-developments.json"),
-    "utf8",
-  ),
-);
+snapshot = attachEventOdds(snapshot, odds);
 snapshot = attachReview(snapshot, review);
 snapshot = applyScoringPolicy(snapshot);
 snapshot = freezeConsensus(snapshot);

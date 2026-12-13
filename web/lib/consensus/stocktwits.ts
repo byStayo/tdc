@@ -1,0 +1,201 @@
+import { join } from "node:path";
+import { setTimeout as pause } from "node:timers/promises";
+import { durableJSON } from "../publication-storage.ts";
+import { marketInstruments, MINIMUM_PARTICIPANTS, X_STANCE_METHOD, xStanceAnalysis,
+  type CueCounts, type LanguageCue } from "./bluesky.ts";
+import { readResearchReceipt } from "./research-price-capture.ts";
+
+// The provider's public MCP uses /streams/symbol/{symbol}.json with
+// limit=30. Never use the commercial Firestream, API credentials or cookies.
+const listings = {
+  SPY: [7271,"NYSEArca"], QQQ: [9581,"NASDAQ"], IWM: [5930,"NYSEArca"],
+  DIA: [4979,"NYSEArca"], TLT: [7428,"NASDAQ"],
+} as const;
+type Fund=keyof typeof listings;
+const funds=Object.keys(listings) as Fund[];
+const day=86_400_000, limit=30, maxPages=20;
+const method="stocktwits-native-single-fund-v1";
+type Stance="upward"|"downward";
+type Contribution={ author:number; at:number; id:number; text:string; tag:Stance|null; cue:LanguageCue };
+type State="window"|"end"|"page_limit"|"timeout"|"transport"|"access"|"rate_limited"|"invalid"|"skipped";
+type Frame={ symbol:Fund; cursor:number|null; received:number; pages:number; inside:number;
+  observations:Contribution[]; state:State|null; lastAt:number };
+const counts=():CueCounts=>({upward:0,downward:0,mixed:0,unclassified:0});
+const fail=():never=>{throw Error("Invalid Stocktwits page");};
+function object(x:unknown):Record<string,unknown>{
+  return x && typeof x==="object" && !Array.isArray(x) ? x as Record<string,unknown> : fail();
+}
+function id(x:unknown) {
+  return typeof x==="number" && Number.isSafeInteger(x) && x>0 ? x : fail();
+}
+function verifyListing(item:unknown, ticker:Fund) {
+  const s=object(item), [value,exchange]=listings[ticker];
+  if (s.symbol!==ticker || s.id!==value || s.instrument_class!=="ExchangeTradedFund" ||
+      s.exchange!==exchange || s.region!=="US") fail();
+}
+function original(row:Record<string,unknown>,fund:Fund,post:number,at:number):Contribution|null{
+  if (row.reshare_message || row.reshare_message_id || row.discussion || row.in_reply_to_message_id ||
+      row.retweeted_status || row.quoted_message || row.is_sponsored || row.promoted) return null;
+  if (row.conversation) {
+    const thread=object(row.conversation);
+    if (thread.parent_message_id!==post || thread.in_reply_to_message_id) return null;
+  }
+  if (!Array.isArray(row.symbols) || row.symbols.length!==1) return null;
+  verifyListing(row.symbols[0],fund);
+  const text=row.body;
+  if (typeof text!=="string" || text.length>25000 || !text.trim() || /^\s*(?:@|RT\s)/i.test(text)) return null;
+  // Require the native single-instrument field and the independent text
+  // parser to agree. A bullish basket or option is not a fund label.
+  const names=marketInstruments(text,"x").filter(t=>t!=="MARKET");
+  if (names.length!==1 || names[0]!==fund || /\b(?:put[s]?|call options?|options?|calls|expiry|straddles?|strangles?)\b/i.test(text)) return null;
+  const account=id(object(row.user).id);
+  const value=object(row.entities).sentiment;
+  const tag=value==null ? undefined : object(value).basic;
+  if (tag!==undefined && tag!==null && tag!=="Bullish" && tag!=="Bearish") fail();
+  const normalized=text.toLowerCase().replace(/https?:\/\/\S+/g," ").replace(/\s+/g," ").trim();
+  // The text parser never gets the platform's own label.
+  const cue=xStanceAnalysis(text).cues[fund] ?? "unclassified";
+  return { author:account,at,id:post,text:normalized,tag:tag==="Bullish"?"upward":tag==="Bearish"?"downward":null,cue };
+}
+
+function accept(frame:Frame,data:unknown,cutoff:number,observedAt:number) {
+  const payload=object(data), rows=payload.messages, cursor=object(payload.cursor);
+  verifyListing(payload.symbol,frame.symbol);
+  if (object(payload.response).status!==200 || typeof cursor.more!=="boolean" ||
+      !Array.isArray(rows) || rows.length>limit || (!rows.length && cursor.more)) return fail();
+  let previous=frame.cursor, lastAt=frame.lastAt;
+  const accepted:Contribution[]=[];
+  let inside=0;
+  for (const item of rows) {
+    const row=object(item), post=id(row.id);
+    if (previous!==null && post>=previous) return fail();
+    previous=post;
+    const raw=row.created_at;
+    if (typeof raw!=="string" || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(raw)) return fail();
+    const at=Date.parse(raw);
+    if (!Number.isFinite(at) || new Date(at).toISOString()!==raw.replace("Z",".000Z") ||
+        at>observedAt || at>lastAt) return fail();
+    lastAt=at;
+    if (at>cutoff || at<=cutoff-day) continue;
+    inside++;
+    const entry=original(row,frame.symbol,post,at);
+    if (entry) accepted.push(entry);
+  }
+  if (cursor.more && (!previous || cursor.max!==previous)) return fail();
+  frame.pages++;
+  frame.received+=rows.length;
+  frame.inside+=inside;
+  frame.cursor=previous;
+  frame.lastAt=lastAt;
+  frame.observations.push(...accepted);
+  frame.state=lastAt<=cutoff-day ? "window" : !cursor.more ? "end" : frame.pages>=maxPages ? "page_limit" : null;
+}
+
+function summarize(frame:Frame) {
+  const state=frame.state ?? "skipped";
+  const complete=state==="window" || state==="end";
+  const usable=complete || state==="page_limit";
+  const byText=new Map<string,number>();
+  for (const r of frame.observations) {
+    const seen=byText.get(r.text);
+    byText.set(r.text,seen===undefined || seen===r.author ? r.author : -1);
+  }
+  const people=new Set<number>();
+  const predicted=counts(), cross={upward:counts(),downward:counts()};
+  let tagged=0,duplicates=0;
+  if (usable) for (const r of frame.observations) {
+    // Preserve the latest eligible row per author, even if untagged.
+    // Reject copied language across authors, including URL variants.
+    if (byText.get(r.text)!==r.author) { duplicates++;continue; }
+    if (people.has(r.author)) continue;
+    people.add(r.author);
+    predicted[r.cue]++;
+    if (r.tag) { tagged++;cross[r.tag][r.cue]++; }
+  }
+  return { instrument:frame.symbol,state,complete,pages:frame.pages,received:frame.received,
+    withinWindow:usable ? frame.inside : null,originals:usable ? frame.observations.length : null,
+    copied:usable ? duplicates : null,participants:usable ? people.size : null,
+    text:people.size>=MINIMUM_PARTICIPANTS ? predicted : null,
+    taggedParticipants:usable ? tagged : null,
+    // This is disagreement with self-applied tags, never the blind benchmark.
+    tagVsText:tagged>=MINIMUM_PARTICIPANTS ? cross : null };
+}
+
+async function getPage(frame:Frame,cutoff:number,fetcher:typeof fetch,deadline:AbortSignal) {
+  const url="https://api.stocktwits.com/api/2/streams/symbol/"+frame.symbol+".json?limit="+limit+
+    (frame.cursor ? "&max="+frame.cursor : "");
+  const signal=AbortSignal.any([deadline,AbortSignal.timeout(35_000)]);
+  let res:Response;
+  try{
+    res=await fetcher(url,{redirect:"error",credentials:"omit",cache:"no-store",signal,
+      headers:{Accept:"application/json","User-Agent":"TheDailyConsensus/1.0 (+https://thedailyconsensus.com)"}});
+  }catch { frame.state=signal.aborted?"timeout":"transport";return; }
+  if (res.status!==200 || !res.body) {
+    frame.state=res.status===429?"rate_limited":res.status===401 || res.status===403?"access":"transport";
+    await res.body?.cancel().catch(()=>undefined);return;
+  }
+  const reader=res.body.getReader();
+  try{
+    const served=Date.parse(res.headers.get("date")??"");
+    if (signal.aborted || (res.url && res.url!==url) || res.redirected ||
+        !Number.isFinite(served) || served>Date.now()+5_000 || Date.now()-served>300_000 ||
+        res.headers.get("content-type")?.split(";")[0].trim()!=="application/json") return fail();
+    const pieces:Uint8Array[]=[];
+    let length=0;
+    for(;;){
+      const part=await reader.read();
+      if(part.done) break;
+      length+=part.value.length;
+      if (length>3_000_000 || signal.aborted) return fail();
+      pieces.push(part.value);
+    }
+    if (signal.aborted) return fail();
+    accept(frame,JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(Buffer.concat(pieces))),cutoff,Date.now());
+  }catch { frame.state=signal.aborted?"timeout":"invalid";await reader.cancel().catch(()=>undefined); }
+  finally{reader.releaseLock();}
+}
+
+/** Bound both the whole request and each fund. Round-robin so that a busy
+ * SPY stream never starves a quieter ETF. No author, message, cursor,
+ * user content, profile, price or link goes into the result. */
+export async function collectStocktwits(cutoff:string,fetcher:typeof fetch=fetch) {
+  const end=Date.parse(cutoff);
+  if (!Number.isFinite(end) || new Date(end).toISOString()!==cutoff || end>Date.now() || Date.now()-end>300_000)
+    throw Error("A fresh private Stocktwits cutoff is required");
+  // A bounded wall clock also covers a slow local machine. Aborting mid-window suppresses that fund.
+  const frames:Frame[]=funds.map(symbol=>({symbol,cursor:null,received:0,pages:0,inside:0,
+    observations:[],state:null,lastAt:Infinity}));
+  const deadline=AbortSignal.timeout(210_000);
+  let stop=false;
+  for(let page=0;page<maxPages && frames.some(r=>!r.state);page++){
+    for(const frame of frames) {
+      if(frame.state) continue;
+      if(stop || deadline.aborted){frame.state=stop?"skipped":"timeout";continue;}
+      await getPage(frame,end,fetcher,deadline);
+      if(frame.state==="rate_limited" || frame.state==="access") stop=true;
+      if(fetcher===fetch && !stop && frames.some(f=>!f.state)) await pause(300);
+    }
+  }
+  const readings=frames.map(summarize);
+  const served=readings.filter(r=>r.participants!==null).length;
+  const status=readings.every(r=>r.complete)?"ok":served?"partial":"unavailable";
+  return {method,status,cutoff,expiresAt:new Date(end+day).toISOString(),textMethod:X_STANCE_METHOD,
+    privateOnly:true,minimum:MINIMUM_PARTICIPANTS,readings} as const;
+}
+
+// Call only with the following-digest lock held. A crashed or aborted visit
+// also consumes the allowance. Never relabel an earlier sample as current.
+export async function privateStocktwits(folder:string,cutoff:string) {
+  const end=Date.parse(cutoff), now=Date.now();
+  if (!Number.isFinite(end) || end>now || now-end>300_000) return {status:"outside_current_window"} as const;
+  const file=join(folder,"stocktwits-attempt.json");
+  try {
+    const last=await readResearchReceipt<{at:number}>(file);
+    if (last && (!Number.isSafeInteger(last.at) || last.at<=0 || now-last.at<65*60_000))
+      return {status:"cooldown"} as const;
+    await durableJSON(file,{at:now});
+    const sample=await collectStocktwits(cutoff);
+    await durableJSON(join(folder,"stocktwits-current.json"),sample);
+    return sample;
+  } catch { return {status:"unavailable"} as const; }
+}

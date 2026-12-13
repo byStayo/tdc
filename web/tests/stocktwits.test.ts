@@ -1,0 +1,141 @@
+import assert from "node:assert/strict";
+import { mkdtemp, readFile, rm, stat } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import test from "node:test";
+import { socialStatus } from "../lib/consensus/private-social-status.ts";
+import { durableJSON } from "../lib/publication-storage.ts";
+import { collectStocktwits, privateStocktwits } from "../lib/consensus/stocktwits.ts";
+
+const funds=[["SPY",7271,"NYSEArca"],["QQQ",9581,"NASDAQ"],["IWM",5930,"NYSEArca"],
+  ["DIA",4979,"NYSEArca"],["TLT",7428,"NASDAQ"]] as const;
+const cutoff=new Date(Math.floor(Date.now()/1000)*1000-5000).toISOString();
+const tick=(seconds:number)=>new Date(Date.parse(cutoff)-seconds*1000).toISOString().replace(".000Z","Z");
+const now=()=>new Date().toUTCString();
+const response=(data:unknown)=>new Response(JSON.stringify(data),{headers:{"content-type":"application/json",date:now()}});
+function fixture(input:Parameters<typeof fetch>[0],count=12,offset=0,more=false) {
+  const url=new URL(String(input));
+  const [symbol,id,exchange]=funds.find(([ticker])=>url.pathname.endsWith("/"+ticker+".json"))!;
+  const s={symbol,id,exchange,region:"US",instrument_class:"ExchangeTradedFund"};
+  const messages=Array.from({length:count},(_,j)=>{
+    const i=offset+j;
+    return {id:810000-i,body:"$"+symbol+" will "+(i%2 ? "fall" : "rise")+" today. Example "+i,created_at:tick(i),
+      discussion:null as unknown,conversation:null as unknown,reshare_message:null as unknown,
+      user:{id:94000+i,username:"private-name"},symbols:[s],
+      entities:{sentiment:{basic:i%2 ? "Bearish" : "Bullish"} as {basic:string}|null}};
+  });
+  return {response:{status:200},symbol:s,cursor:{more,max:messages.at(-1)?.id},messages};
+}
+
+test("all five public streams use bounded, anonymous API calls and compare single-fund self-tags with text",async()=>{
+  const requests:string[]=[];
+  const report=await collectStocktwits(cutoff,async(url,init)=>{
+    requests.push(String(url));
+    assert.equal(init?.credentials,"omit");assert.equal(init?.redirect,"error");
+    assert.equal(new Headers(init?.headers).get("authorization"),null);
+    return response(fixture(url));
+  });
+  assert.equal(report.status,"ok");
+  assert.deepEqual(requests,funds.map(([symbol])=>"https://api.stocktwits.com/api/2/streams/symbol/"+symbol+".json?limit=30"));
+  assert.equal(Date.parse(report.expiresAt)-Date.parse(cutoff),86400000);
+  assert.deepEqual(report.readings.map(r=>r.instrument),funds.map(([s])=>s));
+  for(const r of report.readings) {
+    assert.equal(r.participants,12);assert.equal(r.taggedParticipants,12);
+    assert.deepEqual(r.text,{upward:6,downward:6,mixed:0,unclassified:0});
+    assert.equal(r.tagVsText?.upward.upward,6);
+    assert.equal(r.tagVsText?.downward.downward,6);
+  }
+  assert.doesNotMatch(JSON.stringify(report),/private-name|81000|94000|Example|will rise|https?:/);
+});
+
+test("tag threshold is separate from discussion size and an untagged latest post cannot inherit an older tag",async()=>{
+  const r=await collectStocktwits(cutoff,async url=>{
+    const d=fixture(url,22),m=d.messages;
+    m[0].entities.sentiment=null;m[1].entities.sentiment=null;
+    m[2].user=m[0].user;m[3].user=m[0].user;
+    m[4].conversation={parent_message_id:8,in_reply_to_message_id:8};
+    m[5].reshare_message={id:9};
+    m[6].symbols.push(m[6].symbols[0]);
+    m[7].body+=" calls";
+    m[8].body=m[9].body+" https://example.com/duplicate";
+    m[10].discussion={};
+    m[11].conversation={parent_message_id:m[11].id,in_reply_to_message_id:null};
+    m[11].entities.sentiment=null;
+    m[21].created_at=tick(86400);
+    return response(d);
+  });
+  for(const s of r.readings){
+    assert.equal(s.state,"window");assert.equal(s.withinWindow,21);
+    assert.equal(s.copied,2);assert.equal(s.participants,12);assert.ok(s.text);
+    assert.equal(s.taggedParticipants,9);assert.equal(s.tagVsText,null);
+  }
+});
+
+test("cross-page cursor, date and listing corruption withhold the whole affected sample",async()=>{
+  const report=await collectStocktwits(cutoff,async url=>{
+    const page2=String(url).includes("&max=");
+    const p=fixture(url,12,page2?12:0,!page2);
+    if(page2){
+      assert.equal(new URL(String(url)).searchParams.get("max"),"809989");
+      if(p.symbol.symbol==="SPY")p.messages[0].id=809989;
+      if(p.symbol.symbol==="QQQ")p.messages[0].created_at=tick(0);
+      if(p.symbol.symbol==="IWM")p.messages[0].symbols[0].id=0 as never;
+      if(p.symbol.symbol==="DIA")p.messages[0].created_at="bad clock";
+    }
+    return response(p);
+  });
+  assert.equal(report.status,"partial");
+  assert.ok(report.readings.slice(0,4).every(r=>r.state==="invalid" && r.text===null && r.tagVsText===null && r.participants===null));
+  assert.equal(report.readings.at(-1)!.participants,24);
+});
+
+test("access and rate errors stop all later requests, including additional pages",async()=>{
+  for(const status of [401,403,429]){
+    let requests=0;
+    const report=await collectStocktwits(cutoff,async url=>++requests===1?response(fixture(url,12,0,true)):new Response(null,{status}));
+    assert.equal(requests,2);assert.equal(report.status,"unavailable");
+    assert.equal(report.readings[1].state,status===429?"rate_limited":"access");
+    assert.ok(report.readings.every(r=>r.tagVsText===null && r.text===null));
+  }
+});
+
+test("hard cap never claims a full day, even with fresh data on the last page",async()=>{
+  let pages=0;
+  const report=await collectStocktwits(cutoff,async url=>{
+    const off=new URL(String(url)).searchParams.get("max");
+    pages++;
+    return response(fixture(url,1,off ? 810001-Number(off) : 0,true));
+  });
+  assert.equal(pages,100);assert.equal(report.status,"partial");
+  assert.ok(report.readings.every(r=>r.state==="page_limit" && r.pages===20 && !r.complete));
+});
+
+test("the digest reserves the private visit before fetching and writes only anonymous results",async t=>{
+  const root=await mkdtemp(join(tmpdir(),"tdc-stocktwits-"));
+  t.after(()=>rm(root,{force:true,recursive:true}));
+  const folder=join(root,".editorial");
+  let calls=0;
+  t.mock.method(globalThis,"fetch",async(url:string)=>{
+    calls++;assert.ok(await stat(join(folder,"stocktwits-attempt.json")));
+    return response(fixture(url,8));
+  });
+  assert.equal((await privateStocktwits(folder,cutoff)).status,"ok");
+  assert.equal((await privateStocktwits(folder,cutoff)).status,"cooldown");
+  assert.equal((await privateStocktwits(folder,tick(90000))).status,"outside_current_window");
+  assert.equal(calls,5);
+  const path=join(folder,"stocktwits-current.json");
+  assert.equal((await stat(path)).mode&0o777,0o600);
+  const data=await readFile(path,"utf8");
+  assert.doesNotMatch(data,/private-name|Example|http:|username|cursor/);
+  await durableJSON(join(folder,"following-digest.json"),{cutoff,expiresAt:JSON.parse(data).expiresAt,
+    x:{status:"private-unknown"},instagram:{status:"not_configured"}});
+  const status=await socialStatus(root,cutoff);
+  assert.equal(status.instagram,"Account not connected");
+  assert.ok(status.stocktwits.every(s=>s.tags==="Below tag minimum"));
+  assert.ok(!/private-unknown|participants|upward|downward|81000/.test(JSON.stringify(status)));
+  const expired=await socialStatus(root,JSON.parse(data).expiresAt);
+  assert.equal(expired.instagram,"No current check");
+  assert.equal(expired.stocktwitsExpiresAt,null);
+  assert.ok(expired.stocktwits.every(s=>s.tags==="Withheld"));
+  assert.ok(JSON.parse(data).readings.every((s:{text:unknown;tagVsText:unknown})=>s.text===null && s.tagVsText===null));
+});

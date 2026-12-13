@@ -12,6 +12,7 @@ import { readResearchReceipt } from "./research-price-capture.ts";
 import { JOINT_RETAIL_POLICY } from "./retail-joint-model.ts";
 import { publisherSecondaryStudies } from "./secondary-studies.ts";
 import type { Fitted, StudyFund, StudyPolicy, scoreSecondary } from "./secondary-study-model.ts";
+import { INFLATION_ODDS_POLICY } from "./inflation-odds-study-policy.ts";
 import { TWSE_SECTOR_STUDY_POLICY } from "./twse-sector-study-policy.ts";
 
 type Entry = (typeof publisherSecondaryStudies)[number];
@@ -27,12 +28,13 @@ const scopes = {
   retail: JOINT_RETAIL_POLICY.instruments, premarket: PREMARKET_STUDY_POLICY.instruments,
   "fund-flows": ETF_FLOW_STUDY_POLICY.instruments, analysts: ANALYST_STUDY_POLICY.instruments,
   institutions: DEALER_STUDY_POLICY.instruments, international: TWSE_SECTOR_STUDY_POLICY.instruments,
+  "inflation-odds": INFLATION_ODDS_POLICY.instruments,
   events: AUCTION_DISPERSION_POLICY.instruments, earnings: EARNINGS_STUDY_POLICY.instruments,
   technicals: PROSPECTIVE_FAMILY_RULES.filter(r => r.family === "technicals").map(r => r.instrument),
   options: PROSPECTIVE_FAMILY_RULES.filter(r => r.family === "options").map(r => r.instrument),
   news: PROSPECTIVE_FAMILY_RULES.filter(r => r.family === "news").map(r => r.instrument),
 } satisfies Record<Entry["name"], readonly StudyFund[]>;
-const familyOf = (name: Entry["name"]) => name === "fund-flows" ? "capital" : name;
+const familyOf = (name: Entry["name"]) => name === "fund-flows" ? "capital" : name === "inflation-odds" ? "events" : name;
 const inactive = (name: Entry["name"], instrument: StudyFund, stage = "private_evidence_needs_review") => ({
   family: familyOf(name), instrument, horizon: "daily" as const, stage, registeredAt: null as string | null,
   enrolled: null, confirmed: null, train: null, validation: null, test: null, remaining: null,

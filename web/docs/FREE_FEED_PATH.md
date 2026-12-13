@@ -1,5 +1,15 @@
 # Free feed access and alternatives
 
+## December 12 prediction markets and social source checks
+
+The earlier widget restriction still applies to widgets. PredictionMarketsPicks separately offers its [open data catalog](https://predictionmarketspicks.com/data) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) and spells out commercial attribution for the [daily Fed series](https://predictionmarketspicks.com/data/fed-odds-api). Use those specific open datasets for a dated editorial selection, with a link to the source tool and notice of the percentage conversion. The [general terms](https://predictionmarketspicks.com/tos) reserve third-party rights and restrict alert republication and real-time feeds. The Daily Consensus does not use the alerts, a direct exchange API, an Enterprise widget or a real-time redistributor. Exclude the international order book given [Polymarket's restrictions](https://polymarket.com/tos) on distribution. Do not assume a general license for any underlying exchange feed.
+
+The first live and offline checks reproduced one of 65 CPI outcomes and a two-date Fed comparison. The [December 10 BLS release](https://www.bls.gov/news.release/archives/cpi_12102026.htm) sets the prior annual rate and next scheduled release. The [Federal Reserve calendar](https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm) sets the meeting date. See the [collection rules](CONSENSUS_OPERATIONS.md#daily-inflation-and-fed-market-data).
+
+All five [Stocktwits developer streams](https://github.com/stocktwits/stocktwits-mcp) returned 30 records on first access. Only anonymous [current diagnostics](BLUESKY_SAMPLE.md#stocktwits-private-coverage) remain on the host. The [ETFIQ general catalog](https://etfiq.com/data/) reached December 11 but its [daily share flows](https://etfiq.com/flows/) still carried December 10. Use the date inside the applicable file.
+
+Further ETF price checks excluded the [HF Data Library](https://hfdatalibrary.com/pages/terms) because its grant is for academic and educational research. [StockAtlass](https://stockatlass.com/datasets) had a CC0 price table ending in December 2024. [Bigdata's terms](https://bigdata.com/terms-and-conditions) do not provide the persistent original-source records required by the publisher. None resolves the remaining Nasdaq execution evidence.
+
 ## December 12 five-fund price review
 
 The [fixed private comparison](CONSENSUS_OPERATIONS.md#five-fund-comparison-through-december-11) covered 21 sessions per fund. The [Kibot evaluation feed](https://www.kibot.com/api/api-overview.html) and [Market History regular bars](https://getmarkethistory.com/docs/bars/) agreed on all 105 as-traded opens. All 100 full sessions passed both price limits, share basis and sign. The DIA November 20 and TLT December 1 issuer payments agreed with the separate action history. Two implementations reproduced every result.

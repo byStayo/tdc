@@ -21,9 +21,10 @@ const readRow = async (root: string) => (await studyReadiness(root)).rows.find(r
 test("read-only inventory includes absent registrations and isolates damaged evidence without paths", async t => {
   const root = await sandbox(t);
   const empty = await studyReadiness(root);
-  assert.equal(empty.studies, 11);
-  assert.equal(empty.cohorts, 25);
-  assert.equal(new Set(empty.rows.map(r => r.family + r.instrument)).size, 25);
+  assert.equal(empty.studies, 12);
+  assert.equal(empty.cohorts, 26);
+  assert.equal(new Set(empty.rows.map(r => r.family + r.instrument)).size, 26);
+  assert.deepEqual(empty.rows.filter(r => r.family === "events").map(r => r.instrument), ["TLT","SPY"]);
   assert.ok(empty.rows.every(row => row.stage === "not_registered" && !row.reviewCandidate));
   assert.deepEqual(await readdir(root), []);
   await study.register(root);

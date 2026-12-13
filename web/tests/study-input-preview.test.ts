@@ -33,7 +33,7 @@ test("the preview cannot create a registration, public witness or enrollment", a
   const preview = await previewStudyInputs(root, progress, edition, now);
   assert.equal(preview.session, "2026-12-14");
   assert.equal(preview.matched, 0);
-  assert.equal(preview.rows.length, 25);
+  assert.equal(preview.rows.length, 26);
   assert.ok(preview.rows.every(row => row.state === "review"));
   assert.deepEqual(await readdir(root), ["public"]);
 });
@@ -47,6 +47,7 @@ test("the source check isolates missing proofs, Friday flow gaps and the Monday 
   const preview = await previewStudyInputs(root, progress, edition, now);
   assert.equal(preview.rows.filter(r => r.family === "capital" && r.state === "missing").length, 5);
   assert.equal(preview.rows.find(r => r.family === "analysts")?.state, "calendar");
+  assert.match(preview.rows.find(r => r.family === "events" && r.instrument === "SPY")!.detail, /CPI contract/);
   assert.ok(preview.rows.filter(r => r.family === "technicals").every(r => r.state === "review"));
   assert.ok(!JSON.stringify(preview).includes(root));
   assert.ok(preview.rows.every(r => Object.keys(r).sort().join() === "detail,family,instrument,state"));

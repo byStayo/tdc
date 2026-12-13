@@ -22,7 +22,7 @@ const steps: Record<Family, string> = {
   options: "Compare the SPY volatility term structure with VIX rank on new sessions.",
   technicals: "Verify the price history and corporate actions for the one-day and five-day equity trend comparison.",
   premarket: "Verify the previous premarket move and closing range before the next open. Test both against that session’s outcome.",
-  events: "Compare Treasury auction yield dispersion with three prior auctions and the next TLT session.",
+  events: "Test inflation odds against the next SPY session and Treasury auction spreads against the next TLT session.",
   analysts: "Capture consecutive analyst reports and test the change in upgrades versus downgrades against SPY.",
   news: "Test payroll revisions against the original jobs figure and the next eligible TLT session.",
   earnings: "Match original AMD and NVIDIA guidance to filed results before testing the effect on QQQ.",

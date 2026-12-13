@@ -2,6 +2,16 @@
 
 The free [Jetstream v2 live tail](https://bsky.network/docs/jetstream/) is a separate community source. It is not X, Instagram, all Bluesky or representative retail positioning. The [developer guidelines](https://bsky.network/docs/developer-guidelines/) require deletion/report handling and an accessible monitored contact. The owner explicitly selected **support@thedailyconsensus.com**. No email was sent and inbox delivery/monitoring has not been tested by Codex.
 
+## Stocktwits private coverage
+
+`npm run editorial:feeds -- --free-only` includes a separate Stocktwits source. This is also part of the normal following digest. The [official public MCP](https://github.com/stocktwits/stocktwits-mcp/blob/main/src/index.ts) documents a 30-row limit on the developer API. The [service terms](https://stocktwits.com/terms) govern use. Keep this as a private, current-only text check. Use no login or paid endpoint. No redistribution, training or live call is enabled by this integration.
+
+Each visit checks the five US ETF listings and follows the provider's decreasing page cursor in rounds until it reaches 24 hours, the end of a stream or 20 pages per fund. The visit reserves at most 100 requests for 65 minutes. Each request has 35 seconds and the whole visit has 210 seconds. Access and rate-limit responses stop further requests. A page cap is explicitly partial. A timeout, changed listing or duplicated cursor suppresses that fund.
+
+Exclude reshares, replies, discussions, cross-fund mentions, ambiguous labels and copied bodies. Keep one latest eligible post per author per ETF. Unknown sentiment stays unknown. The text parser runs without seeing the native tag. Ten eligible authors are required to show a text breakdown, and a separate ten tagged authors are required for a tag comparison. Author-applied labels can reveal mistakes but cannot replace independent review.
+
+Only the current private summaries go to `.editorial/stocktwits-current.json` and `.editorial/following-digest.json`. The board drops delivery details at expiry. No post text, identity, symbol-stream prices or links enter the reports. An active sample does not confer access to X or Instagram.
+
 ## Collection and interpretation
 
 ### Private check of market feeds

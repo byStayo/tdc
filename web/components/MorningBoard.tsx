@@ -71,6 +71,7 @@ const visibleAttribution = new Set([
   "taiwan-semiconductor-relative",
   "nyfed-sce-stock-outlook", "nyfed-desk-year-end-policy-expectations", "japan-mof-equity-flows",
   "bls-payroll-revision-news", "nyfed-dealer-long-treasury-positions",
+  "pmp-core-cpi-yoy", "pmp-fed-decision",
 ]);
 const date = (value: string) =>
   new Date(
@@ -484,7 +485,8 @@ function SourceDrawer({
                 <dt>Observed</dt>
                 <dd>
                   {signal.source.observedAt
-                    ? datedYear(signal.source.observedAt)
+                    ? datedYear(signal.source.observedAt) + (signal.eventOdds?.method === "pmp-core-price-v1"
+                      ? " · " + time(signal.source.observedAt) + " ET" : "")
                     : "No observation"}
                 </dd>
               </div>
@@ -509,6 +511,12 @@ function SourceDrawer({
                     : "Not supplied by source"}
                 </dd>
               </div>
+              {signal.eventOdds?.method === "pmp-core-price-v1" && (
+                <div>
+                  <dt>Scheduled CPI release</dt>
+                  <dd>{datedYear(signal.eventOdds.anchor.nextRelease)} · {time(signal.eventOdds.anchor.nextRelease)} ET</dd>
+                </div>
+              )}
               {firstVerified && (
                 <div>
                   <dt>First verified by The Daily Consensus</dt>
@@ -533,7 +541,20 @@ function SourceDrawer({
               <p>{signal.methodology}</p>
               <p>{signal.limitation}</p>
               {(signal.status !== "available" || !visibleAttribution.has(signal.id)) && <p>{signal.source.attribution}</p>}
-              <p>{signal.source.usage}</p>
+              {signal.eventOdds ? (
+                <>
+                  <p>The Daily Consensus selected these observations and converted them to percentages.</p>
+                  <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">
+                    Creative Commons Attribution 4.0
+                  </a>
+                  <a href={signal.eventOdds.method === "pmp-core-price-v1"
+                    ? signal.eventOdds.anchor.source.url
+                    : "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm"}
+                    target="_blank" rel="noopener noreferrer">
+                    {signal.eventOdds.method === "pmp-core-price-v1" ? "Original BLS release" : "Federal Reserve meeting calendar"}
+                  </a>
+                </>
+              ) : <p>{signal.source.usage}</p>}
               {signal.id === "policy-boe-bank" && (
                 <a
                   href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/"
@@ -905,6 +926,57 @@ function CapitalPanels({
         )}
       </section>
     </div>
+  );
+}
+
+function EventProbabilities({ signals, inspect }: { signals: Signal[]; inspect: () => void }) {
+  const rows = signals.filter(s => s.eventOdds && s.source.observedAt);
+  if (!rows.length) return null;
+  return (
+    <section aria-label="Prediction markets" className={styles.odds}>
+      <div className={styles.oddsHead}>
+        <h3>Prediction markets</h3>
+        <button type="button" onClick={inspect} aria-label="Inspect prediction market sources">
+          Sources <ArrowUpRight size={14} />
+        </button>
+      </div>
+      <div className={styles.oddsGrid}>
+        {rows.map(s => {
+          const info = s.eventOdds!, observation = s.source.observedAt!;
+          const core = info.method === "pmp-core-price-v1";
+          return (
+            <article key={s.id}>
+              <span className={styles.eyebrow}>{core ? "U.S. inflation" : "Federal Reserve"} · {datedYear(core ? info.anchor.nextRelease : info.meeting)}</span>
+              <h4>{core ? "Core CPI above " + info.anchor.threshold.toFixed(1) + "% year over year" : "No change in the Fed target range"}</h4>
+              <dl>
+                {s.metrics.filter(m => m.unit === "%").map(m => (
+                  <div key={m.label} className={styles.oddsTrack}>
+                    <dt>{core ? "Kalshi" : date(m.date)}</dt>
+                    <dd>
+                      <span aria-hidden="true"><i style={{ width: m.value + "%" }} /></span>
+                      <b>{number(m.value,4)}%</b>
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+              <p>{core ? (
+                <>{date(observation)} at {time(observation)} ET · {number(info.volume24h,0)} contracts in 24 hours</>
+              ) : (
+                <>Kalshi daily closes · Same meeting</>
+              )}</p>
+            </article>
+          );
+        })}
+      </div>
+      <footer>
+        <span>Market probabilities · No ETF vote</span>
+        <span><span>Data from PredictionMarketsPicks</span>{" "}
+          {rows.map(s => <a key={s.id} href={s.source.url} target="_blank" rel="noopener noreferrer">
+            {s.id === "pmp-core-cpi-yoy" ? "CPI" : "Fed"}</a>)}
+          <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>
+        </span>
+      </footer>
+    </section>
   );
 }
 
@@ -1815,6 +1887,7 @@ export default function MorningBoard({
                   </div>
                 </details>
               )}
+              <EventProbabilities signals={available} inspect={() => setFamily("events")} />
               <ReviewedDevelopments
                 snapshot={snapshot}
                 instrument={instrument}

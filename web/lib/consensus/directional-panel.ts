@@ -1,5 +1,6 @@
 import { asIssuedConsensus } from "./as-issued.ts";
 import { effectiveStatus, signalScore, ENGINE_VERSION } from "./engines/v2.ts";
+import { exchangeSession, hasReviewedCalendar } from "./exchange-calendar.ts";
 import { FAMILIES } from "./registry.ts";
 import { currentOptionActivity } from "./option-activity-clock.ts";
 import { newYorkDate } from "./time.ts";
@@ -7,7 +8,9 @@ import { INSTRUMENTS, type Family, type Instrument, type Signal, type Snapshot }
 
 // Research comparisons only. This module never writes into a Snapshot, invokes a
 // fitted model or changes any production vote. A revision needs a new policy ID.
-export const PANEL_VERSION = "daily-evidence-balance-v1";
+// v2 adds the fixed SPY contrast only when this new source was actually issued.
+// No older snapshot has it and no old comparison is replaced or backfilled.
+export const PANEL_VERSION = "daily-evidence-balance-v2";
 export type PanelScore = -1 | 0 | 1 | null;
 export type PanelRow = {
   id: Family;
@@ -136,6 +139,17 @@ export function directionalPanel(snapshot: Snapshot, instrument: Instrument, ent
         return pending(early ? "Needs a verified previous premarket window." : "Needs a verified completed session.");
       }
       case "events": {
+        const core=read("pmp-core-cpi-yoy");
+        const info=core?.eventOdds;
+        const entry=entryAt && hasReviewedCalendar(newYorkDate(entryAt)) && exchangeSession(newYorkDate(entryAt));
+        if (instrument==="SPY" && core && info?.method==="pmp-core-price-v1" && info.volume24h>0 &&
+            finite(info.probability) && info.probability>=0 && info.probability<=1 &&
+            (!entryAt || (entry && entry.openAt===entryAt && entry.closeAt<info.anchor.nextRelease && effectiveStatus(core,entryAt)==="available"))) {
+          const above=100*info.probability;
+          return measured("core-cpi-acceleration",50-above,
+            "Kalshi priced a "+format(above,4)+"% chance that annual core CPI exceeds the previous "+info.anchor.threshold.toFixed(1)+
+            "% reading. Odds below 50% count positively in this SPY comparison.",core);
+        }
         const auction=read("treasury-competitive-auction-results");
         const gap=auction && metric(auction,"High minus median accepted yield");
         const prior=auction && metric(auction,"Median yield gap at previous three auctions");
