@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 import { asIssuedConsensus } from "../lib/consensus/as-issued.ts";
-import { PUBLIC_ORIGIN, recordPreopenReceipt, scheduledPreopenSession } from "../lib/consensus/preopen-receipt.ts";
+import { PUBLIC_ORIGIN, recordPreopenReceipt, scheduledOpening, scheduledPreopenSession } from "../lib/consensus/preopen-receipt.ts";
 import { enrollWitnessedStudies } from "../lib/consensus/secondary-studies.ts";
 import { studyIntake } from "../lib/consensus/study-intake-receipt.ts";
 import { QUARTERLY_PRICE_FILE } from "../lib/consensus/quarterly-price-check.ts";
@@ -68,8 +68,8 @@ async function verify(snapshot: Snapshot, session?: string) {
       const {dailyRuleBoard}=await import("../lib/consensus/daily-rule-board.ts");
       const board=await dailyRuleBoard(root,snapshot.id,new Date().toISOString());
       const d=board.delivery;
-      if(!d || board.target!==session || d.proof!=="confirmed")throw Error("Missing morning delivery proof");
-      opening={target:d.target,proof:d.proof,expectedByDate:board.eligible,enrolled:board.enrolled,
+      if(!d || board.edition!==snapshot.id || board.target!==session || d.target!==session || d.proof!=="confirmed")throw Error("Missing morning delivery proof");
+      opening={edition:board.edition,target:d.target,proof:d.proof,expectedByDate:board.eligible,enrolled:board.enrolled,
         needsAttention:d.needsAttention,review:d.review,missing:d.rows.filter(r=>r.step!=="close")};
       if(d.needsAttention)process.exitCode=2;
     }catch{
@@ -90,7 +90,8 @@ if (!option) {
   let failure;
   try {
     const snapshot = await readCurrent();
-    const session = explicitSession ?? scheduledPreopenSession(snapshot.issuedAt, new Date().toISOString());
+    const scheduled = explicitSession ? undefined : scheduledOpening(snapshot.issuedAt, new Date().toISOString());
+    const session = explicitSession ?? scheduled?.session;
     if (session) {
       try { await verify(snapshot, session); }
       catch (error) {
@@ -101,7 +102,14 @@ if (!option) {
         console.error("Private pre-open study intake", JSON.stringify(await intake.save(root)));
         throw error;
       }
-    } else console.log(JSON.stringify({ status: "no_current_preopen_target", edition: snapshot.id }));
+    } else {
+      const skipped = { ...scheduled, edition: snapshot.id };
+      if (scheduled?.status === "closed") console.log(JSON.stringify(skipped));
+      else {
+        console.error("No morning verification for a scheduled opening", JSON.stringify(skipped));
+        process.exitCode = 2;
+      }
+    }
   } catch (error) {
     failure = { error };
     throw error;

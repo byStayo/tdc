@@ -267,10 +267,16 @@ class SurveyTests(unittest.TestCase):
                 'import sys\nassert sys.argv[1:] == ["scheduled"]\nprint("private fixture pending")\nraise SystemExit(1)\n')
             (scripts / "research-tlt-share-counts.py").write_text(
                 'import sys\nassert sys.argv[1:] == ["--scheduled"]\nprint("share-count fixture pending")\nraise SystemExit(3)\n')
-            for code in (0, 7):
+            (scripts / "verify-live-consensus.ts").write_text(
+                'if(process.argv[2] !== "--scheduled-preopen") process.exit(3); process.exit(Number(process.env.OPENING));')
+            for opening, code in ((0, 0), (0, 7), (2, 0), (1, 0), (2, 7)):
                 result = subprocess.run(["/bin/bash", str(scripts / script.name)], capture_output=True, text=True,
-                                        env={**os.environ, "SYNTHETIC_PREPARATION": str(code)}, timeout=15)
-                self.assertEqual(result.returncode, code)
+                                        env={**os.environ, "SYNTHETIC_PREPARATION": str(code), "OPENING": str(opening)}, timeout=15)
+                self.assertEqual(result.returncode, code or opening)
+                if code or opening:
+                    self.assertIn(f"Morning verification exited {opening}. Daily preparation exited {code}.", result.stderr)
+                else:
+                    self.assertNotIn("Morning verification exited", result.stderr)
                 self.assertEqual(result.stdout.strip(), "ordinary fixture prepared")
                 self.assertIn("private fixture pending", result.stderr)
                 self.assertIn("share-count fixture pending", result.stderr)

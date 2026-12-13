@@ -6,7 +6,9 @@ cd "$(dirname "$0")/.."
 /usr/bin/python3 -B scripts/check-publisher-checkout.py
 
 node_bin=/opt/homebrew/opt/node@24/bin/node
-if ! "$node_bin" --experimental-strip-types scripts/verify-live-consensus.ts --scheduled-preopen; then
+opening_status=0
+"$node_bin" --experimental-strip-types scripts/verify-live-consensus.ts --scheduled-preopen || opening_status=$?
+if [ "$opening_status" -ne 0 ]; then
   printf '%s\n' 'Check the public verification and private opening records above. Continuing with independently locked collection.' >&2
 fi
 if /usr/bin/python3 -B scripts/collect-sec-etf-flows.py --collect-latest --summary; then
@@ -50,4 +52,9 @@ elif [ "${TDC_BLUESKY_MARKET_FEEDS:-0}" = "1" ]; then
     printf '%s\n' 'Private Bluesky market-feed diagnostic did not complete.' >&2
   fi
 fi
-exit "$preparation_status"
+if [ "$preparation_status" -ne 0 ] || [ "$opening_status" -ne 0 ]; then
+  printf 'Morning verification exited %s. Daily preparation exited %s.\n' "$opening_status" "$preparation_status" >&2
+fi
+# Preparation errors take precedence when both failed. Never lose a missed witness.
+if [ "$preparation_status" -ne 0 ]; then exit "$preparation_status"; fi
+exit "$opening_status"

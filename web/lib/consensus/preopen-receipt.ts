@@ -27,6 +27,20 @@ export function scheduledPreopenSession(issuedAt: string, now: string) {
   return outcomeWindowSessions(issuedAt, "daily", availableExchangeSessions(issueDay, session))[0] === session ? session : null;
 }
 
+/** A trading-day job must distinguish an ordinary closure from missing proof.
+ * The status check itself performs no HTTP requests or receipt writes. */
+export function scheduledOpening(issuedAt: string, now: string) {
+  const session = scheduledPreopenSession(issuedAt, now);
+  const date = newYorkDate(now);
+  if (session) return { status: "verify", date, session } as const;
+  if (!hasReviewedCalendar(date)) return { status: "calendar_unreviewed", date, session } as const;
+  const clock = exchangeSession(date);
+  if (!clock) return { status: "closed", date, session } as const;
+  if (now >= clock.openAt) return { status: "opening_passed", date, session } as const;
+  return { status: hasReviewedCalendar(newYorkDate(issuedAt)) ? "stale_edition" : "calendar_unreviewed",
+    date, session } as const;
+}
+
 function file(root: string, session: string, edition: string) {
   if (!/^\d{4}-\d\d-\d\d$/.test(session) || !/^\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z$/.test(edition))
     throw new Error("Invalid pre-open receipt identity");

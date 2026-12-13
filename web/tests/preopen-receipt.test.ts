@@ -137,3 +137,17 @@ test("weekday capture only checks the saved edition's live target before entry",
   assert.equal(scheduledPreopenSession("2026-11-25T23:00:00.000Z", "2026-11-26T12:48:00.000Z"), null);
   assert.equal(scheduledPreopenSession("2026-11-25T23:00:00.000Z", "2026-11-27T12:48:00.000Z"), "2026-11-27");
 });
+
+test("a closed market is the only clean skip for a scheduled morning check", async () => {
+  const { scheduledOpening } = await import("../lib/consensus/preopen-receipt.ts");
+  const weekend = "2026-12-13T20:00:00.000Z";
+  const morning = "2026-12-14T12:48:00.000Z";
+  assert.deepEqual(scheduledOpening(weekend, morning),
+    {status:"verify", date:"2026-12-14", session:"2026-12-14"});
+  assert.equal(scheduledOpening(weekend, "2026-12-14T04:59:59.999Z").status, "closed");
+  assert.equal(scheduledOpening(weekend, "2026-12-25T12:48:00.000Z").status, "closed");
+  assert.equal(scheduledOpening("2026-12-11T12:48:00.000Z", morning).status, "stale_edition");
+  assert.equal(scheduledOpening(weekend, "2026-12-14T14:30:00.000Z").status, "opening_passed");
+  assert.equal(scheduledOpening(weekend, "2100-01-05T12:48:00.000Z").status, "calendar_unreviewed");
+  assert.throws(()=>scheduledOpening("2026-12-14T12:51:00.000Z", morning), /publishing clock/);
+});
