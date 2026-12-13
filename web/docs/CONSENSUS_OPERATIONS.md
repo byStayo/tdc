@@ -2,6 +2,14 @@
 
 Each production build generates `/research/connections.html` from the reviewed edition and completed evaluation. The home page and methodology link to it. From `web`, `npm run --silent consensus:connections -- --html` reproduces the standalone chart with the product features, every source label, its measurements and all 18 fund and horizon views. The chart includes the settled and pending forecast counts and the historical ETF price comparison. `--json` yields the same underlying counts. Supply an edition ID to reproduce only the information available when it was issued.
 
+## Federal Reserve projections
+
+In **Every signal → Rates & bonds**, compare two consecutive projections for the year after the most recent meeting. The [FOMC calendar](https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm) identifies the two starred meetings and the next scheduled update. Use the release at 2 p.m. New York time, with the printed day and zone. Keep retrieval and issue times separate. The previous data expire at 2 p.m. on the next scheduled release even if a new file is late.
+
+Each daily preparation replays one private receipt in `.consensus/private-fed-projections/v1`. At a quarter change, it retrieves the calendar and both linked original HTML publications. Validate the same target year's median in four Figure 1 tables and Table 1. Count every participant in Figure 2. Compare the rate median, the range and the range after dropping the three highest and three lowest projections to Table 1. All five prior medians must match the earlier publication. The locked publisher and the draft checker repeat this comparison.
+
+The TLT drawer also shows the separately dated primary dealer survey only while it is current and covers the same year. Respondent groups, reporting precision and collection dates differ. Neither table votes, supplies ETF outcomes or changes a registered method.
+
 ## ETF option ranges and closing moves
 
 Daily preparation retains two original sources. [SentiSense](https://sentisense.ai/docs/api/options/) supplies dated one-, five- and 20-session expected moves and near-30-day at-the-money implied volatility. The [regular chart replay](#opening-hour-and-20-session-technicals) supplies 21 consecutive closes with matching share bases and issuer distributions. No additional options requests are needed. The draft and locked publisher verify the two source packets before comparing them.

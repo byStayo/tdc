@@ -46,6 +46,8 @@ import {BUYBACK_ID,replaceBuyback} from "../lib/consensus/treasury-buybacks.ts";
 import {loadBuybacks} from "../lib/consensus/treasury-buybacks-source.ts";
 import {JGB_ID,replaceJapanLongBonds} from "../lib/consensus/japan-long-bonds.ts";
 import {loadJapanLongBonds} from "../lib/consensus/japan-long-bonds-source.ts";
+import {FED_PROJECTIONS,replaceProjections} from "../lib/consensus/fed-projections.ts";
+import {loadProjections} from "../lib/consensus/fed-projections-source.ts";
 import {MARGIN_ID,replaceIssuerMargin} from "../lib/consensus/issuer-margin.ts";
 import {loadIssuerMargin} from "../lib/consensus/issuer-margin-source.ts";
 import {isFundReport,replaceFundReports} from "../lib/consensus/fund-reports.ts";
@@ -238,6 +240,13 @@ if (!scoped || sessionInputs || analystOnly || snapshot.signals.some(s=>s.id===M
     return null;
   });
   if (row || snapshot.signals.some(s=>s.id===MARGIN_ID)) snapshot=replaceIssuerMargin(snapshot,row);
+}
+if (!scoped || sessionInputs || snapshot.signals.some(s=>s.id===FED_PROJECTIONS)) {
+  const report=await loadProjections(root,snapshot.cutoff).catch(()=>{
+    console.error("The Federal Reserve projection comparison failed its source checks.");
+    return null;
+  });
+  snapshot=replaceProjections(snapshot,report);
 }
 if (!scoped || sessionInputs || snapshot.signals.some(s=>s.id===WHOLESALE_ID)) {
   const report = await loadWholesale(root,snapshot.cutoff).catch(()=>{

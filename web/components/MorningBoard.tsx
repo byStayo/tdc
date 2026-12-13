@@ -478,6 +478,49 @@ function EarningsMarginTable({ evidence }: { evidence: NonNullable<Signal["issue
   );
 }
 
+function FedProjectionTable({ evidence, dealer }: {
+  evidence: NonNullable<Signal["fedProjections"]>;
+  dealer?: Signal;
+}) {
+  const releases = [evidence.previous, evidence.current];
+  const labels = [
+    ["Real GDP growth", "gdp"], ["Unemployment", "unemployment"],
+    ["PCE inflation", "pce"], ["Core PCE", "core"], ["Fed funds rate", "funds"],
+  ] as const;
+  const rates = dealer?.dealerPolicy?.current;
+  const rate = (value: number) => (value / 10).toFixed(1) + "%";
+  return <>
+    <table className={`${styles.policyTable} ${styles.marginTable} ${styles.projectionTable}`}>
+      <caption>Median projections for {evidence.target}</caption>
+      <thead><tr>
+        <th scope="col">Measure</th>
+        {releases.map(row =>
+          <th scope="col" key={row.date}>
+            <a href={`https://www.federalreserve.gov/monetarypolicy/fomcprojtabl${row.date.replaceAll("-", "")}.htm`}
+              target="_blank" rel="noreferrer" aria-label={`Federal Reserve release, ${datedYear(row.date)}`}>
+              {date(row.date)}<small>{row.date.slice(0,4)}</small>
+            </a>
+          </th>)}
+        <th scope="col">Change<small>bp</small></th>
+      </tr></thead>
+      <tbody>{labels.map(([label,key]) => {
+        const change = (evidence.current[key] - evidence.previous[key]) * 10;
+        return <tr key={key}>
+          <th scope="row">{label}</th>
+          {releases.map(r => <td key={r.date}>{rate(r[key])}
+            {key === "funds" && <small>{r.dots.reduce((n,point) => n + point[1],0)} dots</small>}</td>)}
+          <td>{change > 0 ? "+" : ""}{change}</td>
+        </tr>;
+      })}</tbody>
+    </table>
+    {rates && dealer && rates.year === evidence.target &&
+      <p className={styles.finePrint}>For the same year-end rate, the{" "}
+        <a href={dealer.source.url} target="_blank" rel="noreferrer">New York Fed’s primary dealer survey</a>{" "}
+        reported a median of {(rates.panels[1][1]/100).toFixed(2)}%. Responses closed {datedYear(rates.responsesDue)}.
+        {" "}{dealer.source.attribution}</p>}
+  </>;
+}
+
 function DealerRateTable({ evidence }: { evidence: NonNullable<Signal["dealerPolicy"]> }) {
   const surveys = [evidence.previous, evidence.current];
   const percent = (bp: number) => (bp / 100).toFixed(2) + "%";
@@ -584,6 +627,8 @@ function SourceDrawer({
               />
             )}
             {signal.issuerMargin ? <EarningsMarginTable evidence={signal.issuerMargin} /> :
+             signal.fedProjections ? <FedProjectionTable evidence={signal.fedProjections}
+               dealer={snapshot.signals.find(s => s.dealerPolicy && s.instruments.includes(instrument) && effectiveStatus(s,now)==="available")} /> :
              signal.dealerPolicy ? <DealerRateTable evidence={signal.dealerPolicy} /> : !!signal.metrics.length && (
               <dl className={styles.sourceFacts}>
                 {signal.metrics.map((metric, i) => (

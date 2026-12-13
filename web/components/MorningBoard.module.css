@@ -806,6 +806,17 @@
 .policyTable.marginTable tr :is(th, td) {
   width: 25%;
 }
+.policyTable.projectionTable tr :is(th, td) {
+  width: 23%;
+}
+.policyTable.projectionTable tr th:first-child {
+  width: 36%;
+  padding-right: 4px;
+}
+.policyTable.projectionTable tr > :last-child {
+  width: 18%;
+}
+
 .marginTable small {
   display: block;
   margin-top: 3px;

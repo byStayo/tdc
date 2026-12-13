@@ -43,6 +43,7 @@ import {twEquityId,twBondId,validateTwInstitutions} from "./tw-institution-point
 import {FOREIGN_DURATION_ID,validateForeignDuration} from "./foreign-duration-point.ts";
 import {repoUseId,repoUseInput} from "./repo-use.ts";
 import {dailyRuleWindow,nextRuleTarget} from "./daily-rule-window.ts";
+import {FED_PROJECTIONS,validateProjections} from "./fed-projections.ts";
 import {REAL_YIELDS_ID,validateRealYields} from "./treasury-real-yields.ts";
 import {DANISH_ID,validateDanishHouseholds} from "./danish-households.ts";
 import {savingsInput,savingsId,savingsWindow} from "./treasury-savings-point.ts";
@@ -225,6 +226,7 @@ export function validateSnapshot(snapshot: Snapshot, mode: "candidate" | "archiv
   validateInternationalFunds(snapshot.signals, snapshot.cutoff);
   validateAnalystPanel(snapshot);
   validateDanishHouseholds(snapshot.signals,snapshot.cutoff);
+  validateProjections(snapshot.signals,snapshot.cutoff);
   validateRealYields(snapshot.signals,snapshot.cutoff);
   validateOptionProfiles(snapshot.signals,snapshot.cutoff);
   validateMoves(snapshot.signals,snapshot.cutoff);
@@ -669,6 +671,11 @@ export async function publishSnapshot(
     if(snapshot.signals.some(s=>s.id===repoUseId)){
       const {verifyRepoUseOriginal}=await import("./repo-use-source.ts");
       await verifyRepoUseOriginal(root,snapshot.signals,snapshot.cutoff);
+    }
+    if(snapshot.signals.some(s=>s.id===FED_PROJECTIONS)){
+      const {verifyProjectionOriginals}=await import("./fed-projections-source.ts");
+      validateProjections(snapshot.signals,snapshot.issuedAt);
+      await verifyProjectionOriginals(root,snapshot.signals,snapshot.cutoff);
     }
     if(snapshot.signals.some(s=>s.id===REAL_YIELDS_ID)){
       const {verifyRealYieldOriginals}=await import("./treasury-real-yields-source.ts");

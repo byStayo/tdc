@@ -28,6 +28,10 @@ const {verifyIssuerAnalystOriginals}=await import("../lib/consensus/issuer-analy
 const {verifyHoldingTargets}=await import("../lib/consensus/holding-target-source.ts");
 await verifyIssuerAnalystOriginals(root,draft);
 await verifyHoldingTargets(root,draft);
+const {verifyProjectionOriginals}=await import("../lib/consensus/fed-projections-source.ts");
+await verifyProjectionOriginals(root,draft.signals,draft.cutoff);
+const {verifyIssuerMargin}=await import("../lib/consensus/issuer-margin-source.ts");
+await verifyIssuerMargin(root,draft.signals,draft.cutoff);
 const {verifyDealerPolicy}=await import("../lib/consensus/nyfed-desk-survey.ts");
 await verifyDealerPolicy(root,draft.signals,draft.cutoff);
 const asOf=new Date().toISOString();

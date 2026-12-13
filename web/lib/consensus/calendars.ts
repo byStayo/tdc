@@ -28,7 +28,7 @@ const plain = (text: string) =>
     .replace(/&amp;/g, "&")
     .trim();
 
-export function fomcEvents(html: string, cutoff: string): Catalyst[] {
+export function fomcEvents(html: string, cutoff: string, windowDays = 70): Catalyst[] {
   const months = [
     "january",
     "february",
@@ -61,7 +61,7 @@ export function fomcEvents(html: string, cutoff: string): Catalyst[] {
       const days = plain(row[2]).match(/^(\d{1,2})(?:-(\d{1,2}))?(\*)?$/);
       if (month < 0 || !days) continue;
       const at = `${year}-${String(month + 1).padStart(2, "0")}-${(days[2] ?? days[1]).padStart(2, "0")}`;
-      if (!eventUpcoming(at, cutoff)) continue;
+      if (!eventUpcoming(at, cutoff, windowDays)) continue;
       events.set(at, {
         id: `fomc-${at}`,
         at,
