@@ -10,6 +10,14 @@ For each fund, recompute all three one-standard-deviation moves on each of 61 da
 
 The market comparison uses the dated four-equity relative put trading breadth when no term observation is available. Require the exact breadth signal, the same four verified profiles, complete session dates and the next eligible opening. Read the same turnover rule as the registered experiment. The comparison remains descriptive. The SPY volatility control still requires 61 exact original pairs.
 
+## Quarterly operating margin and analyst expectations
+
+Run `npm run consensus:prepare-issuer-analysts` to check today's analyst data and this comparison. Daily preparation reopens the approved package. A missing or changed holding, filing or estimate leaves that observation out and keeps both funds pending. A discrepancy between preparation and publication stops the release.
+
+- Read `.consensus/private-sec-fund-reports/tsla-2026-q3` with `python3 -B scripts/verify-issuer-margins.py --cutoff UTC_INSTANT`. The [verifier](../scripts/verify-issuer-margins.py) pins a reviewed extract of quarterly mean margin, input count, date and URL. It holds no copy of the issuer pages. The separate `--capture` option can fetch missing SEC originals. A changed digest needs review. Preserve older vintages.
+- Check the SEC submissions, both accession indexes, the actual earnings announcement in Form 8-K and the matching Form 10-Q XBRL instance. Require agreement on two consolidated USD revenue facts, exact three-month dates, issuer, units and fiscal cover. Divide operating income by revenue and round to tenths of a percent before comparison. Verify the exact common share with positive balance, ISIN, CUSIP and long position in both September Forms N-PORT.
+- The review occurred after earnings. Only the [survey publication dates](https://ir.tesla.com/) preceded results. No forecast can use these observations retrospectively. SPY and QQQ reported their September positions in November. Current comparison coverage expires 150 days from quarter end. The next quarter requires a fresh issuer review. Keep the general market, DIA, IWM and TLT pending for this input.
+
 ## TLT dealer policy revisions
 
 In **TLT → Every signal → Analyst revisions**, compare two estimates for the same end-of-quarter policy rate. These are dealer forecasts of the federal funds target or range midpoint. Long Treasury yields, TLT targets, analyst recommendations and ETF returns are different measures.

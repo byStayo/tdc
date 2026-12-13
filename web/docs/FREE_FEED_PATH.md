@@ -1,5 +1,13 @@
 # Free feed access and alternatives
 
+## December 13 company earnings comparison
+
+Tesla's [first](https://ir.tesla.com/press-release/earnings-consensus-first-quarter-2026), [second](https://ir.tesla.com/press-release/earnings-consensus-second-quarter-2026) and [third](https://ir.tesla.com/press-release/earnings-consensus-third-quarter-2026) quarter analyst surveys gave operating margins before the respective results. Compare each mean at the reported precision against the corresponding [March](https://www.sec.gov/Archives/edgar/data/1318605/000162828026026673/tsla-20260331.htm), [June](https://www.sec.gov/Archives/edgar/data/1318605/000162828026049270/tsla-20260630.htm) and [September](https://www.sec.gov/Archives/edgar/data/1318605/000162828026066775/tsla-20260930.htm) filing. The three differences were +170, −400 and +10 basis points. The [company update on page four](https://assets-ir.tesla.com/tesla-contents/IR/TSLA-Q3-2026-Update.pdf#page=4) independently confirms the three reported margins. The third-quarter consensus does not explicitly label the GAAP EPS share basis and the filing's basic and diluted amounts differ. Omit that comparison.
+
+The direct host request returned HTTP 403. Use the separately reviewed issuer facts, [Tesla's copyright notice](https://www.tesla.com/legal/additional-resources) and attributed original calculations. No automatic web collection, table reproduction, model training or historical forecast substitution. The [offline replay](CONSENSUS_OPERATIONS.md#quarterly-operating-margin-and-analyst-expectations) checks the [SPY](https://www.sec.gov/Archives/edgar/data/884394/000141036826123764/0001410368-26-123764-index.htm) and [QQQ](https://www.sec.gov/Archives/edgar/data/1067839/000106783926000035/0001067839-26-000035-index.htm) holdings.
+
+The [Masscrest documentation](https://app.masscrest.com/documentation) describes option-flow splits, while [its terms](https://app.masscrest.com/terms) prohibit automated extraction and republication. [TickerLayer](https://tickerlayer.com/docs/usage-rights) supplies indicative reference prices. Those do not confirm official executions. Neither was activated.
+
 ## December 13 Nasdaq trade records
 
 - [The five-session replay](CONSENSUS_OPERATIONS.md#inspecting-the-five-missing-nasdaq-fund-dates) confirmed the five raw-versus-split daily comparisons, five independent issuer cash checks and five listing closes. Each listing close differed from the last regular minute's close. Using the common regular open, all five daily signs agreed. Both November 27 closing quantities matched the cross file. No license-qualified trade windows arrived. No new outcome followed.

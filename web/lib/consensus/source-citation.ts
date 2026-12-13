@@ -15,6 +15,7 @@ const HOSTS = new Set([
 ]);
 
 export function validateSourceCitation(value: string): void {
+  if (/^https:\/\/ir\.tesla\.com\/press-release\/earnings-consensus-(?:first|second|third)-quarter-2026$/.test(value)) return;
   if(value===DANISH_URL || value===FOREIGN_DURATION_URL || /^https:\/\/fiscaldata\.treasury\.gov\/static-data\/published-reports\/dts\/DailyTreasuryStatement_20\d{6}\.pdf$/.test(value))return;
   let url: URL;
   try { url = new URL(value); }

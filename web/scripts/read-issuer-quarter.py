@@ -14,10 +14,10 @@ CONCEPTS = {"AMD": ("0000002488", "RevenueFromContractWithCustomerExcludingAsses
             "QLYS": ("0001107843", "RevenueFromContractWithCustomerExcludingAssessedTax")}
 
 
-def revenue(xml, ticker, start, end, fiscal_year, fiscal_quarter):
+def quarterly_dollars(xml, cik, tags, start, end, fiscal_year, fiscal_quarter):
+    """Read positive, entity-wide USD facts from one three-month context per concept."""
     if len(xml) > 5_000_000 or re.search(br"<!\s*(?:DOCTYPE|ENTITY)\b", xml, re.I):
         raise ValueError("Invalid XBRL document")
-    cik, tag = CONCEPTS[ticker]
     if not 75 <= (dt.date.fromisoformat(end) - dt.date.fromisoformat(start)).days <= 105:
         raise ValueError("Invalid fiscal quarter duration")
     namespaces = {}
@@ -50,7 +50,7 @@ def revenue(xml, ticker, start, end, fiscal_year, fiscal_quarter):
         if len(parts) == 2 and parts[1] == "USD" and namespaces.get(parts[0]) == "http://www.xbrl.org/2003/iso4217":
             usd.add(unit.get("id"))
     cover = {name: set() for name in report}
-    amounts = set()
+    amounts = {tag: set() for tag in tags}
     for fact in root:
         period = contexts.get(fact.get("contextRef"))
         if not period or period[1] != end:
@@ -59,15 +59,21 @@ def revenue(xml, ticker, start, end, fiscal_year, fiscal_quarter):
             name = fact.tag.split("}")[-1]
             if name in cover:
                 cover[name].add(fact.text)
-        if (period == (start, end) and fact.get("unitRef") in usd and
-                re.fullmatch(r"\{https?://fasb\.org/us-gaap/\d{4}\}" + tag, fact.tag)):
+        tag = fact.tag.split("}")[-1]
+        if (tag in amounts and period == (start, end) and fact.get("unitRef") in usd and
+                re.fullmatch(r"\{https?://fasb\.org/us-gaap/\d{4}\}" + re.escape(tag), fact.tag)):
             value = (fact.text or "").strip()
             if not re.fullmatch(r"[1-9]\d*(?:\.0+)?", value):
-                raise ValueError("Invalid reported USD quarterly revenue")
-            amounts.add(int(value.partition(".")[0]))
-    if any(cover[k] != {v} for k, v in report.items()) or len(amounts) != 1:
+                raise ValueError("Invalid reported positive USD quarterly amount")
+            amounts[tag].add(int(value.partition(".")[0]))
+    if any(cover[k] != {v} for k, v in report.items()) or not amounts or any(len(v) != 1 for v in amounts.values()):
         raise ValueError("No unique consolidated USD quarter matching the issuer and fiscal cover")
-    return amounts.pop()
+    return {tag: values.pop() for tag, values in amounts.items()}
+
+
+def revenue(xml, ticker, start, end, fiscal_year, fiscal_quarter):
+    cik, tag = CONCEPTS[ticker]
+    return quarterly_dollars(xml, cik, [tag], start, end, fiscal_year, fiscal_quarter)[tag]
 
 
 if __name__ == "__main__":

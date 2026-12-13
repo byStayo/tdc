@@ -52,6 +52,7 @@ import {iwmEarningsId,iwmEarningsDailyInput,iwmEarningsWindow} from "./iwm-earni
 import {DEALER_OUTLOOK,validateDealerOutlook} from "./dealer-auction-outlook.ts";
 import {BUYBACK_ID,validateBuyback} from "./treasury-buybacks.ts";
 import {JGB_ID,validateJapanLongBonds} from "./japan-long-bonds.ts";
+import {MARGIN_ID, validateIssuerMargin} from "./issuer-margin.ts";
 import {isFundReport,validateFundReports} from "./fund-reports.ts";
 import { etfEvidence, validateEtfEvidence } from "./etf-evidence.ts";
 import { RETAIL_AUCTION_ID, validateRetailAuction } from "./treasury-retail.ts";
@@ -231,6 +232,7 @@ export function validateSnapshot(snapshot: Snapshot, mode: "candidate" | "archiv
   validateRetailAuction(snapshot.signals,snapshot.cutoff);
   validateEtfEvidence(snapshot.signals,snapshot.cutoff);
   validateFundReports(snapshot.signals,snapshot.cutoff);
+  validateIssuerMargin(snapshot.signals,snapshot.cutoff);
   validateJapanLongBonds(snapshot.signals,snapshot.cutoff);
   validateBuyback(snapshot.signals,snapshot.cutoff);
   validateDealerOutlook(snapshot.signals,snapshot.cutoff);
@@ -709,6 +711,11 @@ export async function publishSnapshot(
       const {verifyJapanOriginals}=await import("./japan-long-bonds-source.ts");
       validateJapanLongBonds(snapshot.signals,snapshot.issuedAt);
       await verifyJapanOriginals(root,snapshot.signals,snapshot.cutoff);
+    }
+    if (snapshot.signals.some(s=>s.id===MARGIN_ID)) {
+      const {verifyIssuerMargin}=await import("./issuer-margin-source.ts");
+      validateIssuerMargin(snapshot.signals,snapshot.issuedAt);
+      await verifyIssuerMargin(root,snapshot.signals,snapshot.cutoff);
     }
     if (snapshot.signals.some(isFundReport)) {
       const {verifyFundReportOriginals}=await import("./fund-report-source.ts");

@@ -798,9 +798,26 @@
 .policyTable :is(thead, tbody th) {
   color: var(--text-secondary);
 }
-.policyTable tbody tr:nth-child(2) > * {
+.policyTable:not(.marginTable) tbody tr:nth-child(2) > *,
+.marginTable tbody tr:last-child > * {
   font-weight: 600;
   color: var(--text);
+}
+.policyTable.marginTable tr :is(th, td) {
+  width: 25%;
+}
+.marginTable small {
+  display: block;
+  margin-top: 3px;
+  font-weight: 450;
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+.marginTable a {
+  display: block;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  color: var(--accent);
 }
 
 .sourceFacts {

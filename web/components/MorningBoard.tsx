@@ -448,6 +448,36 @@ function Divergence({
     </div>
   );
 }
+function EarningsMarginTable({ evidence }: { evidence: NonNullable<Signal["issuerMargin"]> }) {
+  const quarter = ["first", "second", "third"];
+  const percent = (tenths: number) => (tenths / 10).toFixed(1) + "%";
+  return (
+    <table className={`${styles.policyTable} ${styles.marginTable}`}>
+      <caption>Tesla operating margin · 2026</caption>
+      <thead><tr>
+        <th scope="col">Quarter</th><th scope="col">Estimate</th><th scope="col">Filed</th><th scope="col">Gap</th>
+      </tr></thead>
+      <tbody>{evidence.quarters.map((row, i) => {
+        const gap = 10 * (row.actualTenths - row.expectedTenths);
+        const survey = `https://ir.tesla.com/press-release/earnings-consensus-${quarter[i]}-quarter-2026`;
+        const filing = `https://www.sec.gov/Archives/edgar/data/1318605/${row.reported.accession.replaceAll("-", "")}/tsla-${row.periodEnd.replaceAll("-", "")}.htm`;
+        return (
+          <tr key={row.periodEnd}>
+            <th scope="row">Q{i+1}<small>{row.contributors} inputs</small></th>
+            <td><a href={survey} target="_blank" rel="noreferrer"
+              aria-label={`Q${i+1} analyst estimate ${percent(row.expectedTenths)}, ${datedYear(row.estimateDate)}`}>
+              {percent(row.expectedTenths)}<small>{date(row.estimateDate)}</small></a></td>
+            <td><a href={filing} target="_blank" rel="noreferrer"
+              aria-label={`Q${i+1} reported margin ${percent(row.actualTenths)}, filed ${datedYear(row.reported.filed)}`}>
+              {percent(row.actualTenths)}<small>{date(row.reported.filed)}</small></a></td>
+            <td>{gap > 0 ? "+" : ""}{gap}<small>bp</small></td>
+          </tr>
+        );
+      })}</tbody>
+    </table>
+  );
+}
+
 function DealerRateTable({ evidence }: { evidence: NonNullable<Signal["dealerPolicy"]> }) {
   const surveys = [evidence.previous, evidence.current];
   const percent = (bp: number) => (bp / 100).toFixed(2) + "%";
@@ -545,7 +575,7 @@ function SourceDrawer({
             {signal.collectionNote && (
               <p className={styles.finePrint}>{signal.collectionNote}</p>
             )}
-            {signal.series.length > 1 && (
+            {signal.series.length > 1 && !signal.issuerMargin && (
               <Sparkline
                 series={signal.series}
                 label={signal.title}
@@ -553,7 +583,8 @@ function SourceDrawer({
                 stepped={signal.source.frequency === "daily policy level"}
               />
             )}
-            {signal.dealerPolicy ? <DealerRateTable evidence={signal.dealerPolicy} /> : !!signal.metrics.length && (
+            {signal.issuerMargin ? <EarningsMarginTable evidence={signal.issuerMargin} /> :
+             signal.dealerPolicy ? <DealerRateTable evidence={signal.dealerPolicy} /> : !!signal.metrics.length && (
               <dl className={styles.sourceFacts}>
                 {signal.metrics.map((metric, i) => (
                   <div key={metric.label + metric.date + i}>

@@ -71,6 +71,8 @@ export interface Signal {
   scores: Record<Horizon, number | null>;
   staleAfterDays: number;
   unit: string;
+  /** Retrospective, dated analyst expectations and same-quarter SEC filings. */
+  issuerMargin?: typeof import("./issuer-margin-review.ts").MARGIN_FACTS;
   /** Policy forecast for an identical future period in two consecutive dealer surveys. */
   dealerPolicy?: import("./dealer-policy.ts").DealerPolicyEvidence;
   /** First retrieval of the newest original dealer survey PDF. A refreshed index never resets it. */

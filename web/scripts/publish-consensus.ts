@@ -46,6 +46,8 @@ import {BUYBACK_ID,replaceBuyback} from "../lib/consensus/treasury-buybacks.ts";
 import {loadBuybacks} from "../lib/consensus/treasury-buybacks-source.ts";
 import {JGB_ID,replaceJapanLongBonds} from "../lib/consensus/japan-long-bonds.ts";
 import {loadJapanLongBonds} from "../lib/consensus/japan-long-bonds-source.ts";
+import {MARGIN_ID,replaceIssuerMargin} from "../lib/consensus/issuer-margin.ts";
+import {loadIssuerMargin} from "../lib/consensus/issuer-margin-source.ts";
 import {isFundReport,replaceFundReports} from "../lib/consensus/fund-reports.ts";
 import {loadFundReports} from "../lib/consensus/fund-report-source.ts";
 import { etfEvidence,replaceEtfEvidence } from "../lib/consensus/etf-evidence.ts";
@@ -229,6 +231,13 @@ if (!scoped || sessionInputs || analystOnly || hadIssuerPanel) {
   const daily = [...await issuerPanel(root,snapshot),...await holdingPanel(root,snapshot.cutoff)];
   if (daily.length || hadIssuerPanel || snapshot.signals.some(s=>s.id===DEALER_POLICY))
     snapshot = replaceAnalystPanel(snapshot,daily);
+}
+if (!scoped || sessionInputs || analystOnly || snapshot.signals.some(s=>s.id===MARGIN_ID)) {
+  const row=await loadIssuerMargin(root,snapshot.cutoff).catch(()=>{
+    console.error("The quarterly expectations and filings could not be reconciled. Withholding Tesla margins.");
+    return null;
+  });
+  if (row || snapshot.signals.some(s=>s.id===MARGIN_ID)) snapshot=replaceIssuerMargin(snapshot,row);
 }
 if (!scoped || sessionInputs || snapshot.signals.some(s=>s.id===WHOLESALE_ID)) {
   const report = await loadWholesale(root,snapshot.cutoff).catch(()=>{
