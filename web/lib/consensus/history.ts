@@ -636,6 +636,10 @@ export async function publishSnapshot(
       await verifyTaiwanTurn(root, signal, snapshot.cutoff);
     }
     await verifySessionOriginals(root, snapshot.signals, snapshot.cutoff);
+    if(snapshot.signals.some(s=>s.id==="sec-private-equity-assets"&&s.status==="available")){
+      const {verifySecFundReport}=await import("./private-fund-report.ts");
+      await verifySecFundReport(root,snapshot.signals,snapshot.cutoff);
+    }
     if(snapshot.signals.some(s=>s.id.startsWith(CHART_PREFIX))){
       const {verifyRegularChartOriginals}=await import("./regular-chart-source.ts");
       await verifyRegularChartOriginals(root,snapshot.signals,snapshot.cutoff);

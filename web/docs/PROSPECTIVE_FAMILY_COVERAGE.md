@@ -4,6 +4,8 @@
 
 Use the [public roadmap](https://thedailyconsensus.com/roadmap) for what readers received. On the publisher, `npm run consensus:evaluate-directions -- --board` regenerates `.consensus/private-research/study-progress.html#qualification`. The board shows the source check, the first eligible release, any missing morning witness, enrollment, first settlement and test stages. A draft can change those source counts before it earns any study credit.
 
+The publishing host registered the 30 policies on December 13 at 14:46:52 UTC. At enrollment all 101 comparisons were awaiting a fresh event. Each needs its own later source event, a public issue witnessed before the open and a qualifying settlement. Previous issue replays contribute no enrollment dates.
+
 The first all-source replay for the December 14 opening used the December 13 00:19 Eastern edition and retained originals. It reproduced 27 of the 101 new comparisons from the existing issue. The first offline candidate matched 88. A separate original statements check at IWM companies increased that to 89. The second replay independently verified all 89, with 62 gains and zero lost matches. Its 68 proposed readings divide into 11 each for the market and the four equity ETFs and 13 for TLT. Each market reading has four distinct equity comparisons. This explains why a single missing Taiwan return accounts for eight gaps. Neither an offline result nor the presence of a proposed input changes an issued vote.
 
 | Family | Daily market evidence | Fund tests and boundaries |

@@ -6,7 +6,7 @@ import type { PublicDocument } from "./calendars.ts";
 import { sourceResponse, sourceChunk, sourceFailureKind } from "./source-failure.ts";
 
 export const PRIVATE_FUNDS_PAGE =
-  "https://www.sec.gov/data-research/investment-management-data/division-investment-management-private-fund-statistics";
+  "https://www.sec.gov/data-research/investment-management-data";
 type Fetcher = (url: string, init?: RequestInit) => Promise<Response>;
 const decode = (s: string) =>
   s
@@ -185,6 +185,7 @@ export async function collectPrivateFunds(
   fetchText: (url: string) => Promise<PublicDocument>,
   fetcher: Fetcher = fetch,
   now: () => string = () => new Date().toISOString(),
+  archiveRoot?: string,
 ): Promise<Signal> {
   const signal: Signal = {
     id: "sec-private-equity-assets",
@@ -213,7 +214,7 @@ export async function collectPrivateFunds(
     },
     scores: { daily: null, weekly: null, monthly: null },
     methodology:
-      "Latest supporting workbook linked on the SEC Private Fund Statistics page. Private Equity Fund rows in tables 1.1, 2.1 and 2.3 provide count, gross and net assets. Units and worksheet labels are validated; blank or masked cells are never zero-filled. No directional vote.",
+      "Latest supporting workbook linked by the SEC’s Investment Management Data directory. Private Equity Fund rows in tables 1.1, 2.1 and 2.3 provide count, gross and net assets. Units and worksheet labels are validated; blank or masked cells are never zero-filled. No directional vote.",
     limitation:
       "Reported assets and fund counts, not capital calls, distributions, deal flow or daily investment activity. Most advisers report annually. Aggregated and rounded filings may be revised, and the reporting period can be substantially older than retrieval. Older than 270 days is marked stale.",
   };
@@ -247,7 +248,12 @@ export async function collectPrivateFunds(
       at = now(),
       data = privateFundSeries(bytes, at),
       current = data.gross.at(-1);
-    if (!current) return signal;
+    const named = /-(\d{4})-q([1-4])-supporting-data\.xlsx$/.exec(url)!;
+    const period = monthEnd(named[1] + "-" + String(Number(named[2]) * 3).padStart(2, "0"));
+    if (!current || current.date !== period || page.retrievedAt > at ||
+        [data.count,data.net,data.gross].some(points=>points.at(-1)?.date!==period ||
+          points.some((p,i)=>i>0 && p.date<=points[i-1].date)))
+      throw Error("Workbook quarter or chronology differs from its SEC listing");
     const net = data.net.find((p) => p.date === current.date),
       count = data.count.find((p) => p.date === current.date);
     if (
@@ -257,7 +263,7 @@ export async function collectPrivateFunds(
       !Number.isInteger(count.value)
     )
       throw new Error("Inconsistent SEC aggregates");
-    return {
+    const reading:Signal = {
       ...signal,
       status: "available",
       series: data.gross,
@@ -290,6 +296,9 @@ export async function collectPrivateFunds(
         },
       ],
     };
+    if(!archiveRoot)return reading;
+    const {confirmSecFundReport}=await import("./private-fund-report.ts");
+    return await confirmSecFundReport(archiveRoot,{page,bytes,reading},fetcher,now);
   } catch (error) {
     return {...signal, failureKind: sourceFailureKind(error)};
   }

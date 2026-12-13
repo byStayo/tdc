@@ -8,9 +8,11 @@ import {
 } from "../lib/consensus/capital.ts";
 import {
   privateFundSeries,
+  PRIVATE_FUNDS_PAGE,
   latestPrivateFundWorkbook,
   collectPrivateFunds,
 } from "../lib/consensus/private-funds.ts";
+import {checkFundReport,matchingFundReport,verifySecFundReport} from "../lib/consensus/private-fund-report.ts";
 import { formDFilingFeatures } from "../scripts/research-sec-form-d.ts";
 
 const cutoff = "2026-11-03T07:00:00.000Z";
@@ -145,6 +147,9 @@ test("private-equity collector never fills a missing latest NAV or publishes ass
   assert.equal(signal.status, "available");
   assert.equal(signal.source.observedAt, "2025-09-30");
   assert.equal(signal.metrics[0].value, 7958);
+  // An archived workbook is readable, but it cannot enter a new issue alone.
+  await assert.rejects(verifySecFundReport(".",[signal],cutoff),/both originals/);
+  await verifySecFundReport(".",[{...signal,status:"unavailable"}],cutoff);
   assert.ok(Object.values(signal.scores).every((v) => v === null));
   assert.equal(
     (
@@ -156,4 +161,44 @@ test("private-equity collector never fills a missing latest NAV or publishes ass
     ).status,
     "unavailable",
   );
+});
+
+test("SEC chooses the current directory and rejects an old workbook behind a new quarter URL",async()=>{
+  assert.equal(PRIVATE_FUNDS_PAGE,"https://www.sec.gov/data-research/investment-management-data");
+  const path="/files/investment/private-funds-statistics-2026-q1";
+  const report=path+".pdf",book=path+"-supporting-data.xlsx",host="https://www.sec.gov";
+  const html=`<a href="${report}">Statistics</a><a href="${book}">Data</a>`;
+  assert.equal(matchingFundReport(html,latestPrivateFundWorkbook(html,cutoff)),host+report);
+  assert.throws(()=>matchingFundReport(html.replace(report,report.replace("q1","q2")),host+book));
+  assert.throws(()=>matchingFundReport(html.replace(report,"https://example.org"+report),host+book));
+  assert.throws(()=>matchingFundReport(html,host+book+"?file=test"));
+  const reading=await collectPrivateFunds(async url=>{
+    assert.equal(url,PRIVATE_FUNDS_PAGE);
+    return {text:html,sha256:"b".repeat(64),retrievedAt:cutoff};
+  },async()=>new Response(new Uint8Array(workbook()).buffer),()=>cutoff);
+  assert.equal(reading.status,"unavailable");
+  assert.equal(reading.failureKind,"validation");
+});
+
+test("the SEC PDF independently checks nine quarterly columns, three measures and the latest quarter",()=>{
+  const periods=["2024Q1","2024Q2","2024Q3","2024Q4","2025Q1","2025Q2","2025Q3","2025Q4","2026Q1"];
+  function fixture(basis:number){
+    const dates=periods.map(q=>q.slice(0,4)+["","-03-31","-06-30","-09-30","-12-31"][Number(q.at(-1))]);
+    return dates.map((date,i)=>({date,value:basis+i}));
+  }
+  const series={count:fixture(23000),gross:fixture(9200),net:fixture(7510)};
+  const table=(key:keyof typeof series,title:string,stop:string)=>
+    "Table "+title+"\nFund Type "+periods.join(" ")+"\nPrivate Equity Fund "+
+     series[key].map(v=>v.value.toLocaleString("en-US")).join(" ")+"\nTable "+stop+": Section 4\n";
+  const text="Form PF and Form ADV Data, First Calendar Quarter 2026\n"+
+    table("count","1.1: Number of Funds","1.2")+
+    table("gross","2.1: Aggregate Private Fund Gross Asset Value (GAV) ($ Billions)","2.2")+
+    table("net","2.3: Aggregate Private Fund Net Asset Value (NAV) ($ Billions)","2.4");
+  checkFundReport(text,series);
+  for(const [old,next] of [["First","Fourth"],["2025Q4","2025Q3"],["23,008","23,009"],["7,511","7,512"],
+    ["9,201","9,20"],["9,203 ",""],["$ Billions","$ Millions"],["Private Equity Fund","Hedge Fund"]]){
+    assert.throws(()=>checkFundReport(text.replace(old,next),series));
+  }
+  assert.throws(()=>checkFundReport(text+text,series));
+  assert.throws(()=>checkFundReport(text,{...series,count:series.count.slice(1)}));
 });

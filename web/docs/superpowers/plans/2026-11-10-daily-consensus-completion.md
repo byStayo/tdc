@@ -6,7 +6,9 @@
 - [x] Add an interactive opening-date history, differentiate unissued sessions from pending prices and identify restricted inputs. Check all three horizons and six viewport widths in Chrome.
 - [x] Test CFTC and Taiwan release identity, the 12 TWSE month transitions and all six income values for the three eligible IWM issuers. Verify 89 of 101 offline candidate comparisons with no lost inputs.
 - [x] Compare social source availability for the prior day and two consecutive 14-day windows. Check real market and ETF Bluesky samples under the existing privacy rules.
-- [ ] Verify the revised protocol end to end and register it before new releases. Issue the reviewed edition, check the live roadmap and record genuine preopen receipts.
+- [x] Test the revised protocol through 500 simulated dates including approval and withdrawal. Register all 30 policies at 09:46:52 Eastern and confirm 101 trials in training with zero settlements at enrollment.
+- [x] Reconcile all five first hours, adjusted chart returns and swing levels. Repair the SEC private equity listing and confirm 27 workbook cells against the paired report.
+- [ ] Issue the reviewed edition, check the live roadmap and record genuine preopen receipts.
 - [ ] Reconcile all outstanding listing and adjustment controls, obtain independent social labels, complete the forward tests and pass strict acceptance. Do not count an offline comparison, a rehearsal or an unpublished date as a settled prospective observation.
 
 ### December 13 at 4:53 a.m. New York

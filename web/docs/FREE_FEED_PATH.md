@@ -1,5 +1,9 @@
 # Free feed access and alternatives
 
+## December 13 private equity reporting gap
+
+The [archive](https://www.sec.gov/data-research/investment-management-data/division-investment-management-private-fund-statistics) stopped at December 2025. The [active directory](https://www.sec.gov/data-research/investment-management-data) links the [March 2026 workbook](https://www.sec.gov/files/investment/private-funds-statistics-2026-q1-supporting-data.xlsx) and [quarterly report](https://www.sec.gov/files/investment/private-funds-statistics-2026-q1.pdf#page=4). The first matched pair on this host at 14:54:20 UTC contained 53 quarters. The nine overlapping quarters matched on all 27 cells. March 31 had 27,864 private equity funds, $9,400 billion gross and $8,587 billion net. October 9 is the filing cutoff. The [publisher check](CONSENSUS_OPERATIONS.md#sec-private-equity-statistics) rejected an altered metric and a cutoff that preceded the originals.
+
 ## December 13 first-hour and swing reconciliation
 
 The [daily chart procedure](CONSENSUS_OPERATIONS.md#opening-hour-and-20-session-technicals) passed 105 regular-versus-split daily price, volume and trade-count comparisons from November 12 through December 11. It matched the two sets of seven in-session hourly intervals against the latest daily range on all five funds. DIA’s November 20 and TLT’s December 1 distributions matched their ex-dates and amounts. An independent decimal implementation reinvested each payment forward and matched all 30 rounded or categorical values. The ordinary-session TLT comparison remains a single market-data provider with multiple deliveries. It does not supply the independent opening control required for settlement.

@@ -897,7 +897,7 @@ export async function collectSnapshot(
     }, fetcher, archiveRoot),
     collectNews(fetcher),
     collectCapital((url) => publicText(url, fetcher)),
-    collectPrivateFunds((url) => publicText(url, fetcher), fetcher),
+    collectPrivateFunds((url) => publicText(url, fetcher), fetcher, undefined, archiveRoot),
     collectPrivateCredit((url) => publicText(url, fetcher)),
     collectOperfCapital((url) => publicBytes(url, fetcher, 2_000_000, "text/html,application/pdf"), operfReceiptDirectory),
     collectHouseholdEquity((url) => publicText(url, fetcher), () => new Date().toISOString(), previous?.signals.find(s => s.id === HOUSEHOLD_EQUITY_ID)),
