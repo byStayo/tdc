@@ -98,6 +98,8 @@ test("depth follows only per-feed cursors, rechecks posts and drops cross-accoun
   assert.equal(result.published,false);
   assert.equal(result.sampledRows,18);
   assert.equal(result.copiesRemoved,2);
+  assert.deepEqual(result.languages?.[0]?.audit?.features,[{key:"stance",count:12}]);
+  assert.ok(result.languages?.slice(1).every(r=>r.audit===null));
   assert.equal(result.marketSyntaxComparison?.upward,11);
   assert.equal(result.marketSyntaxComparison?.downward,1);
   assert.equal(result.confirmedOriginals,15);
@@ -128,6 +130,7 @@ test("even an unending ranking stops at 25 pages per feed and counts a repeated 
   assert.equal(calls,25);
   assert.equal(r.matchedRecords,1);
   assert.equal(r.marketSyntaxComparison,null);
+  assert.ok(r.languages?.every(row=>row.audit===null));
   assert.equal(r.status,"insufficient_sample");
   assert.ok(r.readings.every(r=>r.distribution===null));
 });

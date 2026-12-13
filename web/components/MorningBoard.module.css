@@ -239,6 +239,15 @@
 .venueOfficial, .venueTile a { font-size: 12px; }
 .venueMarket { margin-top: 14px; }
 .venueMarket h3 { margin: 0 0 12px; font-size: 15px; }
+.executionPlot { margin: 12px 0; max-width: 670px; font-size: 14px; font-variant-numeric: tabular-nums; }
+.executionPlot > div, .executionPlot dd { display: grid; align-items: center; gap: 10px; margin: 0; }
+.executionPlot > div { grid-template-columns: 42px minmax(0, 1fr); padding: 8px 0; }
+.executionPlot dt { font-weight: 600; }
+.executionPlot dd { grid-template-columns: minmax(0, 1fr) 78px; text-align: right; }
+.executionPlot strong { font-weight: 600; white-space: nowrap; }
+.executionPlot dd span { position: relative; height: 8px; background: var(--accent-tint); border-radius: 2px; }
+.executionPlot dd span::after { content: ""; position: absolute; top: -4px; bottom: -4px; left: 50%; width: 1px; background: var(--text-muted); }
+.executionPlot dd i { position: absolute; height: 100%; background: var(--accent); border-radius: 2px; }
 .venueTiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr)); }
 .venueTile {
   min-width: 0;
@@ -1847,6 +1856,42 @@ button.policyRow:hover {
   .curveMetrics small { font-size: 12px; margin-left: 2px; }
 }
 
+.profileRanks {
+  width: min(100%, 720px);
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.profileRanks th, .profileRanks td {
+  text-align: center;
+  padding: 10px 2px;
+  line-height: 1.35;
+  font-weight: 550;
+}
+.profileRanks th:first-child { text-align: left; width: 42px; }
+.profileRanks thead { font-size: 12px; color: var(--text-muted); vertical-align: bottom; }
+.profileRanks tbody tr { border-top: 1px solid var(--border); }
+.profileRank { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.profileRank strong { min-width: 1ch; font-weight: 600; }
+.rankMeter {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: center;
+  gap: 2px;
+  width: min(56%, 82px);
+  height: 10px;
+}
+.rankMeter i { height: 5px; border-radius: 1.5px; background: var(--border); }
+.rankMeter [data-selected="true"] { height: 100%; background: var(--accent); }
+.profileGuide { max-width: 660px; font-size: 13px; line-height: 1.5; color: var(--text-muted); }
+.profileGuide summary { padding: 14px 0 6px; cursor: pointer; font-weight: 500; }
+.profileGuide p { margin: 8px 0; }
+@media (max-width: 500px) {
+  .profileRank { flex-direction: column-reverse; gap: 4px; }
+  .rankMeter { width: 78%; max-width: 50px; height: 8px; }
+  .profileRanks thead { font-size: 11px; }
+}
 .futuresOptionsRows {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 175px), 1fr));

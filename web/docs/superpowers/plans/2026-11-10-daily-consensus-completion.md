@@ -1,5 +1,13 @@
 # The Daily Consensus completion plan
 
+### December 13 at 3 a.m. New York
+
+- [x] Check 6,065 prelaunch international ETF observations and independently reproduce 1,195 held-out outcomes. No candidate passed its directional threshold.
+- [x] Add 16 TLT closing executions, five issuer target histories and four in-scope revenue expectation checks. Replay 15 options bands from the five original histories.
+- [x] Register four more ETF turnover comparisons and reconcile 100 wholesale market-order groups. Verify the 30-cohort owner board and the private free social checks.
+- [ ] Review a combined source draft and re-evaluate the live archives. Verify the new fund filters, source dates, study counts and public comparison against that exact draft.
+- [ ] Complete independent as-traded and listing checks for TLT and verify the two November 27 opening executions. Collect permitted independent social labels. Preserve original votes until the preregistered directional and outcome gates pass.
+
 ### December 13 at 1:11 a.m. New York
 
 - [x] Restore private options for all five funds through December 11 and check daily social provider availability separately from account authorizations.

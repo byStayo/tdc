@@ -4,6 +4,7 @@ import { acquirePublicationLock, finishPublicationLock } from "../publication-lo
 import { durableJSON } from "../publication-storage.ts";
 import { marketInstruments, MINIMUM_PARTICIPANTS, X_STANCE_METHOD, xStanceAnalysis,
   type CueCounts, type LanguageCue, type XAbstentionReason } from "./bluesky.ts";
+import { languageAudit, languageShape } from "./language-audit.ts";
 import { fundOutlook, OUTLOOK_METHOD, outlookGroups, type Outlook } from "./fund-outlook.ts";
 import { readResearchReceipt } from "./research-price-capture.ts";
 
@@ -168,6 +169,9 @@ function summarize(frame:Frame) {
     comparison:people.size>=MINIMUM_PARTICIPANTS
       ? {text:compared,tagVsText:tagged>=MINIMUM_PARTICIPANTS ? taggedComparison : null} : null,
     // Never compare the new method against a partially paged sample.
+    language:complete && people.size>=MINIMUM_PARTICIPANTS ?
+      languageAudit(frame.observations.filter(r=>byText.get(r.text)===r.author)
+        .map(r=>[r.author,languageShape(r.text,frame.symbol,r.outlook)] as const)) : null,
     outlook:complete && people.size>=MINIMUM_PARTICIPANTS ? {
       text:outlook, change,
       methods:outlook.upward+outlook.downward>=MINIMUM_PARTICIPANTS ?

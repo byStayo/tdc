@@ -204,6 +204,58 @@ function ImpliedVolatility({ signals, instrument, reference, inspect }: {
   );
 }
 
+function OptionProfileTable({ signals, instrument, reference }: { signals: Signal[]; instrument: Instrument; reference: string }) {
+  const rows = signals.filter(signal => signal.id.startsWith("etf-option-profile-") &&
+    (instrument === "MARKET" || signal.instruments.includes(instrument)));
+  const source = rows[0]?.source;
+  if (!source?.observedAt || rows.length !== (instrument === "MARKET" ? 5 : 1)) return null;
+  const stale = rows.some(row => effectiveStatus(row, reference) !== "available");
+  return (
+    <section className={styles.panel} aria-label="ETF option comparisons">
+      <div className={styles.panelHead}>
+        <h3>Options across expirations</h3>
+        <a href={source.url} target="_blank" rel="noopener noreferrer" aria-label="SentiSense options data">
+          <ExternalLink size={16} aria-hidden="true" />
+        </a>
+      </div>
+      <p className={styles.panelSubtitle}>
+        {datedYear(source.observedAt)} · 1 is the lowest fifth of a fund’s recent range. 5 is the highest.{stale && " · Older observation"}
+      </p>
+      <table className={styles.profileRanks} aria-label="Option ranks against 60 sessions">
+        <thead><tr>
+          <th scope="col">ETF</th>
+          <th scope="col">Put trading</th>
+          <th scope="col">Put premium</th>
+          <th scope="col">30 vs 90 days</th>
+        </tr></thead>
+        <tbody>
+          {rows.map(row => (
+            <tr key={row.id}>
+              <th scope="row">{row.instruments[0]}</th>
+              {row.metrics.map(({ label, value }) => (
+                <td key={label}>
+                  <span className={styles.profileRank}>
+                    <span className={styles.rankMeter} aria-hidden="true">
+                      {[1, 2, 3, 4, 5].map(band => <i key={band} data-selected={band === value} />)}
+                    </span>
+                    <strong>{value}</strong>
+                  </span>
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <details className={styles.profileGuide}>
+        <summary>How to read these ranks</summary>
+        <p>Put trading compares the put share of volume with its share of open interest at the prior close.</p>
+        <p>Put premium compares the implied volatility of similar puts and calls at 25 delta, relative to 30-day volatility. The last column compares 30-day with 90-day implied volatility.</p>
+        <p>Each rank uses 60 sessions ending five sessions before the date shown. Volume includes both buyers and sellers. These ranks carry no vote.</p>
+      </details>
+    </section>
+  );
+}
+
 function ListedOptions({ sample, instrument, reference }: { sample: NonNullable<Snapshot["optionActivity"]>; instrument: Instrument; reference: string }) {
   const rows = sample.rows.filter(row => instrument === "MARKET" || row.symbol === instrument);
   return (
@@ -1378,6 +1430,7 @@ export default function MorningBoard({
   }, []);
   const historical = snapshot.id !== initial.id,
     reference = historical ? snapshot.cutoff : now;
+  const wholesale = snapshot.signals.find(s=>s.id==="hrtf-market-orders");
   const sessionRanges = visibleSessionRanges(snapshot.regularSessionRanges, instrument, horizon, reference);
   const consensus = asIssuedConsensus(snapshot, instrument, horizon),
     current = snapshot.signals.filter((signal) =>
@@ -1990,7 +2043,8 @@ export default function MorningBoard({
                 </section>
               </div>
               <TaiwanMarket signals={current} reference={reference} onInspect={() => setFamily("international")} />
-              <OffExchangeActivity review={snapshot.review} instrument={instrument} historical={historical} />
+              <OffExchangeActivity review={snapshot.review} instrument={instrument} historical={historical}
+                sample={wholesale} stale={!!wholesale && effectiveStatus(wholesale,reference)!=="available"} />
               <EtfFlows signals={snapshot.signals} instrument={instrument} reference={reference} />
               <EtfOrderActivity signals={snapshot.signals} instrument={instrument} reference={reference} />
               <div className={styles.sectionHeading}>
@@ -2103,6 +2157,7 @@ export default function MorningBoard({
                 </div>
                 <FuturesOptions signals={current} reference={reference} onInspect={() => setFamily("institutions")} />
                 <ImpliedVolatility signals={snapshot.signals} instrument={instrument} reference={reference} inspect={() => setFamily("options")} />
+                <OptionProfileTable signals={snapshot.signals} instrument={instrument} reference={reference} />
                 {snapshot.optionActivity && <ListedOptions sample={snapshot.optionActivity} instrument={instrument} reference={reference} />}
                 {instrument !== "TLT" && snapshot.holdings && (
                   <InstitutionalHoldings

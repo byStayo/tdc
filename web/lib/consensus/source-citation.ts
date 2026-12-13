@@ -8,7 +8,7 @@ const HOSTS = new Set([
   "www.federalreserve.gov", "www.gdeltproject.org", "www.microsoft.com", "www.optionseducation.org",
   "www.mof.go.jp", "www.newyorkfed.org", "www.oregon.gov", "www.census.gov", "www.bea.gov",
   "www.sec.gov", "www.treasurydirect.gov", "www.ons.gov.uk",
-  "data.gov.tw", "etfiq.com", "sentisense.ai", "openapi.twse.com.tw", "www.quantisnow.com",
+  "data.gov.tw", "etfiq.com", "sentisense.ai", "public.s3.com", "openapi.twse.com.tw", "www.quantisnow.com",
 ]);
 
 export function validateSourceCitation(value: string): void {
@@ -16,6 +16,7 @@ export function validateSourceCitation(value: string): void {
   try { url = new URL(value); }
   catch { throw new Error("Unsafe public source URL"); }
   if (url.protocol !== "https:" || !HOSTS.has(url.hostname) || url.port || url.username || url.password ||
+      (url.hostname === "public.s3.com" && url.href !== "https://public.s3.com/rule605/hrtf/") ||
       (url.hostname === "sentisense.ai" && !["https://sentisense.ai/docs/api/analyst-ratings/",
         "https://sentisense.ai/docs/api/options/"].includes(url.href)) ||
       (url.hostname === "predictionmarketspicks.com" &&

@@ -30,6 +30,12 @@ The `single-etf-forward-clauses-v2` comparison reads a short, self-contained vie
 
 Only a completed window with at least ten eligible authors can return this comparison. Separate ten-author minimums protect attribution by text pattern, abstention breakdowns and tag cross-checks. The [owner board](../.consensus/private-research/study-progress.html#social-connections) reports whether a clear view was present, with no account, wording, counts or side. Refresh the board for a new timestamp. Discard the sample at the displayed expiry.
 
+### Private language diagnostics
+
+The Stocktwits digest and the two private Bluesky depth checks also compute `single-fund-language-v1`. The input is limited to verified, eligible single-fund posts after copy suppression. For each fund, look for evidence of an explicit call in the newest post per author and separately anywhere in the window. Only the first counts toward the existing text check. The difference helps distinguish a quiet latest post from a lack of calls over the whole window.
+
+Each reported pattern needs ten distinct authors, including a separate threshold for the combination of a forward expression with a stance or a movement word. Counts overlap. The large groups indicate which sorts of statements warrant testing. Neither a pattern nor a self-tag supplies a direction. No arbitrary vocabulary, label linkage, prices, text, post links or account details are saved. Existing public and prospective methods are unchanged.
+
 ## Collection and interpretation
 
 ### Private check of market feeds

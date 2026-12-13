@@ -1,6 +1,6 @@
 import { ArrowUpRight } from "lucide-react";
 import type { ReviewPacket, ReviewedSource } from "@/lib/consensus/reviewed";
-import type { Instrument } from "@/lib/consensus/types";
+import type { Instrument, Signal } from "@/lib/consensus/types";
 import type { VenueComparison } from "@/lib/consensus/venue-activity";
 import styles from "./MorningBoard.module.css";
 import FinraWeeklyView from "./FinraWeeklyView";
@@ -35,13 +35,42 @@ function VenueTile({ title, description, comparison, unit, priorQuarter, filing 
   );
 }
 
-export default function OffExchangeActivity({ review, instrument, historical }: {
+function WholesaleOrders({ sample, instrument, stale }: { sample:Signal; instrument:Instrument; stale:boolean }) {
+  const figures=sample.metrics.slice(0,5);
+  const rows=figures.filter(r=>instrument==="MARKET" || r.label===instrument);
+  const max=Math.max(1,...figures.map(row=>Math.abs(row.value)));
+  const month=(iso:string)=>new Date(iso).toLocaleDateString("en-US",{month:"short",year:"numeric",timeZone:"UTC"});
+  if (!rows.length || !sample.source.observedAt || !sample.metrics[6]) return null;
+  const period=month(sample.metrics[6].date)+" to "+month(sample.source.observedAt);
+  return <div className={styles.venueMarket} aria-label="HRTF monthly market orders">
+    <h3>Orders handled in-house · {period}{stale ? " · Stale" : ""}</h3>
+    <p className={styles.finePrint}>Change in the share of market-order volume HRT Financial executed itself, in percentage points.</p>
+    <dl className={styles.executionPlot}>
+      {rows.map(({label,value})=><div key={label}>
+        <dt>{label}</dt>
+        <dd>
+          <span aria-hidden="true"><i style={{width:(50*Math.abs(value)/max)+"%",[value<0?"right":"left"]:"50%"}}/></span>
+          <strong>{value>0?"+":value<0?"−":""}{Math.abs(value).toFixed(2)} pp</strong>
+        </dd>
+      </div>)}
+    </dl>
+    <p className={styles.finePrint}>This covers one wholesaler. The figures show where orders were filled. They give no indication of buying or selling pressure.</p>
+    <a className={styles.venueOfficial} href={sample.source.url} target="_blank" rel="noopener noreferrer">
+      HRTF monthly Rule 605 disclosures <ArrowUpRight size={14} aria-hidden="true" />
+    </a>
+  </div>;
+}
+
+export default function OffExchangeActivity({ review, instrument, historical, sample, stale=false }: {
+  sample?: Signal;
+  stale?: boolean;
   review?: ReviewPacket;
   instrument: Instrument;
   historical: boolean;
 }) {
   const activity = review?.venueActivity;
-  if (historical && (!activity || instrument !== "MARKET")) return null;
+  const disclosed = sample?.id==="hrtf-market-orders" && sample.status==="available" && sample.instruments.includes(instrument);
+  if (historical && !disclosed && (!activity || instrument !== "MARKET")) return null;
   const nasdaq = activity && review?.sources.find(source => source.id === activity.nasdaqTrfShare.sourceId);
   const cboe = activity && review?.sources.find(source => source.id === activity.bidsTouchedMillions.sourceId);
   const market = instrument === "MARKET";
@@ -49,6 +78,7 @@ export default function OffExchangeActivity({ review, instrument, historical }: 
   return (
     <section id="off-exchange" className={`${styles.panel} ${styles.venuePanel}`} aria-labelledby="venue-heading">
       <h2 id="venue-heading">{market ? "Off-exchange trading" : `${instrument} off-exchange trading`}</h2>
+      {disclosed && <WholesaleOrders sample={sample} instrument={instrument} stale={stale}/>}
       {!historical && <FinraWeeklyView key={instrument} instrument={instrument} />}
       {!historical && (
         <div className={styles.venueReaders}>

@@ -6,6 +6,7 @@ import { durableJSON } from "../lib/publication-storage.ts";
 import { digest } from "../lib/consensus/history.ts";
 import { TREASURY_CURVE_ID } from "../lib/treasury-curve-editorial.ts";
 import { completedListingWindow, reviewListingWindow } from "../lib/consensus/listing-comparison.ts";
+import { collectWholesale } from "../lib/consensus/wholesale-source.ts";
 import { collectIssuerAnalysts } from "../lib/consensus/issuer-analyst-source.ts";
 import { collectInternationalFunds } from "../lib/consensus/international-equity-source.ts";
 import { collectSessionMonitor } from "../lib/consensus/session-monitor.ts";
@@ -45,6 +46,8 @@ let failure: { error: unknown } | undefined;
 const rangeAbort = new AbortController();
 const stocktwitsJob = mode.weekday
   ? weekdayStocktwits(PROJECT_ROOT).catch(()=>({status:"unavailable"})) : Promise.resolve(null);
+// Public Rule 605 data. One list check and two files per new reporting month.
+const wholesaleJob=collectWholesale(PROJECT_ROOT).catch(()=>({status:"wholesale_review_required"}));
 // A daily run may reuse a retained analyst packet, but only a configured
 // key can initiate a fresh request. Public-only mode reads no account.
 const issuerAnalystJob = mode.freePriceAccount
@@ -116,6 +119,7 @@ try {
     ? await prepareKibotPrimary(PROJECT_ROOT).catch(() => ({ status: "source_unavailable" }))
     : { status: "skipped_public_only" };
   const issuerAnalysts = await issuerAnalystJob;
+  const wholesaleMarketOrders=await wholesaleJob;
   const curve = evidence.sources.find(source => source.id === TREASURY_CURVE_ID && source.status === "ok");
   const consensus = await collect("publish-consensus.ts", curve ? ["--prepared-treasury", basename(output), digest(evidence)] : []);
   const issuerRevenue = await collect("research-issuer-revenue.ts", ["--collect-only"], 60_000)
@@ -153,6 +157,7 @@ try {
     sessionMonitor,
     internationalEquities,
     issuerAnalysts,
+    wholesaleMarketOrders,
     listingComparison,
     tltAuctionTrend,
     tltPremarket,
@@ -169,6 +174,6 @@ try {
   throw error;
 } finally {
   rangeAbort.abort();
-  await Promise.all([rangeJob, tltPremarketJob, stocktwitsJob, issuerAnalystJob]);
+  await Promise.all([rangeJob, tltPremarketJob, stocktwitsJob, issuerAnalystJob, wholesaleJob]);
   await finishPublicationLock(release, failure);
 }

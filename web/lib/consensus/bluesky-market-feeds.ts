@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { marketInstruments, marketStances, xStanceAnalysis, MINIMUM_PARTICIPANTS, privateIdentifier, type CueCounts, type Exclusions } from "./bluesky.ts";
 import { BlueskyFailure } from "./bluesky-failure.ts";
 import { publicBlueskyPost, socialObject } from "./social-annotation-source.ts";
+import { languageAudit, languageShape } from "./language-audit.ts";
 import { INSTRUMENTS } from "./types.ts";
 import { currentCommunity, MARKET_FEED_DAY, type CommunitySample } from "../community.ts";
 
@@ -130,7 +131,9 @@ async function collectFeedRows(exclusions: Exclusions, fetcher: typeof fetch,
     if (!(created >= start && created < cutoff && indexed >= start && indexed < cutoff && created <= indexed + 10_000)) return;
     const instruments = marketInstruments(post.text);
     if (!instruments.length) return;
-    return { uri: post.uri, actor: privateIdentifier(post.did), cid: row.cid, created, indexed, instruments,
+    const direct = instruments.length===2 ? instruments[1] : null;
+    return { language: depth && direct && direct!=="MARKET" ? languageShape(post.text,direct) : null,
+      uri: post.uri, actor: privateIdentifier(post.did), cid: row.cid, created, indexed, instruments,
       textHash: privateIdentifier(post.text), cues: marketStances(post.text),
       shadow: depth ? xStanceAnalysis(post.text) : null,
       copyHash: depth ? privateIdentifier(post.text.normalize("NFKC").toLowerCase().replace(/https?:\/\/\S+/gi," ").replace(/\s+/g," ").trim()) : "" };
@@ -204,6 +207,9 @@ async function collectFeedRows(exclusions: Exclusions, fetcher: typeof fetch,
     }
     return { instrument, participants: actors.size, distribution: actors.size >= MINIMUM_PARTICIPANTS ? counts : null };
   });
+  const languages = depth ? INSTRUMENTS.filter(i=>i!=="MARKET").map(instrument=>({instrument,
+    audit:languageAudit(readable.flatMap(r=>r.language && r.instruments.includes(instrument)
+      ? [[r.actor,r.language] as const] : []))})) : [];
   // Compare the already frozen, more expressive syntax in memory. A Bluesky post is never an X example.
   const shadow = { upward: 0, downward: 0, mixed: 0, guardedContext: 0, noSingleSubject: 0, noAttachedDirection: 0 };
   if (depth && readings[0].distribution) {
@@ -221,6 +227,6 @@ async function collectFeedRows(exclusions: Exclusions, fetcher: typeof fetch,
     status: readings[0].distribution ? "sampled" : "insufficient_sample", minimumParticipants: MINIMUM_PARTICIPANTS,
     startedAt: new Date(start).toISOString(), endedAt: new Date(cutoff).toISOString(), verifiedAt: new Date().toISOString(),
     expiresAt: new Date(cutoff + 86_400_000).toISOString(), feeds: feeds.size, sampledRows: rows,
-    ...(depth && {pages, limitPerFeed: 100 * pageLimit, marketSyntaxComparison: readings[0].distribution ? shadow : null, confirmedOriginals: verified.length, copiesRemoved: verified.length - readable.length}),
+    ...(depth && {pages, languages, limitPerFeed: 100 * pageLimit, marketSyntaxComparison: readings[0].distribution ? shadow : null, confirmedOriginals: verified.length, copiesRemoved: verified.length - readable.length}),
     matchedRecords: readable.length, readings, bytes, sourceDigest: digest.digest("hex") };
 }

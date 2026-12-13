@@ -14,6 +14,8 @@ import { visibleSessionRanges } from "../lib/consensus/regular-session-range.ts"
 import { loadTltPremarket } from "../lib/consensus/market-history-premarket.ts";
 import { loadTltClosingTrend } from "../lib/consensus/tlt-close-preparation.ts";
 import { REVENUE_ID, TARGET_ID, replaceAnalystPanel } from "../lib/consensus/issuer-analyst.ts";
+import { WHOLESALE_ID, replaceWholesale } from "../lib/consensus/wholesale-activity.ts";
+import { loadWholesale } from "../lib/consensus/wholesale-source.ts";
 import { hasProfiles, replaceOptionProfiles } from "../lib/consensus/option-profile.ts";
 import { optionProfiles } from "../lib/consensus/option-profile-source.ts";
 import { issuerPanel } from "../lib/consensus/issuer-analyst-source.ts";
@@ -166,6 +168,13 @@ if (!scoped || sessionInputs || analystOnly || snapshot.signals.some(s => s.id==
   const daily = await issuerPanel(root,snapshot);
   if (daily.length || snapshot.signals.some(s => s.id===TARGET_ID || s.id===REVENUE_ID))
     snapshot = replaceAnalystPanel(snapshot,daily);
+}
+if (!scoped || sessionInputs || snapshot.signals.some(s=>s.id===WHOLESALE_ID)) {
+  const report = await loadWholesale(root,snapshot.cutoff).catch(()=>{
+    console.error("No verified wholesale execution window. Withholding the comparison.");
+    return null;
+  });
+  if (report || snapshot.signals.some(s=>s.id===WHOLESALE_ID)) snapshot=replaceWholesale(snapshot,report);
 }
 if (!scoped || sessionInputs || snapshot.signals.some(hasProfiles)) {
   const profiles = await optionProfiles(root,snapshot.cutoff).catch(()=>{

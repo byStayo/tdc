@@ -36,6 +36,7 @@ import { RANGE_POLICY_V2, validateSessionRanges } from "./regular-session-range.
 import { validateEventOdds } from "./event-odds.ts";
 import { TREASURY_AWARD_ID, validateTreasuryAuctionObservation } from "./treasury-auction-observation.ts";
 import { validateTltCloseSignal } from "./tlt-close-signal.ts";
+import { WHOLESALE_ID, validateWholesale } from "./wholesale-activity.ts";
 import { hasProfiles, validateOptionProfiles } from "./option-profile.ts";
 import { REVENUE_ID, TARGET_ID, validateAnalystPanel } from "./issuer-analyst.ts";
 import { INTERNATIONAL_ID, validateInternationalFunds } from "./international-equity.ts";
@@ -198,6 +199,7 @@ export function validateSnapshot(snapshot: Snapshot, mode: "candidate" | "archiv
   validateInternationalFunds(snapshot.signals, snapshot.cutoff);
   validateAnalystPanel(snapshot);
   validateOptionProfiles(snapshot.signals,snapshot.cutoff);
+  validateWholesale(snapshot.signals,snapshot.cutoff);
   validateFirstRateBreadth(snapshot.signals);
   validatePremarketBreadth(snapshot.signals, snapshot.cutoff);
   for (const catalyst of snapshot.catalysts) {
@@ -561,6 +563,10 @@ export async function publishSnapshot(
   try {
     await assertNoPendingEvaluation(root);
     await verifySessionOriginals(root, snapshot.signals, snapshot.cutoff);
+    if (snapshot.signals.some(s=>s.id===WHOLESALE_ID)) {
+      const { verifyWholesale } = await import("./wholesale-source.ts");
+      await verifyWholesale(root,snapshot.signals,snapshot.cutoff);
+    }
     if (snapshot.signals.some(hasProfiles)) {
       const { verifyOptionOriginals } = await import("./option-profile-source.ts");
       await verifyOptionOriginals(root,snapshot.signals,snapshot.cutoff);

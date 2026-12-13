@@ -1,5 +1,15 @@
 # Free feed access and alternatives
 
+## December 13 public wholesale executions
+
+[HRT Financial](https://www.hudsonrivertrading.com/rule605/) links to the [HRTF public directory](https://public.s3.com/rule605/hrtf/). The [SEC Rule 605 amendments](https://www.sec.gov/files/rules/final/2024/34-99679.pdf) require public electronic reporting. The [technical plan](https://www.sec.gov/files/rules/sro/nms/2025/34-103243-rule-605-plan.pdf) defines the monthly file and its execution categories. Use only factual totals for an original calculation, consistent with the [Copyright Office guidance on facts](https://www.copyright.gov/help/faq/faq-general.html#protect). No claim of rights to republish files, raw order data or a vendor's presentation. Exclude sources with restrictions on analysis, including [Citadel Securities](https://www.citadelsecurities.com/terms-of-use/).
+
+September and October 2026 both contained SPY, QQQ, IWM, DIA and TLT. Restrict the file to MXXNN. Calculate field 12 divided by the sum of fields 12 and 13 across all lot and dollar groups, then subtract the prior month's fraction and round to 0.01 percentage point. Both time buckets (14–21) and price categories (37, 40, 42) must sum to executed volume in each row. The result describes routing at one wholesaler. It contains no signed trade direction, opening print, fund flow or market-wide share. Report month-end as the observation and record the actual file receipt separately. The server's modification date is not a verified first release.
+
+## December 13 additional price controls
+
+[Xfinlink status](https://api.xfinlink.com/v1/status) reported daily prices through December 11. The documented November 23 TLT request returned HTTP 401 without an account. [Price fields](https://xfinlink.com/docs/price-fields) distinguish trades from midpoint closes. Its split basis applies to the adjusted close only. It does not define both opening and closing auction executions. [Free history](https://xfinlink.com/docs/plans-limits) spans 12 months. The [licence](https://xfinlink.com/licensing/agreement) allows noncommercial personal research and original results on Free, reserves business use for other plans and requires deletion of originals within 30 days after a plan ends. No account created. This cannot independently certify the two missing shortened sessions.
+
 ## December 13 analyst expectations
 
 [SentiSense analyst ratings](https://sentisense.ai/docs/api/analyst-ratings/) delivered 149 dated company snapshots and five current-quarter revenue forecasts. The preview masks some recommendation data. We use only complete target and revenue bands. From December 4 to 11, mean targets rose for three companies and fell for one. One company had a change in analyst count and was excluded. Matching counts do not guarantee matching people.

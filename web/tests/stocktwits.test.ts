@@ -43,6 +43,8 @@ test("all five public streams use bounded, anonymous API calls and compare singl
   for(const r of report.readings) {
     assert.equal(r.participants,12);assert.equal(r.taggedParticipants,12);
     assert.deepEqual(r.text,{upward:6,downward:6,mixed:0,unclassified:0});
+    assert.equal(r.language?.latestExplicit,12);
+    assert.equal(r.language?.prospective,12);
     assert.equal(r.tagVsText?.upward.upward,6);
     assert.equal(r.tagVsText?.downward.downward,6);
   }

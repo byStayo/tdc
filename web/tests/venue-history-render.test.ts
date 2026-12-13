@@ -5,7 +5,8 @@ import { createRequire, registerHooks } from "node:module";
 import { createElement, type ComponentType, type ReactNode } from "react";
 import ts from "typescript";
 import type { ReviewPacket } from "../lib/consensus/reviewed.ts";
-import type { Instrument, Snapshot } from "../lib/consensus/types.ts";
+import { wholesaleSignal } from "../lib/consensus/wholesale-activity.ts";
+import type { Instrument, Signal, Snapshot } from "../lib/consensus/types.ts";
 
 test("historical venue views retain only the dated MARKET filings and hide the entire ETF panel", async () => {
   const component = new URL("../components/OffExchangeActivity.tsx", import.meta.url);
@@ -29,7 +30,7 @@ test("historical venue views retain only the dated MARKET filings and hide the e
   });
   try {
     const { default: Panel } = await import(component.href) as {
-      default: ComponentType<{ review?: ReviewPacket; instrument: Instrument; historical: boolean }>;
+      default: ComponentType<{ review?: ReviewPacket; instrument: Instrument; historical: boolean; sample?: Signal; stale?: boolean }>;
     };
     const { renderToStaticMarkup } = createRequire(import.meta.url)("react-dom/server") as {
       renderToStaticMarkup(element: ReactNode): string;
@@ -38,8 +39,8 @@ test("historical venue views retain only the dated MARKET filings and hide the e
       new URL("../public/consensus/2026-11-05T18-23-42-514Z.json", import.meta.url), "utf8",
     ));
     const review = edition.review!;
-    const render = (instrument: Instrument, historical: boolean) =>
-      renderToStaticMarkup(createElement(Panel, { review, instrument, historical }));
+    const render = (instrument: Instrument, historical: boolean, sample?: Signal, stale=false) =>
+      renderToStaticMarkup(createElement(Panel, { review, instrument, historical, sample, stale }));
     const archived = render("MARKET", true);
     for (const pair of [review.venueActivity!.nasdaqTrfShare, review.venueActivity!.bidsTouchedMillions]) {
       const filing = review.sources.find(source => source.id === pair.sourceId)!;
@@ -49,6 +50,18 @@ test("historical venue views retain only the dated MARKET filings and hide the e
     assert.doesNotMatch(archived, /tapeboard\.com|otctransparency\.finra\.org|FINRA weekly ETF volume/);
     assert.equal(render("SPY", true), "");
     assert.match(render("SPY", false), /tapeboard\.com\/dark-pool\/SPY/);
+    const sample=wholesaleSignal({method:"hrtf-market-orders-v1",prior:"2026-09-30",session:"2026-10-31",
+      retrievedAt:"2026-12-13T07:30:00.000Z",sha256:"e".repeat(64),priorRows:50,rows:50,
+      changes:{SPY:101,QQQ:120,IWM:350,DIA:16,TLT:-5}},"2026-12-13T12:30:00.000Z");
+    const market=render("MARKET",true,sample);
+    assert.match(market,/Sep 2026 to Oct 2026/);
+    assert.equal(market.match(/<dt>/g)?.length,5);
+    assert.match(market,/\+3\.50 pp/);
+    const tlt=render("TLT",true,sample,true);
+    assert.match(tlt,/−0\.05 pp/);
+    assert.match(tlt,/Stale/);
+    assert.ok(tlt.includes(sample.source.url));
+    assert.doesNotMatch(tlt,/SPY|QQQ|IWM|DIA|tapeboard|nasdaq|FINRA|Cboe/i);
   } finally {
     loader.deregister();
   }
