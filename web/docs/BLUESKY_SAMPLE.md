@@ -26,6 +26,14 @@ Exclude reshares, replies, discussions, cross-fund mentions, ambiguous labels an
 
 Only the current private summaries go to `.editorial/stocktwits-current.json` and `.editorial/following-digest.json`. The board drops delivery details at expiry. No post text, identity, symbol-stream prices or links enter the reports. An active sample does not confer access to X or Instagram.
 
+### Check text against author tags
+
+Run `npm run consensus:check-social-tone` on the publisher after the free digest or weekday collection. It reads only the current, owner-only file. It makes no request, calls no model and refuses an expired result. The [developer API](https://github.com/stocktwits/stocktwits-mcp#symbol-tools) and [service terms](https://stocktwits.com/about/legal/terms/) apply to these private diagnostics. They do not provide a public post archive or a labelled training set.
+
+The [tone check](../lib/consensus/fund-tone.ts) reads a single fund's text without the author's tag. It recognizes expressions such as a rally, a downtrend and a short position. These can describe a move already underway. Quoted, conditional and ambiguous messages are excluded. The original explicit-call parser runs independently. Each receives the same newest eligible original from each distinct author after duplicate removal.
+
+Coverage divides the number of tagged authors whose text has one clear direction by all tagged authors. Agreement divides matching tags by the number of these clear readings. For example, if ten of twenty tagged texts have one direction and nine agree, coverage is 50% and agreement is 90%. Ignore untagged posts in both denominators. Require a complete fund window and ten distinct pairs to print agreement. The private board shows whether a comparison passed those checks, with no sentiment distribution. This diagnostic cannot replace the independent annotation benchmark or enter a forecast.
+
 ### Private Stocktwits classifier diagnostics
 
 The free digest records aggregate reasons when the text classifier abstains on posts from at least ten distinct authors. The reasons distinguish guarded text, an ambiguous subject and a missing directional call tied to the subject. They help locate what the parser missed without retaining a message or author in the diagnostic. Native tags stay separate from text predictions. They never supply a missing prediction. These private measurements do not enter the public social reading, archive or consensus.

@@ -3,7 +3,7 @@ import { mkdtemp, readFile, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { socialStatus } from "../lib/consensus/private-social-status.ts";
+import { checkSocialTone, socialStatus } from "../lib/consensus/private-social-status.ts";
 import { acquirePublicationLock } from "../lib/publication-lock.ts";
 import { durableJSON } from "../lib/publication-storage.ts";
 import { collectStocktwits, privateStocktwits, weekdayStocktwits } from "../lib/consensus/stocktwits.ts";
@@ -45,6 +45,10 @@ test("all five public streams use bounded, anonymous API calls and compare singl
     assert.deepEqual(r.text,{upward:6,downward:6,mixed:0,unclassified:0});
     assert.equal(r.language?.latestExplicit,12);
     assert.equal(r.language?.prospective,12);
+    assert.equal(r.tone?.comparison?.tagged,12);
+    assert.equal(r.tone?.comparison?.toneCovered,12);
+    assert.equal(r.tone?.comparison?.tagVsTone?.upward.upward,6);
+    assert.equal(r.tone?.comparison?.tagVsTone?.downward.downward,6);
     assert.equal(r.tagVsText?.upward.upward,6);
     assert.equal(r.tagVsText?.downward.downward,6);
   }
@@ -88,6 +92,7 @@ test("tag threshold is separate from discussion size and an untagged latest post
   for(const s of r.readings){
     assert.equal(s.state,"window");assert.equal(s.withinWindow,21);
     assert.equal(s.copied,2);assert.equal(s.participants,12);assert.ok(s.text);
+    assert.equal(s.tone?.comparison,null);
     assert.equal(s.taggedParticipants,9);assert.equal(s.tagVsText,null);
   }
 });
@@ -161,6 +166,7 @@ test("failed requests also consume the 100-call allowance",async()=>{
     return response(fixture(url,1,prior?810001-Number(prior):0,true));
   });
   assert.equal(attempts,100);
+  assert.ok(report.readings.every(s=>s.tone===null));
   assert.equal(report.readings[0].pages,96);
   assert.equal(report.readings[0].state,"page_limit");
   assert.ok(report.readings.slice(1).every(r=>r.state==="transport" && r.participants===null));
@@ -192,6 +198,8 @@ test("the digest reserves the private visit before fetching and writes only anon
   const expired=await socialStatus(root,JSON.parse(data).expiresAt);
   assert.equal(expired.instagram,"No current check");
   assert.equal(expired.stocktwitsExpiresAt,null);
+  assert.equal(await checkSocialTone(root,JSON.parse(data).expiresAt),null);
+  assert.ok((await checkSocialTone(root,cutoff))?.readings.every(s=>s.result==="Below minimum"));
   assert.ok(expired.stocktwits.every(s=>s.tags==="Withheld"));
   assert.ok(JSON.parse(data).readings.every((s:{text:unknown;tagVsText:unknown})=>s.text===null && s.tagVsText===null));
 });

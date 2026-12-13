@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import { readSocialContinuity, readSourceCoverage } from "./sentisense-social.ts";
 import { readResearchReceipt } from "./research-price-capture.ts";
+import { toneResult, toneStatus, type SavedToneCheck } from "./fund-tone.ts";
 import { CLAIM_METHOD } from "./direct-fund-claims.ts";
 import { OUTLOOK_METHOD } from "./fund-outlook.ts";
 import { MINIMUM_PARTICIPANTS } from "./bluesky.ts";
@@ -24,10 +25,10 @@ const delivery = new Map([
   ["rate_limited","Rate limit"],["invalid","Source check failed"],["skipped","Skipped"],
 ]);
 type Digest = {cutoff:string;expiresAt:string;x?:{status:string};instagram?:{status:string}};
-type Delivery = {instrument:string;state:string;taggedParticipants:number|null;tagVsText:object|null;
+type Delivery = SavedToneCheck & {instrument:string;
   claims?:{direct?:Record<string,number>;tagVsClaim?:Record<string,Record<string,number>>|null}|null;
-  complete?:boolean;participants?:number|null;outlook?:{text?:Record<string,number>}|null};
-type Coverage = {method:string;outlookMethod?:string;claimMethod?:string; privateOnly:boolean; cutoff:string;expiresAt:string;minimum:number;
+  outlook?:{text?:Record<string,number>}|null};
+type Coverage = {method:string;toneMethod?:string;outlookMethod?:string;claimMethod?:string; privateOnly:boolean; cutoff:string;expiresAt:string;minimum:number;
   readings:Delivery[]};
 
 function outlookStatus(r:Delivery|null, method?:string) {
@@ -82,7 +83,7 @@ export async function socialStatus(root:string,asOf:string) {
     const usable = r && ["end","window","page_limit"].includes(r.state);
     const checked = usable && Number.isSafeInteger(r.taggedParticipants) && r.taggedParticipants!>=0;
     const threshold = checked && r.taggedParticipants!>=MINIMUM_PARTICIPANTS && !!r.tagVsText;
-    return {fund,delivery:r ? delivery.get(r.state) ?? "Check delivery" : "No current check",
+    return {fund,tone:toneStatus(r,valid ? stock.toneMethod : undefined),delivery:r ? delivery.get(r.state) ?? "Check delivery" : "No current check",
       outlook:outlookStatus(r,valid ? stock.outlookMethod : undefined),
       claims:directStatus(r,valid ? stock.claimMethod : undefined),
       tags:!checked ? "Withheld" : threshold ? "Self-tag check available" : "Below tag minimum"};
@@ -91,4 +92,16 @@ export async function socialStatus(root:string,asOf:string) {
   const continuity=await readSocialContinuity(root,asOf).catch(()=>null);
   return {platforms,continuity,x:account("x"),instagram:account("instagram"),stocktwits:rows,
     stocktwitsExpiresAt:valid ? stock.expiresAt : null};
+}
+
+/** Read a scoped local result on demand. Never persist agreement rates on a
+ * static board where someone could read them after the delivery expires. */
+export async function checkSocialTone(root:string,asOf=new Date().toISOString()) {
+  const d=await readResearchReceipt<Coverage>(join(root,".editorial","stocktwits-current.json")).catch(()=>null);
+  const funds=INSTRUMENTS.filter(f=>f!=="MARKET");
+  if (!d || !fresh(d,asOf) || d.method!=="stocktwits-native-single-fund-v2" || d.privateOnly!==true ||
+    d.minimum!==MINIMUM_PARTICIPANTS || !Array.isArray(d.readings) || d.readings.length!==funds.length ||
+    !funds.every((f,i)=>d.readings[i]?.instrument===f)) return null;
+  return {privateOnly:true,cutoff:d.cutoff,expiresAt:d.expiresAt,
+    reference:"Author sentiment tags",readings:funds.map((fund,i)=>({fund,result:toneResult(d.readings[i],d.toneMethod)}))};
 }

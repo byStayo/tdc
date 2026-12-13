@@ -85,6 +85,7 @@
     "editorial:prepare": "node --experimental-strip-types scripts/prepare-daily-data.ts",
     "editorial:feeds": "node --experimental-strip-types scripts/collect-following-feeds.ts",
     "editorial:publish": "node --experimental-strip-types scripts/publish-editorial-brief.ts",
+    "consensus:check-social-tone": "node --experimental-strip-types scripts/check-social-tone.ts",
     "consensus:bluesky-private": "node --experimental-strip-types scripts/collect-bluesky-private.ts",
     "consensus:finra-stage": "node --experimental-strip-types scripts/prepare-finra-display.ts",
     "consensus:research-finazon": "node --experimental-strip-types scripts/research-finazon-prices.ts",
