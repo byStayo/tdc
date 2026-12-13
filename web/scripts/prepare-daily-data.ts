@@ -37,6 +37,7 @@ import { prepareFirstRate, prepareFirstRatePremarket } from "../lib/consensus/fi
 import { prepareTltAuctionTrend } from "../lib/consensus/tlt-auction-source.ts";
 import { prepareTltClosingTrend } from "../lib/consensus/tlt-close-preparation.ts";
 import { prepareTltBoundaryQualification } from "../lib/consensus/market-history-boundary-preparation.ts";
+import { weekdayNewsletters } from "./collect-following-feeds.ts";
 import { weekdayStocktwits } from "../lib/consensus/stocktwits.ts";
 import { editorialPreparationMode } from "../lib/editorial-preparation-mode.ts";
 import { attachForm144Sources } from "../lib/sec-form144-editorial.ts";
@@ -61,6 +62,8 @@ async function collect(script: string, scriptArgs: string[] = [], timeout?: numb
 const release = await acquirePublicationLock(PROJECT_ROOT, "daily-data-preparation");
 let failure: { error: unknown } | undefined;
 const rangeAbort = new AbortController();
+const newsletterJob = mode.weekday
+  ? weekdayNewsletters(PROJECT_ROOT).catch(()=>({status:"unavailable"})) : Promise.resolve(null);
 const stocktwitsJob = mode.weekday
   ? weekdayStocktwits(PROJECT_ROOT).catch(()=>({status:"unavailable"})) : Promise.resolve(null);
 const joltsJob=collectJolts(PROJECT_ROOT)
@@ -109,7 +112,7 @@ try {
   };
   const following = mode.following
     ? await collect("collect-following-feeds.ts", ["--scheduled"])
-    : mode.weekday ? { status: "stocktwits_only", stocktwits: await stocktwitsJob } : { status: "skipped_public_only" };
+    : mode.weekday ? { status: "free_sources", stocktwits: await stocktwitsJob, reading: await newsletterJob } : { status: "skipped_public_only" };
   const marketHistoryRanges = await rangeJob;
   // Public ZIPs and issuer documents can still be captured when signed comparisons are disabled.
   const firstRate = await prepareFirstRate(PROJECT_ROOT, false, undefined, false, mode.freePriceAccount ? "live" : "cached")
@@ -248,6 +251,6 @@ try {
   throw error;
 } finally {
   rangeAbort.abort();
-  await Promise.all([joltsJob, projectionsJob, rangeJob, tltPremarketJob, stocktwitsJob, issuerAnalystJob, wholesaleJob, japanLongJob, buybackJob, dealerJob, foreignDurationJob,savingsJob,twInstitutionsJob,danishJob,realYieldsJob]);
+  await Promise.all([joltsJob, projectionsJob, rangeJob, tltPremarketJob, stocktwitsJob, newsletterJob, issuerAnalystJob, wholesaleJob, japanLongJob, buybackJob, dealerJob, foreignDurationJob,savingsJob,twInstitutionsJob,danishJob,realYieldsJob]);
   await finishPublicationLock(release, failure);
 }

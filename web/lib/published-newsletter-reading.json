@@ -1,18 +1,34 @@
 [
   {
-    "title": "Stocks and the rise in long-term yields",
-    "publisher": "TKer · Sam Ro",
-    "publishedAt": "2026-11-10",
-    "access": "Paid subscription",
-    "summary": "Ro examines why higher long-term Treasury yields have coexisted with gains in the S&P 500 and considers the role of corporate balance sheets.",
-    "url": "https://www.tker.co/p/stock-market-long-dated-fixed-rate-debt"
+    "title": "What option prices suggest before expiration",
+    "publisher": "RiskReversal Recap · Guy Adami, Dan Nathan and CC Lagator",
+    "publishedAt": "2026-12-13",
+    "access": "Open access",
+    "summary": "Adami, Nathan and Lagator look at the range traders are pricing for the S&P 500 ahead of producer prices, retail sales and earnings from Oracle and Micron.",
+    "url": "https://riskreversal.substack.com/p/the-week-ahead-ppi-oracle-micron"
   },
   {
-    "title": "Wall Street’s first read on the midterms",
+    "title": "Who benefits from overnight trading?",
+    "publisher": "Lance Roberts",
+    "publishedAt": "2026-12-13",
+    "access": "Open access",
+    "summary": "Roberts and Jon Penn ask how a longer trading day might affect individual investors placing orders outside regular market hours.",
+    "url": "https://lanceroberts.substack.com/p/12-13-26-the-stock-market-is-going"
+  },
+  {
+    "title": "The steadier path of earnings estimates",
     "publisher": "TKer · Sam Ro",
-    "publishedAt": "2026-11-08",
+    "publishedAt": "2026-12-13",
     "access": "Free signup",
-    "summary": "Ro rounds up early Wall Street commentary on the election and cautions against reading too much into a few days of market moves.",
-    "url": "https://www.tker.co/p/midterm-election-results-wall-street-quotes"
+    "summary": "Ro compares this year’s market swings with changes in analysts’ estimates of S&P 500 earnings for 2026 and 2027.",
+    "url": "https://www.tker.co/p/stock-market-2026-chart-of-the-year"
+  },
+  {
+    "title": "Where cash goes as companies pay taxes",
+    "publisher": "Au79 Macro · Marty Gold",
+    "publishedAt": "2026-12-12",
+    "access": "Open access",
+    "summary": "Gold looks at overnight borrowing and the Treasury’s cash balance as companies prepare for a quarterly tax deadline.",
+    "url": "https://martyau79.substack.com/p/12dec2026-au79-weekly-market-intelligence"
   }
 ]

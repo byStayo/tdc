@@ -5,7 +5,8 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { marketInstruments, marketStances, MINIMUM_PARTICIPANTS, X_STANCE_METHOD, xStanceAnalysis,
   type LanguageCue, type XAbstentionReason } from "../lib/consensus/bluesky.ts";
-import { rssItems } from "../lib/consensus/collector.ts";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
 import { nativeAnnotationFolder, startNativeAnnotationCapture, type NativeAnnotationCapture } from "../lib/consensus/social-annotation-capture.ts";
 import { instagramCaptionText } from "../lib/consensus/instagram-post-text.ts";
 import {xToneDelivery} from "../lib/consensus/sentisense-x-tone.ts";
@@ -22,6 +23,10 @@ const directory = resolve(root, ".editorial");
 const starterFeeds = [
   ["TKer", "www.tker.co"],
   ["Apricitas Economics", "www.apricitas.io"],
+  ["RiskReversal Recap", "riskreversal.substack.com"],
+  ["Lance Roberts", "lanceroberts.substack.com"],
+  ["Au79 Macro", "martyau79.substack.com"],
+  ["Open Outcry Trade", "openoutcrytrade.substack.com"],
 ] as const;
 const dayMs = 86_400_000;
 export const xSearchQueries = {
@@ -343,18 +348,46 @@ async function dailyX(folder: string, config: Record<string, unknown>, cutoff: s
   return reusableX(prior, cutoff, !freeOnly) ?? { status: freeOnly ? "skipped_free_only" : "already_attempted" };
 }
 
-async function collectNewsletters(cutoff: string) {
+const parse = promisify(execFile);
+const reader = fileURLToPath(new URL("./newsletter_items.py",import.meta.url));
+type NewsletterItem = { title:string; url:string; at:string };
+
+export async function collectNewsletters(cutoff: string) {
+  if (new Date(cutoff).toISOString() !== cutoff) throw Error("Expected a UTC newsletter cutoff");
   return Promise.all(starterFeeds.map(async ([name, host]) => {
     const url = new URL("https://" + host + "/feed");
     try {
       const xml = await fetchText(url);
-      if (!/<rss\b/i.test(xml) || !/<channel\b/i.test(xml)) throw new Error("Expected RSS");
-      const entries = rssItems(xml, name, host, cutoff)
-        .filter(item => Date.parse(item.at) > Date.parse(cutoff) - 4 * dayMs)
-        .map(({ title, url, at }) => ({ title, url, at }));
+      const task = parse("python3", ["-B", reader, host, cutoff], { encoding:"utf8", timeout:10_000, maxBuffer:96_000 });
+      task.child.stdin!.on("error", () => { /* An early exit is reported by the parser. */ });
+      task.child.stdin!.end(xml);
+      const entries: NewsletterItem[] = JSON.parse((await task).stdout);
       return { name, feed: url.href, status: "ok", entries };
     } catch { return { name, feed: url.href, status: "unavailable", entries: [] }; }
   }));
+}
+
+const counts = (feeds:Awaited<ReturnType<typeof collectNewsletters>>) =>
+  feeds.map(feed => ({ name:feed.name, status:feed.status, items:feed.entries.length }));
+
+// The free weekday runner never opens social credentials or reserves an X request.
+export async function weekdayNewsletters(project:string, cutoff = new Date(Date.now() - 15_000).toISOString()) {
+  const release = await acquirePublicationLock(project,"weekday-newsletters","following-digest.lock");
+  let failure: { error:unknown } | undefined;
+  try {
+    const newsletters = await collectNewsletters(cutoff);
+    const expiresAt = new Date(Date.parse(cutoff) + dayMs).toISOString();
+    const output = resolve(project,".editorial","newsletter-digest.json");
+    await durableJSON(output,{schemaVersion:1,cutoff,expiresAt,newsletters});
+    const available = newsletters.filter(f => f.status==="ok").length;
+    return {status:available===newsletters.length?"ok":available?"partial":"unavailable",
+      cutoff,expiresAt,output,newsletters:counts(newsletters)};
+  } catch (error) {
+    failure = {error};
+    throw error;
+  } finally {
+    await finishPublicationLock(release,failure);
+  }
 }
 
 export async function collectFollowingDigest(project: string, config: Record<string, unknown>, freeOnly = false,
@@ -393,7 +426,7 @@ export async function collectFollowingDigest(project: string, config: Record<str
     await durableJSON(output, report);
     return { followingDigest: output, ...(xTone && {xToneDaily:xTone.rows.filter(r=>r.daily).length,
       xToneFortnight:xTone.rows.filter(r=>r.fortnight).length}), x: x.status, xCutoff: x.cutoff ?? null, instagram: instagram.status, stocktwits: stocktwits.status, ...(annotations && { annotations }),
-      newsletters: newsletters.map(feed => ({ name: feed.name, status: feed.status, items: feed.entries.length })) };
+      newsletters: counts(newsletters) };
   } catch (error) {
     failure = { error };
     throw error;
@@ -404,6 +437,12 @@ export async function collectFollowingDigest(project: string, config: Record<str
 
 async function main() {
   const args = process.argv.slice(2);
+  if (args.length === 1 && args[0] === "--newsletters-only") {
+    const report = await weekdayNewsletters(root);
+    console.log(JSON.stringify(report));
+    if (report.status === "unavailable") process.exitCode = 2;
+    return;
+  }
   if (new Set(args).size !== args.length || args.some(arg => arg !== "--scheduled" && arg !== "--free-only"))
     throw new Error("Use --scheduled or --free-only when collecting the following digest");
   console.log(JSON.stringify(await collectFollowingDigest(root, await localConfig(), args.includes("--free-only"), undefined, { folder: nativeAnnotationFolder() })));

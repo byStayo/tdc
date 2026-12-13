@@ -4,9 +4,11 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { acquirePublicationLock } from "../lib/publication-lock.ts";
-import { collectFollowingDigest, collectXPublic } from "../scripts/collect-following-feeds.ts";
+import { collectFollowingDigest, collectXPublic, weekdayNewsletters } from "../scripts/collect-following-feeds.ts";
 
 const cutoff = "2026-11-11T13:00:00.000Z";
+const feedHosts = ["www.tker.co","www.apricitas.io","riskreversal.substack.com","lanceroberts.substack.com",
+  "martyau79.substack.com","openoutcrytrade.substack.com"];
 const created = "2026-11-11T12:00:00.000Z";
 const symbols = ["SPY", "QQQ", "IWM", "DIA", "TLT"];
 
@@ -99,7 +101,7 @@ test("an X reservation preserves its own expiry while Instagram and publications
       calls.instagram++;
       return Response.json({ business_discovery: { id: "245", username: "testfund", media: { data: [] } } });
     }
-    if (!["www.tker.co", "www.apricitas.io"].includes(url.hostname)) throw Error("Unexpected host");
+    if (!feedHosts.includes(url.hostname)) throw Error("Unexpected host");
     calls.feeds++;
     return new Response("<rss><channel></channel></rss>");
   });
@@ -108,10 +110,10 @@ test("an X reservation preserves its own expiry while Instagram and publications
   const file = join(project, ".editorial", "following-digest.json");
   const first = await collectFollowingDigest(project, config, false, cutoff);
   assert.equal(first.x, "ok");
-  assert.deepEqual(calls, { x: 5, instagram: 1, feeds: 2 });
+  assert.deepEqual(calls, { x: 5, instagram: 1, feeds: 6 });
   const later = "2026-11-11T17:00:00.000Z";
   const second = await collectFollowingDigest(project, config, false, later);
-  assert.deepEqual(calls, { x: 5, instagram: 2, feeds: 4 });
+  assert.deepEqual(calls, { x: 5, instagram: 2, feeds: 12 });
   assert.equal(second.xCutoff, cutoff);
   const data = JSON.parse(await readFile(file, "utf8"));
   assert.equal(data.cutoff, later);
@@ -122,9 +124,9 @@ test("an X reservation preserves its own expiry while Instagram and publications
   const free = await collectFollowingDigest(project, config, true, next);
   assert.equal(free.x, "skipped_free_only");
   assert.equal(free.xCutoff, null);
-  assert.deepEqual(calls, { x: 5, instagram: 3, feeds: 6 });
+  assert.deepEqual(calls, { x: 5, instagram: 3, feeds: 18 });
   await collectFollowingDigest(project, config, false, next);
-  assert.deepEqual(calls, { x: 10, instagram: 4, feeds: 8 });
+  assert.deepEqual(calls, { x: 10, instagram: 4, feeds: 24 });
 });
 
 test("a legacy digest can be reused for its original X window and a crashed paid attempt is never retried", async t => {
@@ -153,9 +155,9 @@ test("a legacy digest can be reused for its original X window and a crashed paid
   await writeFile(file, '{"schemaVersion":');
   const restored = await collectFollowingDigest(project, config, false, tomorrow);
   assert.equal(restored.x, "already_attempted");
-  assert.equal(restored.newsletters.filter(feed => feed.status === "ok").length, 2);
-  assert.equal(calls.length, 6);
-  assert.ok(calls.every(host => ["www.tker.co", "www.apricitas.io"].includes(host)));
+  assert.equal(restored.newsletters.filter(feed => feed.status === "ok").length, 6);
+  assert.equal(calls.length, 18);
+  assert.ok(calls.every(host => feedHosts.includes(host)));
 });
 
 test("weekday preparation can own the release lock while a concurrent digest cannot reserve another X read", async t => {
@@ -172,8 +174,62 @@ test("weekday preparation can own the release lock while a concurrent digest can
     }
     t.mock.method(globalThis, "fetch", async () => new Response("<rss><channel></channel></rss>"));
     const result = await collectFollowingDigest(project, {}, true, cutoff);
-    assert.equal(result.newsletters.filter(feed => feed.status === "ok").length, 2);
+    assert.equal(result.newsletters.filter(feed => feed.status === "ok").length, 6);
   } finally {
     await releasePublication();
   }
+});
+
+test("the weekday reader needs no accounts and filters bad or contradictory article metadata before ranking", async t => {
+  const project = await mkdtemp(join(tmpdir(), "tdc-weekday-reading-"));
+  t.after(() => rm(project, {recursive:true,force:true}));
+  const folder = join(project,".editorial");
+  await mkdir(folder,{mode:0o700});
+  await writeFile(join(folder,"following-digest.json"),"preserve me",{mode:0o600});
+  const requests:string[]=[];
+  const day="Wed, 11 Nov 2026 13:00:00 GMT";
+  function item(url:string, date=day, title="One &amp; two"){
+    return `<item><title>${title}</title><link>${url}</link><pubDate>${date}</pubDate>
+      <description><![CDATA[do not store <item><link>https://www.tker.co/p/fake</link></item>]]></description></item>`;
+  }
+  t.mock.method(globalThis,"fetch",async (input:string, config:RequestInit)=>{
+    requests.push(input);
+    const host=new URL(input).hostname;
+    if(config.redirect!=="error" || Object.keys(config.headers??{}).length!==0)throw Error("No credentials expected");
+    if(host===feedHosts[1])return new Response("<rss><channel><link>https://www.tker.co/</link></channel></rss>");
+    if(host===feedHosts[2])return new Response("<rss><channel>");
+    if(host===feedHosts[3])return new Response("<!DOCTYPE rss><rss><channel/></rss>");
+    if(host===feedHosts[4])return new Response("x".repeat(2_000_001));
+    if(host===feedHosts[5])return new Response("<rss><channel/></rss>");
+    const article="https://www.tker.co/p/";
+    return new Response(`<rss><channel><link>https://www.tker.co/</link>
+      ${item(article+"valid")}${item(article+"valid")}
+      ${item(article+"start","Sat, 07 Nov 2026 13:00:00 GMT")}
+      ${item(article+"included","Sat, 07 Nov 2026 08:00:01 -0500","<![CDATA[Newest > oldest]]>")}
+      ${item(article+"later","Wed, 11 Nov 2026 13:00:01 +0000")}
+      ${item(article+"no-tz","Wed, 11 Nov 2026 13:00:00")}
+      ${item(article+"ambiguous")}${item(article+"ambiguous",day,"Different")}
+      ${item(article+"bad-date","Thu, 11 Nov 2026 13:00:00 GMT")}
+      ${["https://someone@www.tker.co/p/f","https://www.tker.co:8081/p/f","https://www.tker.co/about",
+        "https://www.tker.co.evil.invalid/p/f",article+"a?tracking=1",article+"b#comments"]
+        .map(url=>item(url)).join("")}</channel></rss>`);
+  });
+  const report=await weekdayNewsletters(project,cutoff);
+  assert.equal(report.status,"partial");
+  assert.equal(report.expiresAt,"2026-11-12T13:00:00.000Z");
+  assert.deepEqual(requests.sort(),feedHosts.map(h=>"https://"+h+"/feed").sort());
+  assert.deepEqual(report.newsletters.map(f=>f.status),["ok","unavailable","unavailable","unavailable","unavailable","ok"]);
+  assert.equal(JSON.stringify(report).includes("/p/"),false);
+  assert.equal(await readFile(join(folder,"following-digest.json"),"utf8"),"preserve me");
+  const raw=await readFile(report.output,"utf8");
+  const stored=JSON.parse(raw);
+  assert.doesNotMatch(raw,/do not store|description|tracking|ambiguous/);
+  assert.deepEqual(stored.newsletters[0].entries,[
+    {title:"One & two",url:"https://www.tker.co/p/valid",at:cutoff},
+    {title:"Newest > oldest",url:"https://www.tker.co/p/included",at:"2026-11-07T13:00:01.000Z"},
+  ]);
+  const release = await acquirePublicationLock(project,"fixture-digest","following-digest.lock");
+  try { await assert.rejects(weekdayNewsletters(project,cutoff),/lock is busy/); }
+  finally { await release(); }
+  assert.equal(requests.length,6);
 });

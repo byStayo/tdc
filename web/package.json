@@ -88,6 +88,7 @@
     "editorial:collect": "node --experimental-strip-types scripts/collect-editorial-evidence.ts",
     "editorial:releases": "node --experimental-strip-types scripts/check-review-sources.ts",
     "editorial:prepare": "node --experimental-strip-types scripts/prepare-daily-data.ts",
+    "editorial:newsletters": "node --experimental-strip-types scripts/collect-following-feeds.ts --newsletters-only",
     "editorial:feeds": "node --experimental-strip-types scripts/collect-following-feeds.ts",
     "editorial:publish": "node --experimental-strip-types scripts/publish-editorial-brief.ts",
     "consensus:check-x-tone": "node --experimental-strip-types scripts/check-x-tone.ts",
