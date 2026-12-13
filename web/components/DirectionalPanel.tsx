@@ -50,7 +50,8 @@ export default function DirectionalPanel({ rows, instrument, cutoff }: {
     </div>
     <p className={s.note}>{totals.measured} scored at {date(cutoff)}. Positive minus negative gives the balance.
       {social && active && <> Social adds a separate sample of {reading.participants} accounts through {date(active.endedAt)}.
-        {social.unclassified === reading.participants && " All were unclassified."}</>}
+        {reading.tone && <> Discussion tone was positive for {reading.tone.positive} and negative for {reading.tone.negative}.</>}
+        {social.unclassified === reading.participants && " No explicit outlook was detected."}</>}
       {" "}{rows.filter(r => r.kind === "issued").length} of these readings count toward the published forecast.</p>
     {rows.some(r=>r.sources.some(includesSentiSense)) && <SentiSenseNotice className={s.note} />}
     {filter && <div className={s.list}>
@@ -61,7 +62,7 @@ export default function DirectionalPanel({ rows, instrument, cutoff }: {
           {row.kind === "issued" && " · Published rule"}</span></div>
         <div>
           {row.id === "social" ? <p>{active && social && reading ?
-            <>Bluesky · {reading.participants} accounts. {social.upward} upward, {social.downward} downward, {social.mixed} mixed and {social.unclassified} unclassified.
+            <>Bluesky · {reading.participants} accounts.{reading.tone && <> Discussion tone was positive for {reading.tone.positive}, negative for {reading.tone.negative} and unclear for {reading.participants - reading.tone.positive - reading.tone.negative}.</>} We found {social.upward} upward, {social.downward} downward and {social.mixed} mixed outlooks. {social.unclassified} posts had no clear outlook.
               {" "}The sample expires {date(active.expiresAt)}. It contributes no points.</> :
             loading ? "Checking the current sample…" : "No current sample meets the ten-account publication threshold for this view."}</p> :
             <p>{row.reason}</p>}
