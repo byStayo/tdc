@@ -1,5 +1,15 @@
 # Free feed access and alternatives
 
+## December 13 daily ETF services and TLT
+
+Three documented TLT history requests each returned HTTP 401 without a key. No price records were returned, no account was created, and none of these checks established auction evidence.
+
+- [Distill Markets](https://www.distillmarkets.com/docs) offers a split-adjusted `prices/TLT/history` series. Its [commercial tier](https://www.distillmarkets.com/pricing) was $249 a month. [Sections 6.2–6.4](https://www.distillmarkets.com/legal/terms) distinguish internal research, output display and distributing data. The free individual account does not carry the commercial grant.
+- [Narwhal](https://narwhalapi.com/docs/api/funds) uses a split- and dividend-adjusted series for `XNAS:TLT` fund bars. [Website attribution](https://narwhalapi.com/terms) on free days would not make this a raw control. Applying issuer cash again would double count distributions.
+- [Wealthnow](https://app.wealthnow.io/docs/market-data) lists daily OHLCV on `fundamentals/prices` and separate paid corporate action and as-traded closing history. Its [site terms](https://wealthnow.io/terms) do not establish the required retained price and model permissions for this use.
+
+The Carbon Arc stock-price dictionary includes daily opens and closes from Fiscal AI. It lacks a split flag, listing auction fields and execution times. [Fiscal AI section 2.4](https://fiscal.ai/api-terms/) requires express written permission for training. A second listing in a data catalogue cannot establish that permission.
+
 ## December 13 direct Federal Reserve releases
 
 The [Board's reuse terms](https://www.federalreserve.gov/disclaimer.htm) support the attributed [projection check](CONSENSUS_OPERATIONS.md#federal-reserve-projections). [March](https://www.federalreserve.gov/monetarypolicy/fomcprojtabl20260318.htm), [June](https://www.federalreserve.gov/monetarypolicy/fomcprojtabl20260617.htm), [September](https://www.federalreserve.gov/monetarypolicy/fomcprojtabl20260916.htm) and [December](https://www.federalreserve.gov/monetarypolicy/fomcprojtabl20261209.htm) produced three matching pairs of 2027 medians. The latest pair had 18 rate projections per release. Their published medians rose from 4.1% to 4.6%. The archived [December 2025 HTML](https://www.federalreserve.gov/monetarypolicy/fomcprojtabl20251210.htm) has a conflicting daylight designation relative to the [original PDF](https://www.federalreserve.gov/monetarypolicy/files/fomcprojtabl20251210.pdf). That release failed the clock check.
