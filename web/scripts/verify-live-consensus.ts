@@ -59,8 +59,27 @@ async function verify(snapshot: Snapshot, session?: string) {
     ? "same_day_preopen" : "awaiting_same_day_confirmation";
   const studies = session && preopen && capture === "same_day_preopen"
     ? await enrollWitnessedStudies(root, session, snapshot.id) : { secondaryFamilies: {} };
+  // A public byte match is independent of enrollment. Re-open the saved
+  // issue under the same publication lock. Report missing study entries
+  // without replacing a successful live receipt with a verification failure.
+  let opening;
+  if(capture==="same_day_preopen"){
+    try{
+      const {dailyRuleBoard}=await import("../lib/consensus/daily-rule-board.ts");
+      const board=await dailyRuleBoard(root,snapshot.id,new Date().toISOString());
+      const d=board.delivery;
+      if(!d || board.target!==session || d.proof!=="confirmed")throw Error("Missing morning delivery proof");
+      opening={target:d.target,proof:d.proof,expectedByDate:board.eligible,enrolled:board.enrolled,
+        needsAttention:d.needsAttention,review:d.review,missing:d.rows.filter(r=>r.step!=="close")};
+      if(d.needsAttention)process.exitCode=2;
+    }catch{
+      opening={needsAttention:true,status:"replay_failed"};
+      process.exitCode=2;
+    }
+    if(opening.needsAttention)console.error("Public edition verified. Check private opening records before counting comparisons.");
+  }
   console.log(JSON.stringify({ edition: snapshot.id, health: health.status, reports: INSTRUMENTS.length,
-    matchedPublicFiles: session ? 4 : 5, matchedConsensusViews: INSTRUMENTS.length * HORIZONS.length, preopen, capture, ...studies }));
+    matchedPublicFiles: session ? 4 : 5, matchedConsensusViews: INSTRUMENTS.length * HORIZONS.length, preopen, capture, opening, ...studies }));
 }
 
 const readCurrent = async (): Promise<Snapshot> => JSON.parse((await file("lib/consensus/current.json")).toString());

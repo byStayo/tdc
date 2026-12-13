@@ -76,6 +76,14 @@ For each opening, identify the last issue before the bell, then identify the las
 
 The December 13 morning check counted 28 completed daily openings from November 3 through December 11. Fifteen had editions and 13 had none. November 19 and November 20 were the only two final editions contributing all five eligible daily observations. The separate November 19 preopen receipt for `2026-11-19T13-00-31-020Z` matched the archive, and the private checker found five resolved outcomes with eligible inputs.
 
+## Checking a trading morning
+
+`npm run consensus:check-opening` checks the current issued edition under the publication lock. It opens no prices or returns. The private [opening checks](../.consensus/private-research/study-progress.html#delivery) show the target opening and close, source matches, readings released after registration, enrollments and first admitted outcomes. Market readings count once per equity fund. No number on this screen authorizes a vote.
+
+The morning live verifier reopens the actual receipt and each trial after capture. A valid evening receipt still needs same-day confirmation. Exit 2 with a successful public check identifies a private intake issue. Inspect the affected family and ETF, registration, current phase, existing holdout and source records before the opening bell. The read-only check does not retry enrollment or treat a prior edition as current. Once trading starts, never backfill missing entries.
+
+After the close, the check separates an absent daily outcome from a pending transaction or a settled price with no admitted trial. A reserved outcome can correctly remain excluded. An admitted comparison needs a committed record and the matching edition, engine and ETF in the public daily outcome index. A corrupt receipt, duplicate outcome identity or failed replay requires review.
+
 ## Qualifying a new daily vote
 
 Begin with the [family map](PROSPECTIVE_FAMILY_COVERAGE.md#december-13-daily-qualification). The daily readings on the public roadmap are reproducible from an issue. They can exist before a rule is registered. On the publisher, the private board separately verifies the original deliveries, initial registration, source dates, witnessed entries, settlements and test decisions. No reader request contacts a vendor.

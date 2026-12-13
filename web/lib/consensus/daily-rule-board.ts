@@ -2,6 +2,7 @@ import {dailyPoint,dailyReleaseAfter,dailyRuleWindow,nextRuleTarget} from "./dai
 import {trialReviews,type TrialRow} from "./daily-rule-review.ts";
 import {dailyRuleStatus} from "./daily-rule-status.ts";
 import {dailyRuleTrials,dailySourceSeal,verifyDailyPoint,withDailyRuleBatch} from "./daily-rule-trials.ts";
+import {openingDelivery} from "./opening-delivery.ts";
 import {digest} from "./history.ts";
 import {iwmStatementStatus} from "./iwm-statement-source.ts";
 import {listedIncomeStatus} from "./listed-income-source.ts";
@@ -85,12 +86,13 @@ export async function dailyRuleBoard(root:string,edition:string,asOf:string) {
     }
   });
   const all=groups.flatMap(g=>g.checks);
+  const delivery=await openingDelivery(root,snapshot,target,asOf,groups);
   if(all.length!==trials.length || digest(await readStudyArchive(root,edition,asOf))!==seal)
     throw Error("Trial inventory or edition changed during inspection");
   return {
     listedReports:await listedIncomeStatus(root,snapshot,asOf),
     iwmReports:await iwmStatementStatus(root,snapshot,asOf),
-    edition,asOf,target,groups,comparisons:all.length,registered:all.filter(c=>c.registeredAt).length,
+    edition,asOf,target,groups,delivery,comparisons:all.length,registered:all.filter(c=>c.registeredAt).length,
     verified:all.filter(c=>c.native===true).length,predates:all.filter(c=>c.gate==="predates").length,
     eligible:all.filter(c=>["registered","needs_witness","witnessed","admitted","settling"].includes(c.gate)).length,
     enrolled:all.filter(c=>["witnessed","admitted","settling"].includes(c.gate)).length,

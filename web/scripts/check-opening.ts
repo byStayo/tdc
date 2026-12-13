@@ -1,0 +1,26 @@
+import {readFile} from "node:fs/promises";
+import {fileURLToPath} from "node:url";
+import {dailyRuleBoard} from "../lib/consensus/daily-rule-board.ts";
+import {deliverySteps} from "../lib/consensus/opening-delivery.ts";
+import {acquirePublicationLock,finishPublicationLock} from "../lib/publication-lock.ts";
+
+if(process.argv.length!==2)throw Error("Usage: consensus:check-opening");
+const root=fileURLToPath(new URL("../",import.meta.url));
+const release=await acquirePublicationLock(root,"check-opening");
+let failure;
+try{
+  const {id}=JSON.parse(await readFile(new URL("../lib/consensus/current.json",import.meta.url),"utf8"));
+  const board=await dailyRuleBoard(root,id,new Date().toISOString());
+  const d=board.delivery;
+  if(!d)throw Error("Extend the reviewed exchange calendar before checking the next opening");
+  const {rows,...details}=d;
+  const actions=Object.entries(deliverySteps).flatMap(([step,message])=>{
+    const checks=rows.filter(r=>r.step===step).map(({family,scope,instrument})=>({family,scope,instrument}));
+    return checks.length?[{step,message,checks}]:[];
+  });
+  console.log(JSON.stringify({edition:id,asOf:board.asOf,...details,
+    registered:board.registered,verified:board.verified,predates:board.predates,eligible:board.eligible,
+    enrolled:board.enrolled,actions},null,2));
+  if(d.needsAttention)process.exitCode=2;
+}catch(error){failure={error};throw error;}
+finally{await finishPublicationLock(release,failure);}

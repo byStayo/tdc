@@ -28,6 +28,7 @@
     "consensus:record-family-features": "node --experimental-strip-types scripts/record-prospective-family-features.ts",
     "consensus:evaluate-family-features": "node --experimental-strip-types scripts/evaluate-prospective-family-features.ts",
     "consensus:publish": "node --experimental-strip-types scripts/publish-consensus.ts --publish",
+    "consensus:check-opening": "node --experimental-strip-types scripts/check-opening.ts",
     "consensus:check-collected": "node --experimental-strip-types scripts/check-collected.ts",
     "consensus:publish-collected": "node --experimental-strip-types scripts/publish-consensus.ts --publish-collected",
     "consensus:review": "node --experimental-strip-types scripts/publish-consensus.ts --review-only --publish",

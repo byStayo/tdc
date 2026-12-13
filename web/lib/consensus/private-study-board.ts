@@ -3,6 +3,7 @@ import { rename, unlink, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { durableDirectory, durableJSON, syncDirectory } from "../publication-storage.ts";
 import type {PendingRuleCheck} from "./pending-rule-check.ts";
+import {deliverySteps,type OpeningDelivery} from "./opening-delivery.ts";
 import {dailyRuleBoard,type DailyRuleBoard} from "./daily-rule-board.ts";
 import { privatePrelaunchStatus } from "./private-prelaunch-status.ts";
 import { filingLabels } from "./revenue-filing.ts";
@@ -56,6 +57,46 @@ export function renderListedReports(report:DailyRuleBoard["listedReports"] | Dai
     ${iwm?`<p>Matched against ${r.identifiedHoldings} long equity holdings reported for ${text(r.holdingsDate)}. The comparison uses filing dates. An earnings announcement can arrive earlier.</p>`:
     "<p>The test compares corporate profits with the same period a year earlier. The TLT test measures how bonds respond to company earnings. TLT’s own income is reported separately.</p>"}
     </section>`;
+}
+
+const proofNames:Record<OpeningDelivery["proof"],string>={
+  missing:"No public receipt",earlier:"Earlier check only",confirmed:"Morning confirmed",invalid:"Review the public receipt"
+};
+const shortClock=(value:string)=>new Intl.DateTimeFormat("en-US",{
+  timeZone:"America/New_York",hour:"numeric",minute:"2-digit"
+}).format(new Date(value));
+
+export function renderOpeningDelivery(board?:DailyRuleBoard){
+  const d=board?.delivery;
+  if(!board || !d)return "";
+  const attention=d.needsAttention?"Review needed":d.timing==="closed"?"After close":
+    d.timing==="trading"?"In session":d.timing==="morning"?"Before open":"Upcoming";
+  const schedule=d.timing==="trading" || d.timing==="closed"?"The last edition before the open is final.":
+    "Verify the final public edition on "+d.target+" before "+shortClock(d.openAt)+" ET.";
+  const lines=Object.entries(deliverySteps).map(([step,note])=>{
+    const entries=d.rows.filter(r=>r.step===step);
+    if(!entries.length)return "";
+    const families=FAMILIES.flatMap(({id,label})=>{
+      const rows=entries.filter(r=>r.family===id);
+      if(!rows.length)return [];
+      const covered=(market:boolean)=>rows.filter(r=>(r.scope==="MARKET")===market).map(r=>text(r.instrument)).join(", ");
+      const market=covered(true),funds=covered(false);
+      const scope=[market&&"Market vs "+market,funds&&"Funds "+funds].filter(Boolean).join(" · ");
+      return [`<li><a href="#qualification-${text(id)}">${text(label)}</a> · ${scope}</li>`];
+    });
+    return `<div class="opening-next"><strong>${entries.length} · ${text(note)}</strong><ul>${families.join("")}</ul></div>`;
+  }).join("");
+  const evidence=d.observedAt?newYorkDate(d.observedAt)+" at "+shortClock(d.observedAt)+" ET":"";
+  return `<section id="delivery" aria-labelledby="delivery-title">
+    <h2 id="delivery-title">${text(d.target)} opening checks</h2>
+    <p><strong>${text(attention)}</strong> · ${text(proofNames[d.proof])}${evidence?" · "+text(evidence):""}<br>
+      ${text(schedule)} Session ends at ${text(shortClock(d.closeAt))} ET.</p>
+    <div class="scope-grid">${[[board.registered,"Registered"],[board.verified,"Source matches"],[board.eligible,"New enough"],
+      [board.enrolled,"Enrolled"],[d.accepted,"Admitted"],[d.review,"Review"]]
+      .map(([n,title])=>`<div><strong>${n}</strong>${title}</div>`).join("")}</div>
+    ${lines || "<p>No new comparisons in this issue. Check the next source dates under daily voting rules.</p>"}
+    <small>Each market reading has four separate ETF comparisons. Only admission after settlement adds evidence to a test.</small>
+  </section>`;
 }
 
 export function renderRuleProgress(board?:DailyRuleBoard) {
@@ -337,9 +378,10 @@ function renderMonitor(progress: Progress, replay: Replay, intake: Intake, colle
   return `<h1>${market.voting} of ${rows.length} daily market votes</h1>
     <p>Published ${text(issued)} ET · ${market.measured} families have a market reading, including the ${market.voting} voting rules.
     Open a family to see its next requirement. Each ETF has its own inputs and eligible outcomes.</p>
-    <nav><a href="#family-grid">All families</a>${rules?'<a href="#qualification">Daily voting rules</a>':""}${archive?'<a href="#archive-checks">Pending outcomes</a>':""}${prices?'<a href="#price-checks">Price checks</a>':""}${international?'<a href="#international-test">International test</a>':""}${filings?'<a href="#filing-test">News test</a>':""}${japan?'<a href="#japan-test">TLT test</a>':""}${releases?'<a href="#next-earnings">Revenue checks</a>':""}<a href="#scores">Daily replay</a><a href="#studies">Next open</a></nav>
+    <nav><a href="#family-grid">All families</a>${rules?.delivery?'<a href="#delivery">Opening checks</a>':""}${rules?'<a href="#qualification">Daily voting rules</a>':""}${archive?'<a href="#archive-checks">Pending outcomes</a>':""}${prices?'<a href="#price-checks">Price checks</a>':""}${international?'<a href="#international-test">International test</a>':""}${filings?'<a href="#filing-test">News test</a>':""}${japan?'<a href="#japan-test">TLT test</a>':""}${releases?'<a href="#next-earnings">Revenue checks</a>':""}<a href="#scores">Daily replay</a><a href="#studies">Next open</a></nav>
     <div class="scope-grid">${scopes.map(({ instrument, voting, measured }) =>
       `<div><b>${text(instrument)}</b><strong>${voting}/${rows.length} votes</strong>${measured} readings</div>`).join("")}</div>
+    ${renderOpeningDelivery(rules)}
     ${renderCollection(collection)}
     <h2 id="family-grid">Daily connections</h2>
     <p>Votes enter the published score, including neutral votes. Comparisons are research readings. An input alone provides context.
@@ -439,6 +481,9 @@ export function renderStudyBoard(progress: Progress, replay: Replay, preview?: I
     a{color:#c9e6ff;text-underline-offset:4px}a:hover,a:focus-visible{color:white}
     nav{display:flex;gap:16px;flex-wrap:wrap;margin:18px 0}
     .scope-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;color:#becac9;font-size:13px}
+    #delivery{margin:24px 0;padding:16px 0;border-block:1px solid #2b3a3f;overflow-wrap:anywhere}
+    #delivery h2{margin-top:0}#delivery .scope-grid div{min-width:0}
+    .opening-next{margin:16px 0}.opening-next ul{margin:5px 0;padding-left:18px}
     #pending-rules meter{display:block;width:100%;max-width:100%;height:14px;margin-top:5px}
     #pending-rules li{margin-block:10px;overflow-wrap:anywhere}
     #pending-rules .scope-grid div{min-width:0;overflow-wrap:anywhere}
@@ -524,6 +569,8 @@ export async function refreshStudyBoard(root: string, pin?: CollectionPin) {
   finally { await unlink(tmp).catch((e: NodeJS.ErrnoException) => { if (e.code !== "ENOENT") throw e; }); }
   const pending=collection?.status==="pending"?collection.rules:null;
   return { edition: replay.edition, scopes: replay.monitor.scopes, optionIntake:intake, studies:progress.studies, cohorts:progress.cohorts, ready:progress.readyForReview,
+    opening:rules.delivery && {target:rules.delivery.target,proof:rules.delivery.proof,review:rules.delivery.review,
+      needsAttention:rules.delivery.needsAttention,missingPrice:rules.delivery.missingPrice,accepted:rules.delivery.accepted},
     dailyRules:{target:rules.target,comparisons:rules.comparisons,registered:rules.registered,verified:rules.verified,
       eligible:rules.eligible,enrolled:rules.enrolled,ready:rules.ready,needsReview:rules.review},
     intakeFailures:intakeProblems(receipts), needsReview: rules.review+progress.rows.filter(r => r.stage === "private_evidence_needs_review").length,

@@ -7,7 +7,7 @@ cd "$(dirname "$0")/.."
 
 node_bin=/opt/homebrew/opt/node@24/bin/node
 if ! "$node_bin" --experimental-strip-types scripts/verify-live-consensus.ts --scheduled-preopen; then
-  printf '%s\n' 'The existing public edition could not be witnessed before the open. Continuing with independently locked collection.' >&2
+  printf '%s\n' 'Check the public verification and private opening records above. Continuing with independently locked collection.' >&2
 fi
 if /usr/bin/python3 -B scripts/collect-sec-etf-flows.py --collect-latest --summary; then
   if ! /usr/bin/python3 -B scripts/reconcile-sec-etfiq-flows.py --scheduled; then

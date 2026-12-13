@@ -7,9 +7,10 @@ import {durableJSON} from "../lib/publication-storage.ts";
 import {freezeConsensus} from "../lib/consensus/as-issued.ts";
 import {positioning} from "../lib/consensus/collector.ts";
 import {dailyRuleBoard} from "../lib/consensus/daily-rule-board.ts";
+import {openingDelivery} from "../lib/consensus/opening-delivery.ts";
 import {inspectPendingRules} from "../lib/consensus/pending-rule-check.ts";
 import {privateCollectionStatus} from "../lib/consensus/private-collection-status.ts";
-import {renderPendingRules,renderRuleProgress} from "../lib/consensus/private-study-board.ts";
+import {renderOpeningDelivery,renderPendingRules,renderRuleProgress} from "../lib/consensus/private-study-board.ts";
 import {dailyRuleWindow, dailyPoint, dailyReleaseAfter, nextRuleTarget} from "../lib/consensus/daily-rule-features.ts";
 import {dailyRuleIds, dailyRules, dailyRuleHashes, ruleFunds, ruleInstrument, dailyTrialPolicy} from "../lib/consensus/daily-rule-protocol.ts";
 import {recordRuleDecision, registerDailyTrials, trialReviews} from "../lib/consensus/daily-rule-review.ts";
@@ -267,7 +268,15 @@ test("original CFTC publication through a witnessed opening and first TLT native
     return group.checks[0].gate;
   };
   assert.equal(await check(),"needs_witness");
+  const delivery=async()=>{
+    const report=await board();
+    assert.ok(report.delivery);
+    const row=report.delivery.rows.find(r=>r.family==="institutions" && r.instrument==="TLT");
+    return {proof:report.delivery.proof,step:row?.step,review:report.delivery.needsAttention};
+  };
+  assert.deepEqual(await delivery(),{proof:"missing",step:"confirm",review:true});
   await recordPreopenReceipt(root,session,edition,await readFile(file),index,session+"T13:05:00.000Z");
+  assert.deepEqual(await delivery(),{proof:"confirmed",step:"inspect",review:true});
   const enroll=()=>withDailyRuleBatch(()=>study.enroll(root,session,edition));
   assert.equal((await enroll()).enrolled,1);
   advance(session+"T13:07:00.000Z");
@@ -275,7 +284,15 @@ test("original CFTC publication through a witnessed opening and first TLT native
   const dir=join(root,".consensus/private-daily-rule-trials/v1",rule,"TLT");
   assert.deepEqual(await readdir(join(dir,"events")),[edition+".json"]);
   assert.equal(await check(),"witnessed");
-  const rendered=renderRuleProgress(await board());
+  assert.deepEqual(await delivery(),{proof:"confirmed",step:"close",review:false});
+  const groups=(await board()).groups;
+  const inspect=(s:string)=>openingDelivery(root,snapshot,session,s,groups);
+  const opened=session+"T14:30:00.000Z";
+  await assert.rejects(inspect(opened),/Invalid opening/);
+  await assert.rejects(openingDelivery(root,snapshot,"2026-12-22",session+"T13:07:00.000Z",groups),/Invalid opening/);
+  const rendered=renderRuleProgress(await board())+renderOpeningDelivery(await board());
+  assert.match(rendered,/Morning confirmed/);
+  assert.match(rendered,/Wait for the regular close/);
   assert.ok(rendered.includes("Daily voting rules") && rendered.includes("Original matched"));
   assert.doesNotMatch(rendered,/020601F|private-labels|labelCommitment|capturedAt|registrationSha256|eventSha/);
   await durableJSON(join(root,".consensus/evaluation-transaction.json"),{schemaVersion:1,id:transaction,synthetic:true});
@@ -290,6 +307,13 @@ test("original CFTC publication through a witnessed opening and first TLT native
   await settle();
   assert.equal(reads,0,"no labels before close");
   advance(session+"T21:10:00.000Z");
+  assert.deepEqual(await delivery(),{proof:"confirmed",step:"price",review:false});
+  assert.equal((await inspect(opened))?.rows[0].step,"close");
+  const justClosed=session+"T21:00:00.000Z";
+  assert.equal((await inspect(justClosed))?.rows[0].step,"price");
+  const missingWitness=groups.map(g=>({...g,checks:g.checks.map(c=>({...c,
+    gate:c.gate==="witnessed"?"needs_witness":c.gate}))}));
+  assert.equal((await openingDelivery(root,snapshot,session,opened,missingWitness))?.rows[0].step,"missed");
   assert.equal((await enroll()).enrolled,0);
   const conflict={reservedAt:session+"T21:05:00.000Z",instrument:"TLT",consumedThrough:"2026-12-17T21:00:00.000Z",
     testWindows:[{issuedAt,labelKnownAt:c.closeAt}]};
@@ -308,6 +332,7 @@ test("original CFTC publication through a witnessed opening and first TLT native
   await settle();
   assert.equal(reads,1);
   assert.equal(await check(),"settling");
+  assert.deepEqual(await delivery(),{proof:"confirmed",step:"transaction",review:true});
   assert.equal(reads,1,"status cannot request the held-out sign");
   await assert.rejects(dailyRuleBoard(root,"../outside",new Date().toISOString()),/Invalid/);
   assert.deepEqual(await readdir(join(dir,"admissions")),[edition+".json"]);
@@ -324,6 +349,19 @@ test("original CFTC publication through a witnessed opening and first TLT native
   await durableJSON(join(root,PUBLIC_OUTCOME_INDEX),[outcome]);
   const status=async()=>(await study.status(root)).cohorts.find(c=>c.instrument==="TLT")?.stage;
   assert.equal(await status(),"collecting_train");
+  assert.deepEqual(await delivery(),{proof:"confirmed",step:"accepted",review:false});
+  const settled=session+"T21:10:00.000Z";
+  assert.equal((await inspect(settled))?.rows[0].step,"admission","a recorded identity alone cannot prove study admission");
+  await durableJSON(join(root,PUBLIC_OUTCOME_INDEX),[outcome,outcome]);
+  assert.equal((await inspect(settled))?.rows[0].step,"check");
+  await durableJSON(join(root,PUBLIC_OUTCOME_INDEX),[outcome]);
+  await durableJSON(file,{...snapshot,sourcesAttempted:4});
+  const changed=await inspect(settled);
+  assert.equal(changed?.proof,"invalid");
+  assert.equal(changed?.accepted,0);
+  assert.equal(changed?.needsAttention,true);
+  await durableJSON(file,snapshot);
+  assert.equal(reads,1,"opening delivery never opens an outcome");
   for(const headers of [[],[header,header],[{...header,sha256:digest("different")}]]){
     await writeIndex(headers);
     assert.equal(await status(),"private_evidence_needs_review");
