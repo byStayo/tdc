@@ -227,6 +227,16 @@ Both the summary and detailed files must identify the same reporting period and 
 
 Publish only changes in HRTF's share of those executions, the median across funds, dates and provenance. The fund filter selects its own row. Keep the activity outside the directional vote. Interpreting fills as buy or sell pressure would require data the reports do not contain. Run `python3 -B -m unittest discover -s tests -p 'test_hrtf_605.py'` and the wholesale activity and venue rendering Node tests for changes.
 
+### Historical ETF delta check
+
+The [five-fund test](FUND_OPTION_DELTA_STUDY.md) used existing deliveries, with no new requests or live reservations. Commit `a0b2779` fixed the controls, and `030280c` fixed the implementation before evaluation. Two vintages of the same history agreed on 224 prelaunch days per fund. Only complete 21-session windows entered. January 30 was missing for SPY.
+
+- `npm run consensus:research-fund-delta -- replay` checks the original roster and reconstructs the fits and the three paired error bounds per fund. The original `reserve` and `evaluate` steps are complete. Both receipts live under `.consensus/private-fund-option-delta/v1`.
+- `python3 -B scripts/verify-fund-option-delta.py` checks the source days against the two deliveries, rebuilds the features with independent calendar and rank calculations, verifies raw and split-only price identities, refits the models and repeats 161,999 resamples per fund.
+- `npm run consensus:evaluate-directions -- --board` includes the verified historical results under **Options test**. The original 975 matched observations include 196 test outcomes. Only DIA reduced test error compared with open interest alone. None improved on all three benchmarks. No promotion. The one-year option record contains later revisions and the historical price window overlaps earlier research.
+
+Keep all fields, prices, predictions and daily results private. The audience for the five aggregate comparisons is the owner. The live turnover rule, adjustments, registration clock and model reservations are unchanged.
+
 ### ETF option turnover and relative pricing
 
 The weekday options step now preserves the original five one-year deliveries as well as the compact session check. Use `npm run consensus:collect-sentisense-options-private -- --offline` to replay without an API request. Use `--verify-window` only when upgrading a retained compact receipt with no history packet. It requires a fresh matching last row for every fund, preserves the initial observations and records a later time for the first verified full window. A complete packet is reused and no call is made. A dated attempt record limits the entire group to one network pass per New York date, including failures. The owner-only files live in `.consensus/private-sentisense/option-windows-v1`. Leave all source rows outside Git.

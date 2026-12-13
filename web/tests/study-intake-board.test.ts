@@ -47,3 +47,28 @@ test("the historical panel displays frozen controls and keeps an absent or alter
   assert.match(review,/Recheck the original/);
   assert.doesNotMatch(review,/0\.280000/);
 });
+
+test("the five-fund exposure comparison only displays aggregate scores for an intact study",async t=>{
+  const {renderDeltaTest}=await import("../lib/consensus/private-study-board.ts");
+  const {privateDeltaStatus}=await import("../lib/consensus/private-prelaunch-status.ts");
+  const {mkdtemp,rm}=await import("node:fs/promises");
+  const {tmpdir}=await import("node:os");
+  const {join}=await import("node:path");
+  const {durableDirectory,durableJSON}=await import("../lib/publication-storage.ts");
+  const root=await mkdtemp(join(tmpdir(),"tdc-option-delta-status-"));
+  t.after(()=>rm(root,{recursive:true,force:true}));
+  assert.equal(renderDeltaTest(await privateDeltaStatus(root)),"");
+  const comparisons=["SPY","QQQ","IWM","DIA","TLT"].map(fund=>({fund,train:119,validation:40,test:40,
+    combined:.251,control:.26,trainingBase:.25,coin:.25,passed:false}));
+  const folder=join(root,".consensus/private-fund-option-delta/v1");
+  await durableDirectory(folder,0o700);
+  await durableJSON(join(folder,"comparison.json"),{comparisons},true);
+  const missing=renderDeltaTest(await privateDeltaStatus(root));
+  assert.match(missing,/Scores are withheld/);
+  assert.doesNotMatch(missing,/0\.251000/);
+  const example=renderDeltaTest(comparisons);
+  assert.match(example,/0 of 5 passed/);
+  assert.equal(example.match(/scope="row"/g)?.length,5);
+  assert.match(example,/0\.260000.*0\.251000/);
+  assert.match(example,/119 training and 40 validation/);
+});

@@ -53,3 +53,19 @@ export async function privatePrelaunchStatus(root:string) {
   });
   return Promise.all([...comparisons,...additional]);
 }
+
+type ExposureScore={fund:string;train:number;validation:number;test:number;control:number;combined:number;
+  trainingBase:number;coin:number;passed:boolean};
+
+export async function privateDeltaStatus(root:string) {
+  try {
+    const result = await readResearchReceipt<{comparisons:ExposureScore[]}>(
+      join(root,".consensus/private-fund-option-delta/v1/comparison.json"));
+    if(!result)return null;
+    // This exact aggregate also passed the independent Python reconstruction.
+    if(digest(result)!=="57082b37fff3b0296b38aeb14f332b733231e4e7a0d71230084c2aea85ffed2d")
+      throw Error("Changed five-fund exposure result");
+    return result.comparisons.map(({fund,train,validation,test,control,combined,trainingBase,coin,passed})=>
+      ({fund,train,validation,test,control,combined,trainingBase,coin,passed}));
+  } catch {return "review" as const;}
+}

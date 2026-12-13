@@ -5,7 +5,7 @@ import { durableDirectory, durableJSON, syncDirectory } from "../publication-sto
 import type {PendingRuleCheck} from "./pending-rule-check.ts";
 import {deliverySteps,type OpeningDelivery} from "./opening-delivery.ts";
 import {dailyRuleBoard,type DailyRuleBoard} from "./daily-rule-board.ts";
-import { privatePrelaunchStatus } from "./private-prelaunch-status.ts";
+import { privatePrelaunchStatus, privateDeltaStatus } from "./private-prelaunch-status.ts";
 import { filingLabels } from "./revenue-filing.ts";
 import { revenueReleaseStatus } from "./revenue-release-source.ts";
 import { privateJapanStatus } from "./private-japan-status.ts";
@@ -144,6 +144,28 @@ export function renderPrelaunch(rows?:Prelaunch) {
       ${"trainingBase" in r ? `<p>Training rate ${r.trainingBase.toFixed(6)} · Even odds ${r.coin.toFixed(6)}</p>` : ""}
       <p>${r.samples.toLocaleString("en-US")} sessions · ${r.train} training · ${r.validation} validation · ${r.test} test</p>`}</section>`).join("")}</div>
     <p>For IWM, we tested whether euro rates added to US overnight lending, hires added to vacancies, and money funds added to deposits. For SPY, we tested SKEW alongside VIX. These tests use dates before the first public edition and do not count toward live qualification.</p>`;
+}
+
+type Delta=Awaited<ReturnType<typeof privateDeltaStatus>>;
+export function renderDeltaTest(rows:Delta) {
+  if(!rows)return "";
+  const title='<h2 id="option-delta">Did option delta improve the forecast?</h2>';
+  if(rows==="review")return title+"<p>Recheck the original five-fund comparison. Scores are withheld.</p>";
+  const passed=rows.filter(r=>r.passed).length;
+  return title+`<p><strong>${passed} of ${rows.length} passed.</strong> We tested whether the sensitivity of options to the ETF’s price
+    added information beyond the share of open contracts that were calls. Lower Brier scores mean smaller forecast errors.
+    Each model needed to improve on three benchmarks by more than 0.01.</p>
+    <table class="delta" aria-label="Option delta and forecast error by fund"><thead>
+    <tr><th scope="col">ETF</th><th scope="col">Test days</th><th scope="col">Calls only</th><th scope="col">With delta</th></tr></thead>
+    <tbody>${rows.map(r=>`<tr><th scope="row">${text(r.fund)}</th><td>${r.test}</td>
+      <td>${r.control.toFixed(6)}</td><td>${r.combined.toFixed(6)}</td></tr>`).join("")}</tbody></table>
+    <details><summary>Training, validation and the other benchmarks</summary>
+    <p>Both archived histories matched on 224 dates per ETF. We ranked each reading against its previous 20 sessions,
+    then tested the session five trading days later. A missing January 30 observation shortened SPY’s sample.
+    Each test used the same dates for both models, the training frequency and even odds.
+    These prelaunch dates overlap earlier studies. They cannot advance a live vote.</p>
+    <ul>${rows.map(r=>`<li>${text(r.fund)} · ${r.train} training and ${r.validation} validation days.
+      Training frequency error ${r.trainingBase.toFixed(6)} · Even odds ${r.coin.toFixed(6)}</li>`).join("")}</ul></details>`;
 }
 
 type Japan=Awaited<ReturnType<typeof privateJapanStatus>>;
@@ -353,7 +375,7 @@ export function renderUpcomingReleases(result?:RevenueProgress){
       ${"basis" in row.filing?`<small>${row.filing.basis==="exact"?"Exact filing match":"Overlapping rounding intervals"}</small>`:""}</section>`).join("")}</div>`;
 }
 
-function renderMonitor(progress: Progress, replay: Replay, intake: Intake, collection: PendingCollection, prices: Prices, international: International, filings: Filings, japan: Japan, archive: ArchivePrices, rules?:DailyRuleBoard, releases?:RevenueProgress, prelaunch?:Prelaunch) {
+function renderMonitor(progress: Progress, replay: Replay, intake: Intake, collection: PendingCollection, prices: Prices, international: International, filings: Filings, japan: Japan, archive: ArchivePrices, rules?:DailyRuleBoard, releases?:RevenueProgress, prelaunch?:Prelaunch, delta:Delta=null) {
   const clearing = { before_cutoff:"All five reports arrived before this edition’s cutoff.",
     after_cutoff:"All five reports arrived after the cutoff. They need a later edition to qualify by time.",
     missing:"No complete report is saved.", review:"Check the private receipt." };
@@ -379,7 +401,7 @@ function renderMonitor(progress: Progress, replay: Replay, intake: Intake, colle
   return `<h1>${market.voting} of ${rows.length} daily market votes</h1>
     <p>Published ${text(issued)} ET · ${market.measured} families have a market reading, including the ${market.voting} voting rules.
     Open a family to see its next requirement. Each ETF has its own inputs and eligible outcomes.</p>
-    <nav><a href="#family-grid">All families</a>${rules?.delivery?'<a href="#delivery">Opening checks</a>':""}${rules?'<a href="#qualification">Daily voting rules</a>':""}${archive?'<a href="#archive-checks">Pending outcomes</a>':""}${prices?'<a href="#price-checks">Price checks</a>':""}${international?'<a href="#international-test">International test</a>':""}${filings?'<a href="#filing-test">News test</a>':""}${japan?'<a href="#japan-test">TLT test</a>':""}${releases?'<a href="#next-earnings">Revenue checks</a>':""}${prelaunch?.some(r=>r.status!=="missing")?'<a href="#prelaunch-results">Historical tests</a>':""}<a href="#scores">Daily replay</a><a href="#family-impact">Family impact</a><a href="#studies">Next open</a></nav>
+    <nav><a href="#family-grid">All families</a>${rules?.delivery?'<a href="#delivery">Opening checks</a>':""}${rules?'<a href="#qualification">Daily voting rules</a>':""}${archive?'<a href="#archive-checks">Pending outcomes</a>':""}${prices?'<a href="#price-checks">Price checks</a>':""}${international?'<a href="#international-test">International test</a>':""}${filings?'<a href="#filing-test">News test</a>':""}${delta?'<a href="#option-delta">Options test</a>':""}${japan?'<a href="#japan-test">TLT test</a>':""}${releases?'<a href="#next-earnings">Revenue checks</a>':""}${prelaunch?.some(r=>r.status!=="missing")?'<a href="#prelaunch-results">Historical tests</a>':""}<a href="#scores">Daily replay</a><a href="#family-impact">Family impact</a><a href="#studies">Next open</a></nav>
     <div class="scope-grid">${scopes.map(({ instrument, voting, measured }) =>
       `<div><b>${text(instrument)}</b><strong>${voting}/${rows.length} votes</strong>${measured} readings</div>`).join("")}</div>
     ${renderOpeningDelivery(rules)}
@@ -465,7 +487,7 @@ export function renderOmission(report:Replay["omission"]){
 const stockFields=[["delivery","Stocktwits"],["outlook","Short views"],["claims","Calls with reasons"],
   ["tags","Self-tags"],["tone","Tone vs. tags"]] as const;
 export function renderStudyBoard(progress: Progress, replay: Replay, preview?: InputPreview, intake: Intake = null,
-  social?: Awaited<ReturnType<typeof socialStatus>>, collection: PendingCollection = null, prices:Prices = null, international:International = null, filings:Filings = null, japan:Japan = null, archive:ArchivePrices = null, receipts?:Receipts, prelaunch?:Prelaunch, rules?:DailyRuleBoard, releases?:RevenueProgress) {
+  social?: Awaited<ReturnType<typeof socialStatus>>, collection: PendingCollection = null, prices:Prices = null, international:International = null, filings:Filings = null, japan:Japan = null, archive:ArchivePrices = null, receipts?:Receipts, prelaunch?:Prelaunch, rules?:DailyRuleBoard, releases?:RevenueProgress, delta:Delta=null) {
   if(rules && (rules.edition!==replay.edition || rules.asOf!==replay.asOf))throw Error("Daily rule board belongs to another edition");
   const when = new Intl.DateTimeFormat("en-US", {timeZone:"America/New_York", dateStyle:"medium",timeStyle:"short"}).format(new Date(replay.asOf));
   const n = replay.combined.reduce((v,r) => v+r.directional,0);
@@ -546,13 +568,16 @@ export function renderStudyBoard(progress: Progress, replay: Replay, preview?: I
     #qualification details:target>summary{background:#1d302a}
     #qualification .study{overflow-wrap:anywhere}
     .checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr));gap:12px}
+    .delta{font-variant-numeric:tabular-nums}.delta+details{color:#becac9;margin-top:14px}
+    .delta+details summary{cursor:pointer;color:#aecff3}
+    @media(max-width:460px){.delta{font-size:12px}.delta th,.delta td{padding-inline:1px}}
     @media(min-width:760px){.checks.historical{grid-template-columns:repeat(2,minmax(0,1fr))}}
     .checks section{background:#141d20;overflow-wrap:anywhere;padding:18px}.checks h3{margin:7px 0}
     .checks summary{padding:12px 0;cursor:pointer}.checks li{margin-bottom:6px}
     @media(max-width:500px){.scope-grid,.matrix tr{grid-template-columns:repeat(2,1fr)}}
     @media(max-width:720px){.study{grid-template-columns:1fr;gap:6px}table{font-size:12px}}
     </style><main><small>THE DAILY CONSENSUS · PRIVATE · CHECKED ${text(when)} ET</small>
-    ${renderMonitor(progress, replay, intake, collection, prices, international, filings, japan, archive,rules,releases,prelaunch)}
+    ${renderMonitor(progress, replay, intake, collection, prices, international, filings, japan, archive,rules,releases,prelaunch,delta)}
     ${renderRuleProgress(rules)}
     ${receipts?renderIntakeReceipts(receipts):""}
     ${social ? `<h2 id="social-connections">Social connections</h2>
@@ -574,6 +599,7 @@ export function renderStudyBoard(progress: Progress, replay: Replay, preview?: I
     ${renderPriceComparison(prices)}
     ${renderInternationalTest(international)}
     ${renderFilingTest(filings)}
+    ${renderDeltaTest(delta)}
     ${renderJapanTest(japan)}
     ${renderPrelaunch(prelaunch)}
     ${renderUpcomingReleases(releases)}
@@ -600,6 +626,7 @@ export async function refreshStudyBoard(root: string, pin?: CollectionPin) {
   const prices=await privatePriceStatus(root,replay.asOf).catch(()=>"review" as const);
   const international = await privateInternationalStatus(root, replay.asOf).catch(() => "review" as const);
   const prelaunch=await privatePrelaunchStatus(root);
+  const delta=await privateDeltaStatus(root);
   const japan=await privateJapanStatus(root).catch(()=>"review" as const);
   const filings=await privateFilingStatus(root).catch(()=>"review" as const);
   const releases=await revenueReleaseStatus(root,replay.asOf).catch(()=>"review" as const);
@@ -610,7 +637,7 @@ export async function refreshStudyBoard(root: string, pin?: CollectionPin) {
   await durableJSON(resolve(directory, "directional-panel.json"), replay);
   const target = resolve(directory, "study-progress.html");
   const tmp = target + "." + randomUUID() + ".tmp";
-  await writeFile(tmp, renderStudyBoard(progress,replay,preview,intake,social,collection,prices,international,filings,japan,archive,receipts,prelaunch,rules,releases), { flag:"wx", mode:0o600 });
+  await writeFile(tmp, renderStudyBoard(progress,replay,preview,intake,social,collection,prices,international,filings,japan,archive,receipts,prelaunch,rules,releases,delta), { flag:"wx", mode:0o600 });
   try { await rename(tmp,target); await syncDirectory(directory); }
   finally { await unlink(tmp).catch((e: NodeJS.ErrnoException) => { if (e.code !== "ENOENT") throw e; }); }
   const pending=collection?.status==="pending"?collection.rules:null;
