@@ -1,3 +1,4 @@
+import {renderVoteProgress,progressStyles} from "./private-rule-progress.ts";
 import { privateFuturesStatus, renderFutures, futuresStyles, type PrivateFutures } from "./private-futures-status.ts";
 import { randomUUID } from "node:crypto";
 import { rename, unlink, writeFile } from "node:fs/promises";
@@ -411,9 +412,10 @@ function renderMonitor(progress: Progress, replay: Replay, intake: Intake, colle
   return `<h1>${market.voting} of ${rows.length} daily market votes</h1>
     <p>Published ${text(issued)} ET · ${market.measured} families have a market reading, including the ${market.voting} voting rules.
     Open a family to see its next requirement. Each ETF has its own inputs and eligible outcomes.</p>
-    <nav><a href="#family-grid">All families</a>${confluence?'<a href="#confluence">12-input test</a>':""}${futures?'<a href="#futures-test">CFTC test</a>':""}${rules?.delivery?'<a href="#delivery">Opening checks</a>':""}${rules?'<a href="#qualification">Daily voting rules</a>':""}${archive?'<a href="#archive-checks">Pending outcomes</a>':""}${prices?'<a href="#price-checks">Price checks</a>':""}${international?'<a href="#international-test">International test</a>':""}${filings?'<a href="#filing-test">News test</a>':""}${delta?'<a href="#option-delta">Options test</a>':""}${japan?'<a href="#japan-test">TLT test</a>':""}${releases?'<a href="#next-earnings">Revenue checks</a>':""}${prelaunch?.some(r=>r.status!=="missing")?'<a href="#prelaunch-results">Historical tests</a>':""}<a href="#scores">Daily replay</a><a href="#family-impact">Family impact</a><a href="#studies">Next open</a></nav>
+    <nav>${rules?'<a href="#vote-progress">Vote progress</a>':""}<a href="#family-grid">All families</a>${confluence?'<a href="#confluence">12-input test</a>':""}${futures?'<a href="#futures-test">CFTC test</a>':""}${rules?.delivery?'<a href="#delivery">Opening checks</a>':""}${rules?'<a href="#qualification">Daily voting rules</a>':""}${archive?'<a href="#archive-checks">Pending outcomes</a>':""}${prices?'<a href="#price-checks">Price checks</a>':""}${international?'<a href="#international-test">International test</a>':""}${filings?'<a href="#filing-test">News test</a>':""}${delta?'<a href="#option-delta">Options test</a>':""}${japan?'<a href="#japan-test">TLT test</a>':""}${releases?'<a href="#next-earnings">Revenue checks</a>':""}${prelaunch?.some(r=>r.status!=="missing")?'<a href="#prelaunch-results">Historical tests</a>':""}<a href="#scores">Daily replay</a><a href="#family-impact">Family impact</a><a href="#studies">Next open</a></nav>
     <div class="scope-grid">${scopes.map(({ instrument, voting, measured }) =>
       `<div><b>${text(instrument)}</b><strong>${voting}/${rows.length} votes</strong>${measured} readings</div>`).join("")}</div>
+    ${rules?renderVoteProgress(replay.monitor,rules):""}
     ${renderOpeningDelivery(rules)}
     ${renderCollection(collection)}
     <h2 id="family-grid">Daily connections</h2>
@@ -585,6 +587,7 @@ export function renderStudyBoard(progress: Progress, replay: Replay, preview?: I
     @media(min-width:760px){.checks.historical{grid-template-columns:repeat(2,minmax(0,1fr))}}
     ${confluenceStyles}
     ${futuresStyles}
+    ${progressStyles}
     .checks section{background:#141d20;overflow-wrap:anywhere;padding:18px}.checks h3{margin:7px 0}
     .checks summary{padding:12px 0;cursor:pointer}.checks li{margin-bottom:6px}
     @media(max-width:500px){.scope-grid,.matrix tr{grid-template-columns:repeat(2,1fr)}}

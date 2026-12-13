@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import { applyReviewedEarnings, attachReview, validateReview, type ReviewPacket } from "../lib/consensus/reviewed.ts";
 import { guidanceRows } from "../lib/consensus/guidance.ts";
 import { observationDigest, validateSnapshot } from "../lib/consensus/history.ts";
-import { applyScoringPolicy } from "../lib/consensus/scoring-policy.ts";
+import { applyScoringPolicy } from "../lib/consensus/engines/v2.ts";
 import { missingSignals } from "../lib/consensus/registry.ts";
 import { INSTRUMENTS, type Snapshot } from "../lib/consensus/types.ts";
 

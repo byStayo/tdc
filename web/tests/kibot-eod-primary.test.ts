@@ -16,7 +16,8 @@ import { kibotCandidateSummary, kibotCommitment, KIBOT_SUBSCRIBER_EOD_SOURCE, pu
 import { loadEvaluationOutcomes } from "../lib/consensus/outcome-ledger.ts";
 import { evaluateCandidate, planCandidate } from "../lib/consensus/learning.ts";
 import { readReservations, reserveEvaluation, promotionEvidence } from "../lib/consensus/learning-audit.ts";
-import { missingSignals, ENGINE_VERSION } from "../lib/consensus/registry.ts";
+import { missingSignals } from "../lib/consensus/registry.ts";
+import { ENGINE_VERSION } from "../lib/consensus/engines/v2.ts";
 import type { Outcome, Snapshot } from "../lib/consensus/types.ts";
 import { writeHourlyFixtures } from "./fixtures/firstrate-hourly-controls.ts";
 

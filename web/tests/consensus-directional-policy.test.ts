@@ -1,11 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { applyScoringPolicy, signalScore } from '../lib/consensus/scoring-policy.ts';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { dailyRuleBook } from '../lib/consensus/daily-rule-book.ts';
+import { applyScoringPolicy as currentPolicy, signalScore } from '../lib/consensus/scoring-policy.ts';
+import { applyScoringPolicy, ENGINE_VERSION } from '../lib/consensus/engines/v2.ts';
 import { asIssuedConsensus, freezeConsensus, versionedConsensus } from '../lib/consensus/as-issued.ts';
 import { calculateConsensus, effectiveStatus } from '../lib/consensus/engine.ts';
 import { validateSnapshot, digest } from '../lib/consensus/history.ts';
-import { FAMILIES, ENGINE_VERSION } from '../lib/consensus/registry.ts';
+import { FAMILIES, ENGINE_VERSION as currentEngine } from '../lib/consensus/registry.ts';
 import type { Snapshot, Signal } from '../lib/consensus/types.ts';
 import { INSTRUMENTS, HORIZONS } from '../lib/consensus/types.ts';
 import * as canonical from '../lib/consensus/engines/v2.ts';
@@ -65,7 +69,7 @@ test('v2 publications freeze both coverage measures and reject revived legacy vo
 });
 
 
-test('the current rule version dispatches to its live engine and remains pinned to its declared golden result', () => {
+test('the V2 engine remains pinned to its declared golden result', () => {
   const next=applyScoringPolicy(legacy);
   const goldens: Record<string,string> = {'consensus-rules-2.0.0':'e96cad61b822eb8b3a0f95d4f3c9c9e008e9dfb08777b727628cddc4397304b0'};
   assert.equal(next.engineVersion,ENGINE_VERSION);
@@ -77,9 +81,10 @@ test('the current rule version dispatches to its live engine and remains pinned 
 });
 
 test('collection and publication use one canonical current engine, including the abstention boundary for every target', () => {
-  assert.equal(ENGINE_VERSION, canonical.ENGINE_VERSION);
+  assert.equal(currentEngine,dailyRuleBook.current);
+  if (!dailyRuleBook.rows.length) assert.strictEqual(currentPolicy,canonical.applyScoringPolicy);
+  else assert.throws(()=>currentPolicy(legacy),/premature/);
   assert.strictEqual(calculateConsensus, canonical.calculateConsensus);
-  assert.strictEqual(applyScoringPolicy, canonical.applyScoringPolicy);
   assert.strictEqual(signalScore, canonical.signalScore);
   const base = legacy.signals.find(s => s.status === 'available')!;
   for (const count of [9, 10, 11, 15]) {
@@ -96,4 +101,10 @@ test('collection and publication use one canonical current engine, including the
       if (!result.abstain) assert.equal(result.label, horizon === 'daily' ? 'Risk-on lean' : horizon === 'weekly' ? 'Risk-off lean' : 'Signals are balanced');
     }
   }
+});
+
+test("the first decision switches the publisher and only changes the authorized view",()=>{
+  const fixture=fileURLToPath(new URL("./acceptance/first-vote.ts",import.meta.url));
+  const result=execFileSync(process.execPath,["--experimental-strip-types",fixture],{encoding:"utf8",timeout:30_000});
+  assert.match(result,/synthetic first decision replayed across all 18 views/);
 });

@@ -11,7 +11,9 @@ import { ETF_SYMBOLS, MARKETPARQUET_SOURCE, marketParquetIssuerFingerprints } fr
 import { loadEvaluationOutcomes } from "../lib/consensus/outcome-ledger.ts";
 import { FIRST_RATE_SOURCE } from "../lib/consensus/firstrate.ts";
 import { KIBOT_PRICE_CITATION } from "../lib/consensus/kibot.ts";
-import { ENGINE_VERSION, missingSignals } from "../lib/consensus/registry.ts";
+import { missingSignals } from "../lib/consensus/registry.ts";
+import { ENGINE_VERSION } from "../lib/consensus/engines/v2.ts";
+import { copyLegacyLibrary } from "./publisher-fixture.ts";
 import type { Snapshot } from "../lib/consensus/types.ts";
 import { createHash } from "node:crypto";
 
@@ -22,7 +24,7 @@ test("a bulk backfill cannot create a walk-forward record; fully dated core sett
   try {
     const library = join(root, "lib/consensus"), scripts = join(root, "scripts");
     const archive = join(root, "public/consensus"), vendor = join(root, ".consensus/private-marketparquet");
-    await cp(new URL("../lib", import.meta.url), join(root, "lib"), { recursive: true });
+    await copyLegacyLibrary(root);
     await rm(join(library, "evaluation-state.json"), { force: true });
     await rm(join(library, "performance.json"), { force: true });
     for (const dir of [scripts, archive, vendor, join(root, "bin"), join(vendor, "settlements")])

@@ -13,6 +13,7 @@ import { promisify } from "node:util";
 import { digest } from "../lib/consensus/history.ts";
 import { missingSignals } from "../lib/consensus/registry.ts";
 import type { Snapshot, HistoryEntry, Outcome } from "../lib/consensus/types.ts";
+import { copyLegacyLibrary } from "./publisher-fixture.ts";
 import { rollbackActiveModel } from "../lib/consensus/model-rollback.ts";
 import { commitEvaluationTransaction } from "../lib/consensus/evaluation-transaction.ts";
 import { outcomeIndex, PRIVATE_OUTCOME_LEDGER, PUBLIC_OUTCOME_INDEX } from "../lib/consensus/outcome-ledger.ts";
@@ -139,7 +140,7 @@ test("rollback restores only an archived compatible model with its original prom
 test("the actual evaluator persists test consumption, keeps incumbent status distinct and refuses a lost audit", async () => {
   const root = await mkdtemp(join(tmpdir(), "tdc-evaluator-fixture-"));
   try {
-    await cp(new URL("../lib", import.meta.url), join(root, "lib"), { recursive: true });
+    await copyLegacyLibrary(root);
     await rm(join(root,"lib/consensus/evaluation-state.json"),{force:true}); // Independent synthetic ledgers need their own release manifest.
     await rm(join(root, "lib/consensus/performance.json"), { force: true });
     await mkdir(join(root, "scripts"));
