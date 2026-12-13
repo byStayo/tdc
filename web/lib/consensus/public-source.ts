@@ -1,3 +1,4 @@
+import {danishSourceURL} from "./danish-households.ts";
 import {savingsAPI} from "./treasury-savings-point.ts";
 import { createHash } from "node:crypto";
 import { sourceChunk, sourceResponse } from "./source-failure.ts";
@@ -5,6 +6,7 @@ import { sourceChunk, sourceResponse } from "./source-failure.ts";
 export type Fetcher = (url: string, init?: RequestInit) => Promise<Response>;
 
 const HOSTS = new Set([
+  "api.statbank.dk",
   "fred.stlouisfed.org",
   "publicreporting.cftc.gov",
   "www.ecb.europa.eu",
@@ -45,6 +47,7 @@ export function safeURL(input: string): string {
   if (
     url.protocol !== "https:" ||
     !HOSTS.has(url.hostname) ||
+    (url.hostname === "api.statbank.dk" && !danishSourceURL(input)) ||
     (url.hostname === "api.fiscaldata.treasury.gov" && !savingsRequest(url) && (!/^\/services\/api\/fiscal_service\/v1\/accounting\/od\/buybacks_(operations|security_details)$/.test(url.pathname) ||
       url.hash || !url.search || url.search.length>360 || [...url.searchParams.keys()].some(k=>!["filter","sort","page[size]"].includes(k)))) ||
     (url.hostname === "fiscaldata.treasury.gov" &&

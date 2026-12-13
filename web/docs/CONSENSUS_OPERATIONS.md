@@ -2,6 +2,12 @@
 
 Each production build generates `/research/connections.html` from the reviewed edition and completed evaluation. The home page and methodology link to it. From `web`, `npm run --silent consensus:connections -- --html` reproduces the standalone chart with the product features, every source label, its measurements and all 18 fund and horizon views. The chart includes the settled and pending forecast counts and the historical ETF price comparison. `--json` yields the same underlying counts. Supply an edition ID to reproduce only the information available when it was issued.
 
+## Danish household purchases and holdings
+
+The daily preparer checks [Danmarks Nationalbank’s DNPI table](https://www.statbank.dk/DNPI) through the Statistics Denmark API. Each vintage uses two matching table definitions bracketing one CSV request. The publisher checks the three most recent completed months, both holdings and net transactions, 36 cells in all. For each month and measure, listed plus unlisted shares must equal equities and the three asset classes must sum to the portfolio within published rounding. An ambiguous suppressed zero, a missing category or a revised response with the same vintage fails verification.
+
+Keep the original, its Copenhagen update time and receipt clock in `.consensus/private-danish-households-v1`. Draft verification and locked publication replay those originals. An older capture cannot be replaced by a later revision at an earlier cutoff. The last acceptable observation age is 65 days. This is a monthly market reading for Danish households, including charities serving them. A change in holdings can include price and currency movements. Use the reported net transactions to identify purchases or sales.
+
 ## SEC private equity statistics
 
 Use the [Investment Management Data directory](https://www.sec.gov/data-research/investment-management-data). The older statistics archive can omit the latest quarter. The main collector uses `pdftotext` on the publisher host. It matches the latest supporting workbook to a report listed by the SEC for that quarter. It checks nine dated private equity columns in tables 1.1, 2.1 and 2.3, then keeps the first complete capture of that pair under `.consensus/private-sec-funds-v1`. Neither the draft check nor publication will accept a workbook alone as a new available observation. Check the directory, report format and PDF reader on failure. Keep prior public editions intact.

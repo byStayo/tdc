@@ -18,6 +18,8 @@ const {verifyRegularChartOriginals}=await import("../lib/consensus/regular-chart
 await verifyRegularChartOriginals(root,draft.signals,draft.cutoff);
 const {verifySecFundReport}=await import("../lib/consensus/private-fund-report.ts");
 await verifySecFundReport(root,draft.signals,draft.cutoff);
+const {verifyDanishHouseholdOriginals}=await import("../lib/consensus/danish-household-source.ts");
+await verifyDanishHouseholdOriginals(root,draft.signals,draft.cutoff);
 const asOf=new Date().toISOString();
 const board=await dailyRuleBoard(root,baseEdition,asOf);
 const result=await privateCollectionStatus(root,baseEdition,asOf,{

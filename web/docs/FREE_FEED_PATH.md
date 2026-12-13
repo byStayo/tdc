@@ -1,5 +1,11 @@
 # Free feed access and alternatives
 
+## December 13 Danish household investment
+
+[Danmarks Nationalbank](https://www.nationalbanken.dk/media/ihwfapvw/portefoeljeinvesteringer_kilder_og_metoder_eng.pdf) publishes [DNPI](https://www.statbank.dk/DNPI) through [Statistics Denmark’s API](https://www.dst.dk/en/Statistik/hjaelp-til-statistikbanken/api). [Reuse terms](https://www.dst.dk/en/presse/kildeangivelse) permit commercial calculations with a source reference. Sector 1400 includes charities serving households. Geography US describes the issuer, and all currencies are included.
+
+At 15:17 UTC the publisher [verified](CONSENSUS_OPERATIONS.md#danish-household-purchases-and-holdings) August through October against the November 27 table. October net sales of listed US shares were DKK 436 million and holdings were DKK 104,521 million. The holdings fell by DKK 4,907 million. Equating that decline with selling would overstate sales more than elevenfold. No individual fund positions or votes are inferred.
+
 ## December 13 private equity reporting gap
 
 The [archive](https://www.sec.gov/data-research/investment-management-data/division-investment-management-private-fund-statistics) stopped at December 2025. The [active directory](https://www.sec.gov/data-research/investment-management-data) links the [March 2026 workbook](https://www.sec.gov/files/investment/private-funds-statistics-2026-q1-supporting-data.xlsx) and [quarterly report](https://www.sec.gov/files/investment/private-funds-statistics-2026-q1.pdf#page=4). The first matched pair on this host at 14:54:20 UTC contained 53 quarters. The nine overlapping quarters matched on all 27 cells. March 31 had 27,864 private equity funds, $9,400 billion gross and $8,587 billion net. October 9 is the filing cutoff. The [publisher check](CONSENSUS_OPERATIONS.md#sec-private-equity-statistics) rejected an altered metric and a cutoff that preceded the originals.

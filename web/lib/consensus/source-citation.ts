@@ -1,3 +1,4 @@
+import {DANISH_URL} from "./danish-households.ts";
 import {FOREIGN_DURATION_URL} from "./foreign-duration-point.ts";
 
 // Reviewed public citation hosts, including documentation for unavailable feeds.
@@ -14,7 +15,7 @@ const HOSTS = new Set([
 ]);
 
 export function validateSourceCitation(value: string): void {
-  if(value===FOREIGN_DURATION_URL || /^https:\/\/fiscaldata\.treasury\.gov\/static-data\/published-reports\/dts\/DailyTreasuryStatement_20\d{6}\.pdf$/.test(value))return;
+  if(value===DANISH_URL || value===FOREIGN_DURATION_URL || /^https:\/\/fiscaldata\.treasury\.gov\/static-data\/published-reports\/dts\/DailyTreasuryStatement_20\d{6}\.pdf$/.test(value))return;
   let url: URL;
   try { url = new URL(value); }
   catch { throw new Error("Unsafe public source URL"); }

@@ -43,6 +43,7 @@ import {twEquityId,twBondId,validateTwInstitutions} from "./tw-institution-point
 import {FOREIGN_DURATION_ID,validateForeignDuration} from "./foreign-duration-point.ts";
 import {repoUseId,repoUseInput} from "./repo-use.ts";
 import {dailyRuleWindow,nextRuleTarget} from "./daily-rule-window.ts";
+import {DANISH_ID,validateDanishHouseholds} from "./danish-households.ts";
 import {savingsInput,savingsId,savingsWindow} from "./treasury-savings-point.ts";
 import {listedIncomeId,listedIncomeInput} from "./listed-income-point.ts";
 import {iwmStatementId,iwmStatementInput} from "./iwm-statement-point.ts";
@@ -218,6 +219,7 @@ export function validateSnapshot(snapshot: Snapshot, mode: "candidate" | "archiv
   validateCurrencyEffect(snapshot);
   validateInternationalFunds(snapshot.signals, snapshot.cutoff);
   validateAnalystPanel(snapshot);
+  validateDanishHouseholds(snapshot.signals,snapshot.cutoff);
   validateOptionProfiles(snapshot.signals,snapshot.cutoff);
   validateWholesale(snapshot.signals,snapshot.cutoff);
   validateRetailAuction(snapshot.signals,snapshot.cutoff);
@@ -657,6 +659,10 @@ export async function publishSnapshot(
     if(snapshot.signals.some(s=>s.id===repoUseId)){
       const {verifyRepoUseOriginal}=await import("./repo-use-source.ts");
       await verifyRepoUseOriginal(root,snapshot.signals,snapshot.cutoff);
+    }
+    if(snapshot.signals.some(s=>s.id===DANISH_ID)){
+      const {verifyDanishHouseholdOriginals}=await import("./danish-household-source.ts");
+      await verifyDanishHouseholdOriginals(root,snapshot.signals,snapshot.cutoff);
     }
     if(snapshot.signals.some(s=>s.id===savingsId)){
       const {verifySavingsOriginals}=await import("./treasury-savings-source.ts");

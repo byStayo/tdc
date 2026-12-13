@@ -22,6 +22,8 @@ import {FOREIGN_DURATION_ID,replaceForeignDuration} from "../lib/consensus/forei
 import {loadForeignDuration} from "../lib/consensus/foreign-duration-source.ts";
 import {withRepoUse} from "../lib/consensus/repo-use-source.ts";
 import {savingsId} from "../lib/consensus/treasury-savings-point.ts";
+import {DANISH_ID} from "../lib/consensus/danish-households.ts";
+import {loadDanishHouseholds} from "../lib/consensus/danish-household-source.ts";
 import {loadSavings} from "../lib/consensus/treasury-savings-source.ts";
 import {listedIncomeId} from "../lib/consensus/listed-income-point.ts";
 import {loadListedIncome} from "../lib/consensus/listed-income-source.ts";
@@ -254,6 +256,14 @@ if (!scoped || sessionInputs || snapshot.signals.some(s=>s.id===iwmStatementId))
   });
   snapshot={...snapshot,sourcesAttempted:snapshot.sourcesAttempted+1,
     signals:[...snapshot.signals.filter(s=>s.id!==iwmStatementId),...filings]};
+}
+if (!scoped || sessionInputs || snapshot.signals.some(s=>s.id===DANISH_ID)) {
+  const households=await loadDanishHouseholds(root,snapshot.cutoff).catch(()=>{
+    console.error("Danish household holdings and purchases failed their original table check.");
+    return null;
+  });
+  snapshot={...snapshot,sourcesAttempted:snapshot.sourcesAttempted+1,
+    signals:[...snapshot.signals.filter(s=>s.id!==DANISH_ID),...(households?[households]:[])]};
 }
 if (!scoped || sessionInputs || snapshot.signals.some(s=>s.id===savingsId)) {
   const savings=await loadSavings(root,snapshot.cutoff).catch(()=>{
