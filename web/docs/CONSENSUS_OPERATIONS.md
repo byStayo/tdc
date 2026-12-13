@@ -76,6 +76,14 @@ For each opening, identify the last issue before the bell, then identify the las
 
 The December 13 morning check counted 28 completed daily openings from November 3 through December 11. Fifteen had editions and 13 had none. November 19 and November 20 were the only two final editions contributing all five eligible daily observations. The separate November 19 preopen receipt for `2026-11-19T13-00-31-020Z` matched the archive, and the private checker found five resolved outcomes with eligible inputs.
 
+## Historical comparison with each family removed
+
+The private daily replay adds `direction-balance-omission-v1`. It uses only the existing authorized training rows. Before reading any result, keep the edition selected by the normal replay, its ETF and the exact signed panel. No new label requests, tuning, weighting decisions, signal substitutions, historical social reconstruction or model approvals.
+
+For every family in registry order, use a row only if the family and at least one other family supplied a reading. Give +1, 0 and −1 equal weight as readings. An unavailable reading has no weight. Compute the mean direction twice, with the family and with just that family removed. For each mean, measure the square of the difference from +1 on positive returns and −1 otherwise. This error runs from 0 to 4. It does not measure probability calibration.
+
+Average first across funds on the same exchange date, then across those dates. Report how many fund results and unique sessions contributed, both errors and the number of dates each had the smaller error. A change below 10⁻¹² is a tie. A positive difference (without less with) indicates a smaller historical error with the family present. Keep all fifteen rows even without a comparison. The metric describes the original equal-weight research panel. Separate dates can still share observations. Never rank candidates, select weights, promote a vote or advance a test on these results.
+
 ## Checking a trading morning
 
 `npm run consensus:check-opening` checks the current issued edition under the publication lock. It opens no prices or returns. The private [opening checks](../.consensus/private-research/study-progress.html#delivery) show the target opening and close, source matches, readings released after registration, enrollments and first admitted outcomes. Market readings count once per equity fund. No number on this screen authorizes a vote.
