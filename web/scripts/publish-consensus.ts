@@ -8,6 +8,7 @@ import { refreshPrivateCredit } from "../lib/consensus/private-credit.ts";
 import { refreshAnalystRatings } from "../lib/consensus/analyst-ratings.ts";
 import { refreshEtfFlows } from "../lib/consensus/etf-flows.ts";
 import { loadFirstRatePremarket, loadFirstRateTechnicals, replaceFirstRatePremarket, replaceTechnicalSignals } from "../lib/consensus/firstrate.ts";
+import { replaceSessionSignals, sessionSignals } from "../lib/consensus/session-signals.ts";
 import { loadDailySessionRanges } from "../lib/consensus/firstrate-ranges.ts";
 import { visibleSessionRanges } from "../lib/consensus/regular-session-range.ts";
 import { loadTltPremarket } from "../lib/consensus/market-history-premarket.ts";
@@ -114,7 +115,10 @@ const premarket = !scoped || technicalsOnly ? (await Promise.all([
   loadFirstRatePremarket(root, snapshot.cutoff).catch(() => []),
   loadTltPremarket(root, snapshot.cutoff).then(row => row ? [row] : []).catch(() => []),
 ])).flat() : undefined;
-const withPremarket = replaceFirstRatePremarket(snapshot.signals, premarket, snapshot.cutoff);
+const previousWindows = replaceFirstRatePremarket(snapshot.signals, premarket, snapshot.cutoff);
+const sessionRows = !scoped || technicalsOnly ? await sessionSignals(root, snapshot.cutoff) : undefined;
+const withPremarket = replaceSessionSignals(previousWindows, sessionRows, snapshot.cutoff);
+if (sessionRows !== undefined) snapshot.sourcesAttempted += 2;
 if (withPremarket !== snapshot.signals) {
   const ids = ["premarket-bars", "previous-premarket-bars"];
   snapshot = { ...snapshot, signals: withPremarket,

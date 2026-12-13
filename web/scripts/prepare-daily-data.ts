@@ -5,6 +5,7 @@ import { acquirePublicationLock, finishPublicationLock } from "../lib/publicatio
 import { durableJSON } from "../lib/publication-storage.ts";
 import { digest } from "../lib/consensus/history.ts";
 import { TREASURY_CURVE_ID } from "../lib/treasury-curve-editorial.ts";
+import { collectSessionMonitor } from "../lib/consensus/session-monitor.ts";
 import { prepareKibotPrimary } from "../lib/consensus/kibot-eod-primary.ts";
 import { prepareFirstRateRanges } from "../lib/consensus/firstrate-ranges.ts";
 import { prepareTltPremarket } from "../lib/consensus/market-history-premarket.ts";
@@ -71,6 +72,9 @@ try {
     .catch((error: Error) => ({ status: "unavailable", reason: error.message }));
   const priorPremarket = await prepareFirstRatePremarket(PROJECT_ROOT);
   const tltPremarket = await tltPremarketJob;
+  // Check both keyless sources in public-only mode too. Only the explicit
+  // review command writes the public monitor, never daily preparation.
+  const sessionMonitor = await collectSessionMonitor(PROJECT_ROOT).catch(() => null);
   const tltSettlementQualification = !mode.freePriceAccount ? { status: "skipped_public_only" } :
     await prepareTltBoundaryQualification(PROJECT_ROOT)
       .catch((error: Error) => ({ status: "unavailable", error: error.message.slice(0, 180) }));
@@ -97,6 +101,7 @@ try {
     form144,
     firstRate,
     priorPremarket,
+    sessionMonitor,
     tltPremarket,
     tltClosingTrend,
     tltSettlementQualification,

@@ -4,8 +4,9 @@ import { publicCommunity } from "./community.ts";
 import { acquirePublicationLock, finishPublicationLock } from "./publication-lock.ts";
 import { collectBlueskySample, privateIdentifier, type Exclusions, type BlueskySample } from "./consensus/bluesky.ts";
 import { BlueskyFailure, blueskyFailureReport } from "./consensus/bluesky-failure.ts";
+import { collectMarketFeedDiagnostic } from "./consensus/bluesky-market-feeds.ts";
 
-export type PrivateBlueskyOperation = { kind: "collect"; seconds?: number; recentSeconds?: number } | { kind: "publish" } | { kind: "invalidate" } | { kind: "exclude"; identifier: string };
+export type PrivateBlueskyOperation = { kind: "collect"; seconds?: number; recentSeconds?: number } | { kind: "market-feeds" } | { kind: "publish" } | { kind: "invalidate" } | { kind: "exclude"; identifier: string };
 async function privatePath(path: string, folder = false) {
   const stat = await lstat(path);
   if (stat.isSymbolicLink() || (folder ? !stat.isDirectory() : !stat.isFile()) || (!folder && (stat.nlink !== 1 || stat.size > 1_000_000))) {
@@ -58,6 +59,7 @@ export async function runPrivateBluesky(root: string, operation: PrivateBlueskyO
     const candidate = resolve(directory, "candidate.json");
     const removeCandidate = () => unlink(candidate).catch((e) => { if (e.code !== "ENOENT") throw e; });
     const exclusions = await loadExclusions(directory);
+    if (operation.kind === "market-feeds") return await collectMarketFeedDiagnostic(exclusions);
     const publicPath = resolve(root, "lib/community-current.json");
     const writeCurrent = async (value: unknown) => {
       const temporary = `${publicPath}.${process.pid}.tmp`;

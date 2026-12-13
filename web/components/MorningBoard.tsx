@@ -1485,6 +1485,7 @@ export default function MorningBoard({
             ? `${number(consensus.coverage * 100, 1)}% observation coverage, including contextual evidence.`
             : `${votingFamilies} of ${FAMILIES.length} families provided directional input.`}
         </p>
+        {!historical && <a className={layout.inspectLink} href={`/roadmap?scope=${instrument}&horizon=${horizon}`}>Track family progress →</a>}
         {agedSincePublication > 0 && (
           <p className={layout.coverageNote}>
             {agedSincePublication} {agedSincePublication === 1 ? "observation has" : "observations have"} aged out since publication;

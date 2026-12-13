@@ -11,6 +11,7 @@ const links = [
   { id: "morning", href: "/", label: "Morning view" },
   { id: "desk", href: "/research-desk", label: "Research desk" },
   { id: "archive", href: "/research", label: "Archive" },
+  { id: "roadmap", href: "/roadmap", label: "Roadmap" },
   { id: "methodology", href: "/methodology", label: "Methodology" },
 ] as const;
 
@@ -34,7 +35,9 @@ export default function PublicationHeader({ active, theme: controlledTheme, onTo
   return <header className={styles.header}>
     <Brand />
     <nav className={styles.navigation} aria-label="Primary">
-      {links.map(link => <Link key={link.id} href={link.href} aria-current={active === link.id ? "page" : undefined}>{link.label}</Link>)}
+      {links.map(link => <Link key={link.id} href={link.href} aria-label={link.label} aria-current={active === link.id ? "page" : undefined}><span className={styles.full}>{link.label}</span>
+        <span aria-hidden="true" className={styles.short}>{({ morning: "Morning", desk: "Desk", methodology: "Method", archive: "Archive", roadmap: "Roadmap" })[link.id]}</span>
+      </Link>)}
     </nav>
     <button className={styles.themeButton} onClick={toggleTheme}
       aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}

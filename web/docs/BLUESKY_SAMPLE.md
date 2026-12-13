@@ -4,6 +4,16 @@ The free [Jetstream v2 live tail](https://bsky.network/docs/jetstream/) is a sep
 
 ## Collection and interpretation
 
+### Private check of market feeds
+
+Run `npm run consensus:bluesky-private -- --market-feeds` for an independent diagnostic when Jetstream exceeds its byte limit. It samples the first 100 rows of each of four reviewed public market feeds on AppView. The [generator lookup](https://github.com/bluesky-social/atproto/blob/main/packages/bsky/lexicons/app/bsky/unspecced/getPopularFeedGenerators.json) must return each pinned feed URI. Both the publication and indexing times must fall within the fourteen minutes ending fifteen seconds before collection. The collector rechecks each qualifying [feed record](https://github.com/bluesky-social/atproto/blob/main/packages/bsky/lexicons/app/bsky/feed/getFeed.json) with [getPosts](https://github.com/bluesky-social/atproto/blob/main/packages/bsky/lexicons/app/bsky/feed/getPosts.json) in batches of up to 25. It discards removed, edited, restricted and opted-out records.
+
+The command prints only aggregate diagnostics and leaves the Jetstream candidate untouched. Its count can overlap across funds. Each fund uses the latest qualifying post per account, suppressing distributions below ten accounts. The same 50 MB, 100,000-event and 90-second limits apply. No public staging, training, archive or vote uses this selected sample. The feed rankings and the first-page limit can omit posts. This check cannot certify a complete Jetstream cursor window.
+
+To include the check in one weekday harvest, run `TDC_BLUESKY_MARKET_FEEDS=1 bash scripts/weekday-harvest.sh`. It runs last under the publication lock and reports only status to standard error. Its exit code leaves the preparation result intact. The check is off by default.
+
+### Jetstream
+
 The [Jetstream subscription](https://bsky.network/docs/jetstream/) requests post commits and account events. Account removals, post edits and deletions still apply. Identity and sync notifications are excluded at the provider. The 50 MB and 100,000 event limits still apply. A shorter diagnostic cannot certify the full requested window.
 
 `npm run consensus:bluesky-private -- --seconds 600` captures a bounded live window (10–900seconds,100,000events/50MB maximum) using no API key. It processes creates/edits/deletes and account removals, handles duplicate/out-of-order record events, and keeps at most the latest qualifying post per account for each instrument. It does not retain post text, handles or raw account IDs. Matching record/account hashes exist only in memory during capture; sourceDigest is a hash of received frames, not a recoverable raw corpus.

@@ -12,6 +12,7 @@ import { FAMILIES } from "./registry.ts";
 import { MARKETPARQUET_AGGREGATE_FILE, validateMarketParquetAggregate } from "./marketparquet-aggregate.ts";
 import { KIBOT_RESEARCH_FILE, validateKibotResearch } from "./kibot-research.ts";
 import { publicDate } from "../public-normalization.ts";
+import { validateSessionSignals, verifySessionOriginals } from "./session-signals.ts";
 import { validateSourceCitation } from "./source-citation.ts";
 import { isCftcPosition, validateCftcProvenance } from "./cftc-provenance.ts";
 import { INSTRUMENTS, HORIZONS } from "./types.ts";
@@ -186,6 +187,7 @@ export function validateSnapshot(snapshot: Snapshot, mode: "candidate" | "archiv
     )
       throw new Error("Invalid metric");
   }
+  validateSessionSignals(snapshot.signals, snapshot.cutoff);
   validateFirstRateBreadth(snapshot.signals);
   validatePremarketBreadth(snapshot.signals, snapshot.cutoff);
   for (const catalyst of snapshot.catalysts) {
@@ -543,6 +545,7 @@ export async function publishSnapshot(
   let failure: {error: unknown} | undefined;
   try {
     await assertNoPendingEvaluation(root);
+    await verifySessionOriginals(root, snapshot.signals, snapshot.cutoff);
     const { current: prior, history: index } = await reconcilePublication(root);
     if (options.expectedCurrentId !== undefined && (prior?.id ?? null) !== options.expectedCurrentId)
       throw new Error("Current edition changed after collection; review a new draft");

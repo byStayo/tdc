@@ -1,0 +1,26 @@
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+import PublicationHeader from "@/components/PublicationHeader";
+import PublicationFooter from "@/components/PublicationFooter";
+import layout from "@/components/MorningBoard.module.css";
+import type { Roadmap } from "@/scripts/product-roadmap";
+import type { SessionMonitor } from "@/lib/consensus/session-monitor";
+import checked from "@/lib/consensus/monitor-current.json";
+import RoadmapBoard from "./RoadmapBoard";
+
+export const metadata = {
+  title: "Product roadmap | The Daily Consensus",
+  description: "Track each signal family, review its sources and see how much evidence each ETF model has collected.",
+  alternates: { canonical: "/roadmap" },
+};
+
+export default async function RoadmapPage() {
+  // Generated from the verified edition and public ledger by predev and prebuild.
+  const data: Roadmap = JSON.parse(await readFile(join(process.cwd(), "public/research/roadmap.json"), "utf8"));
+  return <div className={layout.board}>
+    <a href="#progress" className={layout.skip}>Skip to progress</a>
+    <PublicationHeader active="roadmap" />
+    <RoadmapBoard data={data} monitor={data.sessionCheck ?? checked as SessionMonitor} />
+    <PublicationFooter />
+  </div>;
+}

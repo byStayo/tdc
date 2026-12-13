@@ -30,4 +30,9 @@ fi
 if ! /usr/bin/python3 -B scripts/qualify_spf_profits.py scheduled >&2; then
   printf '%s\n' 'Private corporate-profits comparison remains pending.' >&2
 fi
+if [ "${TDC_BLUESKY_MARKET_FEEDS:-0}" = "1" ]; then
+  if ! "$node_bin" --experimental-strip-types scripts/collect-bluesky-private.ts --market-feeds --summary >&2; then
+    printf '%s\n' 'Private Bluesky market-feed diagnostic did not complete.' >&2
+  fi
+fi
 exit "$preparation_status"

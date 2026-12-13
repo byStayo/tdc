@@ -4,6 +4,7 @@ import { runPrivateBluesky, type PrivateBlueskyOperation } from "../lib/bluesky-
 import { BlueskyFailure, blueskyFailureReport } from "../lib/consensus/bluesky-failure.ts";
 
 async function operationFrom(args: string[]): Promise<PrivateBlueskyOperation> {
+  if (args[0] === "--market-feeds" && args.length === 1) return { kind: "market-feeds" };
   if (args[0] === "--publish" && args.length === 1) return { kind: "publish" };
   if (args[0] === "--invalidate" && args.length === 1) return { kind: "invalidate" };
   if (args[0] === "--exclude-stdin" && args.length === 1) {
@@ -24,8 +25,10 @@ async function operationFrom(args: string[]): Promise<PrivateBlueskyOperation> {
 
 export async function runPrivateBlueskyCommand(root: string, args: string[]): Promise<number> {
   try {
-    const operation = await operationFrom(args);
-    console.log(JSON.stringify(await runPrivateBluesky(root, operation)));
+    const summary = args.length === 2 && args[0] === "--market-feeds" && args[1] === "--summary";
+    const operation = await operationFrom(summary ? args.slice(0, 1) : args);
+    const result = await runPrivateBluesky(root, operation);
+    console.log(JSON.stringify(summary ? { diagnostic: "bluesky-market-feeds", status: result.status, published: false } : result));
     return 0;
   } catch (error) {
     console.error(JSON.stringify(blueskyFailureReport(error)));

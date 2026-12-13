@@ -7,6 +7,8 @@ node_modules/
 .editorial/
 .consensus/
 public/research/connections.html
+public/research/roadmap.json
+public/research/roadmap.json.*.tmp
 public/research/.connections.*
 
 .design/**/screenshots/

@@ -95,7 +95,7 @@ export function replaceFirstRatePremarket(signals: Signal[], readings: Signal[] 
   const ids = ["premarket-bars", "previous-premarket-bars"];
   const isReading = (row: Signal) => row.id.startsWith(prefix) || row.id === TLT_PREMARKET_ID;
   const saved = signals.filter(isReading);
-  if (readings === undefined && !saved.length && !signals.some(s => s.id === "previous-premarket-bars")) return signals;
+  if (readings === undefined && !saved.length && !signals.some(s => s.id === "previous-premarket-bars" || s.id.startsWith("mh-session-premarket-"))) return signals;
   const dated = (readings ?? saved).filter(row => row.id !== marketId)
     .map(row => effectiveStatus(row, cutoff) === "stale" ? { ...row, status: "stale" as const } : row);
   const breadth = readings !== undefined || saved.some(row => row.id === marketId) ? equityPremarketBreadth(dated, cutoff) : undefined;

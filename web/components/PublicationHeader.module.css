@@ -42,11 +42,22 @@
   background: var(--panel);
 }
 .themeButton:hover { background: var(--panel-hover); color: var(--text); }
-@media (max-width: 760px) {
+.short { display: none; }
+@media (max-width: 910px) {
   .header { display: grid; grid-template-columns: 1fr 44px; gap: 8px 16px; padding: 16px 20px 0; }
   .navigation { grid-column: 1 / -1; grid-row: 2; justify-content: space-between; gap: 10px; }
   .navigation a { font-size: 13px; min-height: 48px; }
   .themeButton { grid-column: 2; grid-row: 1; }
 }
 
-@media (max-width: 360px) { .navigation { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; } }
+@media (max-width: 540px) {
+  .full { display: none; }
+  .short { display: inline; }
+  .navigation { gap: 4px; }
+  .navigation a { justify-content: center; font-size: 12px; }
+  .navigation a[aria-current]::after { left: calc(50% - 11px); }
+}
+@media (max-width: 360px) {
+  .header { padding-inline: 12px; }
+  .navigation a { font-size: 11px; }
+}
