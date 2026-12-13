@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { exchangeSession } from "../lib/consensus/exchange-calendar.ts";
 import type { PriceEvidence } from "../lib/consensus/evaluation.ts";
-import { checkedPriceGaps, summarizePriceGaps, type PendingPriceWindow } from "../lib/consensus/price-gaps.ts";
+import {summarizeSelection,recordKey} from "../lib/consensus/price-selection.ts";
+import { priceDependencies, checkedPriceGaps, summarizePriceGaps, type PendingPriceWindow } from "../lib/consensus/price-gaps.ts";
 
 const days = ["2026-11-23","2026-11-24","2026-11-25","2026-11-27","2026-11-30"];
 const at = "2026-11-30T21:00:00.000Z";
@@ -51,4 +52,35 @@ test("roadmap rejects drift, future dates, injected fields and duplicate days", 
   const d = report(); d[1].missing[1].session=days[0];
   const e = report(); e[1].missing[2].affected=2;
   for (const rows of [a,b,c,d,e,report().slice(1)]) assert.throws(() => checkedPriceGaps(rows,ref,at));
+});
+
+test("count a forecast only once when it needs several dates, keeping the funds independent",()=>{
+  const common=source(days.filter(d=>d!==days[3]&&d!==days[4]));
+  const inputs:PendingPriceWindow[]=[holiday,{...holiday,instrument:"TLT"},weekly([common]),{...weekly([common]),issuedAt:"2026-11-23T13:00:00.000Z"}];
+  const rows=summarizePriceGaps(inputs,at);
+  const ref=Object.fromEntries(rows.map(row=>[row.instrument,row.due]));
+  const report=checkedPriceGaps(rows,ref,at);
+  const ids=inputs.map((d,i)=>({id:String(i),issuedAt:d.issuedAt}));
+  const pending=inputs.map(({instrument,horizon},i)=>({snapshotId:String(i),instrument,horizon}));
+  const groups=priceDependencies(report,pending,ids,at)!;
+  assert.equal(groups.length,3);
+  assert.doesNotMatch(JSON.stringify(groups),/private|source|open|close|issued|snapshot/i);
+  const pick=(...keys:string[])=>summarizeSelection(groups,new Set(keys));
+  const a=recordKey("QQQ",days[3]),b=recordKey("QQQ",days[4]),c=recordKey("TLT",days[3]);
+  assert.equal(pick().total,4);
+  assert.equal(pick().one,2);
+  assert.equal(pick(a).singles.get(a),1);
+  assert.equal(pick(a).covered,1);
+  assert.equal(pick(a).partial,2);
+  assert.equal(pick(a,c).covered,2);
+  assert.equal(pick(a,b).covered,3);
+  assert.equal(pick(a,b).partial,0);
+  assert.deepEqual(pick(c,b,a).horizons,{daily:2,weekly:2,monthly:0});
+  assert.throws(()=>priceDependencies(report,pending.concat(pending),ids,at),/Invalid/);
+  assert.throws(()=>priceDependencies(report,pending.slice(1),ids,at),/Overdue/);
+  assert.throws(()=>priceDependencies(report,pending,ids.slice(1),at),/Invalid/);
+  assert.equal(priceDependencies(report,undefined,ids,at),null);
+  assert.equal(priceDependencies(null,pending,ids,at),null);
+  rows[1].missing[0].affected--;
+  assert.equal(priceDependencies(checkedPriceGaps(rows,ref,at),pending,ids,at),null);
 });

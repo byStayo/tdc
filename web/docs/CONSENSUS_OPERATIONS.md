@@ -227,6 +227,12 @@ The first cross-check covered 140 fund sessions and 740 elapsed forecast windows
 
 Report digest `104ced9359346a0bd4f0d8efd2e2e1b7c8bff79bbd15390dadc18c7f1d015f11`. Re-run this fixed review for integrity checks only. For current settlement counts use `npm run consensus:audit` and the roadmap. The public model view uses only published identities, input permissions and the evaluator's edition selection rules. The option to assume that all elapsed prices clear is a sensitivity calculation. It never creates a return or a training sample.
 
+### How price dates overlap
+
+The [price chart](https://thedailyconsensus.com/roadmap#price-evidence) calculates the effect of selecting ETF dates together. A bar counts the overdue forecast windows containing a given gap. Its first segment counts windows with exactly one gap. Each selected group of dates covers a forecast only if it includes all that forecast's missing records for that ETF. The counts cover issued forecasts, including repeated targets. They do not measure independent trading days, model samples or outcomes.
+
+The [builder](../lib/consensus/price-gaps.ts) reconstructs windows from public issue times and exchange clocks. A session can be missing at most once per pending forecast that spans it. Require this maximum to equal the independently reported gap count for every date. When provider eligibility differs across pending forecasts and the overlap is ambiguous, keep the bar chart and omit the selection estimate. Never combine partial sources to approve a holding period. Calculations run on anonymous groups with matching dates and horizons. They cannot change a forecast, approve prices or grant access to a holdout.
+
 ### Inspecting the five missing Nasdaq fund dates
 
 `npm run consensus:check-trade-windows` is offline. It replays all five issuer histories, daily raw and split files and the two [listing feeds](https://getmarkethistory.com/docs/auction-close/). It checks November 23, 24 and 25 for TLT, plus November 27 for TLT and QQQ. On the short day it checks the two matched sizes against the original [Nasdaq Trader file](https://www.nasdaqtrader.com/files/crosses/CrossStats20261127.txt). The regular end-of-minute close and the listing execution are separate observations. The existing tolerances and direction tests still apply.

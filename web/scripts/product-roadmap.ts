@@ -6,7 +6,7 @@ import { newYorkDate } from "../lib/consensus/time.ts";
 import { FAMILIES } from "../lib/consensus/registry.ts";
 import { directionalPanel, PANEL_VERSION } from "../lib/consensus/directional-panel.ts";
 import { HORIZONS, INSTRUMENTS, type Consensus, type FamilyReading, type Snapshot, type SignalStatus } from "../lib/consensus/types.ts";
-import { checkedPriceGaps } from "../lib/consensus/price-gaps.ts";
+import { checkedPriceGaps, priceDependencies } from "../lib/consensus/price-gaps.ts";
 import type { PerformanceReport } from "../lib/consensus/performance-types.ts";
 import type { connectionProductStatus } from "./connection-product-status.ts";
 
@@ -80,6 +80,7 @@ export async function productRoadmap(root: string, snapshot: Snapshot, history: 
     return { ...evidence, samples, minimum, active: !!activeModelId, due };
   }));
   if (models.filter(m => m.active).length !== product.activeModels) throw new Error("Model registry changed during roadmap build");
+  const priceGaps=checkedPriceGaps(performance.priceGaps,product.priceDueByInstrument,product.asOf);
   return {
     sessionCheck: issuedSessionCheck(snapshot, history),
     dailyRules: dailyRuleStatus(snapshot),
@@ -88,7 +89,7 @@ export async function productRoadmap(root: string, snapshot: Snapshot, history: 
     previous: prior ? { id: prior.id, issued: prior.issuedAt } : null,
     edition: snapshot.id, issued: snapshot.issuedAt, cutoff: snapshot.cutoff, evaluated: product.asOf, engine: snapshot.engineVersion,
     dates: series.map(s => ({ id: s.id, issued: s.issuedAt })),
-    priceGaps: checkedPriceGaps(performance.priceGaps, product.priceDueByInstrument, product.asOf),
+    priceGaps, priceNeeds: priceDependencies(priceGaps,performance.pending,history,product.asOf),
     models, sessions: product.sessions, noIssue: product.noIssue, targets: product.targets, settled: product.settledRecords, selected: product.selected, due: product.due,
     awaiting: product.future, calendarMissing: product.calendarMissing, completeDays: product.completeDailyCohorts,
     calls: product.calls, studies: product.forwardFamilies, studyScope: product.studyScope, reports: product.editorial, editions: product.editions,

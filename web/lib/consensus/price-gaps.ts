@@ -67,3 +67,55 @@ export function checkedPriceGaps(input: PriceGap[] | undefined, byFund: Record<s
   return { rows, records: rows.reduce((n,r) => n + r.missing.length,0),
     awaitingReview: rows.reduce((n,r) => n + r.windowReview,0) };
 }
+
+type PriceNeeds={instrument:Fund;horizon:Horizon;sessions:string[];forecasts:number};
+type PublicIssue={id:string;issuedAt:string};
+type Pending={snapshotId:string;instrument:string;horizon:string};
+
+/** Reconstruct the intersections using public clocks only. A price can be
+ * missing for at most the pending windows that contain it. Equality of the
+ * upper bound and each independently counted gap proves the intersection.
+ * If provider eligibility varied by edition we cannot infer the overlap. */
+export function priceDependencies(report:ReturnType<typeof checkedPriceGaps>,pending:Pending[]|undefined,
+  issues:PublicIssue[],asOf:string):PriceNeeds[]|null{
+  if(!report?.records || !pending)return null;
+  const dates=availableExchangeSessions(EXCHANGE_CALENDAR.from,REVIEWED_EXCHANGE_THROUGH);
+  const clocks=new Map(issues.map(i=>[i.id,i.issuedAt]));
+  if(clocks.size!==issues.length)throw Error("Duplicate issues in price check");
+  const index=new Map(report.rows.map(r=>[r.instrument,r]));
+  const targets=new Set<string>();
+  const groups=new Map<string,PriceNeeds>();
+  const due=new Map<string,number>(),affected=new Map<string,number>();
+  const add=(m:Map<string,number>,k:string)=>m.set(k,(m.get(k)??0)+1);
+  for(const target of pending){
+    const {snapshotId,instrument,horizon}=target;
+    const issuedAt=clocks.get(snapshotId), fund=funds.find(s=>s===instrument), term=HORIZONS.find(s=>s===horizon);
+    const key=snapshotId+"/"+instrument+"/"+horizon;
+    if(!issuedAt || issuedAt>asOf || !fund || !term || targets.has(key))throw Error("Invalid pending price target");
+    targets.add(key);
+    const window=outcomeWindowSessions(issuedAt,term,dates);
+    const exit=window.at(-1);
+    if(!exit || exchangeSession(exit)!.closeAt>asOf)continue;
+    add(due,fund);
+    const row=index.get(fund)!;
+    const sessions=row.missing.filter(m=>window.includes(m.session)).map(m=>m.session);
+    if(!sessions.length)continue;
+    for(const day of sessions)add(affected,fund+"/"+day);
+    const signature=[fund,term,...sessions].join("/");
+    const group=groups.get(signature);
+    if(group)group.forecasts++;
+    else groups.set(signature,{instrument:fund,horizon:term,sessions,forecasts:1});
+  }
+  const grouped=[...groups.values()];
+  for(const {instrument:fund,due:total,missing,windowReview} of report.rows){
+    if((due.get(fund)??0)!==total)throw Error("Overdue targets changed during price check");
+    for(const day of missing){
+      const candidates=affected.get(fund+"/"+day.session)??0;
+      if(candidates<day.affected)throw Error("Gap falls outside pending windows");
+      if(candidates>day.affected)return null;
+    }
+    if(grouped.reduce((n,g)=>n+(g.instrument===fund?g.forecasts:0),0)!==total-windowReview)
+      throw Error("Overlapping price counts disagree with the pending ledger");
+  }
+  return grouped;
+}
