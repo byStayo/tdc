@@ -16,6 +16,8 @@ Only the current private summaries go to `.editorial/stocktwits-current.json` an
 
 The free digest records aggregate reasons when the text classifier abstains on posts from at least ten distinct authors. The reasons distinguish guarded text, an ambiguous subject and a missing directional call tied to the subject. They help locate what the parser missed without retaining a message or author in the diagnostic. Native tags stay separate from text predictions. They never supply a missing prediction. These private measurements do not enter the public social reading, archive or consensus.
 
+The private collector also runs `single-etf-explicit-call-v1` on those same contributors. This comparison accepts a short, complete statement with one explicit fund ticker and attached personal view or expected move. It can read a ticker heading followed by a first-person call. Text and self-tag counts each require ten qualifying authors. The frozen X method remains the baseline. The comparison has no access to the author, market return or platform label when interpreting the text. Agreement with a self-tag is a diagnostic only.
+
 ## Collection and interpretation
 
 ### Private check of market feeds

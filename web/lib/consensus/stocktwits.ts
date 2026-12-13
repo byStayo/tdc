@@ -17,7 +17,7 @@ const funds=Object.keys(listings) as Fund[];
 const day=86_400_000, limit=30, maxPages=20;
 const method="stocktwits-native-single-fund-v1";
 type Stance="upward"|"downward";
-type Contribution={ author:number; at:number; id:number; text:string; tag:Stance|null; cue:LanguageCue; reason:XAbstentionReason|null };
+type Contribution={ author:number; at:number; id:number; text:string; tag:Stance|null; cue:LanguageCue; comparison:LanguageCue; reason:XAbstentionReason|null };
 type State="window"|"end"|"page_limit"|"timeout"|"transport"|"access"|"rate_limited"|"invalid"|"skipped";
 type Frame={ symbol:Fund; cursor:number|null; received:number; pages:number; inside:number;
   observations:Contribution[]; state:State|null; lastAt:number };
@@ -34,6 +34,28 @@ function verifyListing(item:unknown, ticker:Fund) {
   if (s.symbol!==ticker || s.id!==value || s.instrument_class!=="ExchangeTradedFund" ||
       s.exchange!==exchange || s.region!=="US") fail();
 }
+// Private comparison only. Match the whole statement, not an isolated word.
+// This runs on text before aggregation. It never receives a user, tag, price,
+// score or realized outcome and cannot advance the registered X benchmark.
+const comparisonMethod="single-etf-explicit-call-v1";
+function explicitCall(text:string,fund:Fund):LanguageCue {
+  const line=text.replace(/https?:\/\/\S+/gi," ").trim();
+  if (!line || line.length>240 || /[?"“”<>()[\]{};#@]/.test(line)) return "unclassified";
+  const tickers=line.match(/\$[a-z]+/gi);
+  if (tickers?.length!==1 || tickers[0].toUpperCase()!=="$"+fund || line.includes("~")) return "unclassified";
+  const phrase=line.toLowerCase().replace(/\$[a-z]+\b/,"~")
+    .replace(/’/g,"'").replace(/\s+/g," ").replace(/[.!]+$/,"").trim()
+    .replace(/^~\s*[:,–—-]\s*/,"~ ")
+    .replace(/ (?:today|tomorrow|next (?:week|session)|this week|into the close|(?:on |for )?(?:monday|tuesday|wednesday|thursday|friday|tomorrow))$/,"");
+  const view=phrase.match(/^~ (?:(?:i'm|i am|i remain|i'm feeling|it looks|looks|is|remains) )?(?:(?:still|very|now|strongly|leaning) )?(bullish|bearish)$/)?.[1]
+    ?? phrase.match(/^(?:(?:i'm|i am|i remain|i'm feeling) )?(?:(?:still|very|now|strongly|leaning) )?(bullish|bearish)(?: on| for)? ~$/)?.[1];
+  if (view) return view==="bullish" ? "upward" : "downward";
+  const trend=phrase.match(/^(?:i (?:see|think|believe|expect) )?~ (?:is )?(?:going|heading|moving|going to move|goes|heads|will move|will go|will push|to go) (higher|lower|up|down)$/)?.[1];
+  if (trend) return trend==="higher" || trend==="up" ? "upward" : "downward";
+  const move=phrase.match(/^(?:(?:i (?:think|believe) )?~ (?:will|should|is going to)|i expect ~ to) (?:(rise|rally|climb|bounce|recover|break out|go up|(?:finish|close) green)|(fall|drop|decline|sell off|break down|go down|(?:finish|close) red))$/);
+  return move ? move[1] ? "upward":"downward" : "unclassified";
+}
+
 function original(row:Record<string,unknown>,fund:Fund,post:number,at:number):Contribution|null{
   if (row.reshare_message || row.reshare_message_id || row.discussion || row.in_reply_to_message_id ||
       row.retweeted_status || row.quoted_message || row.is_sponsored || row.promoted) return null;
@@ -59,7 +81,7 @@ function original(row:Record<string,unknown>,fund:Fund,post:number,at:number):Co
   const cue=result.cues[fund] ?? "unclassified";
   // An explicit market-wide view may coexist with no call on this fund.
   const reason=cue==="unclassified" ? (result.abstentionReason ?? "noAttachedDirection") : null;
-  return { author:account,at,id:post,text:normalized,tag:tag==="Bullish"?"upward":tag==="Bearish"?"downward":null,cue,reason };
+  return { author:account,at,id:post,text:normalized,tag:tag==="Bullish"?"upward":tag==="Bearish"?"downward":null,cue,reason,comparison:explicitCall(text,fund) };
 }
 
 function accept(frame:Frame,data:unknown,cutoff:number,observedAt:number) {
@@ -106,6 +128,7 @@ function summarize(frame:Frame) {
   }
   const people=new Set<number>();
   const predicted=counts(), cross={upward:counts(),downward:counts()};
+  const compared=counts(), taggedComparison={upward:counts(),downward:counts()};
   const reasons:Record<XAbstentionReason,number>={guardedContext:0,noSingleSubject:0,noAttachedDirection:0};
   let tagged=0,duplicates=0;
   if (usable) for (const r of frame.observations) {
@@ -115,8 +138,9 @@ function summarize(frame:Frame) {
     if (people.has(r.author)) continue;
     people.add(r.author);
     predicted[r.cue]++;
+    compared[r.comparison]++;
     if (r.reason) reasons[r.reason]++;
-    if (r.tag) { tagged++;cross[r.tag][r.cue]++; }
+    if (r.tag) { tagged++;cross[r.tag][r.cue]++;taggedComparison[r.tag][r.comparison]++; }
   }
   return { instrument:frame.symbol,state,complete,pages:frame.pages,received:frame.received,
     withinWindow:usable ? frame.inside : null,originals:usable ? frame.observations.length : null,
@@ -127,6 +151,8 @@ function summarize(frame:Frame) {
     abstentions:predicted.unclassified>=MINIMUM_PARTICIPANTS ? reasons : null,
     taggedParticipants:usable ? tagged : null,
     // This is disagreement with self-applied tags, never the blind benchmark.
+    comparison:people.size>=MINIMUM_PARTICIPANTS
+      ? {text:compared,tagVsText:tagged>=MINIMUM_PARTICIPANTS ? taggedComparison : null} : null,
     tagVsText:tagged>=MINIMUM_PARTICIPANTS ? cross : null };
 }
 
@@ -188,7 +214,7 @@ export async function collectStocktwits(cutoff:string,fetcher:typeof fetch=fetch
   const readings=frames.map(summarize);
   const served=readings.filter(r=>r.participants!==null).length;
   const status=readings.every(r=>r.complete)?"ok":served?"partial":"unavailable";
-  return {method,status,cutoff,expiresAt:new Date(end+day).toISOString(),textMethod:X_STANCE_METHOD,
+  return {method,status,cutoff,expiresAt:new Date(end+day).toISOString(),textMethod:X_STANCE_METHOD,comparisonMethod,
     privateOnly:true,minimum:MINIMUM_PARTICIPANTS,readings} as const;
 }
 

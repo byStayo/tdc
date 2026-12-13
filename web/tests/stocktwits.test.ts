@@ -185,3 +185,55 @@ test("weekday evidence never touches X, Instagram or the following digest and pr
   assert.deepEqual(JSON.parse(await readFile(path,"utf8")),{unchanged:true});
   assert.doesNotMatch(JSON.stringify(summary),/synthetic|participants|body|username/);
 });
+
+test("whole-call comparison catches direct ticker-first statements in either direction for each fund",async()=>{
+  const report=await collectStocktwits(cutoff,async url=>{
+    const d=fixture(url);
+    const fund="$"+d.symbol.symbol;
+    const calls=[
+      fund+", I'm still bullish.", fund+" I'm bearish for tomorrow",
+      fund+" going higher", fund+" heading lower into the close!",
+      "I see "+fund+" moving higher next week", "I see "+fund+" going lower",
+      fund+" is going to rise on Monday", fund+" is going to drop tomorrow",
+      "Still bullish\n"+fund, "Still bearish "+fund,
+      "I think "+fund+" goes higher", fund+" will finish red on Friday.",
+    ];
+    for(const [i,m] of d.messages.entries())m.body=calls[i];
+    // Opposite tags must not alter any prediction.
+    d.messages[0].entities.sentiment={basic:"Bearish"};
+    return response(d);
+  });
+  assert.equal(report.comparisonMethod,"single-etf-explicit-call-v1");
+  for(const r of report.readings){
+    assert.equal(r.participants,12);
+    assert.deepEqual(r.comparison?.text,{upward:6,downward:6,mixed:0,unclassified:0});
+    assert.equal(r.comparison?.tagVsText?.downward.upward,1);
+    assert.equal(r.comparison?.tagVsText?.downward.downward,6);
+    assert.ok(r.text!.unclassified>0,"the frozen reference remains separate");
+  }
+  assert.doesNotMatch(JSON.stringify(report),/going higher|81000|94000|tomorrow|I see/);
+});
+
+test("single-fund comparison cannot turn unqualified prose or a small cohort into explicit calls",async()=>{
+  for(const n of [9,12]){
+    const report=await collectStocktwits(cutoff,async url=>{
+      const d=fixture(url,n), f="$"+d.symbol.symbol;
+      const text=[f+" heading lower?", f+" going higher if yields fall", f+" I am not bullish",
+        f+" it was going higher", "He thinks "+f+" goes higher",f+" was down last Friday",
+        f+" heading higher then lower", "Sold "+f+" going higher", f+" I doubt it goes lower",
+        f+" going higher, maybe", f+" isn't going higher", "Still bullish on bonds "+f];
+      for(const [i,m] of d.messages.entries()){
+        m.body=text[i];if(i>=9)m.entities.sentiment=null;
+      }
+      return response(d);
+    });
+    for(const r of report.readings){
+      assert.equal(r.participants,n);
+      if(n<10)assert.equal(r.comparison,null);
+      else{
+        assert.equal(r.comparison?.tagVsText,null);
+        assert.deepEqual(r.comparison?.text,{upward:0,downward:0,mixed:0,unclassified:12});
+      }
+    }
+  }
+});
