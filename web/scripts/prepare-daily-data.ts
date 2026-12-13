@@ -11,6 +11,7 @@ import { prepareKibotPrimary } from "../lib/consensus/kibot-eod-primary.ts";
 import { prepareFirstRateRanges } from "../lib/consensus/firstrate-ranges.ts";
 import { prepareTltPremarket } from "../lib/consensus/market-history-premarket.ts";
 import { prepareMarketHistoryRanges } from "../lib/consensus/market-history-ranges.ts";
+import { prepareReviewSources } from "../lib/consensus/review-sources.ts";
 import { prepareFirstRate, prepareFirstRatePremarket } from "../lib/consensus/firstrate.ts";
 import { prepareTltClosingTrend } from "../lib/consensus/tlt-close-preparation.ts";
 import { prepareTltBoundaryQualification } from "../lib/consensus/market-history-boundary-preparation.ts";
@@ -99,10 +100,12 @@ try {
       error: error.killed ? "SEC earnings check exceeded 60 seconds"
         : error.stderr?.match(/^Error: (.+)$/m)?.[1] || "SEC earnings check did not complete",
     }));
+  const reviewSources = await prepareReviewSources(PROJECT_ROOT).catch(() => ({ status: "source_unavailable" }));
   const receipt = {
     schemaVersion: 1,
     preparedAt: new Date().toISOString(),
     editorial,
+    reviewSources,
     following,
     consensus,
     issuerRevenue,

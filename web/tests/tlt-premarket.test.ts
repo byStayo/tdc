@@ -12,6 +12,7 @@ import { etfHourSource } from "../lib/consensus/market-history-hourly-access.ts"
 import { durableJSON } from "../lib/publication-storage.ts";
 import { loadTltPremarket, prepareTltPremarket } from "../lib/consensus/market-history-premarket.ts";
 import { tltPremarketClocks, validateTltPremarket } from "../lib/consensus/tlt-premarket-signal.ts";
+import { verifySessionOriginals } from "../lib/consensus/session-signals.ts";
 import { missingSignals } from "../lib/consensus/registry.ts";
 
 const friday = "2026-11-27", monday = "2026-11-30T12:45:00.000Z", nextOpen = "2026-11-30T14:30:00.000Z";
@@ -239,6 +240,9 @@ test("the revised delivery schedule admits an ordinary weekday only after a witn
   assert.equal(receipt.review.method, "tlt-prior-premarket-raw-splits-v2");
   const sample = (await loadTltPremarket(root, at))!;
   validateTltPremarket(sample, at);
+  await verifySessionOriginals(root,[sample],at);
+  await assert.rejects(verifySessionOriginals(root,[{ ...sample, source:{ ...sample.source, sha256:"f".repeat(64) } }],at),
+    /private originals/);
   assert.equal(sample.source.observedAt, "2026-12-14T14:29:59.999Z");
   assert.equal(sample.source.url, "https://getmarkethistory.com/docs/coverage/");
   assert.equal(sample.source.approvedAt, at);

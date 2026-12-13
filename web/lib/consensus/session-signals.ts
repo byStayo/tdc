@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import { exchangeSession } from "./exchange-calendar.ts";
 import { RANGE_FUNDS, rangeInstant, type RangeFund } from "./regular-session-range.ts";
-import { nextPremarketOpen } from "./tlt-premarket-signal.ts";
+import { nextPremarketOpen, TLT_PREMARKET_ID } from "./tlt-premarket-signal.ts";
 import { newYorkDate } from "./time.ts";
 import { loadFreeRegularDaily } from "./free-regular-daily.ts";
 import { loadPriorPremarketEvidence } from "./prior-premarket-evidence.ts";
@@ -142,6 +142,12 @@ export function replaceSessionSignals(signals: Signal[], fresh: Signal[] | undef
 // Reopen immutable native receipts under the publication lock. Public archive
 // verification can reproduce the indicators without access to those files.
 export async function verifySessionOriginals(root: string, signals: Signal[], cutoff: string) {
+  const tlt = signals.find(s => s.id === TLT_PREMARKET_ID && s.status === "available");
+  if (tlt) {
+    const { loadTltPremarket } = await import("./market-history-premarket.ts");
+    if (!isDeepStrictEqual(tlt, await loadTltPremarket(root,cutoff)))
+      throw Error("TLT premarket differs from its four private originals");
+  }
   const declared = signals.filter(s => s.id.startsWith(prefix));
   if (!declared.length) return;
   const rows = await sessionSignals(root, cutoff);

@@ -1,8 +1,32 @@
 {
   "schemaVersion": 1,
-  "reviewedAt": "2026-11-05T18:20:09.531Z",
+  "reviewedAt": "2026-12-13T02:55:17.158Z",
   "reviewer": "Codex subscription editorial review",
   "sources": [
+    {
+      "id": "release-cpi-2026-12-10",
+      "name": "Bureau of Labor Statistics · Consumer Price Index",
+      "url": "https://www.bls.gov/news.release/archives/cpi_12102026.htm",
+      "publishedAt": "2026-12-10T13:30:00.000Z",
+      "retrievedAt": "2026-12-13T02:53:48.512Z",
+      "sha256": "c2695ca1b91c7db17593d57c91713566b9d3a89ad6665a96ca060413f10f7c73"
+    },
+    {
+      "id": "release-fed-2026-12-09",
+      "name": "Federal Reserve · FOMC statement",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261209a.htm",
+      "publishedAt": "2026-12-09T19:00:00.000Z",
+      "retrievedAt": "2026-12-13T02:53:48.759Z",
+      "sha256": "15b43721a57b70287494ae75a8658cd8833e57825c2689140cfd7d8bf7015e7a"
+    },
+    {
+      "id": "release-prod2-2026-12-08",
+      "name": "Bureau of Labor Statistics · Productivity and Costs",
+      "url": "https://www.bls.gov/news.release/archives/prod2_12082026.htm",
+      "publishedAt": "2026-12-08T13:30:00.000Z",
+      "retrievedAt": "2026-12-13T02:53:46.418Z",
+      "sha256": "a11a0c772682941c57a3ed7a758485733bce956f03cc2bc72ba91e20e90953e9"
+    },
     {
       "id": "apple-release",
       "name": "Apple · fourth-quarter release",
@@ -149,6 +173,129 @@
     }
   ],
   "developments": [
+    {
+      "id": "november-consumer-prices",
+      "title": "Gasoline pulled November inflation lower while core prices rose",
+      "facts": "U.S. consumer prices fell 0.1% in November after a 0.4% October rise. Gasoline fell 8.6%, while shelter rose 0.4%. Prices excluding food and energy rose 0.2% for the month. Overall prices were 3.7% higher than a year earlier.",
+      "sourceIds": [
+        "release-cpi-2026-12-10"
+      ],
+      "impacts": [
+        {
+          "instrument": "MARKET",
+          "channel": "Household spending",
+          "interpretation": "Lower fuel bills can free up spending elsewhere. Higher housing costs absorb part of that relief."
+        },
+        {
+          "instrument": "SPY",
+          "channel": "Sector earnings",
+          "interpretation": "Cheaper gasoline can help retailers by leaving shoppers more cash. Fuel producers face a different pricing environment."
+        },
+        {
+          "instrument": "QQQ",
+          "channel": "Long-term yields",
+          "interpretation": "If investors see the fall in gasoline as temporary, the headline decline may have little effect on the discount rates applied to future earnings."
+        },
+        {
+          "instrument": "IWM",
+          "channel": "Local demand",
+          "interpretation": "Small businesses serving households may see changes in discretionary spending sooner than they see changes in rent."
+        },
+        {
+          "instrument": "DIA",
+          "channel": "Input costs",
+          "interpretation": "Lower prices at the pump could ease some transport costs. Contract terms and hedges determine when those savings reach margins."
+        },
+        {
+          "instrument": "TLT",
+          "channel": "Inflation compensation",
+          "interpretation": "A sustained easing in core prices could reduce the extra yield investors require for inflation risk. Shelter continued to push core prices higher."
+        }
+      ],
+      "limitation": "The monthly figures are seasonally adjusted. The annual comparison is unadjusted. A single energy-driven decline gives limited evidence about persistent inflation."
+    },
+    {
+      "id": "december-fomc-decision",
+      "title": "The Fed raised its target range to 4.00%–4.25%",
+      "facts": "On December 9 the Federal Reserve raised its policy rate range by a quarter point. The vote was 12–0. The committee cited strong activity and elevated inflation and kept its policy of maintaining ample bank reserves.",
+      "sourceIds": [
+        "release-fed-2026-12-09"
+      ],
+      "impacts": [
+        {
+          "instrument": "MARKET",
+          "channel": "Credit conditions",
+          "interpretation": "New borrowing can become more expensive as short-term rates rise. The effect on existing loans depends on when their rates reset."
+        },
+        {
+          "instrument": "SPY",
+          "channel": "Financing mix",
+          "interpretation": "Companies with fixed-rate debt can have time before higher financing costs reach earnings. Borrowers with floating-rate loans feel the change sooner."
+        },
+        {
+          "instrument": "QQQ",
+          "channel": "Valuation sensitivity",
+          "interpretation": "A higher discount rate reduces the present value of distant profits. Long-term yields and earnings expectations determine how strongly that affects growth stocks."
+        },
+        {
+          "instrument": "IWM",
+          "channel": "Refinancing costs",
+          "interpretation": "Companies drawing on floating-rate credit lines may face higher interest bills before their next bond maturity."
+        },
+        {
+          "instrument": "DIA",
+          "channel": "Capital spending",
+          "interpretation": "Higher borrowing costs raise the return a business needs to justify equipment purchases, which can affect manufacturers’ order books."
+        },
+        {
+          "instrument": "TLT",
+          "channel": "Yield curve",
+          "interpretation": "The Fed sets a short-term target. Long Treasury yields also respond to expectations for future inflation, growth and the cost of holding long maturities."
+        }
+      ],
+      "limitation": "The decision preceded the November CPI release by one day. The statement leaves the timing and size of any future rate moves open."
+    },
+    {
+      "id": "third-quarter-productivity",
+      "title": "Output grew with hours flat in the third quarter",
+      "facts": "Revised U.S. figures show that nonfarm businesses produced 4.9% more output at an annual rate with hours unchanged. Output per hour rose 4.9% and hourly compensation rose 2.8%. Labor cost per unit of output fell 2.0% at an annual rate but rose 1.8% from a year earlier.",
+      "sourceIds": [
+        "release-prod2-2026-12-08"
+      ],
+      "impacts": [
+        {
+          "instrument": "MARKET",
+          "channel": "Production costs",
+          "interpretation": "When output per hour rises faster than pay, companies can absorb wage increases with less pressure to raise prices."
+        },
+        {
+          "instrument": "SPY",
+          "channel": "Operating margins",
+          "interpretation": "Falling labor cost per unit can support margins where selling prices hold. The national data leave company-level profitability open."
+        },
+        {
+          "instrument": "QQQ",
+          "channel": "Investment returns",
+          "interpretation": "The report provides a benchmark for assessing whether spending on technology translates into more output per hour. It cannot identify the contribution of any one technology."
+        },
+        {
+          "instrument": "IWM",
+          "channel": "Staffing costs",
+          "interpretation": "Smaller employers with little room to raise prices benefit if they can increase sales per hour worked. Productivity gains can vary widely across firms."
+        },
+        {
+          "instrument": "DIA",
+          "channel": "Capacity use",
+          "interpretation": "For large producers, higher output from the same hours can reduce the immediate need for additional shifts. The data cover a broader group than the Dow."
+        },
+        {
+          "instrument": "TLT",
+          "channel": "Growth and inflation",
+          "interpretation": "Productivity growth can ease labor cost pressure while supporting faster economic growth. Those forces can pull long-term yields in different directions."
+        }
+      ],
+      "limitation": "The quarter-to-quarter rates are annualized. The release covers nonfarm businesses across the economy and does not isolate any ETF’s holdings."
+    },
     {
       "id": "boe-november-bank-rate",
       "title": "Bank of England raises Bank Rate to 4%",

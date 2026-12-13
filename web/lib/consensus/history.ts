@@ -549,6 +549,12 @@ export async function publishSnapshot(
     const { current: prior, history: index } = await reconcilePublication(root);
     if (options.expectedCurrentId !== undefined && (prior?.id ?? null) !== options.expectedCurrentId)
       throw new Error("Current edition changed after collection; review a new draft");
+    const newReleases = snapshot.review?.sources.filter(source => source.id.startsWith("release-") &&
+      !prior?.review?.sources.some(verified => digest(source) === digest(verified)));
+    if (newReleases?.length) {
+      const { checkReviewSources } = await import("./review-sources.ts");
+      await checkReviewSources(root, newReleases);
+    }
     if (prior && observationDigest(prior) === observationDigest(snapshot))
       return { changed: false, id: prior.id, sha256: digest(prior) };
     if (prior && snapshot.issuedAt <= prior.issuedAt)

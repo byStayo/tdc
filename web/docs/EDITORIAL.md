@@ -4,6 +4,16 @@ The public application serves a saved market-wide brief and five individual inst
 
 ## 1. Collect official evidence
 
+### Primary release queue
+
+Daily preparation also runs a separate seven-day check for dated [Federal Reserve statements](https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm) and [BLS releases](https://www.bls.gov/schedule/). Use `npm run editorial:releases` to run that check alone. It matches scheduled CPI, producer prices, productivity, employment and job openings to actual archived documents and verifies their release times in New York. The exact documents are saved under `.editorial/release-review/` with private permissions. The source index is `latest.json` in that directory. Each source lists its native SHA-256 and the first time that exact copy was retrieved. A source failure is separate from a week with no release.
+
+For any `needs_review` or `source_changed` item, read the dated document, verify the facts and assess the market and each affected fund separately. Use only the reviewed source metadata and original editorial interpretation in `lib/consensus/reviewed-developments.json`. Keep the twelve-development and twenty-source bounds by retiring superseded entries from the working packet. Preserve sources required by retained items, issuer data, release clocks, venue activity and policy records. The issue archive remains immutable.
+
+Run `npm run editorial:releases -- --verify` to replay the new source receipts offline. A candidate draft includes the packet at collection time. If the packet changes after collection, create and review a new draft before publishing it. The locked publisher verifies every newly referenced intake document before writing the archive. Publication requires editorial review and the usual hash and base edition. The source queue cannot publish, supply a trading direction or change an outcome.
+
+### Official briefing sources
+
 Run from the `web` directory:
 
 ```sh

@@ -58,6 +58,7 @@
     "consensus:finra-private": "node --experimental-strip-types scripts/collect-finra-private.ts",
     "consensus:finra-setup": "python3 scripts/setup-finra.py",
     "editorial:collect": "node --experimental-strip-types scripts/collect-editorial-evidence.ts",
+    "editorial:releases": "node --experimental-strip-types scripts/check-review-sources.ts",
     "editorial:prepare": "node --experimental-strip-types scripts/prepare-daily-data.ts",
     "editorial:feeds": "node --experimental-strip-types scripts/collect-following-feeds.ts",
     "editorial:publish": "node --experimental-strip-types scripts/publish-editorial-brief.ts",
