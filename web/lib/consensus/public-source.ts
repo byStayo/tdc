@@ -47,6 +47,7 @@ function savingsRequest(url:URL) {
   return !!match && url.href===savingsAPI(match[1],match[2]);
 }
 function cftcPrint(input:string) {
+  if (/^https:\/\/www\.cftc\.gov\/files\/dea\/history\/(?:com|fut)_fin_txt_202[2-6]\.zip$/.test(input)) return true;
   const m=/\/(20\d{2})\/(?:futures\/financial_lf|options\/financial_lof)(\d{2})(\d{2})\d{2}\.htm$/.exec(input);
   if(!m)return false;
   const day=m[1]+"-"+m[2]+"-"+m[3];
