@@ -1,3 +1,9 @@
+## December 14 at 6:40 p.m. New York · Slow mobile starts and partial sessions
+
+On production `08254e4`, the December 14 market dialog failed the four-row archive check. Keep the merged early trading rows, move the open-dialog scroll lock to global CSS for both bundlers, and let the progress indicator expire without discarding a pending reader choice. On two cold starts Chrome discarded 5D at 12 seconds and became ready roughly 0.9 and 0.5 seconds later. The revised [startup check](web/scripts/verify-reader-browser.ts) passed eight cases in each of Chrome and WebKit locally. Ten Chrome layout checks reproduced all four fund readings with DIA missing. Seventeen related tests and the 594-module TypeScript check passed. The two DIA charts both covered seven of the twelve quarter-hours. Eight are required.
+
+The pending studio worktree is separate. Check for a new public reader commit before the next approved edition. Run `node --experimental-strip-types scripts/verify-reader-browser.ts --live chrome`, then the WebKit variant and `npm run consensus:verify-early-browser -- --live`. No issue, vote, archive or deployment was changed in this step.
+
 ## December 14 at 6:18 p.m. New York · A free attention series and a rejection control
 
 The [Wikimedia screen](web/docs/CONSENSUS_OPERATIONS.md#information-seeking-before-a-trading-session) used 1,796 days and all 59 monthly totals. The protocol in `f58757f` predates the price join. Python independently checked 6,065 raw and split-only price pairs, the calendar, features, ten fits, hit counts and scores for the same 240 test dates per fund. Adding page views worsened probability error on all five funds. No candidate advances. The owner view checks the original files, panel and report before showing the comparison.

@@ -6,7 +6,6 @@
   font-family:var(--font);
 }
 .sheet::backdrop{background:rgb(7 12 20 / .36);backdrop-filter:blur(8px)}
-:global(html:has(dialog[open])){overflow:hidden}
 .content{display:flex;flex-direction:column;max-height:76dvh;padding:13px 20px 16px}
 .title,.field,.actions,.result,.result a,.sheet button,.actions button{display:flex;align-items:center}
 .title{justify-content:space-between;gap:10px;margin:0 0 8px}

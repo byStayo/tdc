@@ -1,5 +1,10 @@
 # The Daily Consensus completion plan
 
+### December 14 at 6:40 p.m. New York
+
+- [x] Reproduce the public reader omission. Verify the four historical rows, dialog scrolling, a delayed 5D tap and Escape in both mobile browser engines locally.
+- [ ] Verify the partial December 14 table and slow-start interactions on the next approved production build. Reconcile any new studio deployment before publication.
+
 ### December 14 at 6:18 p.m. New York
 
 - [x] Verify that the production learning path accepts the synthetic positive control in isolation. Reject the high-hit, poorly calibrated example. Keep the 300/100/100 and multiplicity rules.

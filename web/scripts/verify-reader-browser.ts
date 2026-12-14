@@ -10,7 +10,7 @@ const site = target === "--live" ? "https://thedailyconsensus.com" : "http://127
 const browser = await (engine === "webkit" ? webkit.launch() : chromium.launch({ channel: "chrome" }));
 let checked = 0;
 
-async function check(path: string, interact: (page: Page) => Promise<void>, verify: (page: Page) => Promise<void>) {
+async function check(path: string, interact: (page: Page) => Promise<void>, verify: (page: Page) => Promise<void>, delayMs = 0) {
   const page = await browser.newPage({ baseURL: site, viewport: { width: 390, height: 664 },
     isMobile: true, hasTouch: true, reducedMotion: "reduce", serviceWorkers: "block" });
   const errors: string[] = [];
@@ -19,6 +19,7 @@ async function check(path: string, interact: (page: Page) => Promise<void>, veri
   const gate = new Promise<void>(resolve => { release = resolve; });
   try {
     page.setDefaultTimeout(45000);
+    if (delayMs) await page.clock.install();
     page.on("pageerror", error => errors.push(error.message));
     await page.route("**/_next/**", async route => {
       if (route.request().resourceType() === "script") {
@@ -32,6 +33,11 @@ async function check(path: string, interact: (page: Page) => Promise<void>, veri
     await interact(page);
     assert.ok(held > 0, "Expected to hold back the app bundle");
     assert.ok(await page.locator("button[data-reader-choice]").count() > 0);
+    if (delayMs) {
+      assert.equal(await page.locator("html[data-reader-wait]").count(), 1);
+      await page.clock.fastForward(delayMs);
+      assert.equal(await page.locator("html[data-reader-wait]").count(), 0);
+    }
     release();
     await page.locator("button[data-reader-choice], html[data-reader-wait]").first().waitFor({ state: "detached" });
     await verify(page);
@@ -45,12 +51,33 @@ async function check(path: string, interact: (page: Page) => Promise<void>, veri
 
 const days = (page: Page, period: number) => page.getByRole("button", { name: new RegExp("^" + period + "D ") });
 try {
+  // The history tab is usable before the app bundle arrives. A partial
+  // session must still expose the four individual rows in the market view.
+  await check("/", page => page.getByRole("tab", { name: "History & learning" }).tap(), async page => {
+    await page.locator('#history-tab[aria-selected="true"]').waitFor();
+    await page.getByRole("button", { name: /Show all \d+ editions/ }).tap();
+    await page.locator('button[data-edition="2026-12-14T13-27-52-107Z"]').tap();
+    await page.locator('#morning-tab[aria-selected="true"]').waitFor();
+    await page.getByRole("tab", { name: "Every signal" }).tap();
+    await page.getByRole("button", { name: "Inspect Before the bell inputs" }).tap();
+    const dialog=page.getByRole("dialog");
+    const table=dialog.getByRole("table", {name:/Early trading · Dec 14, 2026/});
+    await table.waitFor();
+    assert.deepEqual(await table.locator("tbody tr th").allTextContents(), ["SPY","QQQ","IWM","TLT"]);
+    assert.match(await dialog.innerText(), /Missing from the equity comparison · DIA\./);
+    const scrollState=()=>page.evaluate(()=>getComputedStyle(document.documentElement).overflowY);
+    assert.equal(await scrollState(),"hidden");
+    await page.keyboard.press("Escape");
+    await dialog.waitFor({state:"hidden"});
+    assert.notEqual(await scrollState(),"hidden");
+  });
+
   await check("/", page => days(page, 5).tap(), async page => {
     await page.locator('button[aria-label^="5D"][aria-pressed=true]').waitFor();
     assert.equal(new URL(page.url()).searchParams.get("days"), "5");
     await days(page, 1).tap();
     await page.locator('button[aria-label^="1D"][aria-pressed=true]').waitFor();
-  });
+  }, 13000);
   await check("/", async page => {
     await days(page, 5).tap();
     await page.keyboard.press("Escape");

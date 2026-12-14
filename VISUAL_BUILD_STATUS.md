@@ -1,5 +1,13 @@
 # Visual Daily Consensus — active build
 
+## December 14, 6:40 p.m. New York · Reader checks for the next release
+
+The public mobile release at `08254e4` lost the four available rows when DIA failed the December 14 early comparison. This was reproduced on the live site. The integrated checkout restores the four individual readings with the market comparison withheld. It also keeps the reader’s choice when the loading indicator expires. On two slow mobile starts, Chrome received the 5D tap and the page dropped it before the button became interactive.
+
+The updated checkout passed all eight startup scenarios in both Chrome and WebKit with touch emulation. The checks include a 13-second delay on the virtual clock, Escape, replacing a choice, restoring search, selecting a scope and opening edition 67. In that edition, verify that the underlying page stops scrolling while the early table is open and resumes after Escape. Chrome separately checked the exact figures in both themes at five widths. No physical iPhone or production release was involved in this check.
+
+Before the next release, reconcile any new studio changes. Repeat the live startup and early-table checks on the new production commit.
+
 ## December 14, 5:47 p.m. New York · Mobile reading
 
 [Today](https://thedailyconsensus.com/) now opens with a smaller briefing and checks the edition before displaying its source details. The [Research Desk](https://thedailyconsensus.com/research-desk) gives ticker search a full row, keeps Treasury comparisons on the selected date, and lets readers search all four companies in the published filings. [Older archive bookmarks](https://thedailyconsensus.com/research-desk?section=archive&q=Tensions+Rising) carry the search to the Archive. Article URLs stay clean and Back to results restores the search.

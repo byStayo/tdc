@@ -20,7 +20,8 @@ export const metadata: Metadata = {
 };
 const themeInit = `try{var t=localStorage.getItem('tdc-theme');document.documentElement.dataset.theme=t==='light'||(t!=='dark'&&!matchMedia('(prefers-color-scheme: dark)').matches)?'light':'dark'}catch{}`;
 // A reader can tap server-rendered controls before React is listening. Keep
-// one choice until that exact button is ready. Never replay a form action.
+// one choice until that exact button is ready. The indicator can time out on
+// a slow connection without dropping the tap. Never replay a form action.
 const firstChoice = `(()=>{
   const root=document.documentElement;
   let pending,timer;
@@ -31,7 +32,7 @@ const firstChoice = `(()=>{
     pending=null;
     root.removeAttribute("data-reader-wait");
   }
-  addEventListener("pagehide",clear);
+  for(const event of ["pagehide","popstate","hashchange","input"])addEventListener(event,clear,true);
   addEventListener("keydown",e=>{if(e.key==="Escape")clear()},true);
   addEventListener("click",e=>{
     if(!e.isTrusted)return;
@@ -44,10 +45,10 @@ const firstChoice = `(()=>{
     const observer=new MutationObserver(()=>{
       if(pending!==observer)return;
       clear();
-      if(button.isConnected&&!button.form&&url===location.href)button.click();
+      if(button.isConnected&&!button.form&&!button.hasAttribute("data-reader-choice")&&url===location.href)button.click();
     });
     observer.observe(button,{attributeFilter:["data-reader-choice"]});
-    timer=setTimeout(clear,12000);
+    timer=setTimeout(()=>root.removeAttribute("data-reader-wait"),12000);
     pending=observer;
     root.setAttribute("data-reader-wait","");
   },true);
