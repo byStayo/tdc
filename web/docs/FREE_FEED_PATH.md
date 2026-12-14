@@ -2,6 +2,21 @@
 
 ## December 14 checks
 
+### Filed TLT strikes on four dates
+
+The SEC’s [EDGAR guidance](https://www.sec.gov/about/webmaster-frequently-asked-questions) permits use of the public filings. Search form 424B2 from November 23 to December 14 for the ticker and for the fund name. Both searches returned the same 13 documents. Check the exact primary document on each filing’s index, which can differ from the bulk submissions reference to the fee exhibit. For the two Bank of America filings, also verify the guarantor’s linked copy against the issuer’s document. Files accepted on a later date cannot be inputs to the earlier forecast.
+
+| Underlying session | Contract evidence | SEC acceptance day |
+| --- | --- | --- |
+| November 24 | The [first](https://www.sec.gov/Archives/edgar/data/19617/000121390026125342/ea0314022-01_424b2.htm) and [second](https://www.sec.gov/Archives/edgar/data/19617/000121390026125454/ea0314112-01_424b2.htm) JPMorgan notes give both the strike and the same historical price. November 27 is the trade date. | December 1 |
+| December 2 | [Barclays](https://www.sec.gov/Archives/edgar/data/312070/000191870426038443/form424b2.htm) identifies the reference asset and per-share initial value. | December 4 |
+| December 7 | The [preliminary definition](https://www.sec.gov/Archives/edgar/data/1682472/000191870426038048/form424b2.htm) matches the [final terms](https://www.sec.gov/Archives/edgar/data/1682472/000191870426038857/form424b2.htm) on CUSIP, index basket, date and TLT. | December 9 |
+| December 10 | [Wells Fargo](https://www.sec.gov/Archives/edgar/data/72971/000183988226060129/r11279wfc_424b2-41418.htm) defines the starting value separately from the coupon and downside thresholds. | December 14 |
+
+From `web`, `npm run consensus:sec-contract-closes` verifies the six files, their EDGAR indices and the price sources offline. The original receipts stay under `.consensus/private-sec-tlt-contract-closes/dec14/` on the publisher. The [review list](../scripts/sec-tlt-contracts.json) pins each normalized text and acceptance time. On the [private board](../.consensus/private-research/study-progress.html#tlt-filings), all four dates agreed exactly with Market History’s Nasdaq closing execution and were within 15 bp of its separate regular close. The two JPMorgan notes count as one date.
+
+These are contractual references. Fallback terms can apply. No note establishes an opening execution, share basis, final correction record or a public price grant. No new outcomes result from this check.
+
 ### Daily prices and one-minute files for all five ETFs
 
 [Trading-Commodity Guide](https://trading-commodity.com/download/tlt/) delivered every requested table and minute file for SPY, QQQ, IWM, DIA and TLT. The [terms](https://trading-commodity.com/terms/) permit internal analysis and attributed results but preserve third-party rights. The [source policy](https://trading-commodity.com/editorial-policy/) does not name the supplier or resolve the daily opening convention. The [private comparison](TRADING_COMMODITY_REVIEW.md) checks this source automatically during morning preparation.

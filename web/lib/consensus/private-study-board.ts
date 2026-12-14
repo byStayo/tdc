@@ -26,6 +26,7 @@ import { privateJapanStatus } from "./private-japan-status.ts";
 import { privateFilingStatus } from "./private-filing-status.ts";
 import { privateInternationalStatus } from "./private-international-status.ts";
 import { privateArchivePriceStatus } from "./private-archive-price-status.ts";
+import { compareBankCloses } from "./sec-contract-closes.ts";
 import { checkTradingCommodity } from "./trading-commodity.ts";
 import { privatePriceStatus } from "./private-price-status.ts";
 import { privateOptionIntake } from "./family-monitor.ts";
@@ -346,6 +347,22 @@ function renderArchivePrices(report:ArchivePrices) {
     ${t.unresolvedAuction} span the early close on November 27. These groups overlap.
     A full approval needs authorized independent prices and listing checks, including executed auctions for the short session.
     This private comparison creates no outcomes or training data.</p>`;
+}
+
+type ContractRows = Awaited<ReturnType<typeof compareBankCloses>> | "review";
+export function renderContracts(rows: ContractRows) {
+  if (!rows) return "";
+  const title = '<h2 id="tlt-filings">TLT closing prices in SEC filings</h2>';
+  if (rows === "review") return title + "<p>Recheck the source filings, strike dates and closing trades.</p>";
+  const fmt = new Intl.DateTimeFormat("en-US", { timeZone:"UTC", month:"short", day:"numeric" });
+  return title + `<p>Five contracts covered four trading days in 2026. The November 27 contracts used a November 24 price.
+    The filing dates came later.</p>
+    <table aria-label="TLT settlement references"><thead><tr>
+      <th scope="col">Date</th><th scope="col">Notes</th><th scope="col">Nasdaq</th><th scope="col">Regular</th>
+    </tr></thead><tbody>${rows.map(r => `<tr><th scope="row">${text(fmt.format(new Date(r.session)))}</th>
+      <td>${r.contracts}</td><td>${r.executionAgrees?"Exact":"Check"}</td><td>${r.regularWithin15bp?"Within":"Check"}</td></tr>`).join("")}</tbody></table>
+    <p>Nasdaq uses the closing execution. The regular session allows a difference of 15 basis points.
+      Banks may use fallback prices. These filings cannot confirm an opening trade or subsequent corrections.</p>`;
 }
 
 type DownloadCheck = Awaited<ReturnType<typeof checkTradingCommodity>> | "review" | null;
@@ -690,7 +707,7 @@ export function renderOmission(report:Replay["omission"]){
 const stockFields=[["delivery","Stocktwits"],["outlook","Short views"],["claims","Calls with reasons"],
   ["tags","Self-tags"],["tone","Tone vs. tags"]] as const;
 export function renderStudyBoard(progress: Progress, replay: Replay, preview?: InputPreview, intake: Intake = null,
-  social?: Awaited<ReturnType<typeof socialStatus>>, collection: PendingCollection = null, prices:Prices = null, international:International = null, filings:Filings = null, japan:Japan = null, archive:ArchivePrices = null, receipts?:Receipts, prelaunch?:Prelaunch, rules?:TrackedRules, releases?:RevenueProgress, delta:Delta=null, confluence:PrivateConfluence=null, futures:PrivateFutures=null, fifteen:PrivateFifteen=null, hedges:PrivateHedges=null, provider?:ProviderUsage, overseas:PrivateOverseas=null, additions:PrivateAdditions=null, morning:MorningReport=null, revisions:RevisionReport=null, turnover:TurnoverBoard=null, priceQueue:PriceQueue=null, distributions:IssuerCheck=null, flows:PrivateFlowReview=null, extraPrices:DownloadCheck=null, sensitivity:SourceSensitivity=null) {
+  social?: Awaited<ReturnType<typeof socialStatus>>, collection: PendingCollection = null, prices:Prices = null, international:International = null, filings:Filings = null, japan:Japan = null, archive:ArchivePrices = null, receipts?:Receipts, prelaunch?:Prelaunch, rules?:TrackedRules, releases?:RevenueProgress, delta:Delta=null, confluence:PrivateConfluence=null, futures:PrivateFutures=null, fifteen:PrivateFifteen=null, hedges:PrivateHedges=null, provider?:ProviderUsage, overseas:PrivateOverseas=null, additions:PrivateAdditions=null, morning:MorningReport=null, revisions:RevisionReport=null, turnover:TurnoverBoard=null, priceQueue:PriceQueue=null, distributions:IssuerCheck=null, flows:PrivateFlowReview=null, extraPrices:DownloadCheck=null, sensitivity:SourceSensitivity=null, contracts:ContractRows=null) {
   if (priceQueue && priceQueue !== "review" && (priceQueue.edition !== replay.edition || priceQueue.asOf !== replay.asOf))
     throw Error("Price queue belongs to another edition");
   if (revisions && revisions !== "review" && (revisions.edition !== replay.edition || revisions.asOf !== replay.asOf))
@@ -862,6 +879,7 @@ export function renderStudyBoard(progress: Progress, replay: Replay, preview?: I
     ${renderDistributions(distributions)}
     ${renderFlowReview(flows)}
     ${renderArchivePrices(archive)}
+    ${renderContracts(contracts)}
     ${renderPriceComparison(prices)}
     ${renderDownloadCheck(extraPrices)}
     ${renderFifteen(fifteen)}
@@ -912,6 +930,7 @@ async function saveStudyBoard(root: string, pin?: CollectionPin, witness?: Openi
   const revisions=await targetRevisionBoard(root,replay.edition,replay.asOf).catch(()=>"review" as const);
   const morning=await morningHourBoard(root,replay.edition,replay.asOf).catch(()=>"review" as const);
   const archive=await privateArchivePriceStatus(root,replay.asOf).catch(()=>"review" as const);
+  const contracts=await compareBankCloses(root,replay.asOf).catch(()=>"review" as const);
   const extraPrices=await checkTradingCommodity(root).catch(()=>"review" as const);
   const prices=await privatePriceStatus(root,replay.asOf).catch(()=>"review" as const);
   const international = await privateInternationalStatus(root, replay.asOf).catch(() => "review" as const);
@@ -943,7 +962,7 @@ async function saveStudyBoard(root: string, pin?: CollectionPin, witness?: Openi
   await durableJSON(resolve(directory, "directional-panel.json"), replay);
   const target = resolve(directory, "study-progress.html");
   const tmp = target + "." + randomUUID() + ".tmp";
-  await writeFile(tmp, renderStudyBoard(progress,replay,preview,intake,social,collection,prices,international,filings,japan,archive,receipts,prelaunch,rules,releases,delta,confluence,futures,fifteen,hedges,provider,overseas,additions,morning,revisions,turnover,priceQueue,distributions,flows,extraPrices,sensitivity), { flag:"wx", mode:0o600 });
+  await writeFile(tmp, renderStudyBoard(progress,replay,preview,intake,social,collection,prices,international,filings,japan,archive,receipts,prelaunch,rules,releases,delta,confluence,futures,fifteen,hedges,provider,overseas,additions,morning,revisions,turnover,priceQueue,distributions,flows,extraPrices,sensitivity,contracts), { flag:"wx", mode:0o600 });
   try { await rename(tmp,target); await syncDirectory(directory); }
   finally { await unlink(tmp).catch((e: NodeJS.ErrnoException) => { if (e.code !== "ENOENT") throw e; }); }
   const pending=collection?.status==="pending"?collection.rules:null;

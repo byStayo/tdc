@@ -21,6 +21,7 @@
     "consensus:review-december-prices": "node --experimental-strip-types scripts/review-december-prices.ts",
     "consensus:check-bar-revisions": "node --experimental-strip-types scripts/check-market-history-corrections.ts",
     "consensus:check-trade-windows": "node --experimental-strip-types scripts/check-trade-windows.ts",
+    "consensus:sec-contract-closes": "node --experimental-strip-types scripts/check-sec-contract-closes.ts",
     "consensus:listing-check": "node --experimental-strip-types scripts/check-listing-executions.ts",
     "consensus:daily-reference": "node --experimental-strip-types scripts/check-tlt-daily-reference.ts",
     "consensus:regular-daily": "node --experimental-strip-types scripts/collect-free-regular-daily.ts",
