@@ -225,4 +225,26 @@ test("an authorized early training pair must match its native provider and exact
   await assert.rejects(audit,/Approved source disagrees/);
   await save(202,200);
   await assert.rejects(audit,/Approved source disagrees/);
+
+  // A bad QQQ auction must not erase a verified SPY observation. A shared
+  // issuer failure must still stop the replay before any fund can enter.
+  await save(101);
+  const live=(value:unknown)=>put(".consensus/private-firstrate/approved.json",{approval:value,sha256:digest(value)});
+  const badAuction={...approval.symbols[0],symbol:"QQQ",proof:{minuteRepairs:[{session:day,auction:{}}]}};
+  await live({...approval,symbols:[...approval.symbols,badAuction]});
+  assert.equal((await audit()).paired,1);
+  await live({...approval,issuers:approval.issuers.slice(1)});
+  await assert.rejects(audit,/official issuer/);
+
+  // Preserve a valid earlier SPY receipt with the exact requested prices.
+  // A damaged active SPY proof must stay withheld even with that fallback.
+  await mkdir(join(root,".consensus/private-firstrate/approvals"),{mode:0o700});
+  const id=digest({...approval,approvedAt:null});
+  await put(`.consensus/private-firstrate/approvals/${day}-${id}.json`,{approval,sha256:digest(approval)});
+  await live({...approval,symbols:[{...approval.symbols[0],rows:[{...clock,open:0,close:101}]}]});
+  const failed=await audit();
+  assert.equal(failed.paired,0);
+  assert.equal(failed.rules.find(v=>v.id===rule && v.instrument==="SPY")?.reasons.approved_price_unavailable,1);
+  await put(".consensus/private-firstrate/approved.json",{approval,sha256:"f".repeat(64)});
+  await assert.rejects(audit,/approval|receipt/i);
 });

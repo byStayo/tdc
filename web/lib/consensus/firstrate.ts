@@ -320,8 +320,11 @@ export function firstRatePriceEvidence(approval: Approval): PriceEvidence[] {
   return approval.symbols.map(fund => firstRateFundPrices(approval, dates, fund));
 }
 
+// Only a failed primary comparison removes the whole fund. A missing
+// earlier holding interval only removes the affected multi-session pairs.
+type PriceWarning = (message: string, withheldFund?: Symbol) => void;
 async function readApproval(root: string, holdingControls?: Map<Symbol, ReturnType<typeof firstRateControlSeries>>, cutoff?: string,
-  warn?: (message: string) => void) {
+  warn?: PriceWarning) {
   const directory = resolve(root, directoryName);
   if (cutoff !== undefined && (!Number.isFinite(Date.parse(cutoff)) || new Date(cutoff).toISOString() !== cutoff))
     throw new Error("Invalid FirstRate approval cutoff");
@@ -342,7 +345,7 @@ async function readApproval(root: string, holdingControls?: Map<Symbol, ReturnTy
   }
   if (!stored) return null;
   const approval = stored.approval;
-  if (holdingControls) firstRateApprovalCalendar(approval);
+  if (holdingControls || warn) firstRateApprovalCalendar(approval);
   async function verifyFund(fund: ApprovedSymbol) {
     const asOf = approval.approvedAt;
     const current = firstRateHoldingSource(fund.proof, asOf);
@@ -382,13 +385,13 @@ async function readApproval(root: string, holdingControls?: Map<Symbol, ReturnTy
     try { await verifyFund(fund); verified.push(fund); }
     catch (error) {
       if (!warn) throw error;
-      warn(`FirstRate ${fund.symbol} withheld because its current independent price or auction receipt did not verify.`);
+      warn(`FirstRate ${fund.symbol} withheld because its current independent price or auction receipt did not verify.`, fund.symbol);
     }
   }
   return warn && approval.symbols && verified.length !== approval.symbols.length ? { ...approval, symbols: verified } : approval;
 }
 
-export async function loadFirstRatePrices(root: string, cutoff = new Date().toISOString(), warn?: (message: string) => void) {
+export async function loadFirstRatePrices(root: string, cutoff = new Date().toISOString(), warn?: PriceWarning) {
   const controls = new Map<Symbol, ReturnType<typeof firstRateControlSeries>>();
   const approval = await readApproval(root, controls, cutoff, warn);
   if (!approval?.symbols?.length) return [];
@@ -401,7 +404,7 @@ export async function loadFirstRatePrices(root: string, cutoff = new Date().toIS
       return [{ ...prices, confirmedHoldingPeriods: confirmedHoldingPeriods(dates, rows, reference.references, cash, prices.sessions) }];
     } catch (error) {
       if (!warn) throw error;
-      warn(`FirstRate ${fund.symbol} withheld because its regular-session prices or corporate adjustments did not verify.`);
+      warn(`FirstRate ${fund.symbol} withheld because its regular-session prices or corporate adjustments did not verify.`, fund.symbol);
       return [];
     }
   });
@@ -435,9 +438,11 @@ export function firstRateTechnicalSignals(approval: Approval, cutoff: string) {
   }), cutoff);
 }
 
-export async function loadFirstRateTechnicals(root: string, cutoff: string) {
-  const approval = await readApproval(root, undefined, cutoff);
-  return approval ? firstRateTechnicalSignals(approval, cutoff) : [];
+export async function loadFirstRateTechnicals(root: string, cutoff: string, warn?: PriceWarning) {
+  // Validate the common approval before pruning a damaged symbol. The
+  // market reading still requires all four independently verified members.
+  const approval = await readApproval(root, undefined, cutoff, warn);
+  return approval?.symbols.length ? firstRateTechnicalSignals(approval, cutoff) : [];
 }
 
 const premarketPolicy = "firstrate-premarket-minute-to-five-v1";

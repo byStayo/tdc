@@ -167,7 +167,8 @@ export async function recordTltSettlement(root: string, review: TltSettlementRev
   return tltSettlementPriceEvidence(root, saved.review, saved.reviewedAt);
 }
 
-export async function loadReviewedTltSettlements(root: string, asOf: string, warn: (message: string) => void, minimumThrough?: string) {
+export async function loadReviewedTltSettlements(root: string, asOf: string, warn: (message: string) => void,
+  minimumThrough?: string, purpose: "settle" | "verify-frozen" = "settle") {
   const folder = resolve(directory(root), "settlements"), entriesWithProof: ReviewedTltSettlement[] = [];
   let entries;
   try { entries = await readdir(folder); }
@@ -175,7 +176,10 @@ export async function loadReviewedTltSettlements(root: string, asOf: string, war
   for (const name of entries.sort().reverse()) {
     const match = /^(\d{4}-\d\d-\d\d)_(\d{4}-\d\d-\d\d)_([a-f0-9]{64})\.json$/.exec(name);
     if (!match || (minimumThrough && match[1] < minimumThrough) ||
-        entriesWithProof.some(({ prices }) => prices.sessions[0].session <= match[2] && prices.sessions.at(-1)!.session >= match[1])) continue;
+        // A wider window can include a distribution that changes the earlier
+        // cents. Only exact comparisons to existing ledger rows need both.
+        (purpose === "settle" && entriesWithProof.some(({ prices }) =>
+          prices.sessions[0].session <= match[2] && prices.sessions.at(-1)!.session >= match[1]))) continue;
     try {
       const entry = await readResearchReceipt<StoredSettlement>(resolve(folder, name)), review = entry?.review;
       if (!entry || !review || review.windowFrom !== match[2] || review.windowThrough !== match[1] || digest(review) !== match[3] ||

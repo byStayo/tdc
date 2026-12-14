@@ -10,7 +10,7 @@ import { replayLicensedSettlement, loadApprovedMarketParquetPrices, type License
 import { KIBOT_SUBSCRIBER_EOD_SOURCE } from "./kibot-eod-disclosure.ts";
 import { readKibotPrimarySession } from "./kibot-eod-primary.ts";
 import { MARKETPARQUET_SOURCE } from "./marketparquet.ts";
-import { loadTltSettlement, MARKET_HISTORY_SOURCE } from "./market-history-settlement.ts";
+import { loadReviewedTltSettlements, MARKET_HISTORY_SOURCE } from "./market-history-settlement.ts";
 import { PROSPECTIVE_MINIMUM, readReservations, type EvaluationReservation } from "./learning-audit.ts";
 import { PUBLIC_OUTCOME_INDEX, PRIVATE_OUTCOME_LEDGER, EVALUATION_RELEASE_STATE, validateOutcomeIndex } from "./outcome-ledger.ts";
 import { assertEvaluationReleaseState } from "./evaluation-transaction.ts";
@@ -271,6 +271,7 @@ export async function readApprovedLabels(root: string, requests: Request[], inde
   const { ledgerSha256: seal } = await completedOutcomeWriteSeals(root,transaction,digest(index));
   const captured = await verifiedOutcomeSlots(resolve(root,PRIVATE_OUTCOME_LEDGER),seal,index.length,new Set(requests.map(r=>r.slot)));
   const result = new Map<number, Pair>(), providers = new Map<string, Promise<PriceEvidence[]>>();
+  const withheldFirstRate = new Set<Instrument>();
   const allowedKibotDates = new Map<Instrument, Set<string>>();
   for (const r of requests) {
     const symbol = r.identity.instrument;
@@ -285,7 +286,10 @@ export async function readApprovedLabels(root: string, requests: Request[], inde
         const path=resolve(root,".consensus/private-firstrate/approved.json");
         const first=await readResearchReceipt<{approval:{approvedAt:string};sha256:string}>(path);
         if (!first || !isInstant(first.approval.approvedAt)) return [];
-        const rows=await loadFirstRatePrices(root,asOf);
+        const rows=await loadFirstRatePrices(root,asOf,(message,blocked)=>{
+          if (blocked) withheldFirstRate.add(blocked);
+          console.warn(message);
+        });
         const last=await readResearchReceipt<{sha256:string}>(path);
         if (last?.sha256!==first.sha256) throw Error("FirstRate approval changed during prospective evaluation");
         return rows;
@@ -294,7 +298,8 @@ export async function readApprovedLabels(root: string, requests: Request[], inde
         prices = readKibotPrimarySession(root, request.identity.instrument, request.session, asOf,
           allowedKibotDates.get(request.identity.instrument)!).then(row => row ? [row] : []).catch(() => []);
       else if (source === MARKETPARQUET_SOURCE) prices = loadApprovedMarketParquetPrices(root,asOf);
-      else prices = loadTltSettlement(root,asOf,()=>{});
+      else prices = loadReviewedTltSettlements(root,asOf,()=>{},undefined,"verify-frozen")
+        .then(entries=>entries.map(entry=>entry.prices));
       providers.set(key,prices);
     }
     return prices;
@@ -312,6 +317,11 @@ export async function readApprovedLabels(root: string, requests: Request[], inde
     // These are the production offline readers. The paid archive reader verifies owner
     // entitlement, authorized captures, issuer actions and independent comparisons.
     const official = await sourcePrices(source, r);
+    // An intact sibling can still be paired. A fund that failed the primary
+    // replay cannot re-enter via an earlier, differently adjusted archive.
+    if (source===FIRST_RATE_SOURCE && withheldFirstRate.has(r.identity.instrument)) {
+      result.set(r.slot,{status:"approved_price_unavailable"}); continue;
+    }
     const targetBars = (prices: PriceEvidence[]) => prices.filter(p=>p.instrument===r.identity.instrument &&
       p.source===source && p.adjustment===OUTCOME_PRICE_BASIS && p.expectedSessions.includes(r.session))
       .flatMap(p=>p.sessions.filter(b=>b.session===r.session && b.openAt===r.openAt && b.closeAt===r.closeAt));

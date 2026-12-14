@@ -14,7 +14,7 @@ import { nasdaqDaily } from "../lib/consensus/kibot-session-witnesses.ts";
 import { KIBOT_PRICE_CITATION, kibotHistorySource, parseKibotDaily } from "../lib/consensus/kibot.ts";
 import { tltHourSource } from "../lib/consensus/market-history-hourly-access.ts";
 import { contiguousTltWindows } from "../lib/consensus/market-history-boundaries.ts";
-import { MARKET_HISTORY_SOURCE, recordTltSettlement, tltSettlementPriceEvidence, type TltSettlementReview } from "../lib/consensus/market-history-settlement.ts";
+import { MARKET_HISTORY_SOURCE, loadReviewedTltSettlements, recordTltSettlement, tltSettlementPriceEvidence, type TltSettlementReview } from "../lib/consensus/market-history-settlement.ts";
 import { defaultEvaluationPrices } from "../lib/consensus/marketparquet-settlement.ts";
 import { loadTltClosingTrend, prepareTltClosingTrend } from "../lib/consensus/tlt-close-preparation.ts";
 import { outcomeIndex } from "../lib/consensus/outcome-ledger.ts";
@@ -106,6 +106,28 @@ test("qualified dated originals feed the normal evaluator after replay and only 
   assert.equal(evaluateOutcome(snapshot, evidence, "weekly", asOf), null);
   assert.deepEqual(Object.keys(outcomeIndex([outcome])[0]).sort(), ["engineVersion", "horizon", "instrument", "snapshotId"]);
   assert.deepEqual(warnings, []);
+});
+
+test("frozen TLT prices can replay their sealed subwindow across a later cash payment",async t=>{
+  const root=await mkdtemp(join(tmpdir(),"tlt-frozen-"));
+  t.after(()=>rm(root,{recursive:true,force:true}));
+  const {dir,review}=await fixture(root);
+  const prior={...review,windowThrough:days[0],controls:review.controls.slice(0,1)};
+  const earlier="2026-11-03T02:59:00.000Z";
+  await sealHistorical(dir,prior,earlier);
+  await sealHistorical(dir,review,asOf);
+  const warn=(message:string)=>assert.fail(message);
+  const before=await loadReviewedTltSettlements(root,earlier,warn,undefined,"verify-frozen");
+  assert.deepEqual(before.map(r=>r.prices.sessions[0].open),[100]);
+  const current=await loadReviewedTltSettlements(root,asOf,warn);
+  assert.equal(current.length,1);
+  assert.ok(current[0].prices.sessions[0].open < 100);
+  const frozen=await loadReviewedTltSettlements(root,asOf,warn,undefined,"verify-frozen");
+  assert.deepEqual(frozen,[...current,...before]);
+  const reduced=await loadReviewedTltSettlements(root,asOf,warn,days[1],"verify-frozen");
+  assert.deepEqual(reduced,current);
+  await rm(join(dir,"settlements",[prior.windowThrough,prior.windowFrom,digest(prior)].join("_")+".json"));
+  assert.deepEqual(await loadReviewedTltSettlements(root,asOf,warn,undefined,"verify-frozen"),current);
 });
 
 test("incomplete, mixed, stale, anonymous or changed source originals cannot enter settlement", async t => {
