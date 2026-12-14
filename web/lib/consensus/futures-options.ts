@@ -1,4 +1,7 @@
 import { createHash } from "node:crypto";
+import { isDeepStrictEqual } from "node:util";
+import { termNames } from "./futures-accounts.ts";
+import { replayPublicOriginal, retainPublicOriginal } from "./public-original-receipt.ts";
 import { publicDate } from "../public-normalization.ts";
 import type { PublicDocument } from "./calendars.ts";
 import { sourceFailureKind } from "./source-failure.ts";
@@ -61,7 +64,8 @@ function baseSignal(contract: Contract, retrievedAt: string): Signal {
   };
 }
 
-function latestPair(rows: Record<string, unknown>[], contract: Contract, cutoff: string) {
+const week=7*86_400_000;
+function recentPairs(rows: Record<string, unknown>[], contract: Contract, cutoff: string) {
   const matching = rows.filter(row => row.cftc_contract_market_code === contract.code);
   const normalized = matching.map(row => {
     const timestamp = row.report_date_as_yyyy_mm_dd;
@@ -80,20 +84,27 @@ function latestPair(rows: Record<string, unknown>[], contract: Contract, cutoff:
       throw new Error("Invalid CFTC open-interest record");
     return { date, kind, name, units, interest };
   });
-  const date = normalized.map(row => row.date).sort().at(-1);
-  const newest = normalized.filter(row => row.date === date);
-  const unique = [...new Map(newest.map(row => [JSON.stringify(row), row])).values()];
-  const futures = unique.find(row => row.kind === "FutOnly");
-  const combined = unique.find(row => row.kind === "Combined");
-  if (unique.length !== 2 || !futures || !combined || futures.name !== combined.name ||
-      futures.units !== combined.units || combined.interest < futures.interest)
-    throw new Error("CFTC open-interest pair is incomplete or inconsistent");
-  return { date: futures.date, futures: futures.interest, combined: combined.interest };
+  const dates = [...new Set(normalized.map(row=>row.date))].sort().slice(-2);
+  if (!dates.length) throw Error("Missing CFTC open interest");
+  // Holidays or missing weeks never turn a longer change into a weekly one.
+  if(dates.length===2 && Date.parse(dates[1])-Date.parse(dates[0])!==week)dates.shift();
+  const [title,basis]=contract.code==="043602"
+    ? ["UST 10Y NOTE - CHICAGO BOARD OF TRADE",termNames.TLT[1]] : termNames[contract.symbol];
+  return dates.map(date=>{
+    const selected=normalized.filter(r=>r.date===date);
+    const future=selected.find(r=>r.kind==="FutOnly");
+    const both=selected.find(r=>r.kind==="Combined");
+    if(selected.length!==2 || !future || !both || selected.some(r=>r.units!==basis||r.name!==title) ||
+       both.interest<future.interest)
+      throw Error("CFTC open-interest pair is incomplete or inconsistent");
+    return {date,futures:future.interest,combined:both.interest,value:both.interest-future.interest};
+  });
 }
 
 export async function collectFuturesOptions(
   read: (url: string) => Promise<PublicDocument>,
   now = () => new Date().toISOString(),
+  archiveRoot?:string,
 ): Promise<Signal[]> {
   let doc: PublicDocument;
   let rows: Record<string, unknown>[];
@@ -107,20 +118,22 @@ export async function collectFuturesOptions(
         data.some(row => !row || typeof row !== "object" || Array.isArray(row)))
       throw new Error("Invalid CFTC response");
     rows = data;
+    if(archiveRoot)await retainPublicOriginal(archiveRoot,"cftc-option-interest",url.href,doc);
   } catch (error) {
     return contracts.map(contract => ({ ...baseSignal(contract, now()), failureKind: sourceFailureKind(error) }));
   }
   return contracts.map(contract => {
     const base = baseSignal(contract, doc.retrievedAt);
     try {
-      const { date, futures, combined } = latestPair(rows, contract, doc.retrievedAt);
-      const value = combined - futures;
+      const pairs=recentPairs(rows,contract,doc.retrievedAt);
+      const {date,value}=pairs.at(-1)!;
       return {
         ...base,
         status: "available",
         summary: `${value.toLocaleString("en-US")} futures equivalents from options on ${date}.`,
-        series: [{ date, value }],
-        metrics: [value, futures, combined].map((value, i) => ({ label: labels[i], value, unit, date })),
+        series: pairs.map(({date,value})=>({date,value})),
+        metrics: pairs.flatMap(({date,value,futures,combined})=>
+          [value,futures,combined].map((value,i)=>({label:labels[i],value,unit,date}))),
         source: { ...base.source, observedAt: date, sha256: doc.sha256 },
       };
     } catch {
@@ -144,13 +157,41 @@ export function validateFuturesOptions(signal: Signal): void {
       throw new Error("Unavailable CFTC options signal contains values");
     return;
   }
-  const [contribution, futures, combined] = metrics;
   const date = source.observedAt;
   if (signal.status !== "available" || !date || publicDate(date) !== date || date > source.retrievedAt.slice(0, 10) || !source.sha256 ||
-      series.length !== 1 || metrics.length !== labels.length ||
-      series[0].date !== date || series[0].value !== contribution.value ||
-      metrics.some((metric, i) => metric.date !== date || metric.unit !== unit || metric.label !== labels[i] ||
-        !Number.isSafeInteger(metric.value) || metric.value < 0) ||
-      futures.value <= 0 || combined.value - futures.value !== contribution.value)
-    throw new Error("Invalid saved CFTC options comparison");
+      ![1,2].includes(series.length) || metrics.length!==series.length*labels.length ||
+      series.at(-1)?.date!==date || (series.length===2 && Date.parse(date)-Date.parse(series[0].date)!==week))
+    throw new Error("Invalid saved CFTC options period");
+  for(const [i,point] of series.entries()){
+    const entries=metrics.slice(i*3,i*3+3);
+    const [contribution,futures,combined]=entries;
+    if(publicDate(point.date)!==point.date||point.value!==contribution.value||
+       entries.some((metric,j)=>metric.date!==point.date||metric.unit!==unit||metric.label!==labels[j]||
+         !Number.isSafeInteger(metric.value)||metric.value<0)||
+       futures.value<=0||combined.value-futures.value!==contribution.value)
+      throw new Error("Invalid saved CFTC options comparison");
+  }
+}
+
+// Each two-date comparison belongs to one unmodified table. The database may
+// revise earlier weeks, so both observations must come from this same delivery.
+export async function verifyOptionInterest(root:string,signals:Signal[],cutoff:string){
+  const comparisons=signals.filter(s=>s.id.startsWith(prefix)&&s.series.length>1);
+  const bundles=new Map<string,Signal[]>();
+  for(const item of comparisons){
+    validateFuturesOptions(item);
+    const {retrievedAt,sha256}=item.source;
+    if(!sha256||retrievedAt>cutoff)throw Error("CFTC option evidence arrived after cutoff");
+    const key=retrievedAt+":"+sha256;
+    let retained=bundles.get(key);
+    if(!retained){
+      const text=await replayPublicOriginal(root,"cftc-option-interest",url.href,{receivedAt:retrievedAt,sourceHash:sha256});
+      retained=await collectFuturesOptions(async()=>({text,retrievedAt,sha256}),()=>cutoff);
+      bundles.set(key,retained);
+    }
+    const expected=retained.find(s=>s.id===item.id);
+    if(!expected||!isDeepStrictEqual(expected.series,item.series)||!isDeepStrictEqual(expected.metrics,item.metrics)||
+       expected.summary!==item.summary||expected.shortLabel!==item.shortLabel)
+      throw Error("CFTC option inputs differ from the retained original");
+  }
 }

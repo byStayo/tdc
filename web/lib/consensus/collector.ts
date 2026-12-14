@@ -921,7 +921,7 @@ export async function collectSnapshot(
     collectTaiwanForPublication((url) => publicText(url, fetcher), undefined, archiveRoot),
     collectAnalystRatings((url) => publicText(url, fetcher), undefined, previous, archiveRoot),
     collectEtfFlows((url) => publicText(url, fetcher), undefined, archiveRoot),
-    collectFuturesOptions((url) => publicText(url, fetcher)),
+    collectFuturesOptions((url) => publicText(url, fetcher),undefined,archiveRoot),
     collectEtfiqRetailOrders((url) => publicText(url, fetcher)),
     collectSecMidas((url) => publicText(url, fetcher), fetcher, previous?.signals),
     optionReceiptDirectory ? collectOptionActivity(optionReceiptDirectory, fetcher, new Date().toISOString(), previous?.optionActivity).catch((error: Error) => {
@@ -952,6 +952,12 @@ export async function collectSnapshot(
       archiveRoot ? join(archiveRoot, ".consensus/private-bls-payroll-news/current-collector") : undefined),
     collectInflationAndMoney(fetcher, archiveRoot),
   ]);
+  const {attachOptionPrints,latestOnly}=await import("./option-interest-proof.ts");
+  let verifiedInterest=latestOnly(futuresOptions);
+  if(archiveRoot && futuresOptions.some(s=>s.series.length===2)){
+    try{verifiedInterest=await attachOptionPrints(archiveRoot,institutions,futuresOptions,fetcher);}
+    catch{console.warn("Weekly options comparison withheld. Check both CFTC formats and the two report dates.");}
+  }
   const issuedAt = new Date().toISOString(),
     signals = [
       ...economic,
@@ -976,7 +982,7 @@ export async function collectSnapshot(
       ...missingSignals(issuedAt),
       // Match the scoped addition's position so a full refresh cannot create
       // an edition solely by moving otherwise identical source evidence.
-      ...futuresOptions,
+      ...verifiedInterest,
       ...volatility,
       ...etfFlows,
       analystRatings,

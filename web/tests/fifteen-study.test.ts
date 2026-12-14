@@ -144,3 +144,59 @@ test("only a confirmed free account can request earlier raw pages and each page 
   assert.match(doc.path,/start=2024-01-01&end=2024-12-31/);
   assert.doesNotMatch(JSON.stringify(doc),/omit|cookie|authorization/);
 });
+
+test("earlier edges must agree on all overlapping observations including the last day",async()=>{
+  const {compareEdges}=await import("../lib/consensus/fifteen-premarket.ts");
+  const end=Date.parse("2024-12-30T14:30:00Z");
+  const series=new Map(Array.from({length:10},(_,i)=>[end-i*86400000,1+i]));
+  assert.equal(compareEdges(series,new Map(series),"UTC+09:30"),10);
+  assert.throws(()=>compareEdges(series,new Map(series).set(end,1.01),"UTC+09:30"),/disagree/);
+  const missing=new Map(series);
+  missing.delete(end);
+  assert.throws(()=>compareEdges(series,missing,"UTC+09:30"),/disagree/);
+  const short=new Map([...series].slice(0,7));
+  assert.throws(()=>compareEdges(short,short,"UTC+09:30"),/Incomplete/);
+});
+test("an earlier map is specific to the requested New York date and fund",()=>{
+  const key="earlier-2024-02";
+  const data={start:"2024-02-01T09:00:00Z",end:"2024-02-01T14:29:00Z",ticker:"SPY",dataset:"stocks/us",
+    feed:"consolidated",timeframe:"1m",hours:"extended",bars:330,present:330,breaks:[],reliable:true,witness:"iex",
+    missing:{traded:0,reasons:{},this_ticker:0,venue_break:0,market_wide:0},ranges:[]};
+  const doc=fake(JSON.stringify(data),key);
+  const map=coverageMap(doc,"SPY",key);
+  assert.deepEqual(activeTime(map,"2024-02-01"),{active:330,first:"2024-02-01T09:00:00.000Z",last:"2024-02-01T14:29:00.000Z"});
+  assert.throws(()=>activeTime(map,"2024-02-02"),/Missing/);
+  assert.throws(()=>coverageMap(doc,"QQQ",key),/Unverified/);
+  assert.throws(()=>coverageMap(fake(JSON.stringify({...data,ticker:"TLT"}),key),"SPY",key),/minute map/);
+});
+
+test("the dashboard withholds forecasts if the owner-only packet is incomplete or has been edited",async()=>{
+  const {privateFifteenStatus,renderFifteen}=await import("../lib/consensus/private-fifteen-status.ts");
+  const {mkdir,mkdtemp,rm,writeFile}=await import("node:fs/promises");
+  const {tmpdir}=await import("node:os");
+  const {join}=await import("node:path");
+  const root=await mkdtemp(join(tmpdir(),"test-dc-fifteen-"));
+  try{
+    assert.equal(renderFifteen(await privateFifteenStatus(root)),"");
+    const path=join(root,".consensus/private-research/fifteen-v1");
+    await mkdir(path,{recursive:true,mode:0o700});
+    assert.equal(await privateFifteenStatus(root),"review");
+    await writeFile(join(path,"comparison.json"),'{"results":["<script>bad</script>"]}',{mode:0o600});
+    const html=renderFifteen(await privateFifteenStatus(root));
+    assert.match(html,/Verify the original inputs/);
+    assert.doesNotMatch(html,/passed|<script|<table|cf-plot/);
+  }finally{await rm(root,{recursive:true,force:true});}
+});
+
+test("total options activity can change even if the asset manager net does not",async()=>{
+  const {changeInInterest}=await import("../lib/consensus/fifteen-interest.ts");
+  const positions=(interest:number)=>({label:"DJIA",units:"$5",interest,net:7});
+  const prior={date:"2025-02-04",futures:positions(200),combined:positions(210)};
+  const now={date:"2025-02-11",futures:positions(150),combined:positions(165)};
+  assert.equal(changeInInterest(prior,now),5/150);
+  assert.equal(changeInInterest(prior,{...now,combined:positions(151)}),-9/150);
+  assert.throws(()=>changeInInterest(prior,{...now,date:"2025-02-18"}),/Noncomparable/);
+  assert.throws(()=>changeInInterest(prior,{...now,combined:positions(149)}),/Noncomparable/);
+  assert.throws(()=>changeInInterest(prior,{...now,futures:{...now.futures,units:"$10"}}),/Noncomparable/);
+  assert.throws(()=>changeInInterest(prior,{...now,combined:{...now.combined,label:"Other"}}),/Noncomparable/);
+});

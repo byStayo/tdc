@@ -37,6 +37,10 @@ const {verifyManagerOriginals}=await import("../lib/consensus/manager-source.ts"
 await verifyManagerOriginals(root,draft.signals,draft.cutoff);
 const {verifyFuturesAccounts}=await import("../lib/consensus/futures-source.ts");
 await verifyFuturesAccounts(root,draft.signals,draft.cutoff);
+const {verifyOptionInterest}=await import("../lib/consensus/futures-options.ts");
+await verifyOptionInterest(root,draft.signals,draft.cutoff);
+const {verifyOptionPrints}=await import("../lib/consensus/option-interest-proof.ts");
+await verifyOptionPrints(root,draft.signals,draft.cutoff);
 const {verifyJoltsOriginals}=await import("../lib/consensus/jolts-source.ts");
 await verifyJoltsOriginals(root,draft.signals,draft.cutoff);
 const {verifyProjectionOriginals}=await import("../lib/consensus/fed-projections-source.ts");

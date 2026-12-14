@@ -55,6 +55,7 @@ import DirectionalPanel from "./DirectionalPanel";
 import { directionalPanel } from "@/lib/consensus/directional-panel";
 import CommunityPanel from "./CommunityPanel";
 import ManagerPositions from "./ManagerPositions";
+import { combinedReportUrl } from "@/lib/consensus/option-report-url";
 import FuturesPositions from "./FuturesPositions";
 import RetailOutlook from "./RetailOutlook";
 import GuidancePanel from "./GuidancePanel";
@@ -287,7 +288,7 @@ function FuturesOptions({ signals, reference, onInspect }: { signals: Signal[]; 
   const rows = signals.filter(signal => signal.id.startsWith("tff-options-"));
   if (!rows.length) return null;
   return (
-    <section className={styles.panel} aria-label="Futures options positioning">
+    <section className={`${styles.panel} ${styles.interestPanel}`} aria-label="Futures options positioning">
       <div className={styles.panelHead}>
         <div><span className={styles.eyebrow}>WEEKLY CFTC REPORT</span><h3>Futures options positioning</h3></div>
         <button onClick={onInspect} aria-label="Inspect CFTC futures options sources"><ArrowUpRight size={18} /></button>
@@ -295,7 +296,8 @@ function FuturesOptions({ signals, reference, onInspect }: { signals: Signal[]; 
       <p className={styles.panelSubtitle}>Options contribution to open interest, in futures equivalents</p>
       <dl className={styles.futuresOptionsRows}>
         {rows.map(signal => {
-          const point = signal.series[0];
+          const point = signal.series.at(-1), previous = signal.series.at(-2);
+          const change = point && previous ? point.value - previous.value : null;
           const status = effectiveStatus(signal, reference);
           return (
             <div key={signal.id}>
@@ -303,6 +305,10 @@ function FuturesOptions({ signals, reference, onInspect }: { signals: Signal[]; 
               <dd>
                 <strong>{point ? number(point.value, 0) : "Unavailable"}</strong>
                 {point && <span>{datedYear(point.date)}{status === "stale" ? " · Stale" : ""}</span>}
+                {previous && change !== null && <span className={styles.futuresWeek}>
+                  <b>{change > 0 ? "+" : ""}{number(change, 0)}</b> since {datedYear(previous.date)}
+                  <span>Previous {number(previous.value, 0)}</span>
+                </span>}
                 {signal.collectionNote && <p className={styles.finePrint}>{signal.collectionNote}</p>}
               </dd>
             </div>
@@ -310,6 +316,10 @@ function FuturesOptions({ signals, reference, onInspect }: { signals: Signal[]; 
         })}
       </dl>
       <p className={styles.finePrint}>CFTC converts options to futures equivalents using exchange delta factors. Changes can reflect both positions and deltas. ETF option chains and implied volatility have separate coverage.</p>
+      {rows[0].optionInterestReports && <div className={styles.futuresLinks}>
+        {rows[0].optionInterestReports.map(r=><a key={r.date} href={combinedReportUrl(r.date)}>
+          Combined report · {datedYear(r.date)} <ArrowUpRight size={14} aria-hidden /></a>)}
+      </div>}
     </section>
   );
 }

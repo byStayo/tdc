@@ -1,4 +1,5 @@
 import { publicDate } from "../public-normalization.ts";
+import { combinedReportUrl } from "./option-report-url.ts";
 import { originalReportUrl } from "./cftc-release-clocks.ts";
 import {danishSourceURL} from "./danish-households.ts";
 import {savingsAPI} from "./treasury-savings-point.ts";
@@ -46,10 +47,10 @@ function savingsRequest(url:URL) {
   return !!match && url.href===savingsAPI(match[1],match[2]);
 }
 function cftcPrint(input:string) {
-  const m=/\/(20\d{2})\/futures\/financial_lf(\d{2})(\d{2})\d{2}\.htm$/.exec(input);
+  const m=/\/(20\d{2})\/(?:futures\/financial_lf|options\/financial_lof)(\d{2})(\d{2})\d{2}\.htm$/.exec(input);
   if(!m)return false;
   const day=m[1]+"-"+m[2]+"-"+m[3];
-  return publicDate(day)===day&&input===originalReportUrl(day);
+  return publicDate(day)===day&&(input===originalReportUrl(day)||input===combinedReportUrl(day));
 }
 export function safeURL(input: string): string {
   const url = new URL(input);

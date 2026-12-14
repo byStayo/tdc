@@ -43,6 +43,7 @@ import {twEquityId,twBondId,validateTwInstitutions} from "./tw-institution-point
 import {FOREIGN_DURATION_ID,validateForeignDuration} from "./foreign-duration-point.ts";
 import {repoUseId,repoUseInput} from "./repo-use.ts";
 import {dailyRuleWindow,nextRuleTarget} from "./daily-rule-window.ts";
+import { validateOptionPrints,verifyOptionPrints } from "./option-interest-proof.ts";
 import { accountObservations, validateFuturesAccounts } from "./futures-evidence.ts";
 import { MANAGER_FUNDS_ID, validateManagerFunds } from "./manager-funds.ts";
 import {JOLTS_ID,validateJolts} from "./jolts-signal.ts";
@@ -67,7 +68,7 @@ import { INTERNATIONAL_ID, validateInternationalFunds } from "./international-eq
 import {validateCurrencyEffect} from "./tlt-currency.ts";
 import { TLT_AUCTION_TREND, validateAuctionTrend } from "./tlt-auction-trend.ts";
 import { validateOrderActivity } from "./order-activity.ts";
-import { validateFuturesOptions } from "./futures-options.ts";
+import { validateFuturesOptions,verifyOptionInterest } from "./futures-options.ts";
 import {isMove,validateMoves} from "./etf-move-check.ts";
 import {checkReferenceRights} from "./cboe-website-access.ts";
 import { validateMarketHistoryVolatility } from "./market-history-volatility.ts";
@@ -231,6 +232,7 @@ export function validateSnapshot(snapshot: Snapshot, mode: "candidate" | "archiv
   validateDanishHouseholds(snapshot.signals,snapshot.cutoff);
   validateManagerFunds(snapshot.signals, snapshot.cutoff);
   validateFuturesAccounts(snapshot.signals, snapshot.cutoff);
+  validateOptionPrints(snapshot.signals,snapshot.cutoff);
   validateJolts(snapshot.signals,snapshot.cutoff);
   validateProjections(snapshot.signals,snapshot.cutoff);
   validateRealYields(snapshot.signals,snapshot.cutoff);
@@ -685,6 +687,8 @@ export async function publishSnapshot(
       const {verifyRepoUseOriginal}=await import("./repo-use-source.ts");
       await verifyRepoUseOriginal(root,snapshot.signals,snapshot.cutoff);
     }
+    await verifyOptionInterest(root,snapshot.signals,snapshot.cutoff);
+    await verifyOptionPrints(root,snapshot.signals,snapshot.cutoff);
     if(snapshot.signals.some(s=>s.futuresAccounts)){
       const {verifyFuturesAccounts}=await import("./futures-source.ts");
       await verifyFuturesAccounts(root,snapshot.signals,snapshot.cutoff);

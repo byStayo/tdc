@@ -1,5 +1,39 @@
 # Free feed access and alternatives
 
+## December 13 evening review in New York
+
+### Reconstructing premarket prices, X participation and analyst actions
+
+The [extended historical study](FIFTEEN_EXTENSION.md) uses [Market History](https://getmarkethistory.com/docs/bars/) to align the start and end of the prior premarket period with separate extended-hours bars. Keep the start price from the first bar and the last price from the second. Reading both prices from either bar would include the wrong hours. The [licence](https://getmarkethistory.com/docs/terms/) permits internal research and restricts release of the raw series. The 95 keyless originals and 80 additional originals include 230 identical observations from the two deliveries. Twenty bounded requests consumed 7,000 free bars, with zero paid bars used. The price data stays private.
+
+The [TwitterAPI.io X archive](https://huggingface.co/datasets/twitterapi-io/x-cashtag-mentions-2024-2026) and [Quantisnow analyst actions](https://www.quantisnow.com/data/analyst-ratings) provide the other two historical features. Of 398 possible dates, 115 failed the premarket check and 18 failed the X author minimum. Ten dates failed both. The retained 275 dates include 25 analyst months, checked against two original releases. Participation is the share of distinct authors for each cashtag among the five author counts. It does not measure what those authors thought. The assumed UTC day and changes to archive coverage limit this study. The author counts never authorize access to posts.
+
+### Checking the Nasdaq opening and closing prices
+
+The missing evidence is an executed opening and closing cross, a separate official mark, and later corrections on 15 particular fund dates. A close alone or a volume match alone cannot establish the pair. The date-by-date [verification procedure](CONSENSUS_OPERATIONS.md#inspecting-all-15-nasdaq-fund-dates-through-december-11) keeps private listing windows separate from permission and settlement.
+
+| Candidate | Verified scope | Remaining issue |
+| --- | --- | --- |
+| [Nasdaq Cloud Data Service](https://github.com/Nasdaq/NasdaqCloudDataService-REST-API/blob/main/restapi/lastsale.md) | Last eligible sale and condition codes | No date range of original and corrected executions in the last-sale method |
+| [Nasdaq ITCH downloads](https://emi.nasdaq.com/ITCH/Nasdaq%20ITCH/) | 23 gzip files at inspection | No November 27, 2026 file. Earlier exercise used the shortened 2025 session |
+| [Databento](https://databento.com/docs/datasets/xnas-itch) | Direct Nasdaq trade and auction information. [Consolidated UTP captures](https://databento.com/blog/cta-utp-sip-pcaps) start April 24, 2024 | Need actual dated trades, separate official marks, both change histories and rights. The packet offering starts at $1,400 a month |
+| [Cboe DataShop](https://datashop.cboe.com/equity-etf-trades) | The [trade layout](https://datashop.cboe.com/documents/Equity_ETF_Trades_Layout.pdf) includes conditions, but a zero in the unsupported cancellation field gives no assurance about cancellations | [Agreement I.1(e)](https://datashop.cboe.com/documents/Cboe_LiveVol_DataShop_License_Agreement.pdf) calls for separate permission for the intended use. The earlier $8 quote covered two other dates |
+| [Tick Data](https://www.tickdata.com/product/us-equities/) | Corrected trade history, [new account minimum](https://www.tickdata.com/fee-estimate) of $1,000 | Need an agreed product with the original correction record, all dates and required output rights |
+| [QuoteMedia](https://catalog.quotemedia.com/quotemedia-on-demand) | Trade and sale condition data | The [standard terms](https://www.quotemedia.com/legal/tos) restrict non-display use and dissemination. Request separate terms for the specific dataset before ingestion |
+| [EODHD ticks](https://eodhd.com/financial-apis/us-stock-market-tick-data-api) | Venue, price, size, conditions and sequence | Documented demo excludes SPY. No complete set of corrections, sample dates and permissions for all five |
+| [Nasdaq normalized SIP](https://www.nasdaqtrader.com/content/technicalsupport/specifications/dataproducts/DOD-SIP-cloud.pdf) and [Nanex](https://nxcoreapi.com/doc/info_OpenPrices.html) | Trade sequences, conditions and exchange-specific records are relevant | No licensed delivery of the dates in question |
+| [NYSE sample](https://www.nyse.com/publicdocs/nyse/data/NYSE_PDP_Complimentary_Historical_TAQ.pdf) | First calendar quarter of 2020 for eligible subscribers | No target dates |
+| [Tallac Options](https://www.tallacoptions.com/Pricing) | Five pages responded. Listed cost $0.10 per symbol-day. [API fields](https://www.tallacoptions.com/Apis) include last, bid, ask, time and size | Inadequate venue, correction and condition evidence |
+| [HistoricalData](https://historicaldata.net/api.html) | Five successful catalogue checks through December 11. [Price definitions](https://historicaldata.net/stocks.html) include as-traded bars | No separate auction execution or cancellation records |
+| [Plover](https://ploveranalytics.com/api/openapi.json) and [SoSoValue](https://sosovalue.com/developer/docs/reference/v3-listing-candles) | Daily price evidence | Lacks listing events. [SoSoValue terms](https://sosovalue.com/developer/legal/terms) require further permission for the proposed sharing |
+| [Zenith](https://zenithcode.net/en/docs/us-historical-price-eod), [FinSpry](https://finspry.com/data-sources) and [RTA-Bench](https://huggingface.co/datasets/jacksonwangpro1/rta-bench-llm-trading-benchmark#license-and-terms) | RTA-Bench lists all five funds through November 11. FinSpry describes delayed UTP data | [Zenith Annex A](https://zenithcode.net/en/terms) restricts training and retention. [FinSpry terms](https://finspry.com/terms) restrict use. RTA-Bench is a research dataset with upstream terms |
+
+No purchase, revised price approvals, source election or new public labels resulted from these checks.
+
+### Social interpretation
+
+The [CNR dataset](https://zenodo.org/records/2686862) covers the five tickers, but its [readme](https://zenodo.org/records/2686862/files/READ.ME) describes a research corpus with bot labels. The [Akkerman dataset](https://huggingface.co/datasets/StephanAkkerman/financial-tweets-stocks/blob/55d170abb5a0103dfcdf528ac0d156b9050b6cdc/README.md) lacks the independent human and original-post checks. [Gilgo](https://www.kaggle.com/datasets/mattgilgo/stock-related-tweet-sentiment) contained none of these five funds in the check. None supplies the requested benchmark. Retain existing limits on [SentiSense](https://sentisense.ai/agreement/api-terms/) and [Stocktwits](https://stocktwits.com/about/legal/terms/) inputs and keep posts out of Git.
+
 ## December 13 price sources for the next opening
 
 [Kibot EOD](https://www.kibot.com/subscribe.html#eod) lists $14 per 30 days. The [licence](https://www.kibot.com/license.html) covers internal analysis and aggregate results. The [operating procedure](CONSENSUS_OPERATIONS.md#optional-kibot-eod-subscriber-for-daily-outcomes) requires a verified owner subscription, a dated election before entry, two separate [adjustment modes](https://www.kibot.com/api/history-request.html) and an independent four-price and corporate-action check. A new election cannot replace earlier missing observations or change the early-close rule.

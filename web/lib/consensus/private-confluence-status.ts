@@ -20,13 +20,13 @@ export async function privateConfluenceStatus(root:string): Promise<PrivateConfl
 const controlNames = {
   macro:"Three signals",technicals:"Prior session",prevalence:"Training average",coin:"50% forecast",
 };
-const featureNames = {
+export const featureNames = {
   rates:"Rates",liquidity:"Liquidity",fx:"Currencies",technicals:"Previous session",
   international:"International stocks",institutions:"Institutions",options:"Options",events:"Fed calendar",
   news:"Payroll revisions",capital:"Capital flows",retail:"Household outlook",earnings:"Earnings",
   bothCftc:"Both CFTC inputs",
 };
-const signed = (value:number) => Math.abs(value)<0.000005?"0":(value<0?"−":"+")+Math.abs(value).toFixed(5);
+export const signed = (value:number) => Math.abs(value)<0.000005?"0":(value<0?"−":"+")+Math.abs(value).toFixed(5);
 type Group = Display["average"] | Display["results"][number];
 const title = (row:Group)=>"fund" in row ? row.fund : "All five";
 
@@ -84,7 +84,8 @@ export function renderConfluence(data:PrivateConfluence) {
       the next 104 to choose the penalty and the last 104 to score the predictions. Every morning uses an 8 a.m. New York cutoff.
       Repeated weekly and monthly inputs share releases. Historical publication dates include timing estimates.</p>
       <p>The original filings cover 93 of the 100 companies in the fixed equity sample.
-      Analyst revisions and premarket data lack the same history. Social data stays current only.</p>
+      The DIA options reading was zero throughout, so only 11 inputs varied for DIA.
+      This longer comparison excludes analyst revisions, premarket returns and social participation.</p>
       <p>Private diagnostic using earlier research data. No live holdout was opened.</p>
     </details></section>`;
 }
