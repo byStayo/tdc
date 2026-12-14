@@ -156,6 +156,12 @@ For each opening, identify the last issue before the bell, then identify the las
 
 The December 13 morning check counted 28 completed daily openings from November 3 through December 11. Fifteen had editions and 13 had none. November 19 and November 20 were the only two final editions contributing all five eligible daily observations. The separate November 19 preopen receipt for `2026-11-19T13-00-31-020Z` matched the archive, and the private checker found five resolved outcomes with eligible inputs.
 
+## Adding one family to the three historical inputs
+
+Use [the frozen incremental comparison](FAMILY_ADDITIONS.md) to examine each remaining family on the same 100 later dates inside the original training partition. Reproduce the results with `npm run consensus:research-additions` and `python3 -B scripts/verify-family-additions.py`. The private board links to `#family-additions`. Switch between all funds and an individual ETF. Open each row for the period gains and uncertainty against three reference forecasts. A partial or changed private file set withholds the whole chart.
+
+The December 14 review reproduced 350 regressions, 8,000 probability values and all 234 adjusted bounds. Prior premarket return was the one individual addition to reduce average probability error across all funds. The gain was 0.000322 with a negative lower bound. It fixed 36 direction calls and spoiled 31. All 15 inputs together worsened error in all five periods. None of the 78 comparisons cleared the historical screen. The separate validation dates, test dates, future reservations and public votes stay unchanged.
+
 ## Historical comparison with each family removed
 
 The private daily replay adds `direction-balance-omission-v1`. It uses only the existing authorized training rows. Before reading any result, keep the edition selected by the normal replay, its ETF and the exact signed panel. No new label requests, tuning, weighting decisions, signal substitutions, historical social reconstruction or model approvals.
