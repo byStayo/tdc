@@ -1,5 +1,6 @@
 import { isDeepStrictEqual } from "node:util";
-import { allChannels, type FifteenEvidence } from "../../scripts/fifteen-calendar.ts";
+import { allChannels, extension, initialPanel, type FifteenEvidence } from "../../scripts/fifteen-calendar.ts";
+import {optionsInterest, type Interest} from "./fifteen-interest.ts";
 import { joinedRows } from "./confluence-study.ts";
 import { digest } from "./history.ts";
 import { chronologicalSplit, predict, trainCandidate, type TrainingRow } from "./learning.ts";
@@ -39,7 +40,7 @@ function project(rows:TrainingRow[],indexes:number[]){
 export function assessFifteen(fund:RangeFund,rows:TrainingRow[]){
   const n=rows.length, cut1=Math.floor(n*.6),cut2=Math.floor(n*.8);
   const phases=chronologicalSplit(rows);
-  if(n<120||n>189||rows.some((r,i)=>r.features.length!==15 || r.labelKnownAt>=boundary ||
+  if(n<120||n>398||rows.some((r,i)=>r.features.length!==15 || r.labelKnownAt>=boundary ||
       r.issuedAt>=r.labelKnownAt || i>0&&r.issuedAt<=rows[i-1].labelKnownAt) ||
     phases.train.length!==cut1||phases.validation.length!==cut2-cut1||phases.test.length!==n-cut2 ||
     allChannels.some((_,i)=>new Set(phases.train.map(r=>r.features[i])).size<2))
@@ -90,8 +91,9 @@ export function assessFifteen(fund:RangeFund,rows:TrainingRow[]){
 
 export function validateJoin({panel,prepared}:FifteenEvidence) {
   const {manifest:m,rows,excluded}=panel;
-  const possible=prepared.rows.filter(r=>r.day>="2024-12-18"&&r.day<="2026-05-01").map(r=>r.day);
-  if(possible.length!==189||!isDeepStrictEqual(possible,[...rows,...excluded].map(r=>r.day).sort())||
+  const possible=prepared.rows.filter(r=>r.day>="2024-01-04"&&r.day<="2026-05-01").map(r=>r.day);
+  if(m.extension!==extension || m.initialPanel!==initialPanel || m.sources.length!==5 ||
+    m.sources.some(f=>f.stamps.length!==35) || possible.length!==398||!isDeepStrictEqual(possible,[...rows,...excluded].map(r=>r.day).sort())||
     m.eligible!==rows.length||rows.length<120||digest(rows)!==m.features||digest(excluded)!==m.excluded ||
     digest(rows.map(r=>r.day))!==m.dates || digest(prepared.manifest)!==m.definition12 ||
     rows.some(({index,day,previous,at,premarket,social},i)=>{
@@ -102,24 +104,32 @@ export function validateJoin({panel,prepared}:FifteenEvidence) {
     }))throw Error("Changed or insufficient all-family observations");
 }
 
-export async function evaluateFifteen(root:string,evidence:FifteenEvidence) {
+export async function evaluateFifteen(root:string,evidence:FifteenEvidence,interest:Interest) {
   validateJoin(evidence);
+  if(!isDeepStrictEqual(await optionsInterest(root,evidence),interest))throw Error("Changed options panel");
   const {prepared,panel:{rows,manifest}}=evidence;
   const sources=await prelaunchPrices(root);
-  const studies=sources.map((s,f)=>{
+  const allData=sources.map((s,f)=>{
     const {rows:baseline}=joinedRows(prepared,s,f);
     let ties=0;
-    const data=rows.map(r=>{
+    const data=rows.map((r,i)=>{
       const prior=baseline[r.index];
       const p=s.prices[prepared.rows[r.index].i];
       if(prior.id!==s.fund+":"+r.day || prior.issuedAt!==r.at || prior.labelKnownAt!==p.closeAt ||
         prior.up!==Number(p.close>p.open))throw Error("Wrong fund or day");
       if(p.close===p.open)ties++;
-      return {...prior,engineVersion:manifest.method,
-        features:[...prior.features,r.premarket[f].value,r.analysts.value,r.social[f]]};
+      const features=[...prior.features,r.premarket[f].value,r.analysts.value,r.social[f]];
+      const revision=interest.rows[i];
+      if(revision.day!==r.day||!Number.isFinite(revision.values[f]))throw Error("Changed option observation");
+      features[allChannels.indexOf("options")]=revision.values[f];
+      return {...prior,engineVersion:interest.method,features};
     });
-    return {...assessFifteen(s.fund,data),ties};
+    const {train}=chronologicalSplit(data);
+    if(allChannels.some((_,i)=>new Set(train.map(r=>r.features[i])).size<2))
+      throw Error("Constant training predictor for "+s.fund);
+    return {fund:s.fund,data,ties};
   });
+  const studies=allData.map(({fund,data,ties})=>({...assessFifteen(fund,data),ties}));
   const results=studies.map(s=>({...s.summary,ties:s.ties}));
   if(!isDeepStrictEqual(results.map(r=>r.fund),RANGE_FUNDS) ||
       results.some(r=>!isDeepStrictEqual(r.split,results[0].split)))throw Error("Unpaired dates");
@@ -133,7 +143,11 @@ export async function evaluateFifteen(root:string,evidence:FifteenEvidence) {
     omissions:results[0].omissions.map(({name},i)=>({name,gain:mean(results.map(r=>r.omissions[i].gain)),
       changes:results.reduce((n,r)=>n+r.omissions[i].changes,0)}))};
   const predictions=studies.map(s=>s.privateResults);
-  const summary={manifest,prices:sources.map(s=>({fund:s.fund,hash:s.hash})),
+  const exclusions={premarket:evidence.panel.excluded.filter(x=>x.premarket.length).length,
+    social:evidence.panel.excluded.filter(x=>x.social).length,
+    both:evidence.panel.excluded.filter(x=>x.social&&x.premarket.length).length,
+    funds:RANGE_FUNDS.map(f=>evidence.panel.excluded.filter(x=>x.premarket.includes(f)).length)};
+  const summary={manifest,method:interest.method,interest:digest(interest),exclusions,prices:sources.map(s=>({fund:s.fund,hash:s.hash})),
     predictions:digest(predictions),results,aggregate};
   return {summary,predictions};
 }

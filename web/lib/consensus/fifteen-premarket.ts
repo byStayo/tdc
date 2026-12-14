@@ -1,4 +1,4 @@
-import { checkPreview, firstMinute, bellAt, iso, months, zones, historyOriginal,
+import { checkPreview, firstMinute, bellAt, iso, months, zones, historyOriginal, prefix, earlierMonths, actualKey,
   type Preview, type Zone } from "./fifteen-history.ts";
 import { MARKET_HISTORY_ETF_IDS } from "./market-history-boundaries.ts";
 import { newYorkTimestamp } from "./time.ts";
@@ -31,7 +31,7 @@ export function coverageMap(doc:Preview,fund:RangeFund,key:string) {
   checkPreview(doc,fund,key);
   const d=JSON.parse(doc.text);
   const start=instant(d.start),end=instant(d.end)+minute;
-  if(!months.includes(key)||d.reliable!==true||d.witness!=="iex" || d.bars!==(end-start)/minute ||
+  if(!(key.startsWith(prefix)?earlierMonths:months).includes(actualKey(key))||d.reliable!==true||d.witness!=="iex" || d.bars!==(end-start)/minute ||
     !Number.isInteger(d.present)||d.present<0||d.present>d.bars || !d.missing || d.breaks?.length!==0)
     throw Error("Missing independent minute check");
   const breaks=weekends(start,end);
@@ -82,8 +82,8 @@ export function activeTime(map:ReturnType<typeof coverageMap>,session:string){
 }
 
 const dailyUTC={"UTC-09:00":540,"UTC+09:30":870,"UTC-08:00":480,"UTC+10:30":810};
-export function extractEdges(doc:Preview,fund:RangeFund,zone:Zone){
-  checkPreview(doc,fund,zone);
+export function extractEdges(doc:Preview,fund:RangeFund,zone:Zone,earlier=false){
+  checkPreview(doc,fund,(earlier?prefix:"")+zone);
   const side=zone.startsWith("UTC-")?"open":"close";
   const rows=new Map<number,number>();
   let previous=0;
@@ -100,22 +100,45 @@ export function extractEdges(doc:Preview,fund:RangeFund,zone:Zone){
   return rows;
 }
 
-export async function premarketDates(root:string, fund:RangeFund,sessions:string[]){
+export function compareEdges(first:Map<number,number>,second:Map<number,number>,zone:Zone){
+  const start=Date.parse("2024-12-16")+dailyUTC[zone]*minute;
+  const end=Date.parse("2024-12-30")+dailyUTC[zone]*minute;
+  let matched=0;
+  for(let t=start;t<=end;t+=day) {
+    if(first.get(t)!==second.get(t))throw Error("The free premarket deliveries disagree");
+    if(first.has(t))matched++;
+  }
+  if(matched<8)throw Error("Incomplete common premarket window");
+  return matched;
+}
+
+export async function premarketDates(root:string, fund:RangeFund,sessions:string[],earlier=false,
+  control?:Map<Zone,Map<number,number>>){
   const stamps:string[]=[];
   let vintage:string|undefined;
   const pages=new Map<Zone,Map<number,number>>();
   const coverage=new Map<string,ReturnType<typeof coverageMap>>();
-  for(const key of [...zones,...months]){
+  const keyset=earlier?earlierMonths:months;
+  const matches:number[]=[];
+  for(const value of [...zones,...keyset]){
+    const key=(earlier?prefix:"")+value;
     const doc=await historyOriginal(root,fund,key);
     if(!doc || Date.parse(doc.retrievedAt)>Date.now())throw Error("No valid original for "+fund+" "+key);
     stamps.push(digest(doc));
-    if(months.includes(key)){
-      coverage.set(key,coverageMap(doc,fund,key));
+    if(keyset.includes(value)){
+      coverage.set(value,coverageMap(doc,fund,key));
     }else{
       const h=doc.headers["x-data-through"];
       if(!h||Date.parse(h)>Date.parse(doc.retrievedAt)||(vintage&&h!==vintage))throw Error("Different boundary vintages");
       vintage=h;
-      pages.set(key as Zone,extractEdges(doc,fund,key as Zone));
+      const zone=value as Zone;
+      const map=extractEdges(doc,fund,zone,earlier);
+      if(earlier){
+        const retained=control?.get(zone);
+        if(!retained)throw Error("The same zone must be checked twice");
+        matches.push(compareEdges(retained,map,zone));
+      }
+      pages.set(zone,map);
     }
   }
   const rows=sessions.map(session=>{
@@ -128,5 +151,5 @@ export async function premarketDates(root:string, fund:RangeFund,sessions:string
     if(!first || !last)throw Error("A boundary price is missing despite active trades on "+session);
     return {...time,value:Math.log(last/first)};
   });
-  return {fund,stamps,rows};
+  return {fund,stamps,rows,pages,matches};
 }
