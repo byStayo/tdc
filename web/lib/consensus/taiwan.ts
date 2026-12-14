@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { publicDate } from "../public-normalization.ts";
 import { INSTRUMENTS, type Point, type Signal, type Snapshot } from "./types.ts";
 import type { PublicDocument } from "./calendars.ts";
-import { sourceFailureKind } from "./source-failure.ts";
+import { readWithOneReconnect, sourceFailureKind } from "./source-failure.ts";
 import { missingSignals } from "./registry.ts";
 import { taiwanAttribution, taiwanTurnAttribution } from "./taiwan-attribution.ts";
 import { inTaiwanWindow, validTaiwanTurn, type TaiwanMonthTurn } from "./taiwan-month-turn.ts";
@@ -136,14 +136,14 @@ export function validateTaiwan(signal: Signal, immutableLegacyAttribution = fals
 }
 
 export async function collectTaiwanForPublication(read: (url: string) => Promise<PublicDocument>, now = () => new Date().toISOString(), root?: string) {
-  if (!root) return collectTaiwan(read, now);
+  if (!root) return collectTaiwan(request=>readWithOneReconnect(read,request), now);
   const { collectTwseSector } = await import("./twse-sector-source.ts");
   const url = twseURL(TWSE_SERIES[1]);
   let original: PublicDocument | undefined;
   // If the sector collector asks for the very same report, share one delivery.
   const documents = new Map<string, Promise<PublicDocument>>();
   function once(request: string) {
-    if (!documents.has(request)) documents.set(request, read(request));
+    if (!documents.has(request)) documents.set(request, readWithOneReconnect(read,request));
     return documents.get(request)!;
   }
   const [broad, sector] = await Promise.all([collectTaiwan(async request => {

@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import { contractTerms, futuresMarkets as contracts, optionsTableURL } from "./cftc-account-pairs.ts";
 import { replayPublicOriginal, retainPublicOriginal } from "./public-original-receipt.ts";
+import { publishedAtNewCadence, shorterReportPair, twiceWeekly } from "./cftc-cadence.ts";
 import { publicDate } from "../public-normalization.ts";
 import type { PublicDocument } from "./calendars.ts";
 import { sourceFailureKind } from "./source-failure.ts";
@@ -73,12 +74,13 @@ function recentPairs(rows: Record<string, unknown>[], contract: Contract, cutoff
         typeof name !== "string" || !name.trim() || typeof units !== "string" || !units.trim() ||
         !Number.isSafeInteger(interest) || interest <= 0)
       throw new Error("Invalid CFTC open-interest record");
-    return { date, kind, name, units, interest };
+    return { date, kind, name, units, interest, row };
   });
   const dates = [...new Set(normalized.map(row=>row.date))].sort().slice(-2);
   if (!dates.length) throw Error("Missing CFTC open interest");
-  // Holidays or missing weeks never turn a longer change into a weekly one.
-  if(dates.length===2 && Date.parse(dates[1])-Date.parse(dates[0])!==week)dates.shift();
+  const shorter = dates.length === 2 && shorterReportPair(dates[0], dates[1]);
+  // Off-schedule holidays and missing weeks still supply the level alone.
+  if(!shorter && dates.length===2 && Date.parse(dates[1])-Date.parse(dates[0])!==week)dates.shift();
   const [title, basis] = contractTerms(contract.code);
   return dates.map(date=>{
     const selected=normalized.filter(r=>r.date===date);
@@ -87,7 +89,15 @@ function recentPairs(rows: Record<string, unknown>[], contract: Contract, cutoff
     if(selected.length!==2 || !future || !both || selected.some(r=>r.units!==basis||r.name!==title) ||
        both.interest<future.interest)
       throw Error("CFTC open-interest pair is incomplete or inconsistent");
-    return {date,futures:future.interest,combined:both.interest,value:both.interest-future.interest};
+    if (shorter) for (const {row,kind} of selected) {
+      const created = row[":created_at"], updated = row[":updated_at"];
+      if (row.id !== date.slice(2).replaceAll("-","") + contract.code + (kind === "FutOnly" ? "F" : "C") ||
+          typeof created !== "string" || !publishedAtNewCadence(date,created) ||
+          typeof updated !== "string" || !Number.isFinite(Date.parse(updated)) ||
+          new Date(updated).toISOString() !== updated || updated < created || updated > cutoff)
+        throw Error("Missing publication clocks for the shorter report pair");
+    }
+    return {date,futures:future.interest,combined:both.interest,value:both.interest-future.interest,shorter};
   });
 }
 
@@ -116,7 +126,7 @@ export async function collectFuturesOptions(
     const base = baseSignal(contract, doc.retrievedAt);
     try {
       const pairs=recentPairs(rows,contract,doc.retrievedAt);
-      const {date,value}=pairs.at(-1)!;
+      const {date,value,shorter}=pairs.at(-1)!;
       return {
         ...base,
         status: "available",
@@ -124,7 +134,8 @@ export async function collectFuturesOptions(
         series: pairs.map(({date,value})=>({date,value})),
         metrics: pairs.flatMap(({date,value,futures,combined})=>
           [value,futures,combined].map((value,i)=>({label:labels[i],value,unit,date}))),
-        source: { ...base.source, observedAt: date, sha256: doc.sha256 },
+        source: { ...base.source, observedAt: date, sha256: doc.sha256, ...(shorter && {frequency:twiceWeekly}) },
+        ...(shorter && {limitation: base.limitation!.replace("Weekly", "Twice-weekly")}),
       };
     } catch {
       return { ...base, failureKind: "validation" };
@@ -136,10 +147,11 @@ export function validateFuturesOptions(signal: Signal): void {
   if (!signal.id.startsWith(prefix)) return;
   const contract = contracts.find(({ code }) => signal.id === prefix + code);
   const { source, series, metrics } = signal;
+  const shorter = source.frequency === twiceWeekly;
   if (!contract || signal.family !== "institutions" || signal.instruments.join() !== instruments(contract).join() ||
       signal.directionalInstruments?.length !== 0 || Object.values(signal.scores).some(value => value !== null) ||
       signal.unit !== unit || signal.staleAfterDays !== 14 || (source.url !== url && source.url !== legacyURL) ||
-      source.frequency !== "weekly" || source.attribution !== attribution || source.usage !== usage ||
+      (shorter ? source.url !== url || signal.status !== "available" : source.frequency !== "weekly") || source.attribution !== attribution || source.usage !== usage ||
       source.releasedAt !== null)
     throw new Error("Invalid CFTC futures options scope or provenance");
   if (signal.status === "unavailable") {
@@ -150,7 +162,8 @@ export function validateFuturesOptions(signal: Signal): void {
   const date = source.observedAt;
   if (signal.status !== "available" || !date || publicDate(date) !== date || date > source.retrievedAt.slice(0, 10) || !source.sha256 ||
       ![1,2].includes(series.length) || metrics.length!==series.length*labels.length ||
-      series.at(-1)?.date!==date || (series.length===2 && Date.parse(date)-Date.parse(series[0].date)!==week))
+      series.at(-1)?.date!==date || (series.length===2 && (shorter ?
+        !shorterReportPair(series[0].date,date) : Date.parse(date)-Date.parse(series[0].date)!==week)))
     throw new Error("Invalid saved CFTC options period");
   for(const [i,point] of series.entries()){
     const entries=metrics.slice(i*3,i*3+3);
@@ -166,7 +179,7 @@ export function validateFuturesOptions(signal: Signal): void {
 // Each two-date comparison belongs to one unmodified table. The database may
 // revise earlier weeks, so both observations must come from this same delivery.
 export async function verifyOptionInterest(root:string,signals:Signal[],cutoff:string){
-  const comparisons=signals.filter(s=>s.id.startsWith(prefix)&&s.series.length>1);
+  const comparisons=signals.filter(s=>s.id.startsWith(prefix)&&(s.series.length>1||s.source.frequency===twiceWeekly));
   const bundles=new Map<string,Signal[]>();
   for(const item of comparisons){
     validateFuturesOptions(item);
@@ -180,7 +193,9 @@ export async function verifyOptionInterest(root:string,signals:Signal[],cutoff:s
       bundles.set(key,retained);
     }
     const expected=retained.find(s=>s.id===item.id);
-    if(!expected||!isDeepStrictEqual(expected.series,item.series)||!isDeepStrictEqual(expected.metrics,item.metrics)||
+    if(!expected || expected.source.frequency!==item.source.frequency ||
+       !isDeepStrictEqual(expected.series.slice(-item.series.length),item.series) ||
+       !isDeepStrictEqual(expected.metrics.slice(-item.metrics.length),item.metrics) ||
        expected.summary!==item.summary||expected.shortLabel!==item.shortLabel)
       throw Error("CFTC option inputs differ from the retained original");
   }

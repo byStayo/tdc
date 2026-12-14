@@ -1,6 +1,7 @@
 import { isDeepStrictEqual } from "node:util";
 import { publicDate } from "../public-normalization.ts";
 import { STUDY_CONTRACTS, STUDY_ETFS } from "./cftc-release-clocks.ts";
+import { publishedAtNewCadence, shorterReportPair, twiceWeekly } from "./cftc-cadence.ts";
 import { validateCftcProvenance } from "./cftc-provenance.ts";
 import { originalInstant } from "./public-original-receipt.ts";
 import type { Signal } from "./types.ts";
@@ -26,7 +27,7 @@ export function futuresSignals(signals:Signal[],cutoff:string,checkScope=true){
       const scope=fund==="TLT"?["TLT"]:["MARKET",fund];
       if(s.family!=="institutions"||s.status!=="available"||s.unit!=="% OI"||
           s.staleAfterDays!==14||s.series.length<2||s.series.length>300||s.failureKind||s.collectionNote||
-          (checkScope&&!isDeepStrictEqual(s.instruments,scope))||src.frequency!=="weekly"||
+          (checkScope&&!isDeepStrictEqual(s.instruments,scope))||!["weekly",twiceWeekly].includes(src.frequency)||
           src.name!=="CFTC · TFF futures only"||src.attribution!=="US Commodity Futures Trading Commission"||
           !src.sha256||!/^[\da-f]{64}$/.test(src.sha256)||!originalInstant(src.releasedAt)||
           !originalInstant(src.vintageAt)||!originalInstant(src.retrievedAt)||src.retrievedAt>cutoff)
@@ -42,7 +43,11 @@ export function futuresSignals(signals:Signal[],cutoff:string,checkScope=true){
   const [previous,current]=reference.series.slice(-2).map(x=>x.date);
   const days=(Date.parse(current)-Date.parse(previous))/day;
   const receivedAt=reference.source.retrievedAt,sourceHash=reference.source.sha256!;
-  if(publicDate(previous)!==previous||publicDate(current)!==current||days<5||days>9||
+  const shorter = reference.source.frequency === twiceWeekly;
+  if(publicDate(previous)!==previous||publicDate(current)!==current||
+      (shorter ? !shorterReportPair(previous,current) : days<5||days>9)||
+      rows.some(({asset})=>asset.source.frequency!==reference.source.frequency||
+        (shorter&&!publishedAtNewCadence(current,asset.source.releasedAt)))||
       rows.some(({asset,leveraged})=>asset.source.retrievedAt!==receivedAt||asset.source.sha256!==sourceHash||
         [asset,leveraged].some(s=>s.series.at(-1)!.date!==current||s.series.at(-2)!.date!==previous||
           s.series.slice(-2).some(x=>!Number.isFinite(x.value)||Math.abs(x.value)>100))))

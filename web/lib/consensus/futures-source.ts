@@ -1,4 +1,5 @@
 import { isDeepStrictEqual } from "node:util";
+import { reportFrequency } from "./cftc-cadence.ts";
 import { positioningURL } from "./cftc-originals.ts";
 import { originalReportUrl, releaseRow, verifyOriginalReport } from "./cftc-release-clocks.ts";
 import { comparePrintedWeeks, extractPrinted, termNames } from "./futures-accounts.ts";
@@ -20,7 +21,9 @@ function nativePanel(rows:unknown,source:Source) {
   return source.rows.map(({asset,leveraged,code,fund})=>{
     const market=rows.filter(x=>x?.cftc_contract_market_code===code)
       .map(raw=>({raw,row:releaseRow(raw)})).sort((a,b)=>a.row.date.localeCompare(b.row.date));
-    if(market.length!==asset.series.length||market.length!==leveraged.series.length||
+    const previous = market.at(-2)?.row, current = market.at(-1)?.row;
+    if(!previous || !current || asset.source.frequency !== reportFrequency(previous.date,current.date,
+        previous.createdAt,current.createdAt) || market.length!==asset.series.length||market.length!==leveraged.series.length||
         market.at(-1)?.row.createdAt!==asset.source.releasedAt||market.at(-1)?.row.updatedAt!==asset.source.vintageAt||
         market.at(-2)!.row.createdAt>=market.at(-1)!.row.createdAt)
       throw Error("Incomplete futures table, clocks or history");

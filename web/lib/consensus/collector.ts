@@ -33,6 +33,7 @@ import { collectFuturesOptions } from "./futures-options.ts";
 import { join } from "node:path";
 import { collectMarketHistoryVolatility } from "./market-history-volatility.ts";
 import { collectOptionActivity } from "./option-activity.ts";
+import { reportFrequency } from "./cftc-cadence.ts";
 import { cftcTableClock, cftcReportCitation } from "./cftc-provenance.ts";
 import { positioningURL, retainCftcOriginal } from "./cftc-originals.ts";
 import { collectTaiwanForPublication } from "./taiwan.ts";
@@ -370,6 +371,9 @@ export async function positioning(fetcher: Fetcher, archiveRoot?: string): Promi
       });
       const latest = series.at(-1);
       const clock = latest && rows.find(row => row.reportDate === latest.date)?.clock;
+      const previous = series.at(-2)?.date;
+      const frequency = latest && previous ? reportFrequency(previous, latest.date,
+        rows.find(row => row.reportDate === previous)?.clock?.createdAt, clock?.createdAt) : "weekly";
       return {
         ...signal,
         instruments: ["MARKET", contract.symbol] as Instrument[],
@@ -398,7 +402,7 @@ export async function positioning(fetcher: Fetcher, archiveRoot?: string): Promi
           sha256: response?.sha256 ?? null,
           observedAt: latest?.date ?? null,
           ...(clock ? { releasedAt: clock.createdAt, vintageAt: clock.updatedAt } : {}),
-          frequency: "weekly",
+          frequency,
           attribution: "US Commodity Futures Trading Commission",
         }),
         scores: {

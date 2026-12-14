@@ -291,7 +291,8 @@ function FuturesOptions({ signals, reference, onInspect }: { signals: Signal[]; 
   return (
     <section className={`${styles.panel} ${styles.interestPanel}`} aria-label="Futures options positioning">
       <div className={styles.panelHead}>
-        <div><span className={styles.eyebrow}>WEEKLY CFTC REPORT</span><h3>Futures options positioning</h3></div>
+        <div><span className={styles.eyebrow}>{rows.every(s=>s.source.frequency==="twice weekly") ? "TWICE-WEEKLY CFTC REPORT" :
+          rows.some(s=>s.source.frequency==="twice weekly") ? "CFTC REPORT" : "WEEKLY CFTC REPORT"}</span><h3>Futures options positioning</h3></div>
         <button onClick={onInspect} aria-label="Inspect CFTC futures options sources"><ArrowUpRight size={18} /></button>
       </div>
       <p className={styles.panelSubtitle}>Options contribution to open interest, in futures equivalents</p>
@@ -2263,7 +2264,8 @@ export default function MorningBoard({
                         ))}
                     </div>
                     <p className={styles.finePrint}>
-                      CFTC weekly, futures only. These are category positions,
+                      {institutions.length>0 && institutions.every(s=>s.source.frequency==="twice weekly") ? "CFTC twice weekly" :
+                        institutions.some(s=>s.source.frequency==="twice weekly") ? "CFTC" : "CFTC weekly"}, futures only. These are category positions,
                       not ETF flows or named-investor intent.
                     </p>
                   </section>

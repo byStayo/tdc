@@ -45,13 +45,14 @@ function documents(signals:Signal[],cutoff:string){
     throw Error("CFTC account details require one complete comparison");
   if(!entries.length&&!received.length)return;
   const reports=entries[0]?.optionInterestReports;
-  const futures=signals.find(s=>s.id==="cftc-13874A-asset")?.futuresAccounts;
+  const asset=signals.find(s=>s.id==="cftc-13874A-asset");
+  const futures=asset?.futuresAccounts;
   if(!futures||entries.length!==codes.length||received.length!==entries.length||
     !Array.isArray(reports)||reports.length!==2||reports[0]?.sha256===reports[1]?.sha256)
     throw Error("CFTC interest needs both weeks in both formats for all contracts");
   for(const code of codes){
     const item=entries.find(s=>s.id==="tff-options-"+code);
-    if(!item||!isDeepStrictEqual(item.optionInterestReports,reports)||
+    if(!item||item.source.frequency!==asset?.source.frequency||!isDeepStrictEqual(item.optionInterestReports,reports)||
        item.source.url!==entries[0].source.url||item.source.sha256!==entries[0].source.sha256||item.source.retrievedAt!==entries[0].source.retrievedAt)
       throw Error("Mixed option interest comparisons");
     validateFuturesOptions(item);

@@ -106,3 +106,42 @@ test("a download alone cannot trigger a new issue but a net exposure change can"
   signal.optionAccountPairs!.options.current[0]--;
   assert.notEqual(old,digest());
 });
+
+import { createHash } from "node:crypto";
+import { collectFuturesOptions, validateFuturesOptions } from "../lib/consensus/futures-options.ts";
+
+test("the shorter options comparison needs both real release clocks on both sides of each contract", async () => {
+  const through = "2026-12-19T13:00:00.000Z", days = ["2026-12-14","2026-12-16"];
+  const {raw, docs} = fixture();
+  for (const row of raw) {
+    const i = dates.indexOf(row.report_date_as_yyyy_mm_dd.slice(0,10));
+    row.id = days[i].slice(2).replaceAll("-","") + row.id.slice(6);
+    row.report_date_as_yyyy_mm_dd = days[i]+"T00:00:00.000";
+    row[":created_at"]=row[":updated_at"]=(i?"2026-12-18":"2026-12-16")+"T20:30:00.000Z";
+  }
+  for (const doc of docs) for(const key of ["combined","futures"] as const)
+    doc[key]=doc[key].replaceAll("December 1,","December 14,").replaceAll("December 8,","December 16,");
+  const collect = async () => {
+    const text=JSON.stringify(raw),sha256=createHash("sha256").update(text).digest("hex");
+    return collectFuturesOptions(async()=>({text,sha256,retrievedAt:through}),()=>through);
+  };
+  const delivered = await collect();
+  assert.equal(delivered.length,6);
+  assert.equal(positionDifferences(raw,days,docs,through).size,6);
+  for (const s of delivered) {
+    assert.equal(s.source.frequency,"twice weekly");
+    assert.deepEqual(s.series.map(point=>point.date),days);
+    assert.ok(Object.values(s.scores).every(x=>x===null));
+    validateFuturesOptions(s);
+    assert.throws(()=>validateFuturesOptions({...s,source:{...s.source,frequency:"weekly"}}));
+  }
+  for (const [key, value] of [["id","changed"],[":created_at","2026-12-16T20:29:59.999Z"],
+      [":updated_at","2026-12-19T13:00:00.001Z"]]) {
+    const old=raw[1][key];
+    raw[1][key]=value;
+    assert.throws(()=>positionDifferences(raw,days,docs,through));
+    const revised=await collect();
+    assert.equal(revised.filter(s=>s.status==="unavailable").length,1);
+    raw[1][key]=old;
+  }
+});

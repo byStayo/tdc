@@ -1,6 +1,7 @@
 import { isDeepStrictEqual } from "node:util";
 import { contractsForSymbol, PUBLIC_CONTRACT_CODES } from "../public-normalization.ts";
 import type { PublicDocument } from "./calendars.ts";
+import { reportFrequency, twiceWeekly } from "./cftc-cadence.ts";
 import { validateCftcProvenance } from "./cftc-provenance.ts";
 import { releaseRow } from "./cftc-release-clocks.ts";
 import {
@@ -42,10 +43,13 @@ function nativeSeries(rows: unknown, fund: Fund, receivedAt: string, purpose: "c
   // The agency sometimes moves a Tuesday observation for a holiday. Retain
   // that delivery for the published comparison. Keep the signed seven-day rule.
   const gap=series.length<2?0:(Date.parse(series.at(-1)!.date)-Date.parse(series.at(-2)!.date))/86_400_000;
+  const previous = series.at(-2), current = series.at(-1);
+  const shorter = previous && current && reportFrequency(previous.date, current.date,
+    previous.createdAt, current.createdAt) === twiceWeekly;
   if (series.length < 2 || series.some((row,i) => row.contract !== code || row.updatedAt > receivedAt ||
       (i && series[i-1].date === row.date)) ||
       series.at(-2)!.createdAt > series.at(-1)!.createdAt ||
-      (purpose==="vote" ? gap!==7 : gap<5 || gap>9))
+      (purpose==="vote" ? gap!==7 : !shorter && (gap<5 || gap>9)))
     throw Error("Invalid TFF delivery observations");
   return series;
 }

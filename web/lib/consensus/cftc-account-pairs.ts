@@ -1,4 +1,5 @@
 import { isDeepStrictEqual } from "node:util";
+import { reportFrequency, shorterReportPair, twiceWeekly } from "./cftc-cadence.ts";
 import { publicDate } from "../public-normalization.ts";
 import { originalInstant } from "./public-original-receipt.ts";
 import { termNames, reconcileAccounts } from "./futures-accounts.ts";
@@ -123,7 +124,9 @@ function checkedPair(table: Group[], code: string, dates: string[], docs: Accoun
     return row;
   });
   const [prior, current] = pair;
-  if (current.created <= prior.created || current.total - prior.total !== current.delta ||
+  if ((shorterReportPair(dates[0], dates[1]) &&
+        reportFrequency(dates[0], dates[1], prior.created, current.created) !== twiceWeekly) ||
+      current.created <= prior.created || current.total - prior.total !== current.delta ||
       current.values.some((v,i) => Math.abs(v - prior.values[i] - current.changes[i]) > (combined ? 1 : 0)))
     throw Error("Successive positions or changes disagree");
   return pair;
@@ -137,7 +140,8 @@ function pair([previous, current]: number[][]): GroupPair { return { previous, c
 export function positionDifferences(raw: unknown, dates: string[], docs: AccountDocuments[], received: string) {
   if (!Array.isArray(raw) || raw.length < 24 || raw.length > 56 ||
       raw.some(r => !r || typeof r !== "object" || Array.isArray(r)) ||
-      dates.length !== 2 || docs.length !== 2 || Date.parse(dates[1]) - Date.parse(dates[0]) !== 604800000)
+      dates.length !== 2 || docs.length !== 2 ||
+      (!shorterReportPair(dates[0], dates[1]) && Date.parse(dates[1]) - Date.parse(dates[0]) !== 604800000))
     throw Error("Invalid weekly positions panel");
   const result = new Map<string, AccountPairs>();
   for (const {code} of futuresMarkets) {
