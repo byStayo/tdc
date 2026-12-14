@@ -1,5 +1,6 @@
 "use client";
 import { RANGE_POLICY, sessionRangeSource, visibleSessionRanges } from "@/lib/consensus/regular-session-range";
+import ClosingMoves from "./ClosingMoves";
 import PublicationFooter from "@/components/PublicationFooter";
 import { isCftcPosition } from "@/lib/consensus/cftc-provenance";
 
@@ -567,13 +568,20 @@ function DealerRateTable({ evidence }: { evidence: NonNullable<Signal["dealerPol
   );
 }
 
+function matchesSource(signal: Signal, term: string) {
+  return [signal.title,signal.shortLabel,signal.source.name]
+    .some(text => text?.toLowerCase().includes(term));
+}
+
 function SourceDrawer({
+  term,
   family,
   snapshot,
   instrument,
   now,
   onClose,
 }: {
+  term: string;
   family: Family | null;
   snapshot: Snapshot;
   instrument: Instrument;
@@ -620,6 +628,7 @@ function SourceDrawer({
           (signal) =>
             signal.family === family && signal.instruments.includes(instrument),
         )
+        .sort((a,b) => term ? Number(matchesSource(b,term))-Number(matchesSource(a,term)) : 0)
         .map((signal) => {
           const firstVerified = signal.id === "nyfed-dealer-long-treasury-positions"
             ? signal.source.vintageAt
@@ -1586,13 +1595,27 @@ export default function MorningBoard({
   const instrument = INSTRUMENTS.find(value => value === query.get("scope")) ?? "MARKET";
   const horizon = HORIZONS.find(value => value === query.get("horizon")) ?? "daily";
   const tab = (["morning", "signals", "history"] as const).find(value => value === query.get("view")) ?? "morning";
-  function selectView(key: "scope" | "horizon" | "view", value: string) {
+  const filter = (["voting", "context", "missing"] as const).find(value => value === query.get("group")) ?? "all";
+  const [signalQuery,setSignalQuery] = useState("");
+  const period = query.get("days")==="20"?2:query.get("days")==="5"?1:0;
+  function selectView(key: "scope" | "horizon" | "view" | "days" | "group", value: string, group: typeof filter = "all") {
     const url = new URL(window.location.href);
-    if (value === { scope: "MARKET", horizon: "daily", view: "morning" }[key]) url.searchParams.delete(key);
+    if (value === { scope: "MARKET", horizon: "daily", view: "morning", days: "1", group: "all" }[key]) url.searchParams.delete(key);
     else url.searchParams.set(key, value);
-    window.history.replaceState(null, "", url);
+    if (key === "view") {
+      if (group === "all") url.searchParams.delete("group");
+      else url.searchParams.set("group", group);
+    }
+    if (key==="view" && url.href!==window.location.href) window.history.pushState(null, "", url);
+    else window.history.replaceState(null, "", url);
   }
-  const setTab = (view: typeof tab) => selectView("view", view);
+  function setTab(view: typeof tab, group: typeof filter = "all") {
+    setSignalQuery(""); selectView("view",view,group);
+  }
+  function showSignals(group:typeof filter="all") {
+    setTab("signals",group);
+    requestAnimationFrame(()=>{document.getElementById("signals-tab")?.focus();window.scrollTo(0,0)});
+  }
   const [now, setNow] = useState(initial.issuedAt),
     [historyError, setHistoryError] = useState(""),
     [loading, setLoading] = useState(false);
@@ -1739,136 +1762,45 @@ export default function MorningBoard({
   const votingFamilies = consensus.families.filter(
     (item) => item.score !== null,
   ).length;
-  const familyNames: Record<Family, string> = {
-    social: "Social",
-    retail: "Retail",
-    institutions: "Institutions",
-    options: "Options",
-    technicals: "Technicals",
-    premarket: "Premarket",
-    events: "Events",
-    analysts: "Analysts",
-    news: "News",
-    earnings: "Earnings",
-    liquidity: "Liquidity",
-    rates: "Rates",
-    fx: "Currencies",
-    international: "Global",
-    capital: "Capital",
-  };
+  const groups = [
+    ["all","All",consensus.families.length], ["voting","Voting",votingFamilies],
+    ["context","Context",consensus.families.filter(r=>r.score===null && r.available>0).length],
+    ["missing","Unavailable",consensus.families.filter(r=>r.score===null && !r.available).length],
+  ] as const;
+  const signalTerm = signalQuery.trim().toLowerCase();
+  const visibleFamilies = FAMILIES.flatMap(definition=>{
+    const reading = consensus.families.find(row=>row.id===definition.id);
+    if (!reading) return [];
+    const group = reading.score!==null?"voting":reading.available>0?"context":"missing";
+    if (filter!=="all" && group!==filter) return [];
+    const members = current.filter(signal=>signal.family===definition.id);
+    const match = signalTerm ? members.find(signal=>matchesSource(signal,signalTerm)) : undefined;
+    if (signalTerm && !match && !definition.label.toLowerCase().includes(signalTerm)) return [];
+    const available = members.filter(signal=>effectiveStatus(signal,reference)==="available");
+    const example = match ?? available.find(signal=>signal.series.length>1) ?? available[0];
+    return [{definition, reading, example, rank:group==="voting"?0:group==="context"?1:2}];
+  }).sort((a,b)=>a.rank-b.rank);
+  const periods = <div className={layout.horizons} role="group" aria-label="Context window">
+    {HORIZONS.map(value=><button key={value} aria-pressed={horizon===value}
+      onClick={()=>selectView("horizon",value)}>{value}</button>)}
+  </div>;
   const overview = (
-    <section className={layout.hero} aria-label="Consensus overview">
-      <div className={layout.verdict}>
-        <span className={styles.eyebrow}>
-          {names[instrument]} · {horizon} context
-        </span>
-        <h2>{consensus.abstain ? "Trading call withheld" : consensus.label}</h2>
-        <p>
-          {consensus.abstain
-            ? "This edition needs more eligible directional evidence to issue a call."
-            : "The balance of independent market signals. Explore the evidence before forming your plan."}
-        </p>
-        <div className={layout.coverage}>
-          <strong>
-            {pct(consensus.directionalCoverage ?? consensus.coverage)}
-          </strong>{" "}
-          <span>
-            <span>
-              {consensus.directionalCoverage !== undefined
-                ? "Directional coverage"
-                : "Observation coverage"}
-            </span>{" "}
-            <small>
-              {consensus.directionalCoverage !== undefined
-                ? `${votingFamilies} of ${FAMILIES.length} families voting`
-                : "as published"}
-            </small>
-          </span>
-        </div>
-        <div className={layout.coverageTrack} aria-hidden="true">
-          <i
-            style={{
-              width: pct(consensus.directionalCoverage ?? consensus.coverage),
-            }}
-          />
-        </div>
-        <p className={layout.coverageNote}>
-          {consensus.directionalCoverage !== undefined
-            ? `${number(consensus.coverage * 100, 1)}% observation coverage, including contextual evidence.`
-            : `${votingFamilies} of ${FAMILIES.length} families provided directional input.`}
-        </p>
-        {!historical && <a className={layout.inspectLink} href={`/roadmap?scope=${instrument}&horizon=${horizon}`}>Track family progress →</a>}
-        {agedSincePublication > 0 && (
-          <p className={layout.coverageNote}>
-            {agedSincePublication} {agedSincePublication === 1 ? "observation has" : "observations have"} aged out since publication;
-            this saved reading is unchanged.
-          </p>
-        )}
+    <section className={layout.outlook} aria-label="Consensus overview">
+      <div className={layout.outlookHeader}>
+        <strong>{instrument==="MARKET"?"Market":instrument} outlook</strong>{tab==="morning"&&periods}
       </div>
-      <div className={layout.evidenceMap}>
-        <div className={layout.mapHeading}>
-          <span className={styles.eyebrow}>THE SIGNAL MAP</span>
-          <span>At publication</span>
+      <div className={layout.verdictLine}>
+        <div aria-live="polite">
+          <h2>{consensus.abstain ? "No "+horizon+" forecast" : consensus.label}</h2>
+          <p>{votingFamilies} of {consensus.families.length} signal groups could vote.
+            {consensus.abstain ? " The evidence didn’t meet all the rules for a forecast." : " Each eligible group has one vote."}</p>
         </div>
-        <div className={layout.familyMap}>
-          {FAMILIES.map((definition) => {
-            const reading = consensus.families.find(
-              (item) => item.id === definition.id,
-            )!;
-            const state =
-              reading.score !== null
-                ? "voting"
-                : reading.available > 0
-                  ? "context"
-                  : "missing";
-            const label =
-              state === "voting"
-                ? "Directional input"
-                : state === "context"
-                  ? "Context only"
-                  : "No current input";
-            return (
-              <button
-                key={definition.id}
-                className={layout.familyCell}
-                data-state={state}
-                onClick={() => setFamily(definition.id)}
-                aria-label={`${familyNames[definition.id]}. ${label}. Inspect sources`}
-              >
-                <i aria-hidden="true" />
-                <span>{familyNames[definition.id]}</span>
-              </button>
-            );
-          })}
-        </div>
-        <div className={layout.mapLegend}>
-          <span>
-            <i data-state="voting" />
-            Directional input
-          </span>
-          <span>
-            <i data-state="context" />
-            Context only
-          </span>
-          <span>
-            <i data-state="missing" />
-            No current input
-          </span>
-        </div>
-        <button
-          className={layout.inspectLink}
-          onClick={() => {
-            setTab("signals");
-            document.getElementById("signals-tab")?.focus();
-          }}
-        >
-          Explore all signals <ArrowRight size={15} />
-        </button>
+        {tab==="morning" && <button onClick={()=>showSignals(votingFamilies ? "voting" : "all")}>{votingFamilies ? "See what counted" : "Explore signals"} <ArrowRight size={17} aria-hidden="true"/></button>}
       </div>
       <details className={layout.consensusDetails}>
         <summary>
           {consensus.abstain
-            ? "Why the call is withheld"
+            ? "Why there’s no forecast"
             : "How the signals combine"}
           <ChevronRight size={16} aria-hidden="true" />
         </summary>
@@ -1877,6 +1809,9 @@ export default function MorningBoard({
             <h3>
               {consensus.abstain ? "What is still missing" : "Methodology"}
             </h3>
+            <p>Data covered {number(consensus.coverage * 100, 1)}% of expected inputs.
+              {consensus.directionalCoverage!==undefined && " "+pct(consensus.directionalCoverage)+" of groups could cast a vote."}</p>
+            {agedSincePublication>0 && <p>{agedSincePublication} {agedSincePublication===1?"observation has":"observations have"} since expired. The published outlook is unchanged.</p>}
             {consensus.abstain && (
               <ul>
                 {consensus.reasons.map((reason) => (
@@ -1888,12 +1823,12 @@ export default function MorningBoard({
               Equal family weights. Correlated indicators share a vote. These
               are declared rules, not learned accuracy.
             </p>
-            {!historical && <a className={layout.inspectLink} href="/research/connections.html">View the full connection chart</a>}
+            {!historical && <><a className={layout.inspectLink} href={"/roadmap?scope="+instrument+"&horizon="+horizon}>Track signal groups →</a>{" · "}<a className={layout.inspectLink} href="/research/connections.html">All sources</a></>}
           </div>
           <div className={layout.partialInputs}>
             <h3>
               {consensus.abstain
-                ? "Partial inputs · not a call"
+                ? "Groups that voted"
                 : "What is pulling the balance"}
             </h3>
             {leaders.map((item) => (
@@ -1926,90 +1861,18 @@ export default function MorningBoard({
       </a>
       <PublicationHeader active="morning" theme={theme} onToggleTheme={toggleTheme} />
       <main id="morning-main" className={layout.main}>
-        <div className={layout.intro}>
-          <div>
-            <span className={styles.eyebrow}>
-              MARKET RESEARCH
-            </span>
-            <h1 ref={headingRef} tabIndex={-1}>
-              The morning briefing<span>.</span>
-            </h1>
-            <p>Compare the evidence behind each market view.{" "}
-              <a href={instrument === "MARKET" ? "/research-desk" : "/research-desk?report=" + instrument}>
-                {instrument === "MARKET" ? "Read the daily brief" : "Read the " + instrument + " report"} <ArrowRight size={15} aria-hidden="true"/>
-              </a>
-            </p>
-          </div>
-          <div className={layout.edition} data-historical={historical}>
-            <span className={layout.editionLabel}>
-              {historical ? "AS-ISSUED EDITION" : "LATEST SAVED EDITION"}
-            </span>
-            <strong>
-              {date(snapshot.issuedAt)}{" "}
-              <span>· {time(snapshot.issuedAt)} ET</span>
-            </strong>
-            <details>
-              <summary>
-                Edition details <ChevronRight size={13} aria-hidden="true" />
-              </summary>
-              <div>
-                <span>
-                  {timing.methodologyReissue ? "Methodology reissue · " : ""}
-                  {timing.ruleLabel}
-                </span>
-                {timing.latestSourceCheck && (
-                  <span>
-                    Latest source check {date(timing.latestSourceCheck)} ·{" "}
-                    {time(timing.latestSourceCheck)} ET
-                  </span>
-                )}
-                <span>
-                  {available.length} current inputs · {snapshot.signals.length}{" "}
-                  tracked
-                </span>
-              </div>
-            </details>
-          </div>
-        </div>
-        {historical && <div className={layout.historyBanner} role="status">
-          <div><strong>Viewing an as-issued edition</strong><span>{datedYear(snapshot.issuedAt)} · {time(snapshot.issuedAt)} ET. Observations and verdicts are preserved as published.</span></div>
-          <button onClick={async () => {
-            if (await chooseIssue(initial.id)) headingRef.current?.focus({ preventScroll: true });
-          }}>Return to latest <ArrowRight size={15} aria-hidden="true" /></button>
-        </div>}
-        <div className={layout.toolbar}>
-          <div
-            className={layout.instruments}
-            role="group"
-            aria-label="Instrument"
-          >
-            {INSTRUMENTS.map((symbol) => (
-              <button
-                key={symbol}
-                aria-pressed={instrument === symbol}
-                onClick={() => selectView("scope", symbol)}
-              >
-                {symbol === "MARKET" ? <Globe2 size={14} /> : null}
-                {symbol === "MARKET" ? "All markets" : symbol}
-              </button>
-            ))}
-          </div>
-          <div
-            className={layout.horizons}
-            role="group"
-            aria-label="Context window"
-          >
-            {HORIZONS.map((value) => (
-              <button
-                key={value}
-                aria-pressed={horizon === value}
-                onClick={() => selectView("horizon", value)}
-              >
-                {value}
-              </button>
-            ))}
-          </div>
-        </div>
+        <div className={layout.topline}>
+          <h1 ref={headingRef} tabIndex={-1}>{historical?"Saved edition":"Market briefing"}</h1>
+          <details className={layout.stamp} key={snapshot.id}>
+            <summary><time dateTime={snapshot.issuedAt}>{historical?datedYear(snapshot.issuedAt):date(snapshot.issuedAt)} · {time(snapshot.issuedAt)} ET</time><ChevronRight size={14}/></summary>
+            <div>
+              <strong>Issued {datedYear(snapshot.issuedAt)}</strong>
+              <span>{timing.methodologyReissue?"Methodology reissue · ":""}{timing.ruleLabel}</span>
+              {timing.latestSourceCheck && <span>Last source check {date(timing.latestSourceCheck)} · {time(timing.latestSourceCheck)} ET</span>}
+              <span>{available.length} current inputs · {current.length} tracked for this view</span>
+              <button onClick={event=>{event.currentTarget.closest("details")?.removeAttribute("open");setTab("history");document.getElementById("history-tab")?.focus()}}>Browse editions →</button>
+            </div>
+          </details>
         <div
           className={layout.tabs}
           role="tablist"
@@ -2017,14 +1880,15 @@ export default function MorningBoard({
         >
           {(
             [
-              { id: "morning", name: "The big picture", icon: Coffee },
+              { id: "morning", name: "Overview", icon: Coffee },
               { id: "signals", name: "Every signal", icon: Layers3 },
-              { id: "history", name: "History & learning", icon: History },
+              { id: "history", name: "History", icon: History },
             ] as const
           ).map((item) => (
             <button
               key={item.id}
               role="tab"
+              aria-label={item.id==="history"?"History & learning":item.name}
               aria-selected={tab === item.id}
               aria-controls={`${item.id}-panel`}
               id={`${item.id}-tab`}
@@ -2055,6 +1919,33 @@ export default function MorningBoard({
             </button>
           ))}
         </div>
+        </div>
+        {historical && <div className={layout.historyBanner} role="status">
+          <div><strong>Viewing an as-issued edition</strong><span>{datedYear(snapshot.issuedAt)} · {time(snapshot.issuedAt)} ET. Observations and verdicts are preserved as published.</span></div>
+          <button onClick={async () => {
+            if (await chooseIssue(initial.id)) headingRef.current?.focus({ preventScroll: true });
+          }}>Return to latest <ArrowRight size={15} aria-hidden="true" /></button>
+        </div>}
+        {tab !== "morning" && (
+        <div className={layout.toolbar}>
+          <div
+            className={layout.instruments}
+            role="group"
+            aria-label="Instrument"
+          >
+            {INSTRUMENTS.map((symbol) => (
+              <button
+                key={symbol}
+                aria-pressed={instrument === symbol}
+                onClick={() => selectView("scope", symbol)}
+              >
+                {symbol === "MARKET" ? <Globe2 size={14} /> : null}
+                {symbol === "MARKET" ? "All markets" : symbol}
+              </button>
+            ))}
+          </div>
+          {tab==="history" && periods}
+        </div>)}
         <div
           role="tabpanel"
           id="morning-panel"
@@ -2064,11 +1955,17 @@ export default function MorningBoard({
         >
           {tab === "morning" && (
             <>
+              <ClosingMoves snapshot={snapshot} historical={historical} instrument={instrument} period={period}
+                setPeriod={index=>selectView("days",["1","5","20"][index])} select={symbol=>selectView("scope",symbol)}/>
               {overview}
+              <h2 className={layout.moreTitle}>Explore the evidence</h2>
               {!historical && horizon === "daily" && (
-                <DirectionalPanel key={instrument} instrument={instrument} cutoff={snapshot.cutoff}
-                  rows={directionalPanel(snapshot, instrument)} />
+                <ResearchSection number="01" title="Daily readings" description="Market direction across all 15 groups">
+                  <DirectionalPanel key={instrument} instrument={instrument} cutoff={snapshot.cutoff}
+                    rows={directionalPanel(snapshot, instrument)} />
+                </ResearchSection>
               )}
+              <ResearchSection number="02" title="Events and headlines" description={scheduled.length ? "Next · "+scheduled[0].title : "Economic calendar and reviewed news"}>
               <section
                 className={styles.catalystStrip}
                 aria-label="Upcoming economic catalysts"
@@ -2135,15 +2032,8 @@ export default function MorningBoard({
                 instrument={instrument}
                 reference={reference}
               />
-              <div className={styles.sectionHeading}>
-                <div>
-                  <span className={styles.eyebrow}>
-                    THE FORCES BEHIND THE MARKET
-                  </span>
-                  <h2>Start with the big picture.</h2>
-                </div>
-                <span>{names[instrument]} · source dates vary</span>
-              </div>
+              </ResearchSection>
+              <ResearchSection number="03" title="Rates, liquidity and currencies" description="Treasury yields, dollar exchange rates and global markets">
               <div className={styles.dashboardGrid}>
                 <section className={styles.panel}>
                   <div className={styles.panelHead}>
@@ -2232,19 +2122,15 @@ export default function MorningBoard({
                 </section>
               </div>
               <TaiwanMarket signals={current} reference={reference} onInspect={() => setFamily("international")} />
+              </ResearchSection>
+              <ResearchSection number="04" title="ETF flows and trading" description="Money moving in and out of funds, orders and off-exchange trades">
               <OffExchangeActivity review={snapshot.review} instrument={instrument} historical={historical}
                 sample={wholesale} stale={!!wholesale && effectiveStatus(wholesale,reference)!=="available"} />
               <EtfFlows signals={snapshot.signals} instrument={instrument} reference={reference} />
               <EtfOrderActivity signals={snapshot.signals} instrument={instrument} reference={reference} />
-              <div className={styles.sectionHeading}>
-                <div>
-                  <span className={styles.eyebrow}>GO A LEVEL DEEPER</span>
-                  <h2>Follow the forces.</h2>
-                </div>
-                <span>Open the research that matters to you</span>
-              </div>
+              </ResearchSection>
               <ResearchSection
-                number="01"
+                number="05"
                 title="Policy, positioning & capital"
                 description="Central banks · institutional filings · liquidity flows"
               >
@@ -2366,7 +2252,7 @@ export default function MorningBoard({
                 />
               </ResearchSection>
               <ResearchSection
-                number="02"
+                number="06"
                 title="News & company earnings"
                 description="The news sample · reported results · management outlook"
               >
@@ -2445,7 +2331,7 @@ export default function MorningBoard({
                 <GuidancePanel snapshot={snapshot} instrument={instrument} reference={reference} />
               </ResearchSection>
               <ResearchSection
-                number="03"
+                number="07"
                 title="Price chart & technicals"
                 description={chartRows.length ? "First hour, volatility and 20-session returns" : sessionRanges.length ? "Saved regular-session range" : "Current TradingView display · separate from saved consensus"}
               >
@@ -2478,7 +2364,7 @@ export default function MorningBoard({
                   historical={historical}
                 />
               </ResearchSection>
-              <ResearchSection number="04" title="Community & retail" description={historical ? (householdEquity ? "US household equity transactions" : "Retail sources at publication") : "X, Reddit, Bluesky and retail positioning"}>
+              <ResearchSection number="08" title="Community & retail" description={historical ? (householdEquity ? "US household equity transactions" : "Retail sources at publication") : "X, Reddit, Bluesky and retail positioning"}>
                 {householdEquity?.householdEquity && (
                   <details className={styles.olderCapital}>
                     <summary>Household and nonprofit equity transactions · {datedYear(householdEquity.series[0].date)}
@@ -2504,6 +2390,7 @@ export default function MorningBoard({
                 {federalTransfers && <FederalTransfers signal={federalTransfers} now={reference} />}
                 {communityEnabled && <CommunityPanel instrument={instrument} historical={historical} />}
               </ResearchSection>
+              <ResearchSection number="09" title="What could change the outlook?" description="Supportive and defensive conditions">
               <section className={styles.scenario}>
                 <div>
                   <span className={styles.eyebrow}>
@@ -2513,7 +2400,7 @@ export default function MorningBoard({
                   </span>
                   <h2>
                     {horizon === "daily"
-                      ? "What would change the picture?"
+                      ? "Daily outlook"
                       : `${horizon === "weekly" ? "The week" : "The month"} ahead: conditions, not certainty.`}
                   </h2>
                 </div>
@@ -2557,6 +2444,7 @@ export default function MorningBoard({
                   </p>
                 </div>
               </section>
+              </ResearchSection>
             </>
           )}
         </div>
@@ -2569,98 +2457,40 @@ export default function MorningBoard({
         >
           {tab === "signals" && (
             <>
-              {overview}
-              <div className={styles.sectionHeading}>
-                <div>
-                  <span className={styles.eyebrow}>NO HIDDEN VOTES</span>
-                  <h2>Every piece of the picture.</h2>
-                </div>
-                <span>Click a family to inspect its inputs</span>
+              <div className={layout.filterBar}>
+                <select aria-label="Signal group status" value={filter} onChange={e=>selectView("group",e.currentTarget.value)}>
+                  {groups.map(([id,label,n])=><option key={id} value={id}>{label==="All"?"All signals":label} ({n})</option>)}
+                </select>
+                <select aria-label="Context window" value={horizon} onChange={e=>selectView("horizon",e.target.value)}>
+                  {HORIZONS.map(value=><option key={value} value={value}>{value[0].toUpperCase()+value.slice(1)}</option>)}
+                </select>
+                <input type="search" value={signalQuery} onChange={e=>setSignalQuery(e.target.value)} aria-label="Filter signals" placeholder="Find a signal or source"/>
               </div>
+              <p className={layout.signalCount} role="status">{visibleFamilies.length ? "Showing "+visibleFamilies.length+" of "+FAMILIES.length+" groups. Select a group to see its sources." : "No matching groups."}
+                {(filter!=="all"||signalQuery) && <button onClick={()=>{selectView("group","all");setSignalQuery("")}}>Clear filters</button>}</p>
               <div className={styles.signalGrid}>
-                {FAMILIES.map((definition) => {
-                  const reading = consensus.families.find(
-                      (item) => item.id === definition.id,
-                    )!,
-                    members = current.filter(
-                      (signal) => signal.family === definition.id,
-                    ),
-                    example =
-                      members.find(
-                        (signal) =>
-                          effectiveStatus(signal, reference) === "available" &&
-                          signal.series.length > 1,
-                      ) ??
-                      members.find(
-                        (signal) =>
-                          effectiveStatus(signal, reference) === "available",
-                      ),
-                    availableCount = reading.available;
-                  return (
-                    <article
-                      key={definition.id}
-                      className={`${styles.signalCard} ${availableCount ? "" : styles.missingCard}`}
-                    >
-                      <h3>
-                        <button
-                          className={styles.cardAction}
-                          onClick={() => setFamily(definition.id)}
-                          aria-label={`Inspect ${definition.label} inputs`}
-                        >
-                          <span>{definition.label}</span>
-                          <ChevronRight size={15} aria-hidden="true" />
-                        </button>
-                      </h3>
-                      <p className={styles.cardStatus}>
-                        {reading.score === null
-                          ? availableCount
-                            ? "Context available"
-                            : reading.status === "stale"
-                              ? "Needs a refresh"
-                              : "Not connected"
-                          : reading.score > 0.1
-                            ? "Supportive"
-                            : reading.score < -0.1
-                              ? "Defensive"
-                              : "Balanced"}
-                      </p>
-                      {example?.series.length ? (
-                        <Sparkline
-                          series={example.series}
-                          label={example.title}
-                          color={
-                            reading.score !== null && reading.score < 0
-                              ? "var(--negative)"
-                              : "var(--accent)"
-                          }
-                        />
-                      ) : (
-                        <div className={styles.signalEmpty}>
-                          {availableCount ? (
-                            <Globe2 size={25} />
-                          ) : (
-                            <Layers3 size={25} />
-                          )}
-                          <span>{definition.detail}</span>
-                        </div>
-                      )}
-                      <p>
-                        {example
-                          ? example.title
-                          : (members[0]?.summary ?? definition.detail)}
-                      </p>
-                      <div className={styles.cardFoot}>
-                        <span>
-                          {availableCount}/{reading.expected} inputs current
-                        </span>
-                        <span>
-                          {example?.source.observedAt
-                            ? date(example.source.observedAt)
-                            : "No directional vote"}
-                        </span>
-                      </div>
-                    </article>
-                  );
+                {visibleFamilies.map(({definition, reading, example}) => {
+                  const score = reading.score;
+                  const status = score === null
+                    ? reading.available ? "Context only" : reading.status==="stale" ? "Out of date" : "Unavailable"
+                    : score > .1 ? "Supportive" : score < -.1 ? "Defensive" : "Balanced";
+                  return <button key={definition.id} className={styles.signalRow}
+                    aria-label={`Inspect ${definition.label} inputs`} aria-describedby={"reading-"+definition.id}
+                    onClick={()=>setFamily(definition.id)}>
+                    <span className={styles.rowName}>{definition.label}</span>
+                    <span className={styles.rowChart}>
+                      {example && example.series.length>1 && effectiveStatus(example,reference)==="available" &&
+                        <Sparkline series={example.series} label={example.title}
+                          color={score===null?"var(--text-muted)":score<-.1?"var(--negative)":"var(--accent)"}/>}
+                    </span>
+                    <span className={styles.rowStatus} id={"reading-"+definition.id} data-vote={score!==null}>
+                      <strong>{status}</strong>
+                      <small>{reading.available} of {reading.expected} current</small>
+                    </span>
+                    <span className={styles.rowSource}>{example?.title ?? definition.detail}
+                      {example?.source.observedAt && " · "+date(example.source.observedAt)}</span>
+                    <ChevronRight size={17} aria-hidden="true"/>
+                  </button>;
                 })}
               </div>
             </>
@@ -2678,9 +2508,9 @@ export default function MorningBoard({
               <div className={styles.sectionHeading}>
                 <div>
                   <span className={styles.eyebrow}>
-                    ACCOUNTABILITY COMES WITH THE CALL
+                    HISTORY
                   </span>
-                  <h2>Remember. Measure. Improve.</h2>
+                  <h2>Past editions and results</h2>
                 </div>
                 <label className={styles.issueSelect}>
                   Saved edition
@@ -3165,6 +2995,7 @@ export default function MorningBoard({
       </main>
       <PublicationFooter />
       <SourceDrawer
+        term={tab === "signals" ? signalTerm : ""}
         family={family}
         snapshot={snapshot}
         instrument={instrument}

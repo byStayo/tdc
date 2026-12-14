@@ -40,6 +40,16 @@ export default async function Page({ searchParams }: Props) {
   // on their own links and through the existing public API.
   if (view !== "archive") workspace.archive = workspace.archive.slice(0, view === "brief" ? 2 : 0);
   if (workspace.filings && view !== "news") workspace.filings.data = workspace.filings.data.slice(0, view === "brief" ? 3 : 0);
+  if (view === "brief" || view === "reports") {
+    workspace.sources = [];
+    delete workspace.macro;
+    if (view === "brief") delete workspace.positioning;
+    else {
+      delete workspace.filings;
+      if (workspace.positioning) workspace.positioning.data = workspace.positioning.data
+        .filter(row => row.contractCode === selection.fund?.contractCode);
+    }
+  }
   if (workspace.macro) workspace.macro.data = workspace.macro.data.map(series => ({
     ...series, observations: series.observations.slice(-6),
   }));

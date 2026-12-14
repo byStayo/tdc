@@ -11,12 +11,14 @@ const signed = (n: number) => (n > 0 ? "+" : "") + n.toLocaleString("en-US");
 
 export function TreasuryChart({ series }: { series: YieldSeries[] }) {
   const [term, setTerm] = useState(10);
+  const [cursor, setCursor] = useState<number|null>(null);
   const fill = useId();
   const selected = series.find(s => s.years === term) ?? series[0];
   if (!selected) return null;
   const { years, points, source } = selected;
-  const end = points.at(-1)!;
-  const delta = Math.round((end.value - points.at(-2)!.value) * 100);
+  const index = Math.min(cursor??points.length-1,points.length-1);
+  const end = points[index];
+  const delta = index>0 ? Math.round((end.value-points[index-1].value)*100) : null;
   const values = points.map(p => p.value);
   const min = Math.min(...values), max = Math.max(...values);
   const coordinates = values.map((v, i) => [
@@ -29,21 +31,22 @@ export function TreasuryChart({ series }: { series: YieldSeries[] }) {
       <h3>US Treasury yields</h3>
       <div role="group" aria-label="Treasury maturity">
         {series.map(s => <button key={s.years} aria-pressed={s.years === years}
-          aria-label={s.years + "Y · " + s.years + "-year yield"} onClick={() => setTerm(s.years)}>{s.years}Y</button>)}
+          aria-label={s.years + "Y · " + s.years + "-year yield"} onClick={() => {setTerm(s.years);setCursor(null)}}>{s.years}Y</button>)}
       </div>
     </div>
     <div className="yield-value" aria-live="polite">
       <span className="sr-only">{years}-year yield on {end.date}</span>
       <strong>{end.value.toFixed(2)}%</strong>
-      <span>{signed(delta)} bp <span>since {dateLabel(points.at(-2)!.date, true)}</span></span>
+      <span>{delta!==null?signed(delta)+" bp":"First reading"} <span>· {dateLabel(end.date)}</span></span>
     </div>
     <div className="yield-chart">
       <div className="yield-scale" aria-hidden="true">
         <span>{max.toFixed(2)}%</span>
         {max !== min && <span>{min.toFixed(2)}%</span>}
       </div>
+    <div className="yield-picker">
     <svg className="yield-plot" viewBox="0 0 364 112" role="img"
-      aria-label={`${years}-year yield. ${points.length} published observations from ${points[0].date} through ${end.date}, ranging from ${min.toFixed(2)} to ${max.toFixed(2)} percent.`}>
+      aria-label={`${years}-year yield. ${points.length} published observations from ${points[0].date} through ${points.at(-1)!.date}, ranging from ${min.toFixed(2)} to ${max.toFixed(2)} percent.`}>
       <defs><linearGradient id={fill} x2="0" y2="1">
         <stop stopColor="currentColor" stopOpacity=".28" />
         <stop offset="1" stopColor="currentColor" stopOpacity=".01" />
@@ -51,10 +54,18 @@ export function TreasuryChart({ series }: { series: YieldSeries[] }) {
       {[10,54,98].map(y => <path key={y} d={`M4 ${y}H356`} stroke="var(--border)" strokeDasharray="3 4" />)}
       <path d={line + " V112 H4 Z"} fill={`url(#${fill})`} />
       <path d={line} stroke="currentColor" fill="none" strokeWidth="2.4" strokeLinejoin="round" />
-      <circle cx="356" cy={coordinates.at(-1)![1]} r="5" fill="currentColor" stroke="var(--panel)" strokeWidth="2"/>
+      {cursor!==null&&<path d={"M"+coordinates[index][0]+" 0 V112"} stroke="currentColor" opacity=".55" strokeDasharray="3 3"/>}
+      <circle cx={coordinates[index][0]} cy={coordinates[index][1]} r="5" fill="currentColor" stroke="var(--panel)" strokeWidth="2"/>
     </svg>
+    <input type="range" min={0} max={points.length-1} step={1} value={index}
+      aria-label="Inspect Treasury yield by date" aria-valuetext={dateLabel(end.date)+", "+end.value.toFixed(2)+" percent"}
+      onChange={e=>setCursor(e.currentTarget.valueAsNumber)}
+      onDoubleClick={()=>setCursor(null)} onKeyDown={e=>{if(e.key==="Escape")setCursor(null)}}/>
     </div>
-    <figcaption><span>{dateLabel(points[0].date, true)}</span><span>{points.length} observations</span><time dateTime={end.date}>{dateLabel(end.date)}</time></figcaption>
+    </div>
+    <figcaption><span>{dateLabel(points[0].date, true)}</span><span>{points.length} readings</span><time dateTime={points.at(-1)!.date}>{dateLabel(points.at(-1)!.date,true)}</time></figcaption>
+    <div className="yield-hint">{index===points.length-1 ? <span>Drag or use arrow keys to explore</span> :
+      <button onClick={()=>setCursor(null)}>Back to latest reading</button>}</div>
     <div className="figure-source">
       <a href={source}>US Treasury <ArrowUpRight size={15}/></a>
       <details>

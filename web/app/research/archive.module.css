@@ -39,7 +39,7 @@
 }
 
 .intro { margin-bottom: 24px; max-width: none; }
-.intro h1 { font: 400 var(--page-title-size)/1.08 var(--serif); letter-spacing: -.04em; }
+.intro h1 { font: 700 var(--page-title-size)/1.09 var(--font); letter-spacing: -.055em; }
 .context { margin-top: 10px; }
 .yearNav { margin-top: 18px; }
 .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }

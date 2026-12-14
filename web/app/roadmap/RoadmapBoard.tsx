@@ -169,7 +169,7 @@ export default function RoadmapBoard({ data, monitor }: { data: Roadmap; monitor
   return <main id="progress" className={s.main}>
     <div className={s.heading}>
       <div><span className={s.kicker}>Issued {date(data.issued, true)}</span>
-        <h1>Product roadmap</h1></div>
+        <h1>Research roadmap</h1></div>
       <div className={s.controls}>
         <select aria-label="Market or ETF" value={instrument} onChange={e => select("scope", e.target.value)}>
           {INSTRUMENTS.map(v => <option key={v} value={v}>{v === "MARKET" ? "Market" : v}</option>)}

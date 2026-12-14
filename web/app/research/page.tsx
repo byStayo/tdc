@@ -18,9 +18,9 @@ export default function ResearchArchivePage() {
     <main id="archive" className={styles.main}>
       <div className={styles.intro}>
         <p className={styles.eyebrow}><BookOpen size={15} aria-hidden="true" /> Historical research</p>
-        <h1>Research archive.</h1>
+        <h1>Research archive</h1>
         <p className={styles.description}>{archiveGroups.length} articles from WordPress and Substack, with original charts and attribution.</p>
-        <p className={styles.context}>These articles reflect their original publication dates. Prices and forecasts have not been updated or checked against later outcomes.</p>
+        <p className={styles.context}>Prices and forecasts are historical. They haven’t been updated or checked against later outcomes.</p>
       </div>
       <ArchiveFilter articles={archiveGroups.map(([article, ...copies]) => ({
         copies: copies.map(copy => ({ href: archivePath(copy.id), time: copy.publishedAt })),

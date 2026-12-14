@@ -96,7 +96,7 @@
   .tickers button { font-size: 12px; }
   .main .actions { gap: 9px; }
 }
-.main h1 { font: 400 var(--page-title-size)/1.08 var(--serif); letter-spacing: -.04em; }
+.main h1 { font: 700 var(--page-title-size)/1.09 var(--font); letter-spacing: -.055em; }
 .main .tag { color: var(--accent); }
 .main label { line-height: 1.6; }
 .main input { min-height: 48px; }

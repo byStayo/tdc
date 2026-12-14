@@ -37,7 +37,7 @@ export default function WatchlistPanel({
       </PanelHeader>
       <p className="panel-intro">
         {publicMode
-          ? "Choose an instrument to explore its hosted market view. Your watchlist stays on this device."
+          ? "Open a report for a covered ETF or check chart availability for another ticker. Your watchlist stays on this device."
           : "Choose a symbol to load its research workspace. Prices appear only when returned by the connected market source."}
       </p>
       <form className="watchlist-form" onSubmit={onAdd}>
@@ -85,7 +85,7 @@ export default function WatchlistPanel({
                   <span className="ticker-mark" aria-hidden="true">{item}</span>
                   <span>
                     <strong>{item}</strong>
-                    <small>{quote?.name ?? "Open instrument research"}</small>
+                    <small>{quote?.name ?? "Open market research"}</small>
                   </span>
                 </button>
                 {publicMode ? (

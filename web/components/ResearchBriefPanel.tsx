@@ -34,7 +34,7 @@ export default function ResearchBriefPanel({ symbol, brief, busy, onGenerate, in
     <div className={figure ? "desk-lead" : "desk-lead text-only"}>
       <div className="desk-copy">
         <div className="story-byline">
-          <span>{instrumentEdition ? symbol + " · " + fund?.name : "Daily brief"}</span>
+          <span>{instrumentEdition ? symbol + " · " + fund?.name : "Market brief"}</span>
           {brief.createdAt && <time dateTime={brief.createdAt}>Published {timestamp(brief.createdAt)}</time>}
         </div>
         <h2>{research.headline}</h2>
@@ -45,8 +45,8 @@ export default function ResearchBriefPanel({ symbol, brief, busy, onGenerate, in
     </div>
     <div className="desk-findings">
       {([
-        ["Supporting view", research.bull],
-        ["Counterpoints", research.bear],
+        ["What supports it", research.bull],
+        ["The other side", research.bear],
         ["What to watch", research.watch],
       ] as const).map(([title, entries], index) => <section key={title}>
         <h3><span aria-hidden="true">0{index + 1}</span>{title}</h3>

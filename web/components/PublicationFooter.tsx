@@ -12,16 +12,16 @@ export default function PublicationFooter() {
     </div>
     <nav aria-label="Research">
       <strong>Research</strong>
-      <Link prefetch={false} href="/">Morning view</Link>
+      <Link prefetch={false} href="/">Today</Link>
       <Link prefetch={false} href="/research-desk">Research desk</Link>
       <Link prefetch={false} href="/research">Archive</Link>
       <Link prefetch={false} href="/?view=signals">Every signal</Link>
-      <Link prefetch={false} href="/?view=history">History &amp; learning</Link>
+      <Link prefetch={false} href="/?view=history">Past editions</Link>
     </nav>
     <nav aria-label="Research process">
       <strong>How it works</strong>
       <Link prefetch={false} href="/methodology">Sources &amp; methodology</Link>
-      <Link prefetch={false} href="/roadmap">Product roadmap</Link>
+      <Link prefetch={false} href="/roadmap">Research roadmap</Link>
       <Link prefetch={false} href="/community">Market conversation</Link>
       <a href="/research/connections.html">Connection report</a>
     </nav>

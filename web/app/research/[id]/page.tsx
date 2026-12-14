@@ -1,3 +1,4 @@
+import { ReadingActions } from "@/components/ReaderTools";
 import StructuredData from "@/components/StructuredData";
 import { siteUrl } from "@/lib/site";
 import { pageMetadata } from "@/lib/metadata";
@@ -136,7 +137,7 @@ export default async function ArchiveArticlePage({ params }: Props) {
     <a href="#article" className="skip-link">Skip to article</a>
     <PublicationHeader active="archive" />
     <main className={styles.main}>
-      <Link href="/research" className={styles.backLink}><ArrowLeft size={15} aria-hidden="true" /> Research archive</Link>
+      <div className={styles.actions}><Link href="/research" className={styles.backLink}><ArrowLeft size={15} aria-hidden="true" /> Research archive</Link><ReadingActions href={archivePath(originalArticle(article).id)}/></div>
       <article id="article" className={styles.article}>
         <header className={styles.articleHeader}>
           <p className={styles.eyebrow}><BookOpen size={14} aria-hidden="true" /> From the archive · {article.publisher}</p>
@@ -145,7 +146,7 @@ export default async function ArchiveArticlePage({ params }: Props) {
         </header>
         <aside className={styles.archiveNotice} aria-label="Historical article context">
           <strong>Published {archiveDate(article.publishedAt)}</strong>
-          <p>This article is preserved from the original Daily Consensus archive. Prices, events, opinions, and forecasts reflect that date. It has not been updated or verified against later outcomes and is not current investment guidance.</p>
+          <p>These prices, views and forecasts reflect the publication date. They haven’t been updated or checked against later outcomes.</p>
         </aside>
         {headings.length > 2 && <details className={styles.chapters}>
           <summary>In this article <span>{headings.length} sections</span></summary>

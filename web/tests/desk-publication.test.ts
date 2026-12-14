@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { deskSelection, deskUrl, sections, treasuryContext } from "../lib/desk.ts";
+import { closingMoves, moveCaption, signedReturn } from "../lib/market-moves.ts";
 import { packEdition, unpackEdition } from "../lib/edition-display.ts";
 import { INSTRUMENT_REPORTS } from "../lib/instrument-reports.ts";
 import { getPublishedInstrumentBrief } from "../lib/published-instrument-reports.ts";
@@ -74,4 +75,37 @@ test("social previews are tied to a publication and ignore custom text", async (
   assert.equal(new Set(reports).size, reports.length);
   assert.equal(shareKey("/research-desk?report=UNKNOWN"), "research-desk");
   assert.equal(publicationCard("custom"), null);
+});
+
+
+function comparisonEdition(): Snapshot {
+  return JSON.parse(readFileSync("public/consensus/2026-12-14T13-27-52-107Z.json", "utf8"));
+}
+
+test("close comparisons use the published sessions and the matching 20-session return", () => {
+  const edition = comparisonEdition();
+  const rows = closingMoves(unpackEdition(packEdition(edition)));
+  assert.equal(rows.length, 5);
+  assert.deepEqual(rows.find(r => r.symbol === "SPY")?.values, [0.3, -3.1, -6.8]);
+  assert.equal(moveCaption(rows, "MARKET", 0)?.title, "QQQ rose 1.3%");
+  assert.equal(moveCaption(rows, "MARKET", 1)?.title, "TLT rose 1.6%");
+  assert.equal(moveCaption(rows, "MARKET", 2)?.title, "TLT rose 3.0%");
+  assert.equal(moveCaption(rows, "SPY", 2)?.title, "SPY fell 6.8%");
+  assert.equal(signedReturn(-0.4), "−0.4%");
+  assert.equal(signedReturn(0), "0.0%");
+  const tied = rows.map(row => ({...row, values: [0, 0, 0] as const}));
+  assert.equal(moveCaption(tied, "MARKET", 0)?.title, "Funds at the close");
+});
+
+test("partial, mismatched or stale comparisons never invent a return", () => {
+  const edition = comparisonEdition();
+  assert.deepEqual(closingMoves({...edition, regularComparisons: []}), []);
+  const truncated = closingMoves({...edition, signals: edition.signals.filter(s => s.id !== "regular-chart-QQQ")});
+  assert.equal(truncated.length, 4);
+  assert.equal(moveCaption(truncated, "QQQ", 0), null);
+  const chart = edition.signals.find(s => s.id === "regular-chart-QQQ")!;
+  chart.metrics[2].date = "2026-12-10";
+  assert.deepEqual(closingMoves(edition), truncated);
+  edition.regularComparisons![0].session = "2026-12-04";
+  assert.deepEqual(closingMoves(edition), []);
 });

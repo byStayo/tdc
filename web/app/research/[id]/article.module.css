@@ -107,3 +107,6 @@
 .body :is(h2, h3, h4) { scroll-margin-top: 24px; }
 .body :is(h2,h3,h4):target { border-inline-start: 3px solid var(--accent); padding-left: 14px; }
 .returnLink { margin-top: 20px; width: fit-content; }
+
+.actions{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:20px}
+.actions .backLink{margin:0}

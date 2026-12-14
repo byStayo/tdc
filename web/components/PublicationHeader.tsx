@@ -1,50 +1,71 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Moon, Sun } from "lucide-react";
+import { Bookmark, BookOpen, ChevronDown, Compass, House, Menu, Moon, Search, Sun } from "lucide-react";
 import Brand from "./Brand";
-import styles from "./PublicationHeader.module.css";
+import { useReader } from "./ReaderTools";
+import s from "./PublicationHeader.module.css";
 
 type Theme = "dark" | "light";
 const links = [
-  { id: "morning", href: "/", label: "Morning view" },
-  { id: "desk", href: "/research-desk", label: "Research desk" },
-  { id: "archive", href: "/research", label: "Archive" },
-  { id: "roadmap", href: "/roadmap", label: "Roadmap" },
-  { id: "methodology", href: "/methodology", label: "Methodology" },
+  { id:"morning", href:"/", label:"Today", mobile:"Today", icon:House },
+  { id:"desk", href:"/research-desk", label:"Research Desk", mobile:"Research", icon:Compass },
+  { id:"archive", href:"/research", label:"Archive", mobile:"Archive", icon:BookOpen },
+] as const;
+const more = [
+  ["watchlist","/research-desk?section=watchlist","Watchlist"],
+  ["history","/?view=history","Past editions"],
+  ["community","/community","Community"],
+  ["roadmap","/roadmap","Research roadmap"],
+  ["methodology","/methodology","How it works"],
 ] as const;
 
 export default function PublicationHeader({ active, theme: controlledTheme, onToggleTheme }: {
-  active?: (typeof links)[number]["id"] | "community";
-  theme?: Theme;
-  onToggleTheme?: () => void;
+  active?: (typeof links)[number]["id"] | "community" | "roadmap" | "methodology";
+  theme?: Theme; onToggleTheme?: () => void;
 }) {
-  const [savedTheme, setSavedTheme] = useState<Theme>("dark");
-  useEffect(() => {
-    setSavedTheme(document.documentElement.dataset.theme === "light" ? "light" : "dark");
-  }, []);
-  const theme = controlledTheme ?? savedTheme;
-  function toggleTheme() {
-    if (onToggleTheme) { onToggleTheme(); return; }
-    const next = theme === "dark" ? "light" : "dark";
-    setSavedTheme(next);
-    document.documentElement.dataset.theme = next;
-    try { localStorage.setItem("tdc-theme", next); } catch { /* Usable for this visit. */ }
+  const {open, saved}=useReader();
+  const menu=useRef<HTMLDetailsElement>(null);
+  const [savedTheme, setSavedTheme]=useState<Theme>("dark");
+  useEffect(()=>{
+    setSavedTheme(document.documentElement.dataset.theme==="light"?"light":"dark");
+    const close=(e:Event)=>{if(menu.current?.open && !menu.current.contains(e.target as Node)) menu.current.open=false};
+    document.addEventListener("pointerdown",close);document.addEventListener("focusin",close);
+    return ()=>{document.removeEventListener("pointerdown",close);document.removeEventListener("focusin",close)};
+  },[]);
+  const theme=controlledTheme??savedTheme;
+  function toggleTheme(){
+    if(onToggleTheme){onToggleTheme();return}
+    const next=theme==="dark"?"light":"dark";
+    setSavedTheme(next);document.documentElement.dataset.theme=next;
+    try{localStorage.setItem("tdc-theme",next)}catch{/* Use the selected theme for this visit. */}
   }
-  return <header className={styles.header}>
+  return <header className={s.header}>
     <Brand />
-    <nav className={styles.navigation} aria-label="Primary">
-      {links.map(link => <Link prefetch={false} key={link.id} href={link.href} aria-label={link.label} aria-current={active === link.id ? "page" : undefined}><span className={styles.full}>{link.label}</span>
-        <span aria-hidden="true" className={styles.short}>{({ morning: "Morning", desk: "Desk", methodology: "Methodology", archive: "Archive", roadmap: "Roadmap" })[link.id]}</span>
+    <nav className={s.nav} aria-label="Primary">
+      {links.map(item=><Link key={item.id} prefetch={false} href={item.href} aria-current={active===item.id?"page":undefined}>
+        <item.icon size={21} aria-hidden="true"/><span className={s.full}>{item.label}</span><span className={s.short}>{item.mobile}</span>
       </Link>)}
+      <button className={s.saved} data-filled={saved.length>0} onClick={()=>open("saved")} aria-label="Saved reading">
+        <Bookmark size={20} fill={saved.length?"currentColor":"none"}/>Saved
+      </button>
     </nav>
-    <Link className={styles.community} prefetch={false} href="/community"
-      aria-current={active === "community" ? "page" : undefined}>Community</Link>
-    <button className={styles.themeButton} onClick={toggleTheme}
-      aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
-      title={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}>
-      {theme === "dark" ? <Sun size={18} aria-hidden="true" /> : <Moon size={18} aria-hidden="true" />}
-    </button>
+    <div className={s.tools}>
+      <button type="button" className={s.find} aria-label="Search site" aria-keyshortcuts="Control+k Meta+k /"
+        onClick={()=>open("search")}><Search size={19}/><span>Search</span><kbd>/</kbd></button>
+      <details className={s.more} ref={menu} onKeyDown={e=>{
+        if(e.key==="Escape"){e.currentTarget.open=false;e.currentTarget.querySelector("summary")?.focus()}
+      }}>
+        <summary aria-label="More pages and settings"><span>More</span><ChevronDown size={15}/><Menu size={23}/></summary>
+        <nav aria-label="More pages">
+          {more.map(([id,href,label])=><Link key={id} href={href} prefetch={false} aria-current={id===active?"page":undefined}
+            onClick={()=>{if(menu.current)menu.current.open=false}}>{label}</Link>)}
+          <button type="button" onClick={toggleTheme} aria-label={theme==="dark"?"Switch to light theme":"Switch to dark theme"}>
+            {theme==="dark"?<Sun size={18}/>:<Moon size={18}/>}{theme==="dark"?"Light appearance":"Dark appearance"}
+          </button>
+        </nav>
+      </details>
+    </div>
   </header>;
 }

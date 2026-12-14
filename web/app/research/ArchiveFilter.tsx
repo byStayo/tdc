@@ -14,8 +14,22 @@ type Entry = {
 export default function ArchiveFilter({ articles }: { articles: Entry[] }) {
   const field = useRef<HTMLInputElement>(null);
   const [ready, setReady] = useState(false);
-  const [query, setQuery] = useState("");
-  useEffect(() => { setReady(true); }, []);
+  const [query, updateQuery] = useState("");
+  useEffect(() => {
+    const restore = () => updateQuery(new URLSearchParams(window.location.search).get("q") ?? "");
+    restore();
+    setReady(true);
+    window.addEventListener("popstate", restore);
+    return () => window.removeEventListener("popstate", restore);
+  }, []);
+  function setQuery(value: string) {
+    updateQuery(value);
+    const url = new URL(window.location.href);
+    url.hash = "";
+    if (value) url.searchParams.set("q", value);
+    else url.searchParams.delete("q");
+    window.history.replaceState(null, "", url);
+  }
   const needle = query.trim().toLowerCase();
   const matches = articles.filter(item =>
     [item.title, item.excerpt, item.author, item.publisher, item.date].some(text => text.toLowerCase().includes(needle)));

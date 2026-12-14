@@ -14,11 +14,17 @@ const displayFont = localFont({
   weight: "300 700",
 });
 import { siteUrl } from "@/lib/site";
+import { archiveGroups, archivePath, archiveDate } from "@/lib/archive";
+import { archiveDisplayTitle } from "@/lib/archive-title";
+import { ReaderProvider } from "@/components/ReaderTools";
 import "./globals.css";
+const articles: [string,string,string][] = archiveGroups.map(([item]) => [
+  archivePath(item.id), archiveDisplayTitle(item), "Archive · "+archiveDate(item.publishedAt)
+]);
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
 };
-const themeInit = `try{var t=localStorage.getItem('tdc-theme');document.documentElement.dataset.theme=t==='light'?'light':'dark'}catch{}`;
+const themeInit = `try{var t=localStorage.getItem('tdc-theme');document.documentElement.dataset.theme=t==='light'||(t!=='dark'&&!matchMedia('(prefers-color-scheme: dark)').matches)?'light':'dark'}catch{}`;
 export default async function RootLayout({
   children,
 }: {
@@ -34,7 +40,7 @@ export default async function RootLayout({
       <head>
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: themeInit }} />
       </head>
-      <body>{children}</body>
+      <body><ReaderProvider articles={articles}>{children}</ReaderProvider></body>
     </html>
   );
 }
