@@ -1,4 +1,4 @@
-import { readdir } from "node:fs/promises";
+import { access, readdir } from "node:fs/promises";
 import { resolve } from "node:path";
 import { durableDirectory, durableJSON } from "../publication-storage.ts";
 import { EXCHANGE_CALENDAR, exchangeSession, exchangeSessions } from "./exchange-calendar.ts";
@@ -9,6 +9,7 @@ import { verifyMarketParquetControlEntitlement, type LicensedMarketParquetLedger
 import { ETF_SYMBOLS, MARKETPARQUET_SOURCE, reconcileMarketParquet, type ReferenceBars } from "./marketparquet.ts";
 import { OUTCOME_PRICE_BASIS } from "./price-basis.ts";
 import { readResearchReceipt } from "./research-price-capture.ts";
+import { pendingDailyComparisons, readPrivatePriceQueue } from "./private-price-queue.ts";
 
 type ETF = typeof ETF_SYMBOLS[number];
 type Policy = { schemaVersion: 1; control: "market-history"; registeredAt: string };
@@ -134,9 +135,19 @@ export async function collectMarketParquetDaily(root: string, ledger: LicensedMa
   const funds = [...ETF_SYMBOLS.slice(first), ...ETF_SYMBOLS.slice(0, first)];
   const previousBackfill = { ...cursor?.previousBackfill };
   const existing = new Set(await readdir(approvals));
+  // On a publisher with a completed evaluation, spend the bounded daily
+  // comparison reads on unresolved targets. The full archive is reconciled
+  // separately and still requires every original bar on its calendar.
+  const published = await access(resolve(root, "public/consensus/index.json")).then(() => true, err => {
+    if (err.code === "ENOENT") return false;
+    throw err;
+  });
+  const queue = published ? await readPrivatePriceQueue(root, now, policy.registeredAt) : null;
+  const selection = queue ? "pending_daily_targets" : "registered_calendar";
   const latest: { symbol: ETF; day: string }[] = [], backfill: typeof latest = [];
   for (const symbol of funds) {
-    const due = days.filter(day => !existing.has(day + "-" + symbol + ".json"));
+    const demand = queue ? pendingDailyComparisons(days, queue, symbol) : days;
+    const due = demand.filter(day => !existing.has(day + "-" + symbol + ".json"));
     if (!due.length) continue;
     latest.push({ symbol, day: due[0] });
     const remaining = due.slice(1), last = previousBackfill[symbol];
@@ -145,7 +156,7 @@ export async function collectMarketParquetDaily(root: string, ledger: LicensedMa
   // Give each fund its newest missing session before rotating through older gaps, including failed dates.
   for (const job of [...latest, ...backfill]) {
     const { symbol, day } = job;
-    if (deadline.aborted) return { accepted, withheld, shortenedSessions, deadlineReached: true };
+    if (deadline.aborted) return { selection, accepted, withheld, shortenedSessions, deadlineReached: true };
     const file = resolve(approvals, day + "-" + symbol + ".json");
     try {
       if (await readResearchReceipt(file)) continue;
@@ -171,7 +182,7 @@ export async function collectMarketParquetDaily(root: string, ledger: LicensedMa
       accepted.push({ symbol, day });
     } catch { withheld.push({ symbol, day, reason: "source_unavailable" }); }
   }
-  return { accepted, withheld, shortenedSessions, deadlineReached: false };
+  return { selection, accepted, withheld, shortenedSessions, deadlineReached: false };
 }
 
 export async function loadMarketParquetDaily(root: string, asOf: string, warn: (message: string) => void = console.error) {

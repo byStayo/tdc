@@ -533,6 +533,47 @@ test("sample CLI preserves the previous review when adjusted horizon directions 
   assert.equal(await readFile(pointer, "utf8"), before);
 });
 
+test("a paired publisher spends both daily controls on TLT gaps and skips unissued days and settled funds", async t => {
+  const root = await mkdtemp(join(tmpdir(), "marketparquet-issued-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  t.mock.timers.enable({ apis: ["Date"], now: Date.parse("2026-11-24T07:50:00.000Z") });
+  let misses = 0;
+  t.mock.method(globalThis, "fetch", async () => { misses++; throw new Error("Unexpected network"); });
+  const policy = await registerMarketParquetDaily(root);
+  const { ledger } = proof(exchangeSessions("2026-11-18", "2026-11-30"));
+  for (const row of ledger.distributions) { row.cash = []; row.actionsSha256 = hash(""); }
+  for (const day of ["2026-11-24", "2026-11-25"]) {
+    await writeHourlyFixtures(root, "TLT", [{ ...exchangeSession(day)!, open: 100, close: 101 }]);
+  }
+  t.mock.timers.setTime(Date.parse("2026-11-30T23:30:00.000Z"));
+  const engineVersion = "consensus-rules-2.0.0", generatedAt = new Date().toISOString();
+  const index = ["2026-11-23T23:59", "2026-11-24T13:30", "2026-11-24T16:30"].map(x => x + ":00.000Z")
+    .map(issuedAt => ({ issuedAt, id: issuedAt.replace(/[:.]/g, "-"), sha256: hash(issuedAt), engineVersion }));
+  const all = index.flatMap(x => ETF_SYMBOLS.flatMap(instrument => ["daily","weekly","monthly"]
+    .map(horizon => ({ snapshotId: x.id, instrument, horizon }))));
+  const covered = (x: typeof all[number]) => x.horizon === "daily" && x.instrument !== "TLT";
+  const settled = all.filter(covered).map(x => ({ ...x, engineVersion }));
+  const performance = { engineVersion, generatedAt, pending: all.filter(x => !covered(x)).map(x => ({ ...x, reason: "pending" })) };
+  const outcomePath = "public/consensus/outcomes.json", reportPath = "lib/consensus/performance.json";
+  for (const dir of ["lib/consensus", "public/consensus"]) await mkdir(join(root, dir), { recursive: true });
+  for (const [file, data] of Object.entries({
+    "public/consensus/index.json": index, [outcomePath]: settled, [reportPath]: performance,
+    "lib/consensus/evaluation-state.json": { schemaVersion: 1, status: "complete",
+      hashes: { [outcomePath]: digest(settled), [reportPath]: digest(performance) } },
+  })) await writeFile(join(root, file), JSON.stringify(data));
+  const run = () => collectMarketParquetDaily(root, ledger, policy);
+  const result = await run();
+  assert.equal(result.selection, "pending_daily_targets");
+  assert.deepEqual(result.accepted, [{ symbol: "TLT", day: "2026-11-25" }, { symbol: "TLT", day: "2026-11-24" }]);
+  assert.deepEqual(result.withheld, []);
+  assert.deepEqual(result.shortenedSessions, ["2026-11-27"]);
+  assert.equal((await loadMarketParquetDaily(root, generatedAt)).length, 2);
+  assert.deepEqual((await run()).accepted, []);
+  await writeFile(join(root, reportPath), "{}");
+  await assert.rejects(run(), /inventory/);
+  assert.equal(misses, 0);
+});
+
 test("prospective daily approvals survive a mismatched fund, a missing older vendor file and a shortened session", async t => {
   const root = await mkdtemp(join(tmpdir(), "marketparquet-daily-"));
   t.after(() => rm(root, { recursive: true, force: true }));

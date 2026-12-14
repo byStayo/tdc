@@ -2,6 +2,16 @@
 
 ## December 14 checks
 
+### TLT cash across the early close
+
+The [iShares distribution table](https://www.ishares.com/us/products/239454/ishares-20-year-treasury-bond-etf) lists December 1 as the ex-date and record date, with US payment on December 4. A separate [depository announcement at General Invest](https://generalinvest.ru/docs/corp_actions/I04C8748.htm), message 134053273 for US4642874329, independently matched all six decimal places of the gross USD amount. It describes a preliminary notification. [Caja de Valores](https://contenidos.sba.com.ar/CAJVAL/vistas/Comunicados/ListadoComunicadosInstitucional.aspx?c=2) bulletin 12997, page 2, records a December 7 local settlement for that US security. Its seven-place USD amount equals 70% of gross using exact decimal arithmetic. Only the first notice states a withholding rate. Reuse for repeated collection and retained model inputs is unconfirmed. Neither document enters the price ledger.
+
+I replayed the December 11 issuer window for all five funds. The TLT check matched the one independently sourced corporate action and excluded issuer mirrors. Joining the ex-date to the 66-edition clock and pending identities, without reading forecast answers, gives 47 TLT forecasts over 11 distinct entry and horizon pairs. Fifteen were weekly, 32 monthly and none daily. All 47 cross November 27 and use the prior verified November 30 close for the cash adjustment. Exclude entry-day distributions. The independent cash agreement settles zero windows on its own.
+
+[QuantHouse](https://quanthouse.com/hod/) offers delivery by instrument. Its [December 4 catalogue](https://quanthouse.com/data/qh_coverage_historical_data.csv) lists Nasdaq TotalView, UTP NBBO and UTP Regionals. The catalogue alone provides no proof of the two executions, correction coverage or permitted production use for QQQ and TLT on November 27.
+
+[DTN IQFeed](https://www.iqfeed.net/index.cfm?displayaction=data&section=services) offers 180 calendar days of ticks, including [size, venue, TickID and trade conditions](https://iqhelp.dtn.com/api/). Its documented [corrections](https://iqhelp.dtn.com/iqfeed-v6-2-2021-09-17/) apply to watched symbols. Historical correction linkage and [applicable approvals](https://www.iqfeed.net/dev/newagreement.cfm) for this use remain unverified.
+
 ### Treasury backup dates
 
 Across 5,704 consecutive pairs of available inputs from the first 66 editions, three had earlier observations in a later edition. The [November 24 Treasury readings](https://thedailyconsensus.com/consensus/2026-11-24T15-08-52-845Z.json) reached November 23. The [later edition that day](https://thedailyconsensus.com/consensus/2026-11-24T17-57-47-648Z.json) used November 20 [H.15](https://www.federalreserve.gov/releases/h15/) readings for the two-, ten- and thirty-year maturities. All three daily scores changed. The [replay](../tests/treasury-observation-order.test.ts) leaves those editions intact.
