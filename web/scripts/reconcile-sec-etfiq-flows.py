@@ -367,7 +367,10 @@ def main():
         identity = args.replay or collect(sec.ROOT, ROOT, new_filings_only=args.scheduled)
         report = replay(sec.ROOT, ROOT, identity)
         if args.scheduled:
-            print(json.dumps({"receipt": identity, "sessionsByFund": {fund: [row["coveredSessions"], row["expectedSessions"]]
+            from qqq_fiscal_flows import scheduled_check
+            check = scheduled_check(report["rows"]["QQQ"])
+            print(json.dumps({"receipt": identity, "qqqFilingComparison": check,
+                              "sessionsByFund": {fund: [row["coveredSessions"], row["expectedSessions"]]
                               for fund, row in report["rows"].items()}}, sort_keys=True))
         else:
             print(json.dumps(report, sort_keys=True, indent=2))

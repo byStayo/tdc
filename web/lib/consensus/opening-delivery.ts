@@ -102,6 +102,23 @@ export async function openingDelivery(root:string,snapshot:Snapshot,target:strin
 }
 export type OpeningDelivery=NonNullable<Awaited<ReturnType<typeof openingDelivery>>>;
 
+export type OpeningWitness = { edition: string; session: string; checkedAt: string };
+
+export function assertWitnessedBoard(
+  board: {edition: string; target: string | null; asOf: string; delivery: Pick<OpeningDelivery, "target" | "proof" | "observedAt"> | null},
+  witness: OpeningWitness,
+) {
+  const d = board.delivery;
+  const market = exchangeSession(witness.session);
+  if (!market || board.edition !== witness.edition || board.target !== witness.session ||
+      !d || d.proof !== "confirmed" || d.target !== witness.session || !d.observedAt ||
+      ![witness.checkedAt, board.asOf, d.observedAt].every(t =>
+        Number.isFinite(Date.parse(t)) && new Date(t).toISOString() === t) ||
+      board.asOf < witness.checkedAt || d.observedAt > witness.checkedAt ||
+      newYorkDate(d.observedAt) !== witness.session || witness.checkedAt >= market.openAt)
+    throw Error("The owner board does not include this confirmed opening");
+}
+
 // A repeated check can return an earlier receipt even if the clock crossed
 // the bell during verification. Only the current attempt can enter studies.
 export function openingCapture(issuedAt:string,session:string,observedAt:string,completedAt:string) {
