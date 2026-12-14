@@ -1,5 +1,6 @@
+import type { CommunitySample } from "../community.ts";
 import type { Roadmap } from "../../scripts/product-roadmap.ts";
-import { INSTRUMENTS, type Horizon } from "./types.ts";
+import { INSTRUMENTS, type Family, type Horizon, type Instrument } from "./types.ts";
 
 type Input = Pick<Roadmap, "views" | "dailyRules">;
 
@@ -25,4 +26,38 @@ export function compareFamilies({ views, dailyRules }: Input, horizon: Horizon) 
     }),
   }));
   return { scopes, rows };
+}
+
+type Directions = Roadmap["directions"]["instruments"][number];
+type DailyReading = Directions["rows"][number];
+type Status = "up" | "down" | "flat" | "social" | "pending";
+type Measure = { state: Status; row: DailyReading; participants?: number };
+type DailyData = { count: number; cells: Map<Family, Measure> };
+
+/** Join the issued research readings to the currently visible community sample.
+ * Keep the temporary counts off the roadmap JSON and out of the issued votes. */
+export function researchCoverage({ directions }: Pick<Roadmap, "directions">, active: CommunitySample | null) {
+  const scopes = new Map<Instrument, DailyData>();
+  for (const { instrument, rows } of directions.instruments) {
+    const cells = new Map<Family, Measure>();
+    if (scopes.has(instrument)) throw Error("Repeated daily research scope");
+    const reading = active?.readings.find(r => r.instrument === instrument);
+    for (const row of rows) {
+      if (cells.has(row.id)) throw Error("Repeated daily research family");
+      if (row.id === "social") {
+        if (row.kind !== "pending" || row.score !== null) throw Error("Archived social reading");
+        // The validated hook clears this distribution at expiry. Never project
+        // a suppressed contributor count onto the cross-fund comparison.
+        cells.set(row.id, reading?.distribution && reading.participants >= 10 ?
+          { row, state: "social", participants: reading.participants } : { row, state: "pending" });
+      } else {
+        if (![1, 0, -1, null].includes(row.score) || (row.kind === "pending") !== (row.score === null))
+          throw Error("Unverified daily reading");
+        const state = row.score === 1 ? "up" : row.score === -1 ? "down" : row.score === 0 ? "flat" : "pending";
+        cells.set(row.id, { row, state });
+      }
+    }
+    scopes.set(instrument, { cells, count: [...cells.values()].filter(c => c.state !== "pending").length });
+  }
+  return scopes;
 }

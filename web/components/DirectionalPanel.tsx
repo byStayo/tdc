@@ -14,10 +14,17 @@ const date = (value: string) => new Intl.DateTimeFormat("en-US", {
 const categories = ["Positive", "Negative", "Neutral", "Social", "Pending"] as const;
 type Category = typeof categories[number];
 
-export default function DirectionalPanel({ rows, instrument, cutoff }: {
-  rows: PanelRow[]; instrument: Instrument; cutoff: string;
+type PanelProps = { rows: PanelRow[]; instrument: Instrument; cutoff: string };
+
+export default function DirectionalPanel(props: PanelProps) {
+  const community = useCurrentCommunity();
+  return <DirectionalReadings {...props} community={community} />;
+}
+
+export function DirectionalReadings({ rows, instrument, cutoff, community }: PanelProps & {
+  community: ReturnType<typeof useCurrentCommunity>;
 }) {
-  const { active, loading } = useCurrentCommunity();
+  const { active, loading } = community;
   const [filter, select] = useState<Category | "Everything" | null>(null);
   const reading = active?.readings.find(r => r.instrument === instrument);
   const social = reading?.distribution;

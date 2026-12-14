@@ -9,7 +9,14 @@ export function useCurrentCommunity(historical = false) {
   const [loading, setLoading] = useState(!historical);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    if (historical) return;
+    if (historical) {
+      // Drop the expiring sample when the reader leaves the daily view. A
+      // return to daily must wait for a fresh response, even in the same tab.
+      setSample(null);
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
     let disposed = false;
     const controller = new AbortController();
     const load = async () => {

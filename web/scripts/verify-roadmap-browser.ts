@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { chromium, type Page } from "playwright-core";
 import { HORIZONS, INSTRUMENTS } from "../lib/consensus/types.ts";
+import { currentCommunity } from "../lib/community.ts";
 import type { Roadmap } from "./product-roadmap.ts";
 
 const args = process.argv.slice(2);
@@ -16,6 +17,7 @@ async function verify(page: Page) {
   const receipt = await page.request.get(site + "/research/roadmap.json");
   assert.equal(receipt.status(), 200);
   const data: Roadmap = await receipt.json();
+  const aggregate = page.waitForResponse(r => new URL(r.url()).pathname === "/api/community");
   await page.goto(site + "/roadmap#compare", { waitUntil: "domcontentloaded", timeout: 150000 });
   const panel = page.locator("#compare");
   const rows = panel.locator("button[aria-expanded]");
@@ -23,13 +25,19 @@ async function verify(page: Page) {
   await rows.first().waitFor();
   await page.evaluate(() => document.fonts.ready);
 
-  for (const mode of ["testing", ...HORIZONS]) {
-    const tests = mode === "testing", horizon = tests ? "daily" : mode;
-    if (tests || mode === "daily") {
-      const button = panel.getByRole("button", { name: tests ? "Daily test inputs" : "Issued votes" });
+  const social = await aggregate;
+  assert.equal(social.status(), 200);
+  assert.match(social.headers()["cache-control"] ?? "", /no-store/);
+  const payload = (await social.json()).sample;
+  for (const mode of ["readings", "testing", ...HORIZONS]) {
+    const readings = mode === "readings", tests = mode === "testing", horizon = tests || readings ? "daily" : mode;
+    if (tests || readings || mode === "daily") {
+      const name = tests ? "Daily test inputs" : readings ? "Daily readings" : "Issued votes";
+      const button = panel.getByRole("button", { name });
       await button.focus();
       await page.keyboard.press("Space");
-      await panel.locator('[aria-pressed="true"]').filter({ hasText: tests ? "Daily test inputs" : "Issued votes" }).waitFor();
+      await panel.locator('[aria-pressed="true"]').filter({ hasText: name }).waitFor();
+      if (readings) await panel.getByText("Checking Bluesky…", { exact: false }).waitFor({ state: "hidden" });
     } else {
       const label = mode[0].toUpperCase() + mode.slice(1);
       await horizonSwitch.getByRole("button", { name: label }).click();
@@ -37,7 +45,13 @@ async function verify(page: Page) {
     }
     const views = INSTRUMENTS.map(symbol => data.views.find(v => v.horizon === horizon && v.instrument === symbol)!);
     const open = data.dailyRules.filter(r => r.state !== "retired" && r.state !== "voting");
+    const live = currentCommunity(payload);
+    const sample = (scope: typeof INSTRUMENTS[number]) => live?.readings.find(row => row.instrument === scope)?.distribution;
+    const measures = (scope: typeof INSTRUMENTS[number]) =>
+      data.directions.instruments.find(fund => fund.instrument === scope)!.rows;
     const totals = views.map(view => {
+      if (readings) return (measures(view.instrument).filter(row => row.score !== null).length +
+        Number(!!sample(view.instrument))) + "/" + view.families.length;
       if (!tests) return view.voting + "/" + view.families.length;
       const rules = open.filter(r => r.scope === view.instrument);
       return rules.length ? rules.filter(r => r.state === "dated").length + "/" + rules.length : "—";
@@ -50,12 +64,25 @@ async function verify(page: Page) {
       const expected = views.map(view => {
         const reading = view.families.find(f => f.id === id)!;
         const rule = open.find(r => r.scope === view.instrument && r.family === id);
-        const status = tests ? !rule ? "No open test" : rule.state === "dated" ? "Dated input" : "Input needed" :
+        const finding = measures(view.instrument).find(r => r.id === id)!;
+        const sign = finding.score === 1 ? "Positive" : finding.score === -1 ? "Negative" : finding.score === 0 ? "Neutral" :
+          id === "social" && sample(view.instrument) ? "Social sample" : "No reading";
+        const status = readings ? sign : tests ? !rule ? "No open test" : rule.state === "dated" ? "Dated input" : "Input needed" :
           { voting: "Voting", context: "Observation only", missing: "Missing" }[reading.stage];
         return (view.instrument === "MARKET" ? "Market" : view.instrument) + " · " + status;
       });
       assert.deepEqual(actual[i], expected);
       cells += expected.length;
+    }
+    if (readings) {
+      await rows.nth(views[0].families.findIndex(f => f.id === "social")).press("Enter");
+      await panel.locator("#compare-social").waitFor();
+      const list = await panel.locator("#compare-social li").allTextContents();
+      for (const [i, symbol] of INSTRUMENTS.entries()) {
+        const participants = live?.readings.find(r => r.instrument === symbol)?.participants;
+        if (sample(symbol)) assert.ok(list[i].includes(participants!.toLocaleString("en-US") + " Bluesky accounts"));
+        else assert.doesNotMatch(list[i], /\d/);
+      }
     }
     const details = rows.nth(views[0].families.findIndex(f => f.id === "analysts"));
     if (await details.getAttribute("aria-expanded") !== "true") await details.press("Enter");

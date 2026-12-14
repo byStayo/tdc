@@ -5,8 +5,8 @@ import PriceGaps from "./PriceGaps";
 import TradingChecks from "./TradingChecks";
 import ModelEvidence from "./ModelEvidence";
 import OutcomeHistory from "./OutcomeHistory";
-import { CommunityLinks } from "@/components/CommunityPanel";
-import DirectionalPanel from "@/components/DirectionalPanel";
+import { CommunityLinks, useCurrentCommunity } from "@/components/CommunityPanel";
+import { DirectionalReadings } from "@/components/DirectionalPanel";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown, ArrowUpRight, ArrowRight } from "lucide-react";
@@ -118,6 +118,7 @@ export default function RoadmapBoard({ data, monitor }: { data: Roadmap; monitor
   const [filter, setFilter] = useState<Stage | "all" | "changed" | "study" | "dated" | "needed">("all");
   const instrument = INSTRUMENTS.find(v => v === params.get("scope")) ?? "MARKET";
   const horizon = HORIZONS.find(v => v === params.get("horizon")) ?? "daily";
+  const community = useCurrentCommunity(horizon !== "daily");
   const view = data.views.find(v => v.instrument === instrument && v.horizon === horizon)!;
   const count = (stage: Stage) => view.families.filter(f => f.stage === stage).length;
   const change = (f: Row) => f.before !== null && f.before !== f.stage;
@@ -178,7 +179,7 @@ export default function RoadmapBoard({ data, monitor }: { data: Roadmap; monitor
         </div>
       </div>
     </div>
-    {horizon === "daily" && <DirectionalPanel key={instrument} instrument={instrument} cutoff={data.cutoff}
+    {horizon === "daily" && <DirectionalReadings community={community} key={instrument} instrument={instrument} cutoff={data.cutoff}
       rows={data.directions.instruments.find(item => item.instrument === instrument)!.rows} />}
     <section className={s.overview} aria-label="Progress for selected forecast">
       <div>
@@ -203,7 +204,7 @@ export default function RoadmapBoard({ data, monitor }: { data: Roadmap; monitor
       <a href="#compare" onClick={() => document.getElementById("compare")?.setAttribute("open", "")}>Compare ETFs</a>
       <a href="#families">Signal families</a><a href="#connections">Feed checks</a><a href="#validation">Model validation</a><a href="#outcomes">Outcomes</a>
     </nav>
-    <FamilyComparison data={data} horizon={horizon} inspect={inspect} />
+    <FamilyComparison community={community} data={data} horizon={horizon} inspect={inspect} />
     <section id="families" className={s.section}>
       <div className={s.heading}><div><span className={s.kicker}>Progress by family</span>
         <h2>What still needs work</h2></div>
