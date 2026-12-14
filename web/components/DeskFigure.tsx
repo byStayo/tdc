@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { ArrowUpRight, ChevronDown } from "lucide-react";
+import { ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import type { YieldSeries } from "@/lib/desk";
 import type { Envelope, Positioning } from "@/lib/contracts";
 import { instrumentReport } from "@/lib/instrument-reports";
@@ -11,12 +11,16 @@ const signed = (n: number) => (n > 0 ? "+" : "") + n.toLocaleString("en-US");
 
 export function TreasuryChart({ series }: { series: YieldSeries[] }) {
   const [term, setTerm] = useState(10);
-  const [cursor, setCursor] = useState<number|null>(null);
+  const [date, setDate] = useState<string|null>(null);
   const fill = useId();
   const selected = series.find(s => s.years === term) ?? series[0];
   if (!selected) return null;
   const { years, points, source } = selected;
-  const index = Math.min(cursor??points.length-1,points.length-1);
+  const match = date === null ? -1 : points.findIndex(p => p.date === date);
+  const index = match >= 0 ? match : points.length - 1;
+  function move(index: number) {
+    if (points[index]) setDate(index === points.length - 1 ? null : points[index].date);
+  }
   const end = points[index];
   const delta = index>0 ? Math.round((end.value-points[index-1].value)*100) : null;
   const values = points.map(p => p.value);
@@ -31,7 +35,7 @@ export function TreasuryChart({ series }: { series: YieldSeries[] }) {
       <h3>US Treasury yields</h3>
       <div role="group" aria-label="Treasury maturity">
         {series.map(s => <button key={s.years} aria-pressed={s.years === years}
-          aria-label={s.years + "Y · " + s.years + "-year yield"} onClick={() => {setTerm(s.years);setCursor(null)}}>{s.years}Y</button>)}
+          aria-label={s.years + "Y · " + s.years + "-year yield"} onClick={() => setTerm(s.years)}>{s.years}Y</button>)}
       </div>
     </div>
     <div className="yield-value" aria-live="polite">
@@ -54,18 +58,23 @@ export function TreasuryChart({ series }: { series: YieldSeries[] }) {
       {[10,54,98].map(y => <path key={y} d={`M4 ${y}H356`} stroke="var(--border)" strokeDasharray="3 4" />)}
       <path d={line + " V112 H4 Z"} fill={`url(#${fill})`} />
       <path d={line} stroke="currentColor" fill="none" strokeWidth="2.4" strokeLinejoin="round" />
-      {cursor!==null&&<path d={"M"+coordinates[index][0]+" 0 V112"} stroke="currentColor" opacity=".55" strokeDasharray="3 3"/>}
+      {match>=0&&<path d={"M"+coordinates[index][0]+" 0 V112"} stroke="currentColor" opacity=".55" strokeDasharray="3 3"/>}
       <circle cx={coordinates[index][0]} cy={coordinates[index][1]} r="5" fill="currentColor" stroke="var(--panel)" strokeWidth="2"/>
     </svg>
     <input type="range" min={0} max={points.length-1} step={1} value={index}
       aria-label="Inspect Treasury yield by date" aria-valuetext={dateLabel(end.date)+", "+end.value.toFixed(2)+" percent"}
-      onChange={e=>setCursor(e.currentTarget.valueAsNumber)}
-      onDoubleClick={()=>setCursor(null)} onKeyDown={e=>{if(e.key==="Escape")setCursor(null)}}/>
+      onChange={e=>move(e.currentTarget.valueAsNumber)}
+      onDoubleClick={()=>setDate(null)} onKeyDown={e=>{if(e.key==="Escape")setDate(null)}}/>
     </div>
     </div>
     <figcaption><span>{dateLabel(points[0].date, true)}</span><span>{points.length} readings</span><time dateTime={points.at(-1)!.date}>{dateLabel(points.at(-1)!.date,true)}</time></figcaption>
-    <div className="yield-hint">{index===points.length-1 ? <span>Drag or use arrow keys to explore</span> :
-      <button onClick={()=>setCursor(null)}>Back to latest reading</button>}</div>
+    {date && match < 0 && <p role="status">No {years}-year reading for {dateLabel(date)}. Showing the latest date.</p>}
+    <div className="yield-hint" role="group" aria-label="Explore yield dates">
+      <button type="button" aria-label="Previous yield reading" disabled={!index} onClick={()=>move(index-1)}><ChevronLeft size={20}/></button>
+      {date === null ? <span>Drag or tap the chart</span> :
+        <button type="button" aria-label="Back to latest reading" onClick={()=>setDate(null)}>Back to latest</button>}
+      <button type="button" aria-label="Next yield reading" disabled={index===points.length-1} onClick={()=>move(index+1)}><ChevronRight size={20}/></button>
+    </div>
     <div className="figure-source">
       <a href={source}>US Treasury <ArrowUpRight size={15}/></a>
       <details>

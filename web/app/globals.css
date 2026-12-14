@@ -333,6 +333,15 @@ tbody th {
   font-size: 14px;
   font-weight: 500;
 }
+.provider-widget-status .provider-direct {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--accent);
+}
 .provider-widget-status > div {
   display: flex;
   flex-wrap: wrap;
@@ -419,6 +428,8 @@ tbody th {
 .chart-interaction-done { min-height: 44px; padding: 9px 12px; border: 1px solid var(--border); border-radius: 7px; color: var(--accent); font-size: 12px; }
 .chart-interaction-note { margin: 10px auto 0; max-width: 65ch; color: var(--text-muted); text-align: center; font-size: 12px; line-height: 1.7; }
 :root body input:not([type="checkbox"]):not([type="radio"]), :root body select, :root body textarea { font-size: 16px; }
+/* WebKit's native single-choice picker can ignore min-height. */
+:root body select:not([multiple]):not([size]) { height: max(46px, 2.875em); }
 /* Programmatic view-heading focus announces context without decorating it as a control. */
 
 .button, .icon-button, .ticker-search, .desk-sections button, .desk-mobile-section select,
@@ -455,4 +466,30 @@ body main :is(input,select,textarea) { max-width: 100%; }
 :root[data-theme=light]{--bg:#f8f9fa;--panel:#fff;--panel-raised:#edf0f2;--panel-hover:#f0f3f5;--border:#d0d6db;--border-subtle:#e2e6e9;--text:#14191e;--text-secondary:#404c56;--text-muted:#58656f;--accent:#006b57;--accent-tint:#e5f5ef;--positive:#007358;--negative:#b12f4c}
 button,summary,a{touch-action:manipulation}
 html:has(dialog[open]){overscroll-behavior:none}
+/* Show intent immediately on touch. Delay the progress indicator on fast transitions. */
+@media (hover:none) {
+  :where(button,summary,a):active { opacity:.68; }
+}
+body:has([data-route-pending])::after,
+body:has(#main-content[aria-busy=true])::after {
+  content:"";
+  position:fixed;
+  z-index:100;
+  inset:0 0 auto;
+  height:3px;
+  pointer-events:none;
+  background:var(--accent);
+  transform-origin:left;
+}
+@media (prefers-reduced-motion:no-preference) {
+  body:has([data-route-pending])::after,
+  body:has(#main-content[aria-busy=true])::after {
+    animation:route-pending 1.2s .14s ease-in-out infinite both;
+  }
+}
+@keyframes route-pending {
+  from { transform:translateX(-100%) scaleX(.32); }
+  55% { transform:translateX(30%) scaleX(.55); }
+  to { transform:translateX(100%) scaleX(.32); }
+}
 @media(prefers-reduced-motion:no-preference){a,button{transition:background-color .16s,color .16s}}

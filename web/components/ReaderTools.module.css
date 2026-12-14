@@ -26,11 +26,34 @@
 .result a svg{flex:none;color:var(--text-muted)}
 .result small{display:block;font-size:13px;color:var(--text-muted);font-weight:480;margin-top:3px}
 .sheet button:hover,.result a:hover,.actions button:hover{background:var(--panel-hover)}
-.browse{display:inline-flex;align-items:center;min-height:44px;font-weight:640;color:var(--accent)}
+.browse{display:flex;width:fit-content;align-items:center;min-height:44px;font-weight:640;color:var(--accent)}
 .actions{position:relative;gap:2px}
 .actions button{gap:7px;padding-inline:11px;white-space:nowrap;font:600 14px var(--font);border-radius:24px}
 .actions button[aria-pressed=true]{color:var(--accent)}
 .actions input{position:absolute;z-index:5;top:100%;right:0;background:var(--panel);color:var(--text);padding:10px;width:min(265px,62vw);border:1px solid var(--border);border-radius:8px}
-@media(max-width:740px){.actions button span{display:none}.sheet{margin-top:max(12px,env(safe-area-inset-top));max-height:90dvh}.content{padding-inline:16px;max-height:85dvh}}
+@media(max-width:760px),(max-height:540px){
+  .actions button span{display:none}
+  .sheet{
+    --sheet-gap:max(8px,env(safe-area-inset-top));
+    --available:min(90dvh,calc(var(--reader-height,100dvh) - var(--sheet-gap) - 12px));
+    margin-top:calc(var(--reader-offset,0px) + var(--sheet-gap));
+    max-height:var(--available);
+    border-radius:20px;
+  }
+  .content{padding:8px 16px;max-height:calc(var(--available) - 2px)}
+  .title,.field{flex:none}
+  .title{margin-bottom:5px}
+  .title h2{font-size:21px}
+  .field input{font-size:16px}
+  .list{scroll-padding-block:8px}
+}
+@media(max-height:540px) and (orientation:landscape) {
+  .content{display:grid;grid-template-columns:1fr auto;grid-template-rows:auto minmax(0,1fr);gap:0 8px}
+  .title{grid-column:2;grid-row:1;margin:0}
+  .field{grid-column:1;grid-row:1;min-height:44px}
+  .field input{height:42px}
+  .content:has(.field:not([hidden])) h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .content:has(.field[hidden]) .title,.list{grid-column:1/-1}
+}
 @media(prefers-reduced-motion:no-preference){.sheet[open]{animation:appear .18s ease-out}@keyframes appear{from{opacity:0;transform:translateY(-7px) scale(.99)}}}
 @media print{.actions{display:none}}

@@ -5,7 +5,10 @@ import PublicationFooter from "@/components/PublicationFooter";
 import { isCftcPosition } from "@/lib/consensus/cftc-provenance";
 
 import { useSearchParams } from "next/navigation";
-import { unpackEdition, type DisplayEdition } from "@/lib/edition-display";
+import type { briefingPerformance, briefingSummary, DisplayEdition } from "@/lib/edition-display";
+import { closingMoves } from "@/lib/market-moves";
+import { easternTime as time } from "@/lib/date-format";
+import { useEdition } from "./useEdition";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowDownRight,
@@ -32,7 +35,6 @@ import { performanceView } from "@/lib/consensus/performance-view";
 import { editionTiming } from "@/lib/consensus/edition-timing";
 import { FAMILIES } from "@/lib/consensus/registry";
 import { HORIZONS, INSTRUMENTS } from "@/lib/consensus/types";
-import type { PerformanceReport } from "@/lib/consensus/performance-types";
 import type { DailySettlementStatus } from "@/lib/consensus/outcome-coverage-audit";
 import { G17_MANUFACTURING_RESEARCH, IEM_ELECTION_RESEARCH, BLS_PAYROLL_RESEARCH, OFR_VOLATILITY_RESEARCH, OFR_GEOGRAPHIC_RESEARCH, KIBOT_DATED_RESEARCH, FOMC_EVE_RESEARCH, FT900_RESEARCH, QQQ_ISSUER_GUIDANCE_RESEARCH, SPY_CLOSE_LOCATION_RESEARCH,
   TIC_TREASURY_RESEARCH, SWVXX_FLOW_RESEARCH, VX_CURVE_RESEARCH, TAIL_RISK_RESEARCH, researchStudyFor, type FomcEveStudyRow, type KibotResearch } from "@/lib/consensus/kibot-research";
@@ -95,12 +97,6 @@ const date = (value: string) =>
   ).toLocaleDateString("en-US", {
     month: "short",
     day: "numeric",
-    timeZone: "America/New_York",
-  });
-const time = (value: string) =>
-  new Date(value).toLocaleTimeString("en-US", {
-    hour: "numeric",
-    minute: "2-digit",
     timeZone: "America/New_York",
   });
 const datedYear = (value: string) =>
@@ -1641,7 +1637,8 @@ function ReviewedDevelopments({
 }
 
 export default function MorningBoard({
-  initial: packed,
+  initial,
+  details,
   history,
   performance,
   dailySettlements = [],
@@ -1649,16 +1646,19 @@ export default function MorningBoard({
   kibotResearch,
   communityEnabled = false,
 }: {
-  initial: DisplayEdition;
+  initial: ReturnType<typeof briefingSummary>;
+  details: DisplayEdition | null;
   history: HistoryEntry[];
-  performance: PerformanceReport;
+  performance: ReturnType<typeof briefingPerformance>;
   dailySettlements?: DailySettlementStatus[];
   experiments: Experiments;
   kibotResearch: KibotResearch | null;
   communityEnabled?: boolean;
 }) {
-  const initial = useMemo(() => unpackEdition(packed), [packed]);
-  const [snapshot, setSnapshot] = useState(initial);
+  const { snapshot, loadSources, failed, loading, historyError, chooseIssue } = useEdition(initial.id, history, details);
+  const edition = snapshot ?? initial;
+  const signals = snapshot?.signals ?? [];
+  const moves = useMemo(() => snapshot ? closingMoves(snapshot) : initial.moves, [snapshot, initial.moves]);
   const [family, setFamily] = useState<Family | null>(null);
   const [theme, setTheme] = useState<"dark" | "light">("dark");
   const query = useSearchParams();
@@ -1686,10 +1686,17 @@ export default function MorningBoard({
     setTab("signals",group);
     requestAnimationFrame(()=>{document.getElementById("signals-tab")?.focus();window.scrollTo(0,0)});
   }
-  const [now, setNow] = useState(initial.issuedAt),
-    [historyError, setHistoryError] = useState(""),
-    [loading, setLoading] = useState(false);
-  const issueRequest = useRef(0);
+  const [now, setNow] = useState(initial.issuedAt);
+  useEffect(() => {
+    if (tab === "signals") void loadSources();
+  }, [tab, loadSources]);
+  const sourceStatus = failed
+    ? <div className={layout.sourceStatus} role="alert">
+        Couldn’t load and verify the sources.
+        <button type="button" onClick={loadSources}>Try again</button>
+      </div>
+    : <p className={layout.sourceStatus} role="status">Loading sources…</p>;
+  const disclosure = { onExpand: loadSources, fallback: sourceStatus };
   const headingRef = useRef<HTMLHeadingElement>(null);
   const [showAllEditions, setShowAllEditions] = useState(false);
   useEffect(() => {
@@ -1700,17 +1707,19 @@ export default function MorningBoard({
     const timer = setInterval(() => setNow(new Date().toISOString()), 60000);
     return () => clearInterval(timer);
   }, []);
-  const historical = snapshot.id !== initial.id,
-    reference = historical ? snapshot.cutoff : now;
-  const wholesale = snapshot.signals.find(s=>s.id==="hrtf-market-orders");
-  const sessionRanges = visibleSessionRanges(snapshot.regularSessionRanges, instrument, horizon, reference);
-  const moveRows = snapshot.signals.filter(s=>s.id.startsWith("etf-implied-moves-") &&
+  const historical = edition.id !== initial.id,
+    reference = historical ? edition.cutoff : now;
+  const wholesale = signals.find(s=>s.id==="hrtf-market-orders");
+  const sessionRanges = visibleSessionRanges(snapshot?.regularSessionRanges, instrument, horizon, reference);
+  const moveRows = signals.filter(s=>s.id.startsWith("etf-implied-moves-") &&
     (instrument==="MARKET"||s.instruments.includes(instrument)));
-  const chartRows = horizon === "daily" ? snapshot.signals.filter(s =>
+  const chartRows = horizon === "daily" ? signals.filter(s =>
     s.id.startsWith(CHART_PREFIX) && (instrument === "MARKET" || s.instruments.includes(instrument)) &&
     effectiveStatus(s, reference) === "available") : [];
-  const consensus = asIssuedConsensus(snapshot, instrument, horizon),
-    current = snapshot.signals.filter((signal) =>
+  const consensus = snapshot ? asIssuedConsensus(snapshot, instrument, horizon) :
+    initial.consensus?.find(row => row.instrument === instrument && row.horizon === horizon);
+  if (!consensus) throw new Error("Missing published outlook");
+  const current = signals.filter((signal) =>
       signal.instruments.includes(instrument),
     );
   const available = current.filter(
@@ -1723,7 +1732,7 @@ export default function MorningBoard({
     ? 0
     : current.filter(
         (signal) =>
-          effectiveStatus(signal, snapshot.cutoff) === "available" &&
+          effectiveStatus(signal, edition.cutoff) === "available" &&
           effectiveStatus(signal, reference) !== "available",
       ).length;
   const leaders = [...consensus.families]
@@ -1735,36 +1744,38 @@ export default function MorningBoard({
   const geographicStudy = kibotResearch?.studies.find(row => "deferredNativeSamples" in row);
   const electionStudy = kibotResearch?.studies.find(row => "test2020Samples" in row);
   const manufacturingStudy = kibotResearch?.studies.find(row => "priorTechnicalTestSamples" in row);
-  const timing = editionTiming(snapshot, history);
+  const timing = snapshot ? editionTiming(snapshot, history) : initial.timing;
   const cohort = performanceView(
     performance,
     instrument,
     horizon,
-    snapshot.engineVersion,
+    edition.engineVersion,
   );
-  const pendingTargets = (performance.pending ?? []).filter(item =>
-    item.snapshotId === snapshot.id && item.horizon === horizon &&
-    (instrument === "MARKET" || item.instrument === instrument),
+  const pendingTargets = (performance.awaiting[`${edition.id}/${horizon}`] ?? []).filter(
+    ticker => instrument === "MARKET" || ticker === instrument,
   );
   const learning = performance.learning.filter(
     (item) =>
       (instrument === "MARKET" || item.instrument === instrument) &&
       item.horizon === horizon &&
-      item.engineVersion === snapshot.engineVersion,
+      item.engineVersion === edition.engineVersion,
   );
-  const fx = snapshot.signals.filter(
+  const fx = signals.filter(
     (signal) => signal.id.startsWith("fx-") && signal.series.length,
   );
   const institutions = current.filter(
     (signal) => signal.id.startsWith("cftc-") && signal.metrics.length,
   );
-  const scheduled = snapshot.catalysts
+  const scheduled = (snapshot?.catalysts ?? [])
     .filter(
       (item) =>
         item.kind !== "release" &&
         eventUpcoming(item.at, reference, 70, item.dateZone),
     )
     .sort((a, b) => a.at.localeCompare(b.at));
+  const nextEvent = snapshot ? scheduled[0] : initial.events
+    .filter(item => eventUpcoming(item.at, reference, 70, item.dateZone))
+    .sort((a, b) => a.at.localeCompare(b.at))[0];
   const reported = current.filter(
     (signal) => signal.id.startsWith("earnings-") && signal.metrics.length,
   );
@@ -1790,45 +1801,6 @@ export default function MorningBoard({
       /* Theme still works for this visit. */
     }
   }
-  async function chooseIssue(id: string) {
-    const request = ++issueRequest.current;
-    setHistoryError("");
-    if (id === initial.id) {
-      setSnapshot(initial);
-      setLoading(false);
-      return true;
-    }
-    const entry = history.find((item) => item.id === id);
-    if (!entry) return false;
-    setLoading(true);
-    setHistoryError("");
-    try {
-      const response = await fetch(
-        `/consensus/${encodeURIComponent(entry.id)}.json`,
-      );
-      if (!response.ok) throw new Error("This edition could not be loaded.");
-      const next = (await response.json()) as Snapshot,
-        bytes = new TextEncoder().encode(JSON.stringify(next));
-      const hash = [
-        ...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)),
-      ]
-        .map((value) => value.toString(16).padStart(2, "0"))
-        .join("");
-      if (hash !== entry.sha256 || next.id !== entry.id)
-        throw new Error("Edition integrity check failed.");
-      if (request !== issueRequest.current) return false;
-      setSnapshot(next);
-      return true;
-    } catch (error) {
-      if (request === issueRequest.current)
-        setHistoryError(
-          error instanceof Error ? error.message : "History unavailable.",
-        );
-      return false;
-    } finally {
-      if (request === issueRequest.current) setLoading(false);
-    }
-  }
   const votingFamilies = consensus.families.filter(
     (item) => item.score !== null,
   ).length;
@@ -1838,7 +1810,7 @@ export default function MorningBoard({
     ["missing","Unavailable",consensus.families.filter(r=>r.score===null && !r.available).length],
   ] as const;
   const signalTerm = signalQuery.trim().toLowerCase();
-  const visibleFamilies = FAMILIES.flatMap(definition=>{
+  const visibleFamilies = (tab === "signals" ? FAMILIES : []).flatMap(definition=>{
     const reading = consensus.families.find(row=>row.id===definition.id);
     if (!reading) return [];
     const group = reading.score!==null?"voting":reading.available>0?"context":"missing";
@@ -1854,6 +1826,9 @@ export default function MorningBoard({
     {HORIZONS.map(value=><button key={value} aria-pressed={horizon===value}
       onClick={()=>selectView("horizon",value)}>{value}</button>)}
   </div>;
+  function revealSources(event: React.ToggleEvent<HTMLDetailsElement>) {
+    if (event.currentTarget.open) void loadSources();
+  }
   const overview = (
     <section className={layout.outlook} aria-label="Consensus overview">
       <div className={layout.outlookHeader}>
@@ -1867,7 +1842,7 @@ export default function MorningBoard({
         </div>
         {tab==="morning" && <button onClick={()=>showSignals(votingFamilies ? "voting" : "all")}>{votingFamilies ? "See what counted" : "Explore signals"} <ArrowRight size={17} aria-hidden="true"/></button>}
       </div>
-      <details className={layout.consensusDetails}>
+      <details className={layout.consensusDetails} onToggle={revealSources}>
         <summary>
           {consensus.abstain
             ? "Why there’s no forecast"
@@ -1901,8 +1876,9 @@ export default function MorningBoard({
                 ? "Groups that voted"
                 : "What is pulling the balance"}
             </h3>
+            {!snapshot && sourceStatus}
             {leaders.map((item) => (
-              <button key={item.id} onClick={() => setFamily(item.id)}>
+              <button key={item.id} disabled={!snapshot} onClick={() => setFamily(item.id)}>
                 <span>{item.label}</span>
                 <Divergence value={item.score} muted={consensus.abstain} />
                 <strong>
@@ -1933,13 +1909,13 @@ export default function MorningBoard({
       <main id="morning-main" className={layout.main}>
         <div className={layout.topline}>
           <h1 ref={headingRef} tabIndex={-1}>{historical?"Saved edition":"Market briefing"}</h1>
-          <details className={layout.stamp} key={snapshot.id}>
-            <summary><time dateTime={snapshot.issuedAt}>{historical?datedYear(snapshot.issuedAt):date(snapshot.issuedAt)} · {time(snapshot.issuedAt)} ET</time><ChevronRight size={14}/></summary>
+          <details className={layout.stamp} key={edition.id} onToggle={revealSources}>
+            <summary><time dateTime={edition.issuedAt}>{historical?datedYear(edition.issuedAt):date(edition.issuedAt)} · {time(edition.issuedAt)} ET</time><ChevronRight size={14}/></summary>
             <div>
-              <strong>Issued {datedYear(snapshot.issuedAt)}</strong>
+              <strong>Issued {datedYear(edition.issuedAt)}</strong>
               <span>{timing.methodologyReissue?"Methodology reissue · ":""}{timing.ruleLabel}</span>
               {timing.latestSourceCheck && <span>Last source check {date(timing.latestSourceCheck)} · {time(timing.latestSourceCheck)} ET</span>}
-              <span>{available.length} current inputs · {current.length} tracked for this view</span>
+              {snapshot ? <span>{available.length} current inputs · {current.length} tracked for this view</span> : sourceStatus}
               <button onClick={event=>{event.currentTarget.closest("details")?.removeAttribute("open");setTab("history");document.getElementById("history-tab")?.focus()}}>Browse editions →</button>
             </div>
           </details>
@@ -1991,7 +1967,7 @@ export default function MorningBoard({
         </div>
         </div>
         {historical && <div className={layout.historyBanner} role="status">
-          <div><strong>Viewing an as-issued edition</strong><span>{datedYear(snapshot.issuedAt)} · {time(snapshot.issuedAt)} ET. Observations and verdicts are preserved as published.</span></div>
+          <div><strong>Viewing an as-issued edition</strong><span>{datedYear(edition.issuedAt)} · {time(edition.issuedAt)} ET. Observations and verdicts are preserved as published.</span></div>
           <button onClick={async () => {
             if (await chooseIssue(initial.id)) headingRef.current?.focus({ preventScroll: true });
           }}>Return to latest <ArrowRight size={15} aria-hidden="true" /></button>
@@ -2025,17 +2001,20 @@ export default function MorningBoard({
         >
           {tab === "morning" && (
             <>
-              <ClosingMoves snapshot={snapshot} historical={historical} instrument={instrument} period={period}
+              <ClosingMoves rows={moves} historical={historical} instrument={instrument} period={period}
                 setPeriod={index=>selectView("days",["1","5","20"][index])} select={symbol=>selectView("scope",symbol)}/>
               {overview}
               <h2 className={layout.moreTitle}>Explore the evidence</h2>
               {!historical && horizon === "daily" && (
-                <ResearchSection number="01" title="Daily readings" description="Market direction across all 15 groups">
+                <ResearchSection {...disclosure} number="01" title="Daily readings" description="Market direction across all 15 groups">
+                  {snapshot && <>
                   <DirectionalPanel key={instrument} instrument={instrument} cutoff={snapshot.cutoff}
                     rows={directionalPanel(snapshot, instrument)} />
+                  </>}
                 </ResearchSection>
               )}
-              <ResearchSection number="02" title="Events and headlines" description={scheduled.length ? "Next · "+scheduled[0].title : "Economic calendar and reviewed news"}>
+              <ResearchSection {...disclosure} number="02" title="Events and headlines" description={nextEvent ? "Next · "+nextEvent.title : "Economic calendar and reviewed news"}>
+                {snapshot && <>
               <section
                 className={styles.catalystStrip}
                 aria-label="Upcoming economic catalysts"
@@ -2102,8 +2081,10 @@ export default function MorningBoard({
                 instrument={instrument}
                 reference={reference}
               />
+                </>}
               </ResearchSection>
-              <ResearchSection number="03" title="Rates, liquidity and currencies" description="Treasury yields, dollar exchange rates and global markets">
+              <ResearchSection {...disclosure} number="03" title="Rates, liquidity and currencies" description="Treasury yields, dollar exchange rates and global markets">
+                {snapshot && <>
               <div className={styles.dashboardGrid}>
                 <section className={styles.panel}>
                   <div className={styles.panelHead}>
@@ -2192,18 +2173,22 @@ export default function MorningBoard({
                 </section>
               </div>
               <TaiwanMarket signals={current} reference={reference} onInspect={() => setFamily("international")} />
+                </>}
               </ResearchSection>
-              <ResearchSection number="04" title="ETF flows and trading" description="Money moving in and out of funds, orders and off-exchange trades">
+              <ResearchSection {...disclosure} number="04" title="ETF flows and trading" description="Money moving in and out of funds, orders and off-exchange trades">
+                {snapshot && <>
               <OffExchangeActivity review={snapshot.review} instrument={instrument} historical={historical}
                 sample={wholesale} mix={snapshot.signals.find(s=>s.id==="sec-market-order-size")} stale={!!wholesale && effectiveStatus(wholesale,reference)!=="available"} />
               <EtfFlows signals={snapshot.signals} instrument={instrument} reference={reference} />
               <EtfOrderActivity signals={snapshot.signals} instrument={instrument} reference={reference} />
+                </>}
               </ResearchSection>
-              <ResearchSection
+              <ResearchSection {...disclosure}
                 number="05"
                 title="Policy, positioning & capital"
                 description="Central banks · institutional filings · liquidity flows"
               >
+                {snapshot && <>
                 <PolicyRates
                   signals={snapshot.signals}
                   reference={reference}
@@ -2303,7 +2288,7 @@ export default function MorningBoard({
                 </div>
                 <FuturesOptions signals={current} reference={reference} onInspect={() => setFamily("institutions")} />
                 <ImpliedVolatility signals={snapshot.signals} instrument={instrument} reference={reference} inspect={() => setFamily("options")} />
-                {moveRows.length>0 && <OptionMovePanel key={snapshot.id+instrument} rows={moveRows}
+                {moveRows.length>0 && <OptionMovePanel key={edition.id+instrument} rows={moveRows}
                   older={moveRows.some(s=>effectiveStatus(s,reference)!=="available")} />}
                 <OptionProfileTable signals={snapshot.signals} instrument={instrument} reference={reference} />
                 {snapshot.optionActivity && <ListedOptions sample={snapshot.optionActivity} instrument={instrument} reference={reference} />}
@@ -2320,12 +2305,14 @@ export default function MorningBoard({
                   now={reference}
                   onInspect={() => setFamily("capital")}
                 />
+                </>}
               </ResearchSection>
-              <ResearchSection
+              <ResearchSection {...disclosure}
                 number="06"
                 title="News & company earnings"
                 description="The news sample · reported results · management outlook"
               >
+                {snapshot && <>
                 {snapshot.news && (
                   <NewsPanel
                     pulse={snapshot.news}
@@ -2399,12 +2386,14 @@ export default function MorningBoard({
                   </section>
                 )}
                 <GuidancePanel snapshot={snapshot} instrument={instrument} reference={reference} />
+                </>}
               </ResearchSection>
-              <ResearchSection
+              <ResearchSection {...disclosure}
                 number="07"
                 title="Price chart & technicals"
-                description={chartRows.length ? "First hour, volatility and 20-session returns" : sessionRanges.length ? "Saved regular-session range" : "Current TradingView display · separate from saved consensus"}
+                description={!snapshot ? "Price charts, volatility and session returns" : chartRows.length ? "First hour, volatility and 20-session returns" : sessionRanges.length ? "Saved regular-session range" : "Current TradingView display · separate from saved consensus"}
               >
+                {snapshot && <>
                 {chartRows.length > 0 && snapshot.regularComparisons && (
                   <SessionReturns charts={chartRows} comparisons={snapshot.regularComparisons}
                     signals={snapshot.signals} session={datedYear(chartRows[0].metrics[0].date)} />
@@ -2433,8 +2422,10 @@ export default function MorningBoard({
                   theme={theme}
                   historical={historical}
                 />
+                </>}
               </ResearchSection>
-              <ResearchSection number="08" title="Community & retail" description={historical ? (householdEquity ? "US household equity transactions" : "Retail sources at publication") : "X, Reddit, Bluesky and retail positioning"}>
+              <ResearchSection {...disclosure} number="08" title="Community & retail" description={historical ? (householdEquity ? "US household equity transactions" : "Retail sources at publication") : "X, Reddit, Bluesky and retail positioning"}>
+                {snapshot && <>
                 {householdEquity?.householdEquity && (
                   <details className={styles.olderCapital}>
                     <summary>Household and nonprofit equity transactions · {datedYear(householdEquity.series[0].date)}
@@ -2459,8 +2450,10 @@ export default function MorningBoard({
                 )}
                 {federalTransfers && <FederalTransfers signal={federalTransfers} now={reference} />}
                 {communityEnabled && <CommunityPanel instrument={instrument} historical={historical} />}
+                </>}
               </ResearchSection>
-              <ResearchSection number="09" title="What could change the outlook?" description="Supportive and defensive conditions">
+              <ResearchSection {...disclosure} number="09" title="What could change the outlook?" description="Supportive and defensive conditions">
+                {snapshot && <>
               <section className={styles.scenario}>
                 <div>
                   <span className={styles.eyebrow}>
@@ -2514,6 +2507,7 @@ export default function MorningBoard({
                   </p>
                 </div>
               </section>
+                </>}
               </ResearchSection>
             </>
           )}
@@ -2534,9 +2528,13 @@ export default function MorningBoard({
                 <select aria-label="Context window" value={horizon} onChange={e=>selectView("horizon",e.target.value)}>
                   {HORIZONS.map(value=><option key={value} value={value}>{value[0].toUpperCase()+value.slice(1)}</option>)}
                 </select>
-                <input type="search" value={signalQuery} onChange={e=>setSignalQuery(e.target.value)} aria-label="Filter signals" placeholder="Find a signal or source"/>
+                <input type="search" enterKeyHint="done" autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false}
+                  onKeyDown={event=>{if(event.key==="Enter"&&!event.nativeEvent.isComposing) event.currentTarget.blur()}} value={signalQuery} onChange={e=>setSignalQuery(e.target.value)} aria-label="Filter signals" placeholder="Find a signal or source"/>
               </div>
-              <p className={layout.signalCount} role="status">{visibleFamilies.length ? "Showing "+visibleFamilies.length+" of "+FAMILIES.length+" groups. Select a group to see its sources." : "No matching groups."}
+              {!snapshot && sourceStatus}
+              <p className={layout.signalCount} role="status">
+                {visibleFamilies.length ? `Showing ${visibleFamilies.length} of ${FAMILIES.length} groups.` : "No matching groups."}
+                {!!visibleFamilies.length && snapshot && " Select a group to see its sources."}
                 {(filter!=="all"||signalQuery) && <button onClick={()=>{selectView("group","all");setSignalQuery("")}}>Clear filters</button>}</p>
               <div className={styles.signalGrid}>
                 {visibleFamilies.map(({definition, reading, example}) => {
@@ -2545,7 +2543,7 @@ export default function MorningBoard({
                     ? reading.available ? "Context only" : reading.status==="stale" ? "Out of date" : "Unavailable"
                     : score > .1 ? "Supportive" : score < -.1 ? "Defensive" : "Balanced";
                   return <div key={definition.id} className={styles.signalRow}>
-                    <button className={styles.rowName} aria-label={`Inspect ${definition.label} inputs`}
+                    <button className={styles.rowName} disabled={!snapshot} aria-label={`Inspect ${definition.label} inputs`}
                       aria-describedby={`reading-${definition.id} source-${definition.id}`}
                       onClick={()=>setFamily(definition.id)}>{definition.label}</button>
                     <span className={styles.rowChart}>
@@ -2585,7 +2583,7 @@ export default function MorningBoard({
                 <label className={styles.issueSelect}>
                   Saved edition
                   <select
-                    value={snapshot.id}
+                    value={edition.id}
                     disabled={loading}
                     onChange={(event) => void chooseIssue(event.target.value)}
                   >
@@ -2597,6 +2595,7 @@ export default function MorningBoard({
                   </select>
                 </label>
               </div>
+              {loading && <p role="status">Loading edition…</p>}
               {historyError && <p role="alert">{historyError}</p>}
               {pendingTargets.length > 0 && <p className={styles.pendingTargets}>
                 {pendingTargets.length} {horizon} {pendingTargets.length === 1 ? "target awaits" : "targets await"} verified prices or reviewed calendar coverage for this edition.
@@ -2678,15 +2677,19 @@ export default function MorningBoard({
                         <button
                           key={entry.id}
                           data-edition={entry.id}
-                          aria-current={entry.id === snapshot.id ? "true" : undefined}
+                          aria-current={entry.id === edition.id ? "true" : undefined}
                           onClick={async () => {
-                            if (await chooseIssue(entry.id)) setTab("morning");
+                            if (await chooseIssue(entry.id)) {
+                              setTab("morning");
+                              headingRef.current?.focus({preventScroll:true});
+                              window.scrollTo(0,0);
+                            }
                           }}
                         >
                           <History size={17} />
                           <span>
                             {date(entry.issuedAt)} · {time(entry.issuedAt)} ET
-                            <small>{entry.engineVersion}{entry.id === initial.id ? " · Latest" : ""}{entry.id === snapshot.id ? " · Viewing" : ""}</small>
+                            <small>{entry.engineVersion}{entry.id === initial.id ? " · Latest" : ""}{entry.id === edition.id ? " · Viewing" : ""}</small>
                           </span>
                           <ChevronRight size={17} />
                         </button>
@@ -3065,14 +3068,14 @@ export default function MorningBoard({
         </section>
       </main>
       <PublicationFooter />
-      <SourceDrawer
+      {snapshot && <SourceDrawer
         term={tab === "signals" ? signalTerm : ""}
         family={family}
         snapshot={snapshot}
         instrument={instrument}
         now={reference}
         onClose={() => setFamily(null)}
-      />
+      />}
     </div>
   );
 }

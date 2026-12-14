@@ -29,7 +29,7 @@
 @media(max-width:760px){
   .header{padding-block:6px;position:static}
   .more{z-index:21}
-  .nav{position:fixed;z-index:20;bottom:0;inset-inline:0;justify-content:space-evenly;gap:0;background:var(--panel);background:color-mix(in srgb,var(--panel) 94%,transparent);backdrop-filter:blur(18px);border-top:1px solid var(--border);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+  .nav{position:fixed;z-index:20;bottom:0;inset-inline:0;justify-content:space-evenly;gap:0;background:var(--panel);border-top:1px solid var(--border);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
   .nav a,.nav button{min-height:52px;flex:1;flex-direction:column;gap:3px;font-size:12px;font-weight:640;max-width:150px;line-height:1.2}
   .nav a svg,.short,.more summary svg:last-child{display:block}
   .nav a[aria-current]::after,.full,.more summary svg:first-of-type,.more summary span{display:none}
@@ -38,5 +38,11 @@
   .more nav{right:0;min-width:min(258px,88vw)}
   :global(body):has(.header){padding-bottom:calc(64px + env(safe-area-inset-bottom))}
   :global(html):has(.header){scroll-padding-bottom:calc(74px + env(safe-area-inset-bottom))}
+  :global(html[data-keyboard]) .nav{visibility:hidden}
+  :global(html[data-keyboard]):has(.header){scroll-padding-bottom:12px}
+}
+@media(max-width:760px) and (max-height:460px) and (orientation:landscape){
+  .nav a,.nav button{min-height:44px;flex-direction:row;gap:7px}
+  .nav{padding-block:0 env(safe-area-inset-bottom)}
 }
 @media print{.tools,.nav{display:none}}

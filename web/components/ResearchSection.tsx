@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Plus } from "lucide-react";
 import styles from "./MorningBoard.module.css";
 
@@ -8,11 +8,15 @@ export default function ResearchSection({
   number,
   title,
   description,
+  onExpand,
+  fallback,
   children,
 }: {
   number: string;
   title: string;
   description: string;
+  onExpand: () => void;
+  fallback: ReactNode;
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -20,6 +24,9 @@ export default function ResearchSection({
   const readInitialOpen = useCallback((section: HTMLDetailsElement | null) => {
     if (section) setOpen(section.open);
   }, []);
+  useEffect(() => {
+    if (open) onExpand();
+  }, [open, onExpand]);
   return (
     <details
       ref={readInitialOpen}
@@ -34,7 +41,7 @@ export default function ResearchSection({
         </span>
         <Plus size={20} aria-hidden="true" />
       </summary>
-      {open && <div className={styles.researchContents}>{children}</div>}
+      {open && <div className={styles.researchContents}>{children ?? fallback}</div>}
     </details>
   );
 }

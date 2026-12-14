@@ -1,7 +1,8 @@
 "use client";
-import type { FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { ChevronRight, Plus, ShieldCheck, Trash2 } from "lucide-react";
 import type { Quote } from "@/lib/contracts";
+import { INSTRUMENT_REPORTS, instrumentReport } from "@/lib/instrument-reports";
 import { EmptyState, Notice, number, PanelHeader, QuoteChange } from "./ui";
 
 interface Props {
@@ -14,7 +15,7 @@ interface Props {
   storageMessage: string;
   onInput: (value: string) => void;
   onAdd: (event: FormEvent<HTMLFormElement>) => void;
-  onToggle: (symbol: string) => void;
+  onToggle: (symbol: string, at?:number) => void;
   onSelect: (symbol: string) => void;
 }
 export default function WatchlistPanel({
@@ -30,14 +31,18 @@ export default function WatchlistPanel({
   onToggle,
   onSelect,
 }: Props) {
+  const [removed, setRemoved] = useState<{ticker:string; at:number} | null>(null);
+  const suggestions = INSTRUMENT_REPORTS.filter(item=>!watchlist.includes(item.symbol));
+  const rows = [...watchlist];
+  if (removed && !rows.includes(removed.ticker) && rows.length < 30) rows.splice(removed.at, 0, removed.ticker);
   return (
-    <section className="panel">
-      <PanelHeader eyebrow="YOUR RESEARCH UNIVERSE" title="My watchlist">
+    <section className={publicMode ? "panel reader-watchlist" : "panel"}>
+      {!publicMode && <PanelHeader eyebrow="YOUR RESEARCH UNIVERSE" title="My watchlist">
         <span className="count-badge">{watchlist.length} / 30</span>
-      </PanelHeader>
+      </PanelHeader>}
       <p className="panel-intro">
         {publicMode
-          ? "Open a report for a covered ETF or check chart availability for another ticker. Your watchlist stays on this device."
+          ? "Add a ticker to keep its report or chart here. Saved in this browser."
           : "Choose a symbol to load its research workspace. Prices appear only when returned by the connected market source."}
       </p>
       <form className="watchlist-form" onSubmit={onAdd}>
@@ -49,16 +54,19 @@ export default function WatchlistPanel({
             onChange={(event) => {
               onInput(event.target.value);
             }}
-            placeholder="Symbol"
+            placeholder={publicMode ? "Ticker, e.g. QQQ" : "Symbol"}
             autoCapitalize="characters"
             autoComplete="off"
+            autoCorrect="off"
+            spellCheck={false}
+            enterKeyHint="done"
             maxLength={16}
             aria-invalid={!!watchlistError}
             aria-describedby={watchlistError ? "watchlist-error" : undefined}
           />
         </label>
-        <button className="button button-primary" type="submit">
-          Add symbol
+        <button className="button button-primary" type="submit" aria-label={publicMode ? "Add symbol" : undefined}>
+          {publicMode ? "Add" : "Add symbol"}
         </button>
       </form>
       {watchlistError && (
@@ -67,10 +75,16 @@ export default function WatchlistPanel({
         </p>
       )}
       {storageMessage && <Notice>{storageMessage}</Notice>}
-      {watchlist.length ? (
+      {publicMode && watchlist.length > 0 && <p className="watchlist-count" role="status">{watchlist.length} of 30 tickers</p>}
+      {rows.length ? (
         <div className="watchlist-table">
-          {watchlist.map((item) => {
+          {rows.map((item) => {
+            if (!watchlist.includes(item) && removed) return <div key={item} className="watchlist-undo" role="status">
+              {item} removed
+              <button type="button" onClick={()=>{onToggle(item,removed.at);setRemoved(null)}}>Undo</button>
+            </div>;
             const quote = quotes.find((row) => row.symbol === item);
+            const fund = instrumentReport(item);
             return (
               <div
                 className={`watchlist-table-row ${item === symbol ? "selected" : ""}`}
@@ -85,7 +99,7 @@ export default function WatchlistPanel({
                   <span className="ticker-mark" aria-hidden="true">{item}</span>
                   <span>
                     <strong>{item}</strong>
-                    <small>{quote?.name ?? "Open market research"}</small>
+                    <small>{publicMode ? fund ? fund.name + " · ETF report" : "Check chart availability" : quote?.name ?? "Open market research"}</small>
                   </span>
                 </button>
                 {publicMode ? (
@@ -103,7 +117,10 @@ export default function WatchlistPanel({
                 <button
                   className="icon-button remove-watch"
                   aria-label={`Remove ${item} from watchlist`}
-                  onClick={() => onToggle(item)}
+                  onClick={() => {
+                    if (publicMode) setRemoved({ticker:item,at:watchlist.indexOf(item)});
+                    onToggle(item);
+                  }}
                 >
                   <Trash2 size={15} />
                 </button>
@@ -111,15 +128,25 @@ export default function WatchlistPanel({
             );
           })}
         </div>
-      ) : (
+      ) : !publicMode && (
         <EmptyState title="Make space for what matters">
           Add your first ticker to start a personal research watchlist.
         </EmptyState>
       )}
-      <p className="local-storage-note">
+      {publicMode && suggestions.length > 0 && watchlist.length < 30 &&
+        <div className="watchlist-suggestions">
+          <h2>ETFs with reports</h2>
+          {suggestions.map(fund=><button key={fund.symbol} type="button"
+            onClick={()=>{setRemoved(null);onInput("");onToggle(fund.symbol)}}>
+            <span className="sr-only">Add </span>
+            <strong>{fund.symbol}</strong>{" "}<span>{fund.name}</span>
+            <span className="sr-only"> to watchlist</span><Plus size={18} aria-hidden="true"/>
+          </button>)}
+        </div>}
+      {!publicMode && <p className="local-storage-note">
         <ShieldCheck size={13} />
         Saved in this browser. No account or trade execution is required.
-      </p>
+      </p>}
     </section>
   );
 }

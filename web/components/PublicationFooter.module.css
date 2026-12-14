@@ -6,7 +6,7 @@
 .brand p { margin-top: 16px; max-width: 38ch; font-size: 14px; line-height: 1.75; color: var(--text-muted); }
 .footer nav { display: flex; flex-direction: column; align-items: flex-start; }
 .footer nav strong { color: var(--text); margin-bottom: 8px; font-weight: 750; }
-.footer nav a { min-height: 44px; display: flex; align-items: center; }
+.footer nav a { min-width: 44px; min-height: 44px; display: flex; align-items: center; }
 .footer nav a:hover { text-decoration: underline; text-underline-offset: 4px; }
 .footer .funds { display: grid; grid-template-columns: repeat(3,minmax(44px,1fr)); }
 .funds strong { grid-column: 1/-1; }

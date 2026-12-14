@@ -8,9 +8,7 @@ import { includesSentiSense, SentiSenseNotice } from "./SentiSenseNotice";
 import { CommunityLinks, useCurrentCommunity } from "./CommunityPanel";
 import s from "./DirectionalPanel.module.css";
 
-const date = (value: string) => new Intl.DateTimeFormat("en-US", {
-  month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/New_York", timeZoneName: "short",
-}).format(new Date(value));
+import { timestamp as date } from "@/lib/date-format";
 const categories = ["Positive", "Negative", "Neutral", "Social", "Pending"] as const;
 type Category = typeof categories[number];
 

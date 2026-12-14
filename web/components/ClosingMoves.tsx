@@ -1,18 +1,17 @@
 "use client";
-import { useMemo } from "react";
 import { ArrowRight, ChevronRight } from "lucide-react";
-import type { Snapshot, Instrument } from "@/lib/consensus/types";
-import { closingMoves, moveCaption, signedReturn, periods } from "@/lib/market-moves";
+import Link from "./PublicationLink";
+import type { Instrument } from "@/lib/consensus/types";
+import { type closingMoves, moveCaption, signedReturn, periods } from "@/lib/market-moves";
 import { INSTRUMENT_REPORTS } from "@/lib/instrument-reports";
 import { deskUrl } from "@/lib/desk";
 import { dateLabel } from "@/lib/date-format";
 import s from "./ClosingMoves.module.css";
 
-export default function ClosingMoves({snapshot, instrument, select, period, setPeriod, historical}:{
-  snapshot:Snapshot; instrument:Instrument; select:(symbol:Instrument)=>void;
+export default function ClosingMoves({rows, instrument, select, period, setPeriod, historical}:{
+  rows:ReturnType<typeof closingMoves>; instrument:Instrument; select:(symbol:Instrument)=>void;
   period:0|1|2; setPeriod:(p:0|1|2)=>void; historical:boolean;
 }) {
-  const rows=useMemo(()=>closingMoves(snapshot),[snapshot]);
   const story=moveCaption(rows,instrument,period);
   const scale=Math.max(.1,...rows.map(row=>Math.abs(row.values[period])));
   const isMarket=instrument==="MARKET";
@@ -24,9 +23,9 @@ export default function ClosingMoves({snapshot, instrument, select, period, setP
         <p>{story?.description ?? "This edition has no verified closing comparison for this selection. You can still explore its published signals."}</p>
       </div>
       <div className={s.links}>
-        {!historical&&<a href={isMarket?"/research-desk":deskUrl("reports",instrument)}>
+        {!historical&&<Link href={isMarket?"/research-desk":deskUrl("reports",instrument)}>
           {isMarket?"Read the market brief":"Read the "+instrument+" report"}<ArrowRight size={17} aria-hidden="true"/>
-        </a>}
+        </Link>}
         {!isMarket&&<button onClick={()=>select("MARKET")}>All funds</button>}
       </div>
     </div>

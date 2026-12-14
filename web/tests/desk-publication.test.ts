@@ -3,10 +3,11 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { deskSelection, deskUrl, sections, treasuryContext } from "../lib/desk.ts";
 import { closingMoves, moveCaption, signedReturn } from "../lib/market-moves.ts";
-import { packEdition, unpackEdition } from "../lib/edition-display.ts";
+import { briefingPerformance, briefingSummary, packEdition, readEdition, unpackEdition } from "../lib/edition-display.ts";
+import type { PerformanceReport } from "../lib/consensus/performance-types.ts";
 import { INSTRUMENT_REPORTS } from "../lib/instrument-reports.ts";
 import { getPublishedInstrumentBrief } from "../lib/published-instrument-reports.ts";
-import type { Snapshot, Signal } from "../lib/consensus/types.ts";
+import type { Snapshot, Signal, HistoryEntry } from "../lib/consensus/types.ts";
 
 test("every research section and fund opens the requested view on direct entry", () => {
   for (const view of sections) for (const fund of INSTRUMENT_REPORTS) {
@@ -37,6 +38,49 @@ test("display compression round trips the entire frozen edition without altering
   assert.ok(encoded.length < JSON.stringify(source).length);
 });
 
+test("the mobile briefing retains all issued views and comparisons without shipping closed source tables", () => {
+  const source: Snapshot = JSON.parse(readFileSync("lib/consensus/current.json","utf8"));
+  const history: HistoryEntry[] = JSON.parse(readFileSync("public/consensus/index.json","utf8"));
+  const preview = briefingSummary(source, history);
+  assert.equal(preview.id,source.id);
+  assert.equal(preview.cutoff,source.cutoff);
+  assert.deepEqual(preview.moves, closingMoves(source));
+  assert.equal(preview.consensus?.length, 18);
+  assert.deepEqual(preview.consensus,source.consensus);
+  assert.equal("signals" in preview,false);
+  assert.ok(JSON.stringify(preview).length < JSON.stringify(source).length / 3);
+});
+
+test("mobile history keeps every pending target grouped by issue and horizon", () => {
+  const report: PerformanceReport = JSON.parse(readFileSync("lib/consensus/performance.json","utf8"));
+  const { awaiting, ...rest } = briefingPerformance(report);
+  const { pending = [], ...original } = report;
+  assert.deepEqual(rest, original);
+  assert.equal(Object.values(awaiting).flat().length, pending.length);
+  for (const { snapshotId, horizon } of pending) {
+    const targets = pending.filter(item => item.snapshotId === snapshotId && item.horizon === horizon);
+    assert.deepEqual(awaiting[`${snapshotId}/${horizon}`], targets.map(item => item.instrument));
+  }
+  assert.deepEqual(briefingPerformance(original).awaiting, {});
+});
+
+test("reader verifies deferred sources against the selected release and fails closed", async () => {
+  const source: Snapshot = JSON.parse(readFileSync("lib/consensus/current.json","utf8"));
+  const history: HistoryEntry[] = JSON.parse(readFileSync("public/consensus/index.json","utf8"));
+  const entry = history.find(item => item.id === source.id);
+  assert.ok(entry);
+  const path = "/consensus/" + source.id + ".json";
+  const result = await readEdition(entry, async url => {
+    assert.equal(url,path);
+    return new Response(readFileSync("public" + path,"utf8"));
+  });
+  assert.deepEqual(result,source);
+  const changed = {...source, signals:source.signals.slice(1)};
+  await assert.rejects(readEdition(entry, async () => Response.json(changed)), /integrity/);
+  await assert.rejects(readEdition({...entry,id:"wrong"}, async () => Response.json(source)), /integrity/);
+  await assert.rejects(readEdition(entry, async () => new Response(null,{status:503})), /could not be loaded/);
+});
+
 test("the yield chart only uses ordered, matched official percent observations", () => {
   const row = { id: "fred-DGS10", status: "available", unit: "%",
     source: { observedAt: "2026-12-11", url: "https://home.treasury.gov/example" },
@@ -59,6 +103,15 @@ test("repeated WordPress entries keep every URL and share the earliest identical
     [["wordpress-470", "wordpress-471"], ["wordpress-451", "wordpress-455", "wordpress-459"]]);
   const article = all[0];
   assert.equal(archiveEditions([article, { ...article, author: "Other" }, { ...article, blocks: [] }]).length, 3);
+});
+
+test("only the three identified WordPress import fragments are omitted in article previews", async () => {
+  const { archiveDisplayExcerpt } = await import("../lib/archive-title.ts");
+  const saved = JSON.parse(readFileSync("lib/archive-content.json", "utf8")) as import("../lib/archive.ts").ArchiveArticle[];
+  const changed = saved.filter(a => archiveDisplayExcerpt(a) !== a.excerpt);
+  assert.deepEqual(changed.map(a => a.id).sort(), ["wordpress-478", "wordpress-480", "wordpress-483"]);
+  assert.ok(changed.every(a => /^[A-Z]/.test(archiveDisplayExcerpt(a)) && a.excerpt.endsWith(archiveDisplayExcerpt(a))));
+  assert.equal(archiveDisplayExcerpt({ id:"wordpress-480", excerpt:"A new article" }),"A new article");
 });
 
 test("social previews are tied to a publication and ignore custom text", async () => {

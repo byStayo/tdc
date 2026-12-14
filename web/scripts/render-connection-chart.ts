@@ -132,11 +132,15 @@ header nav a,footer a,.providers a{display:inline-flex;align-items:center;min-he
 header nav{gap:.4rem 1.2rem}
 .mast{margin:0 0 1.5rem;border-bottom:1px solid var(--line);padding-bottom:.6rem}
 .mast a:first-child{margin-right:auto;font-weight:700;color:var(--ink);text-decoration:none}
-h1{letter-spacing:-.04em}section,details{scroll-margin-top:1rem}th,td{overflow-wrap:anywhere}
+h1{letter-spacing:-.04em}html{scroll-padding-top:4rem}th,td{overflow-wrap:anywhere}
 @media screen and (prefers-color-scheme:dark){:root{color-scheme:dark;--ink:#f4f6ef;--muted:#a4b8b7;--line:#34474a;--accent:#81dfbf;--paper:#0c1518}}
 h1,h2{font-family:Georgia,serif;font-weight:500;line-height:1.15;text-wrap:balance}h1{font-size:clamp(2rem,5vw,3.4rem);margin:.3rem 0}
 h2{font-size:1.8rem;margin:0 0 1rem}section{margin:2rem 0 3rem}p{max-width:76ch;margin:.6rem 0}
 nav{display:flex;gap:1.2rem;flex-wrap:wrap;margin-top:1rem}a{color:var(--accent);text-underline-offset:.2em}
+.jump{position:sticky;top:0;z-index:1;align-items:center;justify-content:space-between;margin:-1.5rem 0 1rem;
+  padding-top:env(safe-area-inset-top);background:var(--paper);border-bottom:1px solid var(--line);gap:0 .65rem}
+.jump a{display:inline-flex;align-items:center;min-height:46px;font-size:.9rem;font-weight:600;text-decoration:none}
+.jump a:first-child{margin-right:auto}.jump a:hover{text-decoration:underline}
 a:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .muted,summary span{color:var(--muted)}details{border-top:1px solid var(--line);overflow-wrap:anywhere}
 summary{cursor:pointer;padding:.8rem .2rem}summary strong{margin-right:.8rem}.body{padding:0 .2rem 1rem}
@@ -251,9 +255,10 @@ export function renderConnectionChart(edition: HistoryEntry, snapshot: Snapshot,
     '<p>' + current + ' of ' + readings.length + ' source records were current at the evidence cutoff. ' + delivering + ' of ' +
     sources.length + ' named source labels supplied a current reading.</p><p>' + countStatus("stale") + ' readings were stale, ' +
     countStatus("unavailable") + ' unavailable and ' + countStatus("not_formed") + ' awaiting confirmation.</p><p class="muted">Issued ' +
-    stamp(edition.issuedAt) + ' · Evidence through ' + stamp(snapshot.cutoff) + '</p><nav aria-label="Report sections"><a href="#views">Forecasts</a>' +
+    stamp(edition.issuedAt) + ' · Evidence through ' + stamp(snapshot.cutoff) + '</p><nav id="sections" aria-label="Report sections"><a href="#views">Forecasts</a>' +
     (product ? '<a href="#product">Product status</a>' + (product.dailySessions.length ? '<a href="#daily-outcomes">Daily outcomes</a>' : '') + '<a href="#family-status">Family votes</a>' : '') + '<a href="#providers">Providers</a><a href="#signals">Measurements</a>' + (context ? '<a href="#context">Other evidence</a>' : '') +
     '<a href="' + archive + '">Original edition</a></nav></header><main>' +
+    '<nav class="jump" aria-label="Return from report"><a href="#sections">↑ Sections</a><a href="/">Today</a><a href="/research-desk">Research Desk</a></nav>' +
     (product ? currentProduct(product, snapshot, readings, views, sources) : '') +
     '<section id="views"><h2>How the inputs voted</h2><p>Each row shows the current inputs in one family and the values that contributed to its score. A zero score is a neutral vote.</p>' +
     (market.directionalCoverage === undefined ? '' : '<p>For each instrument and horizon the rules average the eligible input scores within each family, then average the voting families using their weights. Observation coverage averages the share of current inputs in each family. The reasons below explain any withheld call.</p>') +
