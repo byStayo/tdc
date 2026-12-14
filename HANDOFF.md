@@ -1,3 +1,11 @@
+## December 14 at 2:32 p.m. New York · Discussion coverage
+
+The reader release recorded in [the build log](VISUAL_BUILD_STATUS.md) is integrated at `94f3e42`. I verified the live health response for all five funds, edition 67’s exact archive and index, both outcome files and the public roadmap. No change in price approvals or votes.
+
+- From `web`, run `npm run --silent editorial:digest -- --table` in a private terminal. The first table compares distinct Stocktwits authors, their tags, views and financial language, with the majority baseline on the same authors. The second covers X, Instagram and complete hour and day windows. Counts require the existing independent thresholds. Unchecked older readings remain identifiable. No new post requests or retained content.
+- Verified the live reader’s two tables and its refusal during the separate release. All 44 targeted tests passed, including 1,331 possible counts for ten paired authors. Corrected the optional session field in the test and repeated that case. TypeScript passed for 539 modules and dependencies.
+- The [Reddit check](web/docs/FREE_FEED_PATH.md#reddit-tracker) was successful as an access test. Portfolio membership cannot supply the missing independent interpretation labels.
+
 ## December 14 at 1:57 p.m. New York · Separate closing evidence
 
 - The owner's [recent opening history](web/docs/CONSENSUS_OPERATIONS.md#qualifying-a-new-daily-vote) can now distinguish a verified private comparison from a public price and a study admission. The ordinary foreground close command also replays the retained records and writes a dated receipt without returns or predictions. On replay, all five private comparisons qualified for November 19 and four for November 20. The November 20 QQQ public result remains valid under its independent process. The public ledger has five on both dates. Today's opening is still in session.

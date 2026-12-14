@@ -3,7 +3,10 @@ import { mkdtemp, readFile, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
+import { createHash } from "node:crypto";
+import { fundLanguageCheck, validFundCheck } from "../lib/consensus/stocktwits-views.ts";
 import { currentFixedSample, currentStockDiscussion } from "../lib/consensus/stocktwits-reader.ts";
+import { currentDigestTable } from "../lib/consensus/current-digest-table.ts";
 import { currentDigest } from "../lib/consensus/current-digest.ts";
 import { renderFixedCoverage } from "../lib/consensus/private-study-board.ts";
 import { checkFixedTone, checkSocialTone, socialStatus } from "../lib/consensus/private-social-status.ts";
@@ -1040,5 +1043,89 @@ test("invalid pages give the operator a safe reason and page number, never a pos
     }
     assert.deepEqual(comparison.streams[0].rejection,{reason,page:1});
     assert.doesNotMatch(JSON.stringify({daily,comparison}),/private-name|810000|Example|94000/);
+  }
+});
+
+test("fund-level wording and views share one deduplicated fixed sample and expire with it",async t=>{
+  const root=await mkdtemp(join(tmpdir(),"stocktwits-views-"));
+  t.after(()=>rm(root,{recursive:true,force:true}));
+  const collect=async (flip=false)=>collectStocktwitsSample(cutoff,async url=>{
+    const f=fixture(url,14);
+    for (const [i,m] of f.messages.entries()) {
+      if (flip) m.entities.sentiment={basic:i%2?"Bullish":"Bearish"};
+      if (i===12)m.user.id=f.messages[0].user.id;
+      if (i===13)m.discussion={id:1};
+      if (i>=9 && f.symbol.symbol==="DIA")m.entities.sentiment=null;
+      if (i>=9 && f.symbol.symbol==="TLT")m.body="$TLT Morning note "+i;
+    }
+    return response(f);
+  },new Map());
+  const sample=await collect(), opposite=await collect(true);
+  assert.ok(sample.status==="ok" && opposite.status==="ok");
+  const report=currentFixedSample(sample,cutoff);
+  assert.ok(report?.byFund);
+  assert.equal(report.byFund.length,5);
+  assert.equal(report.rows[0].summary?.people,12);
+  assert.deepEqual(report.byFund[0].financial,{upward:6,downward:6,comparison:{paired:12,agree:12,majority:6}});
+  assert.deepEqual(report.byFund[0].views,report.byFund[0].financial);
+  assert.deepEqual(currentFixedSample(opposite,cutoff)?.byFund?.[0].financial,
+    {upward:6,downward:6,comparison:{paired:12,agree:0,majority:6}});
+  assert.deepEqual(report.byFund[3].financial,{upward:6,downward:6,comparison:null});
+  assert.equal(report.byFund[4].financial,null);
+  assert.equal(currentFixedSample(sample,sample.expiresAt),null);
+  const stamp = sample.readings[0].fundCheck!;
+  for (const change of [
+    {...stamp,cutoff:sample.expiresAt}, {...stamp,method:"wrong"}, sample.readings[1].fundCheck!,
+    {...stamp,result:{...stamp.result!,people:99}}, {...stamp,sha256:"0".repeat(64)}, undefined,
+  ]) {
+    const damaged=structuredClone(sample);
+    Object.assign(damaged.readings[0],{fundCheck:change});
+    const checked=currentFixedSample(damaged,cutoff);
+    assert.ok(checked && !checked.byFund);
+  }
+  await durableJSON(join(root,".editorial/stocktwits-sample.json"),sample);
+  const now=new Date().toISOString();
+  const digest=await currentDigest(root,now);
+  const table=currentDigestTable(digest,now);
+  assert.match(table,/SPY +12 +6\/6 +6\/6 +6\/6 +12\/12 +6\/12/);
+  assert.match(table,/DIA +12 +— +6\/6 +6\/6 +— +—/);
+  assert.match(table,/TLT +12 +6\/6 +— +— +— +—/);
+  assert.throws(()=>currentDigestTable(digest,sample.expiresAt),/fresh/);
+  const limited = currentDigestTable({...digest,sentisenseX:{
+    day:now.slice(0,10),checkedAt:now,expiresAt:sample.expiresAt,trading:undefined,multiple:null,
+    rows:[{fund:"SPY",state:"limited",daily:null,fortnight:null},{fund:"QQQ",state:"checked",daily:null,fortnight:null}],
+  }},now);
+  assert.match(limited,/SPY +n\/a +n\/a +n\/a +n\/a/);
+  assert.match(limited,/QQQ +n\/a +n\/a +— +—/);
+  const board=renderFixedCoverage((await socialStatus(root,now)).fixed);
+  assert.match(board,/12 of 12 matched/);
+  assert.doesNotMatch(table+board,/private-name|810000|94000|example|will rise|https?:|password|sha256|authorId/i);
+});
+
+test("aggregate comparisons admit exactly the possible agreements for ten paired authors", () => {
+  const sample=fundLanguageCheck("QQQ",cutoff);
+  const original=sample.finish();
+  for (let classifiedUp=0;classifiedUp<=10;classifiedUp++){
+    for (let taggedUp=0;taggedUp<=10;taggedUp++){
+      const tags={upward:taggedUp,downward:10-taggedUp};
+      const possible=new Set<number>();
+      // Independently enumerate all paired contingency tables with these margins.
+      for (let bothUp=0;bothUp<=10;bothUp++){
+        const onlyTag=taggedUp-bothUp;
+        const onlyLanguage=classifiedUp-bothUp;
+        const bothDown=10-bothUp-onlyTag-onlyLanguage;
+        if (Math.min(onlyTag,onlyLanguage,bothDown)>=0)possible.add(bothUp+bothDown);
+      }
+      for (let agree=0;agree<=10;agree++){
+        const finance={upward:classifiedUp,downward:10-classifiedUp,comparison:{
+          paired:10,agree,majority:Math.max(tags.upward,tags.downward),
+        }};
+        const summary={people:10,tags};
+        const record={method:original.method,positionMethod:original.positionMethod,financeMethod:original.financeMethod,
+          fund:original.fund,cutoff,result:{...summary,positions:null,finance}};
+        const sha256=createHash("sha256").update(JSON.stringify(record)).digest("hex");
+        assert.equal(validFundCheck({...record,sha256},"QQQ",cutoff,summary),possible.has(agree));
+      }
+    }
   }
 });

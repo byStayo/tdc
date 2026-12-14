@@ -2,6 +2,16 @@
 
 ## December 14 checks
 
+### What the price would cover
+
+- [QuantConnect's LEAN CLI](https://www.quantconnect.com/docs/v2/lean-cli/datasets/quantconnect/us-equity) lists $0.06 for a daily tick file for one security. Fifteen trade files would be $0.90 before subscriptions. Both by-symbol and bulk downloads require the US Equity Security Master, starting at $600 annually with higher organization tiers. In the [open engine](https://github.com/QuantConnect/Lean/blob/a4cae1b04557f9c1acc4c4342df01f56c18254fd/Common/Data/Auxiliary/TradeConditionFlags.cs) execution flags differ from official marks. The [tick layout](https://www.quantconnect.com/docs/v2/lean-engine/data-format/us-equity) lacks a linked correction identifier. [Section 2.6](https://www.quantconnect.com/terms) restricts extraction from hosted runs. Export of ordinary backtest summaries cannot establish the original market observations on this publisher.
+- [Databento](https://databento.com/docs/datasets/xnas-itch) describes listing auction statistics. A review of the provider's public samples found no dated Nasdaq listing executions with complete subsequent break evidence for November 27. The [NYSE historical data schedule](https://www.nyse.com/publicdocs/nyse/data/NYSE_Historical_Market_Data_Pricing.pdf#page=2) lists $3,800 per month of commercial Daily TAQ history. Neither source supplied an activated entitlement and retained-output permission for this project.
+- [Gerra](https://www.gerra.com/dataset/retail-sentiment) describes author tags. The [FinTwit web application](https://github.com/StephanAkkerman/fintwit-web) uses an automated classifier. The [stock archive](https://huggingface.co/datasets/StephanAkkerman/financial-tweets-stocks) combines those readings with an earlier source. The [financial sentiment dataset](https://huggingface.co/datasets/TimKoornstra/financial-tweets-sentiment) combines several annotation sets without the native contributor fields required by the blind test. These sources cannot establish independent, attributable interpretations for ten eligible contributors per fund and platform.
+
+### Reddit tracker
+
+The [SentiSense trackers endpoint](https://sentisense.ai/docs/api/trackers/) returned HTTP 200 for `reddit-picks` on December 14, with 45 rows as of December 13. No top-level row field equalled one of the five uppercase tickers. The [construction rules](https://sentisense.ai/blog/introducing-what-reddit-is-buying/) admit companies and ETFs based on positive tone and attention. Entries then stay in the portfolio. An absent fund has no inferred direction, and an old entry provides no new daily observation. This response cannot verify author counts or independent text labels. Skip it in the daily job.
+
 ### Filed TLT strikes on four dates
 
 The SEC’s [EDGAR guidance](https://www.sec.gov/about/webmaster-frequently-asked-questions) permits use of the public filings. Search form 424B2 from November 23 to December 14 for the ticker and for the fund name. Both searches returned the same 13 documents. Check the exact primary document on each filing’s index, which can differ from the bulk submissions reference to the fee exhibit. For the two Bank of America filings, also verify the guarantor’s linked copy against the issuer’s document. Files accepted on a later date cannot be inputs to the earlier forecast.

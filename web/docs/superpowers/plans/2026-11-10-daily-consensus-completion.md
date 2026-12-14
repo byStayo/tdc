@@ -1,5 +1,12 @@
 # The Daily Consensus completion plan
 
+### December 14 at 2:32 p.m. New York
+
+- [x] Verify the reader release against the actual archive, settlement files and health endpoint. Retain the integrated publisher branch.
+- [x] Add a private table for the five direct and five recent discussion readings. Validate each per-fund text comparison and its matched majority count, protect group thresholds and enforce the earliest expiry.
+- [x] Test the SentiSense Reddit portfolio for a repeatable ETF-specific author comparison. The endpoint returned its retained selections. It lacks the required daily contributor evidence.
+- [ ] Check the fund comparisons on the next complete visit, measure matching on fresh X deliveries, and keep social out of votes while independent labels remain unavailable.
+
 ### December 14 at 1:25 p.m. New York
 
 - [x] Check 148 WMR results and calendar rows, then verify three adjusted EPS comparisons against dated previews, three SEC exhibits and both N-PORT filings. Include the attribution and preserve the exact scope, quarter and vintage.

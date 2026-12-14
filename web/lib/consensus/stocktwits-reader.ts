@@ -4,6 +4,7 @@ import { X_STANCE_METHOD, MINIMUM_PARTICIPANTS as minimum, type CueCounts } from
 import { CLAIM_METHOD } from "./direct-fund-claims.ts";
 import { FUND_TONE_METHOD } from "./fund-tone.ts";
 import { comparisonScope, comparisonSize, discussionMethod, maxLookback, sampleSize, type discussionReport } from "./stocktwits-discussion.ts";
+import { validFundCheck, type FundCheck } from "./stocktwits-views.ts";
 import { INSTRUMENTS } from "./types.ts";
 
 const funds = INSTRUMENTS.slice(1);
@@ -106,6 +107,7 @@ export type SavedFixedSample = Omit<SavedDiscussion, "discussion" | "readings"> 
   rows: {fund: string; stop: string; summary: Summary}[];
   readings: (SavedDiscussion["readings"][number] & {
     pages: number; received: number; withinWindow: number | null; originals: number | null;
+    fundCheck?: FundCheck;
   })[];
 };
 
@@ -129,7 +131,14 @@ export function currentFixedSample(saved: SavedFixedSample | null, asOf: string)
     requests += r.pages;
   }
   if (requests !== saved.attempts) return null;
-  return { cutoff: saved.cutoff, expiresAt: saved.expiresAt, size: saved.size, maxAgeDays: saved.maxAgeDays, rows: saved.rows };
+  const checks = saved.readings.map((r,i) => {
+    if (!r.fundCheck || !validFundCheck(r.fundCheck, funds[i], saved.cutoff, saved.rows[i].summary)) return null;
+    const score = r.fundCheck.result;
+    return { fund: funds[i], financial: score?.finance ?? null, views: score?.positions ?? null };
+  });
+  // Keep older receipts readable. An incomplete comparison cannot qualify a subset of funds.
+  return { cutoff: saved.cutoff, expiresAt: saved.expiresAt, size: saved.size, maxAgeDays: saved.maxAgeDays,
+    rows: saved.rows, ...(checks.every(c => c !== null) ? { byFund: checks } : {}) };
 }
 
 export function fixedSampleStatus(saved: SavedFixedSample | null, asOf: string) {
@@ -137,8 +146,15 @@ export function fixedSampleStatus(saved: SavedFixedSample | null, asOf: string) 
   if (!result) return null;
   return {
     cutoff: result.cutoff, expiresAt: result.expiresAt,
-    rows: result.rows.map(({fund, stop, summary}) => ({ fund, limit: stop === "depth" ? "480 posts" :
-      stop === "week" ? "Seven days" : "End of feed", sample: summary ? "Available" : "Below minimum",
-      tags: summary?.tags ? "Available" : "Below minimum" })),
+    rows: result.rows.map(({fund, stop, summary}, index) => {
+      const scored = result.byFund?.[index].financial;
+      const matches = scored?.comparison;
+      return { fund, limit: stop === "depth" ? "480 posts" : stop === "week" ? "Seven days" : "End of feed",
+        sample: summary ? String(summary.people) : "Below minimum",
+        tags: summary?.tags ? String(summary.tags.upward + summary.tags.downward) : "Below minimum",
+        financial: !result.byFund ? "Unchecked" : !scored ? "Below minimum" : String(scored.upward + scored.downward),
+        agreement: !result.byFund ? "Unchecked" : !matches ? "Below minimum" :
+          matches.agree + " of " + matches.paired + " matched · " + matches.majority + " by majority" };
+    }),
   };
 }

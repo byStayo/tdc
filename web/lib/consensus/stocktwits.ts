@@ -14,6 +14,7 @@ import { fundOutlook, OUTLOOK_METHOD, outlookGroups, type Outlook } from "./fund
 import { addRecent, comparisonSize, comparisonScope, discussionReport, hour, maxLookback, startRecent, summarizeDiscussion, type Recent } from "./stocktwits-discussion.ts";
 import { expressedPosition } from "./expressed-position.ts";
 import { AUTHOR_CHECK, authorLanguageCheck, languageViews, type LanguageTrial } from "./private-author-language.ts";
+import { fundLanguageCheck } from "./stocktwits-views.ts";
 import { currentFixedSample } from "./stocktwits-reader.ts";
 import { readResearchReceipt } from "./research-price-capture.ts";
 
@@ -274,7 +275,8 @@ function pooledAgreement(frames:Frame[],dictionary:Polarity|null,trialCutoff?:st
   } as const;
 }
 
-function summarize(frame:Frame) {
+function summarize(frame:Frame, compare?: {cutoff:string; dictionary:Polarity}) {
+  const perFund=compare ? fundLanguageCheck(frame.symbol,compare.cutoff) : null;
   const state=frame.state ?? "skipped";
   const complete=state==="window" || state==="end";
   const usable=complete || state==="page_limit";
@@ -301,6 +303,13 @@ function summarize(frame:Frame) {
     if (byText.get(r.text)!==r.author) { duplicates++;continue; }
     if (people.has(r.author)) continue;
     people.add(r.author);
+    if (perFund && compare) {
+      const scores=languageViews({
+        strict:r.cue,claim:r.claim,outlook:r.outlook.cue,position:r.position,tone:r.tone,
+        finance:financeLanguage(r.text,compare.dictionary),affect:r.affect ?? "neutral"
+      });
+      perFund.add(scores.direct,scores.words,r.tag ?? null);
+    }
     tone.add(r.tone,r.cue,r.tag);
     predicted[r.cue]++;
     compared[r.comparison]++;
@@ -324,6 +333,7 @@ function summarize(frame:Frame) {
     if (r.tag) { tagged++;cross[r.tag][r.cue]++;taggedComparison[r.tag][r.comparison]++; }
   }
   return { instrument:frame.symbol,state,complete,pages:frame.pages,received:frame.received,...diagnostic(frame),
+    ...(perFund && complete ? { fundCheck:perFund.finish() } : {}),
     withinWindow:usable ? frame.inside : null,originals:usable ? frame.observations.length : null,
     copied:usable ? duplicates : null,participants:usable ? people.size : null,
     text:people.size>=MINIMUM_PARTICIPANTS ? predicted : null,
@@ -446,7 +456,7 @@ async function streamPages(cutoff:string,fetcher:typeof fetch,bounded:boolean,sh
   return {frames,matched,end,started,deadline,stop,attempts,matchedAttempts};
 }
 
-function dailyResult(frames:Frame[],cutoff:string,attempts:number,dictionary:Polarity|null,readings=frames.map(summarize)) {
+function dailyResult(frames:Frame[],cutoff:string,attempts:number,dictionary:Polarity|null,readings=frames.map(frame=>summarize(frame))) {
   const served=readings.filter(r=>r.participants!==null).length;
   const status=readings.every(r=>r.complete)?"ok":served?"partial":"unavailable";
   const end=Date.parse(cutoff);
@@ -459,7 +469,7 @@ export async function collectStocktwits(cutoff:string,fetcher:typeof fetch=fetch
   const delivery=await streamPages(cutoff,fetcher,false);
   const {frames,end,started,deadline,stop}=delivery;
   let {attempts}=delivery;
-  const readings=frames.map(summarize);
+  const readings=frames.map(frame=>summarize(frame));
   const complete=readings.every(r=>r.complete);
   // The full 24-hour collection always goes first. Quiet funds may use
   // leftover calls to finish a separate fixed-depth sample. Advance cloned
@@ -505,7 +515,8 @@ function comparisonResult(frames:Frame[],cutoff:string,attempts:number,dictionar
     status:"ok",method:comparisonScope,size:comparisonSize,maxAgeDays:maxLookback/day,attempts,
     cutoff,expiresAt:new Date(end+day).toISOString(),privateOnly:true,minimum:MINIMUM_PARTICIPANTS,
     textMethod:X_STANCE_METHOD,toneMethod:FUND_TONE_METHOD,claimMethod:CLAIM_METHOD,
-    readings:frames.map(summarize),rows,pooledAgreement:pooledAgreement(frames,dictionary,cutoff),
+    readings:frames.map(frame=>summarize(frame,dictionary?{cutoff,dictionary}:undefined)),rows,
+    pooledAgreement:pooledAgreement(frames,dictionary,cutoff),
   } as const;
 }
 

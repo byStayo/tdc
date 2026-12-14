@@ -436,7 +436,8 @@ export function renderWsbCoverage(report:Awaited<ReturnType<typeof socialStatus>
 export function renderFixedCoverage(report: Awaited<ReturnType<typeof socialStatus>>["fixed"]) {
   if (!report) return "";
   const fmt = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", dateStyle: "medium", timeStyle: "short" });
-  const fields = [["limit", "Boundary"], ["sample", "Text"], ["tags", "Author labels"]] as const;
+  const fields = [["limit", "Boundary"], ["sample", "Authors"], ["tags", "Self-tags"],
+    ["financial", "Texts scored"], ["agreement", "Matches"]] as const;
   const headings = fields.map(([, label]) => `<th scope="col">${label}</th>`).join("");
   const rows = report.rows.map(row => `<tr><th scope="row">${text(row.fund)}</th>${fields.map(([key,label]) =>
     `<td><span aria-hidden="true" class="ticker">${label}</span>${text(row[key])}</td>`).join("")}</tr>`).join("");
@@ -446,8 +447,10 @@ export function renderFixedCoverage(report: Awaited<ReturnType<typeof socialStat
       Each feed stops at 480 messages, seven days or the end of the feed, whichever comes first.</p>
     <table class="matrix stocktwits" aria-label="Recent messages by ETF">
       <thead><tr><th scope="col">ETF</th>${headings}</tr></thead><tbody>${rows}</tbody></table>
-    <p>Text and author labels each need ten distinct contributors. Busy feeds may cover just a few hours.
-      Run <code>npm run consensus:stocktwits-sample</code> from web to check how often the language agrees with author labels.</p>
+    <p>Each column needs ten distinct contributors. Busy feeds may cover just a few hours.
+      The financial dictionary scores positive and negative language. Matches compare those scores with the authors’ own tags.
+      The majority count shows how often choosing the more common tag would match in the same group.</p>
+    <p>Run <code>npm run --silent editorial:digest -- --table</code> from web for current counts in each direction.</p>
   </section>`;
 }
 
