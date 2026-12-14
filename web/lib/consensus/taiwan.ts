@@ -4,7 +4,8 @@ import { INSTRUMENTS, type Point, type Signal, type Snapshot } from "./types.ts"
 import type { PublicDocument } from "./calendars.ts";
 import { readWithOneReconnect, sourceFailureKind } from "./source-failure.ts";
 import { missingSignals } from "./registry.ts";
-import { taiwanAttribution, taiwanTurnAttribution } from "./taiwan-attribution.ts";
+import { taiwanDatedUrl, validateTaiwanDated } from "./taiwan-dated.ts";
+import { taiwanAttribution, taiwanDatedAttribution, taiwanTurnAttribution } from "./taiwan-attribution.ts";
 import { inTaiwanWindow, validTaiwanTurn, type TaiwanMonthTurn } from "./taiwan-month-turn.ts";
 
 export function taiwanMonthSeal(proof: TaiwanMonthTurn) {
@@ -65,40 +66,66 @@ export function taiwanObservations(text: string, spec: Spec, cutoff: string) {
   return rows;
 }
 
+export function taiwanReading(signal: Signal, spec: Spec, rows: ReturnType<typeof taiwanObservations>,
+  doc: Pick<PublicDocument, "sha256" | "retrievedAt">): Signal {
+  const latest = rows.at(-1)!;
+  const series: Point[] = rows.map(({ date, value }) => ({ date, value }));
+  const metrics = [{ label: "Index level", value: latest.value, unit: UNIT, date: latest.date }];
+  if ("open" in latest) for (const [label, value] of [["Open", latest.open!], ["High", latest.high!], ["Low", latest.low!]] as const)
+    metrics.push({ label, value, unit: UNIT, date: latest.date });
+  if (rows.length > 1) metrics.push({ label: "Observed-session change", value: (latest.value / rows.at(-2)!.value - 1) * 100, unit: "%", date: latest.date });
+  return { ...signal, status: "available", series, metrics,
+    summary: `${spec.title}: ${latest.value.toFixed(2)} index points on ${latest.date} (Taiwan session). ${rows.length} dated observation${rows.length === 1 ? "" : "s"}; Taiwan context only, no directional vote.`,
+    source: { ...signal.source, observedAt: latest.date, retrievedAt: doc.retrievedAt, sha256: doc.sha256,
+      attribution: taiwanAttribution(spec.id, latest.date.slice(0, 4)) },
+  };
+}
+
+function monthlyTemplate(spec: Spec, retrievedAt: string): Signal {
+  return {
+    id: spec.id, title: `Taiwan · ${spec.title}`, shortLabel: spec.title, family: "international",
+    instruments: [...INSTRUMENTS], directionalInstruments: [], status: "unavailable",
+    summary: "No usable Taiwan end-of-day index observation returned.",
+    source: { name: `Taiwan Stock Exchange · ${spec.title}`, url: twseURL(spec), retrievedAt, observedAt: null, releasedAt: null,
+      frequency, attribution: "Taiwan Stock Exchange (TWSE); Securities and Futures Bureau, FSC", usage, sha256: null },
+    methodology: `${spec.field === "ClosingIndex" ? "Taiwan listed-equity price index; opening, high, low and closing levels." : "Taiwan listed-equity total-return index with distributions reinvested, as defined by TWSE."} Latest-month daily observations; session change compares the last two returned observations. ROC dates converted to Gregorian dates. No forward fill or directional vote. Dataset https://data.gov.tw/dataset/${spec.catalog}.`,
+    limitation: "Taiwan only. These related indices are not independent directional evidence, US ETF prices, executable returns or broad global equity coverage. Latest-month data can contain just one session; prior-month history is not supplied by this endpoint. Release clock time is not supplied.",
+    series: [], metrics: [], scores: { daily: null, weekly: null, monthly: null }, staleAfterDays: 7, unit: UNIT,
+  };
+}
+
+// Material change compares one index dataset irrespective of its arrival channel.
+// Never use this normalization for the published signal, archive hash or source replay.
+export function taiwanObservationKey(signal: Signal): Signal {
+  if (!signal.twseDated) return signal;
+  const spec = TWSE_SERIES.find(s => s.id === signal.id)!;
+  const { methodology, limitation } = monthlyTemplate(spec, signal.source.retrievedAt);
+  const attribution = taiwanAttribution(signal.id, signal.source.observedAt!.slice(0, 4));
+  return {
+    ...signal, twseDated: undefined, methodology, limitation,
+    source: { ...signal.source, url: twseURL(spec), attribution },
+  };
+}
+
 export async function collectTaiwan(read: (url: string) => Promise<PublicDocument>, now = () => new Date().toISOString()): Promise<Signal[]> {
   return Promise.all(TWSE_SERIES.map(async (spec): Promise<Signal> => {
-    const signal: Signal = {
-      id: spec.id, title: `Taiwan · ${spec.title}`, shortLabel: spec.title, family: "international",
-      instruments: [...INSTRUMENTS], directionalInstruments: [], status: "unavailable",
-      summary: "No usable Taiwan end-of-day index observation returned.",
-      source: { name: `Taiwan Stock Exchange · ${spec.title}`, url: twseURL(spec), retrievedAt: now(), observedAt: null, releasedAt: null,
-        frequency, attribution: "Taiwan Stock Exchange (TWSE); Securities and Futures Bureau, FSC", usage, sha256: null },
-      methodology: `${spec.field === "ClosingIndex" ? "Taiwan listed-equity price index; opening, high, low and closing levels." : "Taiwan listed-equity total-return index with distributions reinvested, as defined by TWSE."} Latest-month daily observations; session change compares the last two returned observations. ROC dates converted to Gregorian dates. No forward fill or directional vote. Dataset https://data.gov.tw/dataset/${spec.catalog}.`,
-      limitation: "Taiwan only. These related indices are not independent directional evidence, US ETF prices, executable returns or broad global equity coverage. Latest-month data can contain just one session; prior-month history is not supplied by this endpoint. Release clock time is not supplied.",
-      series: [], metrics: [], scores: { daily: null, weekly: null, monthly: null }, staleAfterDays: 7, unit: UNIT,
-    };
+    const signal = monthlyTemplate(spec, now());
     try {
       const doc = await read(twseURL(spec));
       if (!publicDate(doc.retrievedAt) || new Date(doc.retrievedAt).toISOString() !== doc.retrievedAt || doc.retrievedAt > now() ||
           createHash("sha256").update(doc.text).digest("hex") !== doc.sha256)
         throw new Error("Invalid TWSE provenance");
-      const rows = taiwanObservations(doc.text, spec, doc.retrievedAt), latest = rows.at(-1)!;
-      const series: Point[] = rows.map(({ date, value }) => ({ date, value }));
-      const metrics = [{ label: "Index level", value: latest.value, unit: UNIT, date: latest.date }];
-      if ("open" in latest) for (const [label, value] of [["Open", latest.open!], ["High", latest.high!], ["Low", latest.low!]] as const)
-        metrics.push({ label, value, unit: UNIT, date: latest.date });
-      if (rows.length > 1) metrics.push({ label: "Observed-session change", value: (latest.value / rows.at(-2)!.value - 1) * 100, unit: "%", date: latest.date });
-      return { ...signal, status: "available", series, metrics,
-        summary: `${spec.title}: ${latest.value.toFixed(2)} index points on ${latest.date} (Taiwan session). ${rows.length} dated observation${rows.length === 1 ? "" : "s"}; Taiwan context only, no directional vote.`,
-        source: { ...signal.source, observedAt: latest.date, retrievedAt: doc.retrievedAt, sha256: doc.sha256,
-          attribution: taiwanAttribution(spec.id, latest.date.slice(0, 4)) },
-      };
+      return taiwanReading(signal, spec, taiwanObservations(doc.text, spec, doc.retrievedAt), doc);
     } catch (error) { return { ...signal, failureKind: sourceFailureKind(error) }; }
   }));
 }
 
 /** New feeds never silently become votes, US price inputs or an invented release timestamp. */
 export function validateTaiwan(signal: Signal, immutableLegacyAttribution = false): void {
+  if (signal.twseDated !== undefined) {
+    if (immutableLegacyAttribution) throw Error("Unexpected dated TWSE receipt");
+    validateTaiwanDated(signal);
+  }
   const proof = signal.twseMonthStart;
   if (proof !== undefined && (immutableLegacyAttribution || signal.status !== "available" ||
       !validTaiwanTurn(signal) || taiwanMonthSeal(proof) !== signal.source.sha256 ||
@@ -108,7 +135,9 @@ export function validateTaiwan(signal: Signal, immutableLegacyAttribution = fals
   if (!signal.id.startsWith("twse-")) return;
   const spec = TWSE_SERIES.find(s => s.id === signal.id);
   if (!spec || signal.family !== "international" || signal.unit !== UNIT || signal.staleAfterDays !== 7 ||
-      signal.source.url !== twseURL(spec) || signal.source.frequency !== frequency || signal.source.releasedAt !== null ||
+      signal.source.url !== (signal.twseDated ? taiwanDatedUrl(signal.source.observedAt!, spec.path) : twseURL(spec)) ||
+      signal.twseDated && signal.source.name !== `Taiwan Stock Exchange · ${spec.title}` ||
+      signal.source.frequency !== frequency || signal.source.releasedAt !== null ||
       signal.source.usage !== usage || !signal.directionalInstruments || signal.directionalInstruments.length ||
       Object.values(signal.scores).some(v => v !== null) || signal.instruments.join() !== INSTRUMENTS.join())
     throw new Error("Invalid TWSE scope, licence, units or voting contract");
@@ -120,7 +149,7 @@ export function validateTaiwan(signal: Signal, immutableLegacyAttribution = fals
   const latest = signal.series.at(-1), isPrice = spec.field === "ClosingIndex";
   if (!latest || signal.series.length > 31 || signal.series.some(p => p.value <= 0) ||
       (!proof && new Set(signal.series.map(p => p.date.slice(0, 7))).size !== 1) || signal.source.observedAt !== latest.date) throw new Error("Invalid TWSE observations");
-  const attribution = proof ? taiwanTurnAttribution(signal.series[0].date, latest.date) : immutableLegacyAttribution
+  const attribution = signal.twseDated ? taiwanDatedAttribution(latest.date.slice(0, 4)) : proof ? taiwanTurnAttribution(signal.series[0].date, latest.date) : immutableLegacyAttribution
     ? `Taiwan Stock Exchange (TWSE); Securities and Futures Bureau, FSC; ${latest.date.slice(0, 4)} ${spec.title}; Open Government Data License 1.0. Date conversion, charts and changes by The Daily Consensus.`
     : taiwanAttribution(spec.id, latest.date.slice(0, 4));
   if (signal.source.attribution !== attribution) throw new Error("Invalid TWSE licence attribution");
@@ -166,7 +195,8 @@ export async function collectTaiwanForPublication(read: (url: string) => Promise
       console.error("TAIEX return proof incomplete. No unverified prior observation was added.");
     }
   }
-  return [...broad, sector];
+  const { resolveTaiwanDated } = await import("./taiwan-close-source.ts");
+  return [...await resolveTaiwanDated(root, broad, once, now()), sector];
 }
 
 export async function refreshTaiwan(previous: Snapshot, read: (url: string) => Promise<PublicDocument>, now = () => new Date().toISOString(), root?: string): Promise<Snapshot> {

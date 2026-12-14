@@ -45,7 +45,7 @@ export function originalSignal(snapshot: OriginalSnapshot, id: string, days: num
   return { signal, through: observedAt, receivedAt: retrievedAt, sourceHash: sha256 };
 }
 
-type Provider = "cftc-option-print" | "cftc-option-interest" | "cftc-print" | "cftc-managers" | "twse-taiex-return" | "twse-return-month" | "twse-return-daily" | "nyfed-repo-use";
+type Provider = "cftc-option-print" | "cftc-option-interest" | "cftc-print" | "cftc-managers" | "twse-taiex-price" | "twse-taiex-return" | "twse-return-month" | "twse-return-daily" | "nyfed-repo-use";
 type Identity = Pick<OriginalChange, "receivedAt" | "sourceHash">;
 function files(root: string, provider: Provider, { sourceHash, receivedAt }: Identity) {
   if (!isAbsolute(root) || !digest(sourceHash) || !originalInstant(receivedAt)) throw Error("Invalid source delivery identity");

@@ -5,9 +5,12 @@ import { mkdtemp, readFile, rm, writeFile, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { safeURL } from "../lib/consensus/public-source.ts";
-import { collectTaiwan, TWSE_SERIES, twseURL } from "../lib/consensus/taiwan.ts";
-import { prepareTaiwanClose, TaiwanCloseConflict, verifyTaiwanClose } from "../lib/consensus/taiwan-close-source.ts";
-import { verifyCollectedSources } from "../lib/consensus/history.ts";
+import { validateSourceCitation } from "../lib/consensus/source-citation.ts";
+import { verifyTaiwanOriginal, extractTaiwanReturn } from "../lib/consensus/taiwan-originals.ts";
+import { taiwanDatedIdentity } from "../lib/consensus/taiwan-dated.ts";
+import { collectTaiwan, collectTaiwanForPublication, TWSE_SERIES, twseURL, validateTaiwan } from "../lib/consensus/taiwan.ts";
+import { prepareTaiwanClose, TaiwanCloseConflict, verifyTaiwanClose, resolveTaiwanDated } from "../lib/consensus/taiwan-close-source.ts";
+import { observationDigest, verifyCollectedSources } from "../lib/consensus/history.ts";
 import type { Snapshot } from "../lib/consensus/types.ts";
 
 const price = "發行量加權股價指數", total = "發行量加權股價報酬指數";
@@ -130,4 +133,112 @@ test("only the two exact monthly paths are allowed", () => {
   safeURL(url);
   for (const wrong of [url + "&x=y", url.replace("1201", "1202"), url.replace("HIST", "OTHER"), url.replace("open_data", "json")])
     assert.throws(() => safeURL(wrong));
+});
+
+function lagging(root: string, opts: { at?: string; open?: string; level?: string; day?: string; noPrice?: boolean } = {}) {
+  const calls = [0, 0];
+  const receipt = opts.at ?? date + "T12:01:00.000Z";
+  const read = async (url: string) => {
+    const index = TWSE_SERIES.findIndex(s => twseURL(s) === url);
+    if (index < 0) throw Error("No other series requested for this fixture");
+    calls[index]++;
+    if (opts.noPrice && !index) return original("{}", receipt);
+    const Date = opts.day ?? "1151201";
+    const row = index ? { Date, TAIEXTotalReturnIndex: opts.level ?? "200.00" }
+      : { Date, OpeningIndex: opts.open ?? "100.00", HighestIndex: "103.00", LowestIndex: "99.00", ClosingIndex: "100.00" };
+    return original(JSON.stringify([row]), receipt);
+  };
+  const run = async () => {
+    const signals = await collectTaiwanForPublication(read, () => receipt, root);
+    return { cutoff: receipt, issuedAt: receipt, signals: signals.filter(s => s.id.startsWith("twse-")) } as Snapshot;
+  };
+  return { read, run, calls, receipt };
+}
+
+test("same exchange files can supply today's two closes when both OpenAPI copies end exactly one session earlier", async t => {
+  const root = await temp(t), { source, now } = fixtures();
+  await prepareTaiwanClose(root, source, now, 0);
+  const delivery = lagging(root);
+  const snapshot = await delivery.run();
+  assert.deepEqual(delivery.calls, [1, 1]);
+  assert.equal(observationDigest(snapshot), observationDigest({ ...snapshot, signals: await api() }));
+  assert.notEqual(observationDigest(snapshot), observationDigest({ ...snapshot, signals: await api("198.01") }));
+  assert.equal(snapshot.signals.length, 2);
+  for (const [i, s] of snapshot.signals.entries()) {
+    assert.equal(s.source.observedAt, date);
+    assert.equal(s.source.url, "https://www.twse.com.tw/indicesReport/" + TWSE_SERIES[i].path + "?response=open_data&date=20261201");
+    validateSourceCitation(s.source.url);
+    validateTaiwan(s);
+    assert.equal(s.source.retrievedAt, delivery.receipt);
+    assert.equal(s.source.releasedAt, null);
+    assert.match(s.source.attribution, /Daily closing market information/);
+    assert.equal(s.twseDated?.daily.receivedAt, at);
+    assert.equal(s.twseDated?.apiTotal.receivedAt, delivery.receipt);
+    assert.equal(s.scores.daily, null);
+    assert.deepEqual(s.directionalInstruments, []);
+    assert.equal(s.series.length, 2);
+  }
+  assert.deepEqual(snapshot.signals[0].metrics.map(m => m.value).slice(0, 4), [101, 100, 103, 99]);
+  assert.equal(snapshot.signals[1].series.at(-1)?.value, 198);
+  assert.equal((await verifyTaiwanClose(root, snapshot.signals, snapshot.cutoff)).status, "matched");
+  await verifyCollectedSources(root, snapshot);
+  for (const fund of ["SPY", "QQQ", "IWM", "DIA", "MARKET"] as const) {
+    assert.equal(extractTaiwanReturn(snapshot, fund)?.direction, -1);
+    assert.equal(await verifyTaiwanOriginal(root, snapshot, fund), true);
+  }
+  assert.equal(await verifyTaiwanOriginal(root, snapshot, "TLT"), false);
+  assert.equal(await verifyTaiwanOriginal(root, { ...snapshot, cutoff: at }, "SPY"), false);
+  await assert.rejects(verifyCollectedSources(root, { ...snapshot, signals: snapshot.signals.slice(1) }), /same delivery/);
+  const another = await lagging(root, { at: date + "T12:02:00.000Z" }).run();
+  another.signals[0] = snapshot.signals[0];
+  await assert.rejects(verifyCollectedSources(root, another), /same delivery/);
+  const body = join(root, ".consensus/private-twse-taiex-price/v1/bodies", snapshot.signals[1].twseDated!.apiPrice.sourceHash + ".json");
+  await writeFile(body, JSON.stringify("new bytes"));
+  assert.equal(await verifyTaiwanOriginal(root, snapshot, "MARKET"), false);
+  await assert.rejects(verifyCollectedSources(root, snapshot));
+});
+
+test("missing, invalid, too old or mistimed observations cannot trigger the dated path", async t => {
+  const root = await temp(t), { source, now } = fixtures();
+  const before = await lagging(root).run();
+  assert.ok(before.signals.every(s => !s.twseDated));
+  await prepareTaiwanClose(root, source, now, 0);
+  for (const opts of [{ day: "1151130" }, { noPrice: true }, { at: date + "T14:30:00.000Z" }]) {
+    const result = await lagging(root, opts).run();
+    assert.ok(result.signals.every(s => !s.twseDated));
+  }
+  for (const opts of [{ open: "99.99" }, { level: "200.01" }])
+    await assert.rejects(lagging(root, opts).run(), TaiwanCloseConflict);
+  const exact = await api();
+  assert.equal(await resolveTaiwanDated(root, exact, async () => { throw Error(); }, at), exact);
+  for (const bad of ["20261301", "20261202", "20261201&key=x", "20261201#fragment"])
+    assert.throws(() => validateSourceCitation("https://www.twse.com.tw/indicesReport/MFI94U?response=open_data&date=" + bad));
+});
+
+test("dated receipt integrity covers clock, identity, native rows, URL, methodology and daily file", async t => {
+  const root = await temp(t), { source, now } = fixtures();
+  await prepareTaiwanClose(root, source, now, 0);
+  const snapshot = await lagging(root).run();
+  for (const mutate of [
+    (s: Snapshot["signals"][number]) => { s.source.url = twseURL(TWSE_SERIES[1]); },
+    (s: Snapshot["signals"][number]) => { s.source.attribution = "TWSE"; },
+    (s: Snapshot["signals"][number]) => { s.source.retrievedAt = at; },
+    (s: Snapshot["signals"][number]) => { s.methodology = "another method"; },
+    (s: Snapshot["signals"][number]) => { s.twseDated!.total.receivedAt = date + "T04:01:00.000Z"; },
+    (s: Snapshot["signals"][number]) => { s.twseDated!.daily.sourceHash = "d".repeat(64); },
+  ]) {
+    const edit = structuredClone(snapshot);
+    mutate(edit.signals[1]);
+    assert.throws(() => validateTaiwan(edit.signals[1]));
+    assert.equal(await verifyTaiwanOriginal(root, edit, "SPY"), false);
+  }
+  const forged = structuredClone(snapshot);
+  for (const signal of forged.signals) {
+    signal.twseDated!.daily.sourceHash = "d".repeat(64);
+    Object.assign(signal.source, taiwanDatedIdentity(signal.id, date, signal.twseDated!));
+  }
+  await assert.rejects(verifyCollectedSources(root, forged), /differ/);
+  await rm(path(root));
+  await assert.rejects(verifyCollectedSources(root, snapshot), /differ/);
+  assert.equal(await verifyTaiwanOriginal(root, snapshot, "QQQ"), false);
 });

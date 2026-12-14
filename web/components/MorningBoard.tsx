@@ -73,7 +73,7 @@ import OffExchangeActivity from "./OffExchangeActivity";
 import layout from "./MorningLayout.module.css";
 import InstitutionalHoldings from "./InstitutionalHoldings";
 import { signalMetricLabel } from "@/lib/display-format";
-import { taiwanDataCredit, taiwanReturnCredit, TAIWAN_LICENSE_URL, TAIWAN_OPEN_DATA_NOTICE, TAIWAN_TRANSFORM_NOTICE } from "@/lib/consensus/taiwan-attribution";
+import { taiwanDataCredit, taiwanReturnCredit, TAIWAN_DATED_NOTICE, TAIWAN_LICENSE_URL, TAIWAN_OPEN_DATA_NOTICE, TAIWAN_TRANSFORM_NOTICE } from "@/lib/consensus/taiwan-attribution";
 
 const pct = (value: number | null) =>
   value === null ? "—" : `${Math.round(value * 100)}%`;
@@ -374,7 +374,8 @@ function TaiwanMarket({ signals, reference, onInspect }: { signals: Signal[]; re
           : taiwanDataCredit(s.id, s.source.observedAt!.slice(0, 4))}</span>)}
         <span>{TAIWAN_OPEN_DATA_NOTICE}</span>
         <a href={TAIWAN_LICENSE_URL} target="_blank" rel="noopener noreferrer">Open Government Data License 1.0 <ExternalLink size={13} /></a>
-        <span>{TAIWAN_TRANSFORM_NOTICE}</span>
+        {rows.some(s => s.twseDated) && <span>{taiwanDataCredit("twse-return-daily", rows.find(s => s.twseDated)!.source.observedAt!.slice(0, 4))}</span>}
+        <span>{rows.some(s => s.twseDated) ? TAIWAN_DATED_NOTICE : TAIWAN_TRANSFORM_NOTICE}</span>
       </div>
     </section>
   );

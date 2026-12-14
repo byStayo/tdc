@@ -17,7 +17,12 @@ License, User can make use of it when complying to the condition and obligation
 of its terms.
 Open Government Data License 1.0: https://data.gov.tw/license
 
-Via the documented TWSE OpenAPI: https://openapi.twse.com.tw/v1/swagger.json
+Via the documented TWSE OpenAPI (https://openapi.twse.com.tw/v1/swagger.json)
+and dated TWSE Open Data files. On dates with a closing cross-check the same
+terms also cover the Securities and Futures Bureau, Financial Supervisory
+Commission, Executive Yuan, R.O.C. 2026 After-market information – Daily closing
+market information – Market statistics (dataset version not stated).
+Dataset: https://data.gov.tw/en/datasets/11555
 Date conversion, charts and changes by The Daily Consensus.
 No agency endorsement is implied.
 

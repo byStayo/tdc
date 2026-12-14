@@ -82,7 +82,7 @@ import {checkReferenceRights} from "./cboe-website-access.ts";
 import { validateMarketHistoryVolatility } from "./market-history-volatility.ts";
 import { validateOptionActivity } from "./option-activity.ts";
 import { validateSectorSignal } from "./twse-sector.ts";
-import { validateTaiwan } from "./taiwan.ts";
+import { taiwanObservationKey, validateTaiwan } from "./taiwan.ts";
 import {validateDealerPolicy,DEALER_POLICY} from "./dealer-policy.ts";
 import { NYFED_DESK_SURVEY_ID, validateNyFedDeskSurvey, verifyDealerPolicy } from "./nyfed-desk-survey.ts";
 import { validateNyFedStockOutlook } from "./nyfed-stock-outlook.ts";
@@ -470,7 +470,7 @@ export function observationDigest(snapshot: Snapshot): string {
   // A refetch alone must not create a new edition. Source revision or engine change does.
   return digest({
     engine: snapshot.engineVersion,
-    signals: snapshot.signals.map((signal) => ({
+    signals: snapshot.signals.map(taiwanObservationKey).map((signal) => ({
       ...signal,
       summary: signal.status === "unavailable" ? null : signal.summary,
       collectionNote: undefined,

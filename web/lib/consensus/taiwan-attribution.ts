@@ -12,6 +12,11 @@ export function taiwanDataCredit(id: string, year: string): string {
   if (!TAIWAN_DATASETS[id] || !/^\d{4}$/.test(year)) throw new Error("Invalid Taiwan attribution identity");
   return `${TAIWAN_DATA_AGENCY} ${year} ${TAIWAN_DATASETS[id]} (dataset version not stated).`;
 }
+export const TAIWAN_DATED_NOTICE = "Via TWSE Open Data, checked against the TWSE OpenAPI. Date conversion, charts and changes by The Daily Consensus.";
+export function taiwanDatedAttribution(year: string) {
+  const credit = ["twse-taiex-price", "twse-taiex-return", "twse-return-daily"].map(id => taiwanDataCredit(id, year)).join(" ");
+  return `${credit} ${TAIWAN_OPEN_DATA_NOTICE} Open Government Data License 1.0: ${TAIWAN_LICENSE_URL}. ${TAIWAN_DATED_NOTICE}`;
+}
 export function taiwanReturnCredit(previous: string, current: string) {
   const year = current.slice(0, 4), prior = previous.slice(0, 4);
   return [taiwanDataCredit("twse-taiex-return", year),

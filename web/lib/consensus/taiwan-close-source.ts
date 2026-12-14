@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { lstat } from "node:fs/promises";
+import { isDeepStrictEqual } from "node:util";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { immutableSourceReceipt } from "../publication-storage.ts";
@@ -8,13 +9,16 @@ import { policyCsv } from "./policy.ts";
 import { publicText } from "./public-source.ts";
 import { readResearchReceipt } from "./research-price-capture.ts";
 import { inTaiwanWindow } from "./taiwan-month-turn.ts";
-import { taiwanObservations, TWSE_SERIES, validateTaiwan } from "./taiwan.ts";
+import { replayPublicOriginal, retainPublicOriginal } from "./public-original-receipt.ts";
+import { taiwanDatedAttribution } from "./taiwan-attribution.ts";
+import { DATED_LIMIT, DATED_METHOD, taiwanDatedIdentity, taiwanDatedUrl, type TaiwanDated } from "./taiwan-dated.ts";
+import { taiwanObservations, taiwanReading, TWSE_SERIES, twseURL, validateTaiwan } from "./taiwan.ts";
 import {
   calendarAllowsTaiwan, datedSectorCsv, TWSE_SECTOR_DIRECTORY, twseIndexBucket, twseSectorUrls,
 } from "./twse-sector.ts";
 import type { Signal } from "./types.ts";
 
-// These are additional dated exchange publications. Neither of the study's OpenAPI inputs is replaced.
+// Both series always require the same underlying TWSE datasets. Transport disagreement is a hard failure.
 export class TaiwanCloseConflict extends Error {}
 
 type Original = { url: string; document: PublicDocument };
@@ -29,7 +33,7 @@ const names = ["發行量加權股價指數", "發行量加權股價報酬指數
 const headings = [["日期", "開盤指數", "最高指數", "最低指數", "收盤指數"], ["日　期", names[1]]];
 const dir = (root: string) => join(root, ".consensus/private-twse-early/v1");
 const monthUrl = (day: string, i: number) =>
-  "https://www.twse.com.tw/indicesReport/" + TWSE_SERIES[i].path + "?response=open_data&date=" + day.slice(0, 7).replace("-", "") + "01";
+  taiwanDatedUrl(day, TWSE_SERIES[i].path);
 const iso = (at: string) => Number.isFinite(Date.parse(at)) && new Date(at).toISOString() === at;
 
 function checked(row: Original, url: string, date: string, cutoff: string, calendar = false) {
@@ -164,8 +168,93 @@ export async function prepareTaiwanClose(root: string, read: Reader = publicText
   return { ...report, status: "confirmed", sourceReads: sources } as const;
 }
 
+const stamp = (doc: PublicDocument) => ({ receivedAt: doc.retrievedAt, sourceHash: doc.sha256 });
+type Report = ReturnType<typeof checkedReceipt>;
+function datedProof(receipt: Receipt, apiPrice: TaiwanDated["apiPrice"], apiTotal: TaiwanDated["apiTotal"]): TaiwanDated {
+  return {
+    method: "twse-dated-month-v1", calendar: stamp(receipt.calendar.document),
+    price: stamp(receipt.current[0].document), total: stamp(receipt.current[1].document),
+    daily: stamp(receipt.daily.document), apiPrice, apiTotal,
+  };
+}
+
+// An entire month through yesterday's Taiwan session, not merely the last price.
+// No gap filling, first-of-month substitution, holiday carry or vendor estimates.
+function compareMonth(report: Report, i: number, text: string, receivedAt: string) {
+  const prior = report.series[i].month.slice(0, -1);
+  const rows = taiwanObservations(text, TWSE_SERIES[i], receivedAt);
+  if (!prior.length || !isDeepStrictEqual(rows, prior))
+    throw new TaiwanCloseConflict(TWSE_SERIES[i].id + " prior sessions differ between the two TWSE deliveries");
+}
+
+function reading(signal: Signal, i: number, report: Report, proof: TaiwanDated) {
+  const spec = TWSE_SERIES[i];
+  const doc = taiwanDatedIdentity(spec.id, report.date, proof);
+  const row = taiwanReading(signal, spec, report.series[i].month, doc);
+  const result = {
+    ...row, twseDated: proof, methodology: DATED_METHOD, limitation: DATED_LIMIT,
+    source: { ...row.source, url: monthUrl(report.date, i), attribution: taiwanDatedAttribution(report.date.slice(0, 4)) },
+  };
+  validateTaiwan(result);
+  return result;
+}
+
+/** Read through the collector's cached API requests. Only use a newer dated
+ * file if both API series end exactly one exchange session earlier. */
+export async function resolveTaiwanDated(root: string, broad: Signal[], cached: Reader, at: string) {
+  const date = at.slice(0, 10);
+  if (!inTaiwanWindow(date, at) || broad.length !== 2 || broad.some((s, i) =>
+    s.id !== TWSE_SERIES[i].id || s.status !== "available" || s.twseMonthStart || s.twseDated ||
+    !s.source.observedAt || s.source.observedAt >= date || s.collectionNote !== undefined || s.failureKind !== undefined ||
+    !inTaiwanWindow(date, s.source.retrievedAt) || s.source.retrievedAt > at)) return broad;
+  const receipt = await readConfirmation(root, date);
+  if (!receipt || receipt.carry) return broad;
+  const report = checkedReceipt(receipt, date, at);
+  if (broad.some(s => s.source.observedAt !== report.previous)) return broad;
+  const apis = await Promise.all(TWSE_SERIES.map(spec => cached(twseURL(spec))));
+  for (const [i, spec] of TWSE_SERIES.entries()) {
+    validateTaiwan(broad[i]);
+    const doc = apis[i];
+    if (broad[i].source.sha256 !== doc.sha256 || broad[i].source.retrievedAt !== doc.retrievedAt)
+      throw Error("TWSE comparison attempted to use a different API delivery");
+    compareMonth(report, i, doc.text, doc.retrievedAt);
+    await retainPublicOriginal(root, spec.id, twseURL(spec), doc);
+  }
+  const proof = datedProof(receipt, stamp(apis[0]), stamp(apis[1]));
+  return broad.map((s, i) => reading(s, i, report, proof));
+}
+
+/** Also used at settlement, where only the enrolment's original return is needed.
+ * Replay all six exact deliveries against the issue cutoff, without any network. */
+export async function verifyTaiwanDated(root: string, signal: Signal, cutoff: string) {
+  validateTaiwan(signal);
+  const date = signal.source.observedAt;
+  const proof = signal.twseDated;
+  if (!proof || !date || signal.source.retrievedAt > cutoff) throw Error("Missing or late TWSE dated proof");
+  const receipt = await readConfirmation(root, date);
+  if (!receipt || receipt.carry || !isDeepStrictEqual(proof, datedProof(receipt, proof.apiPrice, proof.apiTotal)))
+    throw Error("TWSE dated sources differ from the as-issued receipts");
+  const report = checkedReceipt(receipt, date, cutoff);
+  for (const [i, spec] of TWSE_SERIES.entries()) {
+    const capture = i === 0 ? proof.apiPrice : proof.apiTotal;
+    const text = await replayPublicOriginal(root, spec.id, twseURL(spec), capture);
+    compareMonth(report, i, text, capture.receivedAt);
+  }
+  const i = TWSE_SERIES.findIndex(spec => spec.id === signal.id);
+  const expected = reading(signal, i, report, proof);
+  if (!isDeepStrictEqual(signal.series, expected.series) || !isDeepStrictEqual(signal.metrics, expected.metrics) ||
+    (signal.collectionNote === undefined && signal.summary !== expected.summary))
+    throw new TaiwanCloseConflict(signal.id + " differs from the dated TWSE source");
+}
+
 export async function verifyTaiwanClose(root: string, signals: readonly Signal[], cutoff: string) {
   const date = cutoff.slice(0, 10);
+  const dated = signals.filter(s => s.twseDated !== undefined);
+  const issued = dated.filter(s => s.collectionNote === undefined && s.failureKind === undefined);
+  if (issued.length && (issued.length !== 2 || TWSE_SERIES.some(spec => !issued.some(s => s.id === spec.id)) ||
+    !isDeepStrictEqual(issued[0].twseDated, issued[1].twseDated)))
+    throw Error("TWSE dated price and return must have the same delivery");
+  for (const s of dated) await verifyTaiwanDated(root, s, cutoff);
   if (!inTaiwanWindow(date, cutoff)) return { date, status: "outside_window" } as const;
   const receipt = await readConfirmation(root, date);
   if (!receipt) return { date, status: "no_confirmation" } as const;

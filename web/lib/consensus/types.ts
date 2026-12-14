@@ -97,6 +97,7 @@ export interface Signal {
   schwabRetailFlows?: import("./schwab-retail-flows.ts").SchwabRetailFlowsEvidence;
   onsInflation?: import("./ons-inflation.ts").OnsEvidence;
   fedRetailMoney?: import("./fed-retail-money.ts").FedRetailMoneyEvidence;
+  twseDated?: import("./taiwan-dated.ts").TaiwanDated;
   twseMonthStart?: import("./taiwan-month-turn.ts").TaiwanMonthTurn;
   etfFlowPeers?: import("./etf-flow-peers.ts").FlowPeers;
   etfFlowUpdate?: import("./etf-flow-window.ts").FlowUpdate;

@@ -32,6 +32,11 @@ export async function verifyTaiwanOriginal(root: string, snapshot: OriginalSnaps
     const change = extractTaiwanReturn(snapshot, instrument);
     if (!change) return false;
     const signal = snapshot.signals.find(s => s.id === spec.id)!;
+    if (signal.twseDated) {
+      const { verifyTaiwanDated } = await import("./taiwan-close-source.ts");
+      await verifyTaiwanDated(root, signal, snapshot.cutoff);
+      return true;
+    }
     if (signal.twseMonthStart) {
       const { verifyTaiwanTurn } = await import("./taiwan-month-source.ts");
       await verifyTaiwanTurn(root, signal, snapshot.cutoff);
