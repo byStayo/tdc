@@ -409,6 +409,12 @@ The [five-fund test](FUND_OPTION_DELTA_STUDY.md) used existing deliveries, with 
 
 Keep all fields, prices, predictions and daily results private. The audience for the five aggregate comparisons is the owner. The live turnover rule, adjustments, registration clock and model reservations are unchanged.
 
+### Historical turnover comparison
+
+The [fixed, private comparison](OPTION_TURNOVER_TEST.md) tests each ETF's put turnover and the same four-fund reading against each equity ETF. It compares the previous day's direction alone with the model after adding the options reading. From `web` run `npm run consensus:research-option-turnover -- replay` and `python3 -B scripts/verify-option-turnover.py`. Reproduction needs the original November and December option files, both price bases and the private study reservation. Neither command calls a provider.
+
+The [private board](../.consensus/private-research/study-progress.html#turnover) distinguishes the directional count from the Brier error on all dates. The test used 125 distinct fund outcomes on the final 25 dates. The four market comparisons reuse 100 of these. None of the nine comparisons passed every research check. Keep all five original prospective trials and the market trials independent of this diagnostic.
+
 ### ETF option turnover and relative pricing
 
 The weekday options step now preserves the original five one-year deliveries as well as the compact session check. Use `npm run consensus:collect-sentisense-options-private -- --offline` to replay without an API request. Use `--verify-window` only when upgrading a retained compact receipt with no history packet. It requires a fresh matching last row for every fund, preserves the initial observations and records a later time for the first verified full window. A complete packet is reused and no call is made. A dated attempt record limits the entire group to one network pass per New York date, including failures. The owner-only files live in `.consensus/private-sentisense/option-windows-v1`. Leave all source rows outside Git.
