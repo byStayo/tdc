@@ -7,7 +7,8 @@ import { basename, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gzipSync, gunzipSync } from "node:zlib";
 import { durableDirectory, durableJSON } from "../publication-storage.ts";
-import { sourceFailureKind } from "./source-failure.ts";
+import { readWithOneReconnect, sourceFailureKind } from "./source-failure.ts";
+import { collectSources } from "./collection-pool.ts";
 import { exchangeSession, hasReviewedCalendar } from "./exchange-calendar.ts";
 import type { Signal } from "./types.ts";
 
@@ -202,9 +203,9 @@ export async function replayNyFedDeskSurvey(path: string, asOf = new Date().toIS
 
 export async function collectNyFedDeskSurvey(read: (url:string)=>Promise<Capture>, directory?:string, now=()=>new Date().toISOString()):Promise<WithSurvey> {
   try {
-    const native=await Promise.all(fixedSources.map(async url=>({url,...await read(url)})));
+    const native=await collectSources(fixedSources.map(url=>async ()=>({url,...await read(url)})));
     const links=latestPair(native[0].bytes.toString("utf8"));
-    native.push(...await Promise.all(links.map(async url=>({url,...await read(url)}))));
+    native.push(...await collectSources(links.map(url=>async ()=>({url,...await read(url)}))));
     const at=now(), sources=native.map(c=>{
       checkCapture(c,at);
       return {url:c.url,sha256:c.sha256,retrievedAt:c.retrievedAt,gzip:gzipSync(c.bytes).toString("base64")};
@@ -278,7 +279,7 @@ export async function collectSurveyCoverage(read:(url:string)=>Promise<Capture>,
   const cache=new Map<string,Promise<Capture>>();
   const once=(url:string)=>{
     let r=cache.get(url);
-    if(!r){r=read(url);cache.set(url,r);}
+    if(!r){r=readWithOneReconnect(read,url);cache.set(url,r);}
     return r;
   };
   const desk=await collectNyFedDeskSurvey(once,directory,now);
@@ -286,7 +287,7 @@ export async function collectSurveyCoverage(read:(url:string)=>Promise<Capture>,
   if(desk.status!=="available")return rows;
   try {
     const links=latestPair((await once(NYFED_SURVEY_INDEX)).bytes.toString("utf8"),2);
-    const captures=await Promise.all([...fixedSources,...links].map(async url=>({url,...await once(url)})));
+    const captures=await collectSources([...fixedSources,...links].map(url=>async ()=>({url,...await once(url)})));
     const cutoff=now();
     const sources=captures.map(c=>{
       checkCapture(c,cutoff);

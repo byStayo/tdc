@@ -38,7 +38,8 @@ import { positioningURL, retainCftcOriginal } from "./cftc-originals.ts";
 import { collectTaiwanForPublication } from "./taiwan.ts";
 import { fedMarketProviders, reverseRepoURL } from "./fed-market-data.ts";
 import { federalReserveBoardProviders } from "./board-statistics.ts";
-import { sourceFailureKind } from "./source-failure.ts";
+import { readWithOneReconnect, sourceFailureKind } from "./source-failure.ts";
+import { collectSources } from "./collection-pool.ts";
 import { publicBytes, publicText, type Fetcher } from "./public-source.ts";
 export { publicBytes, publicText, safeURL } from "./public-source.ts";
 import { createHash } from "node:crypto";
@@ -117,7 +118,7 @@ export async function macro(fetcher: Fetcher, treasuryDocuments?: ReadonlyMap<st
   const now = new Date().toISOString();
   const repoURL=reverseRepoURL(newYorkDate(now));
   const read = async (url: string) => {
-    const doc=treasuryDocuments?.get(url) ?? await publicText(url,fetcher);
+    const doc=treasuryDocuments?.get(url) ?? await readWithOneReconnect(u => publicText(u, fetcher), url);
     if(archiveRoot && url===repoURL) {
       const {retainRepoOriginal}=await import("./repo-use-source.ts");
       await retainRepoOriginal(archiveRoot,url,doc).catch(()=>
@@ -878,10 +879,10 @@ export async function collectSnapshot(
     dealerPositions,
     payrollNews,
     inflationAndMoney,
-  ] = await Promise.all([
-    macro(fetcher, treasuryDocuments, archiveRoot),
-    currencies(fetcher, archiveRoot),
-    positioning(fetcher, archiveRoot).then(async signals=>{
+  ] = await collectSources([
+    () => macro(fetcher, treasuryDocuments, archiveRoot),
+    () => currencies(fetcher, archiveRoot),
+    () => positioning(fetcher, archiveRoot).then(async signals=>{
       if(!archiveRoot)return signals;
       try{
         const {attachFuturesAccounts}=await import("./futures-source.ts");
@@ -891,10 +892,10 @@ export async function collectSnapshot(
         return signals;
       }
     }),
-    centralBanks(fetcher),
-    calendar(fetcher),
-    earnings(fetcher),
-    collectMarketCalendarsWithAuction(async url => {
+    () => centralBanks(fetcher),
+    () => calendar(fetcher),
+    () => earnings(fetcher),
+    () => collectMarketCalendarsWithAuction(async url => {
       const doc = await publicText(url, fetcher);
       if (archiveRoot && url==="https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm") {
         try {
@@ -904,30 +905,30 @@ export async function collectSnapshot(
       }
       return doc;
     }, fetcher, archiveRoot),
-    collectNews(fetcher, archiveRoot),
-    collectCapital((url) => publicText(url, fetcher)),
-    collectPrivateFunds((url) => publicText(url, fetcher), fetcher, undefined, archiveRoot),
-    collectPrivateCredit((url) => publicText(url, fetcher)),
-    collectOperfCapital((url) => publicBytes(url, fetcher, 2_000_000, "text/html,application/pdf"), operfReceiptDirectory),
-    collectHouseholdEquity((url) => publicText(url, fetcher), () => new Date().toISOString(), previous?.signals.find(s => s.id === HOUSEHOLD_EQUITY_ID)),
-    collectPolicyRates((url) => publicText(url, fetcher)),
-    collectBocSurvey((url) => publicText(url, fetcher)),
-    collectRetailWithOriginals((url) => publicBytes(url, fetcher), archiveRoot),
-    collectSurveyCoverage((url) => publicBytes(url, fetcher, 2_000_000, "*/*"), archiveRoot),
-    collectJapanPortfolioFlows((url) => publicBytes(url, fetcher)),
-    collectUsTrade((url) => publicText(url, fetcher)),
-    collectHoldings((url) => publicText(url, fetcher)),
-    collectTaiwanForPublication((url) => publicText(url, fetcher), undefined, archiveRoot),
-    collectAnalystRatings((url) => publicText(url, fetcher), undefined, previous, archiveRoot),
-    collectFuturesOptions((url) => publicText(url, fetcher),undefined,archiveRoot),
-    collectEtfiqRetailOrders((url) => publicText(url, fetcher)),
-    collectSecMidas((url) => publicText(url, fetcher), fetcher, previous?.signals),
-    optionReceiptDirectory ? collectOptionActivity(optionReceiptDirectory, fetcher, new Date().toISOString(), previous?.optionActivity).catch((error: Error) => {
+    () => collectNews(fetcher, archiveRoot),
+    () => collectCapital((url) => publicText(url, fetcher)),
+    () => collectPrivateFunds((url) => publicText(url, fetcher), fetcher, undefined, archiveRoot),
+    () => collectPrivateCredit((url) => publicText(url, fetcher)),
+    () => collectOperfCapital((url) => publicBytes(url, fetcher, 2_000_000, "text/html,application/pdf"), operfReceiptDirectory),
+    () => collectHouseholdEquity((url) => publicText(url, fetcher), () => new Date().toISOString(), previous?.signals.find(s => s.id === HOUSEHOLD_EQUITY_ID)),
+    () => collectPolicyRates(url => readWithOneReconnect(u => publicText(u, fetcher), url)),
+    () => collectBocSurvey((url) => publicText(url, fetcher)),
+    () => collectRetailWithOriginals((url) => publicBytes(url, fetcher), archiveRoot),
+    () => collectSurveyCoverage((url) => publicBytes(url, fetcher, 2_000_000, "*/*"), archiveRoot),
+    () => collectJapanPortfolioFlows(url => readWithOneReconnect(u => publicBytes(u, fetcher), url)),
+    () => collectUsTrade(url => readWithOneReconnect(u => publicText(u, fetcher), url)),
+    () => collectHoldings((url) => publicText(url, fetcher)),
+    () => collectTaiwanForPublication((url) => publicText(url, fetcher), undefined, archiveRoot),
+    () => collectAnalystRatings((url) => publicText(url, fetcher), undefined, previous, archiveRoot),
+    () => collectFuturesOptions((url) => publicText(url, fetcher),undefined,archiveRoot),
+    () => collectEtfiqRetailOrders((url) => publicText(url, fetcher)),
+    () => collectSecMidas((url) => publicText(url, fetcher), fetcher, previous?.signals),
+    () => optionReceiptDirectory ? collectOptionActivity(optionReceiptDirectory, fetcher, new Date().toISOString(), previous?.optionActivity).catch((error: Error) => {
       console.error("Market History options receipt check failed:", error.message);
       return undefined;
     }) : undefined,
-    collectMarketHistoryVolatility(referenceForPublisher("index-history",fetcher), archiveRoot ? join(archiveRoot, ".consensus/private-volatility-indices") : undefined),
-    (async () => {
+    () => collectMarketHistoryVolatility(referenceForPublisher("index-history",fetcher), archiveRoot ? join(archiveRoot, ".consensus/private-volatility-indices") : undefined),
+    async () => {
       const signals = [];
       const read = async (url: string) => {
         const {bytes, sha256, retrievedAt} = await publicBytes(url, fetcher, url.endsWith("_htm.xml") ? 5_000_000 : 2_000_000);
@@ -939,16 +940,16 @@ export async function collectSnapshot(
           previous?.signals.find(signal => signal.issuerGuidance?.ticker === ticker)));
       }
       return signals;
-    })(),
-    collectSchwabRetailFlows(fetcher, undefined,
+    },
+    () => collectSchwabRetailFlows(fetcher, undefined,
       archiveRoot ? join(archiveRoot, ".consensus/private-retail-nmfp/live-collector") : undefined),
-    collectVxCurve(referenceForPublisher("settlements",fetcher), archiveRoot ? join(archiveRoot, ".consensus/private-vx-curve/live") : undefined,
+    () => collectVxCurve(referenceForPublisher("settlements",fetcher), archiveRoot ? join(archiveRoot, ".consensus/private-vx-curve/live") : undefined,
       previous?.signals.find(signal => signal.id === VX_CURVE_ID)),
-    collectDealerPositionsWithStudy(url => publicText(url, fetcher),
+    () => collectDealerPositionsWithStudy(url => publicText(url, fetcher),
       archiveRoot ? join(archiveRoot, DEALER_DIRECTORY) : undefined),
-    collectBlsPayrollNews(fetcher, undefined,
+    () => collectBlsPayrollNews(fetcher, undefined,
       archiveRoot ? join(archiveRoot, ".consensus/private-bls-payroll-news/current-collector") : undefined),
-    collectInflationAndMoney(fetcher, archiveRoot),
+    () => collectInflationAndMoney(fetcher, archiveRoot),
   ]);
   // Keep the shared daily file and its five confirmations out of the initial
   // burst, including concurrent retail requests to the same provider. Finish
