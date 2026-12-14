@@ -5,7 +5,7 @@ import {mkdir,mkdtemp,rm,writeFile} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {sampleFunds,samples,type SampleFund} from "../lib/consensus/analyst-holdings.ts";
-import {compareHoldingTargets,holdingPanel,matchReportedHoldings,verifyHoldingTargets} from "../lib/consensus/holding-target-source.ts";
+import {compareHoldingTargets,holdingPanel,matchReportedHoldings,requestHoldingBatch,verifyHoldingTargets} from "../lib/consensus/holding-target-source.ts";
 import {analystRoute,type AnalystDelivery} from "../lib/consensus/issuer-analyst-source.ts";
 import {replaceAnalystPanel,validateAnalystPanel} from "../lib/consensus/issuer-analyst.ts";
 import {missingSignals} from "../lib/consensus/registry.ts";
@@ -117,4 +117,61 @@ test("the original batch needs all five exact date pairs and three stable contri
     const s=example("DIA");change(s);
     assert.throws(()=>compare(s));
   }
+});
+
+test("DIA processing cannot spend IWM's collection window and a failed pacing wait consumes no attempt",async t=>{
+  t.mock.timers.enable({apis:["Date"],now:new Date(at)});
+  const logs:string[]=[];
+  try{
+    const clock=()=>new Date().toISOString();
+    const batch=(ms:number)=>requestHoldingBatch("IWM",at,undefined,{
+      pause:async()=>{t.mock.timers.tick(ms);},
+      reserve:async stamp=>{assert.equal(stamp,clock());logs.push("reserved");},
+      receive:async route=>{logs.push(route);return doc(route,{});}
+    });
+    // The old whole-job timer expired here, before dispatching anything to the provider.
+    t.mock.timers.tick(223596);
+    const rows=await batch(6700);
+    assert.equal(rows.length,samples.IWM.length);
+    assert.deepEqual(logs,["reserved",...samples.IWM.map(([name])=>analystRoute(name,"history",at))]);
+    logs.length=0;
+    await assert.rejects(batch(230001),/window expired/);
+    assert.deepEqual(logs,[]);
+    t.mock.timers.setTime(Date.parse("2026-12-14T04:59:59.000Z"));
+    await assert.rejects(batch(6700),/window expired/);
+    assert.deepEqual(logs,[]);
+  }finally{t.mock.timers.reset();}
+});
+
+test("an ambiguous response keeps its reservation and the company sequence stops",async t=>{
+  t.mock.timers.enable({apis:["Date"],now:new Date(at)});
+  const events:string[]=[];
+  try{
+    await assert.rejects(requestHoldingBatch("IWM",at,undefined,{
+      pause:async()=>{events.push("paced");},
+      reserve:async()=>{events.push("reserved");},
+      receive:async()=>{events.push("requested");throw Error("response incomplete");}
+    }),/response incomplete/);
+    assert.deepEqual(events,["paced","reserved","requested"]);
+  }finally{t.mock.timers.reset();}
+});
+
+test("DIA retains an eligible Microsoft delivery but a stale one requires its own request",async t=>{
+  t.mock.timers.enable({apis:["Date"],now:new Date(at)});
+  try{
+    const stamp=example("DIA").originals[2];
+    for(const age of [200000,210000]){
+      const requests:string[]=[],reserved:string[]=[];
+      const input={...stamp,retrievedAt:new Date(Date.parse(at)-age).toISOString()};
+      const group=await requestHoldingBatch("DIA",at,input,{
+        pause:async()=>{},
+        reserve:async clock=>{reserved.push(clock);},
+        receive:async route=>{requests.push(route);return doc(route,{});}
+      });
+      assert.equal(group.length,5);
+      assert.equal(group[2]===input,age<210000);
+      assert.deepEqual(reserved,[at]);
+      assert.equal(requests.length,age<210000?4:5);
+    }
+  }finally{t.mock.timers.reset();}
 });

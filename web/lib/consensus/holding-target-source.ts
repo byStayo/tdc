@@ -138,6 +138,47 @@ export async function verifyHoldingTargets(root:string,snapshot:Pick<Snapshot,"s
   }
 }
 
+class HoldingWindowClosed extends Error {}
+
+// The core issuers, DIA and IWM have separate deliveries. A slow earlier
+// filing replay must not consume the next fund's request window. Only mark
+// the first request once the pacing wait and the local deadline check pass.
+export async function requestHoldingBatch(
+  fund: SampleFund, at: string, msft: Delivery | undefined,
+  dispatch: {
+    pause: () => Promise<void>;
+    reserve: (stamp: string) => Promise<void>;
+    receive: (route: string) => Promise<Delivery>;
+  },
+) {
+  const day = newYorkDate(at), start = Date.now(), originals: Delivery[] = [];
+  const current = () => {
+    const stamp = now(), elapsed = Date.parse(stamp) - start;
+    if (newYorkDate(stamp) !== day || elapsed < 0 || elapsed > 230_000)
+      throw new HoldingWindowClosed("Holding request window expired");
+    return stamp;
+  };
+  let reserved = false;
+  for (const [name] of samples[fund]) {
+    current();
+    if (name === "MSFT" && msft && Date.now() - Date.parse(msft.retrievedAt) < 210_000) {
+      originals.push(msft);
+      continue;
+    }
+    const route = analystRoute(name,"history",at);
+    await dispatch.pause();
+    const stamp = current();
+    if (!reserved) {
+      await dispatch.reserve(stamp);
+      reserved = true;
+      current();
+    }
+    originals.push(await dispatch.receive(route));
+    current();
+  }
+  return originals;
+}
+
 /** Single bounded pass. Keep the original panel independent. The same
  * credential and rate limit apply to all company requests. */
 export async function prepareIssuerAnalysis(root:string,options:Options){
@@ -154,8 +195,6 @@ export async function prepareIssuerAnalysis(root:string,options:Options){
     return clock;
   };
   const request=async(route:string)=>{
-    if(extra)await pause(cadence);
-    current();
     extra++;
     const {body,sha256,retrievedAt}=await receive(route,credential.apiKey);
     return {route,text:decode(body),sha256,retrievedAt};
@@ -173,6 +212,7 @@ export async function prepareIssuerAnalysis(root:string,options:Options){
   if(!stocks){
     const marker=file(root,at,"-directory-attempt");
     if(await readResearchReceipt(marker))return {issuer:"coverage_already_attempted",states,extra};
+    current();
     await durableJSON(marker,{at},true);
     stocks=await request("stocks");
     tickers(stocks,current());
@@ -196,14 +236,20 @@ export async function prepareIssuerAnalysis(root:string,options:Options){
       throw Error("Unexpected SEC stock index");
     await durableJSON(path,sec,true);
   }
+  current();
   const refs={stocks,sec};
+  const today=()=>{
+    const stamp=now();
+    if(newYorkDate(stamp)!==day)throw new HoldingWindowClosed("Different New York day");
+    return stamp;
+  };
   // Collect DIA first to reuse the Microsoft receipt whenever that would
   // still put all five requests within the original five-minute constraint.
   for(const fund of ["DIA","IWM"] as const){
     const packetPath=file(root,at,"-"+fund);
     try {
       const packet=await readResearchReceipt<Packet>(packetPath);
-      if(packet){await replay(root,fund,current(),packet);states[fund]="checked";continue;}
+      if(packet){await replay(root,fund,today(),packet);states[fund]="checked";continue;}
     }catch{
       states[fund]="unconfirmed_comparison";
       continue; // The existing evidence is not replaced or fetched again.
@@ -213,24 +259,27 @@ export async function prepareIssuerAnalysis(root:string,options:Options){
     let filing:Filing;
     try{
       filing=await holdings(root,fund);
-      matchReportedHoldings(fund,filing,refs,current());
+      matchReportedHoldings(fund,filing,refs,today());
     } catch {states[fund]="holdings_or_coverage_unconfirmed";continue;}
-    const msft=fund==="DIA"?await retainedMicrosoft(root,current()):undefined;
-    await durableJSON(marker,{at:current(),fund},true);
-    const originals:Delivery[]=[];
+    const msft=fund==="DIA"?await retainedMicrosoft(root,today()):undefined;
+    let originals:Delivery[],reserved=false;
     try{
-      for(const [name] of samples[fund]){
-        const doc=name==="MSFT" && msft && Date.now()-Date.parse(msft.retrievedAt)<210_000?
-          msft:await request(analystRoute(name,"history",at));
-        originals.push(doc);
-      }
+      originals=await requestHoldingBatch(fund,at,msft,{
+        pause:async()=>{if(extra)await pause(cadence);},
+        reserve:async stamp=>{
+          await durableJSON(marker,{at:stamp,fund},true);
+          reserved=true;
+        },
+        receive:request,
+      });
     }catch(error){
-      states[fund]="delivery_failed";
+      states[fund]=error instanceof HoldingWindowClosed?
+        (reserved?"delivery_window_expired":"not_dispatched"):"delivery_failed";
       if((error as Error).message==="Source HTTP 404")continue;
       break;
     }
     try {
-      const result=compareHoldingTargets(fund,filing,refs,originals,current());
+      const result=compareHoldingTargets(fund,filing,refs,originals,today());
       await durableJSON(packetPath,{day,fund,originals,sha256:result.source.sha256},true);
       states[fund]="checked";
     }catch(error){

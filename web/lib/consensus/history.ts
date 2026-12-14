@@ -54,6 +54,7 @@ import { MANAGER_FUNDS_ID, validateManagerFunds } from "./manager-funds.ts";
 import {JOLTS_ID,validateJolts} from "./jolts-signal.ts";
 import {FED_PROJECTIONS,validateProjections} from "./fed-projections.ts";
 import {REAL_YIELDS_ID,validateRealYields} from "./treasury-real-yields.ts";
+import {EURO_PE_ID,validateEuroEquity} from "./ecb-private-equity.ts";
 import {IRISH_ID,validateIrishHouseholds} from "./irish-households.ts";
 import {DANISH_ID,validateDanishHouseholds} from "./danish-households.ts";
 import {savingsInput,savingsId,savingsWindow} from "./treasury-savings-point.ts";
@@ -238,6 +239,7 @@ export function validateSnapshot(snapshot: Snapshot, mode: "candidate" | "archiv
   validateCurrencyEffect(snapshot);
   validateInternationalFunds(snapshot.signals, snapshot.cutoff);
   validateAnalystPanel(snapshot);
+  validateEuroEquity(snapshot.signals,snapshot.cutoff);
   validateIrishHouseholds(snapshot.signals,snapshot.cutoff);
   validateDanishHouseholds(snapshot.signals,snapshot.cutoff);
   validateManagerFunds(snapshot.signals, snapshot.cutoff);
@@ -715,6 +717,10 @@ export async function verifyCollectedSources(root: string, snapshot: Snapshot) {
   if(snapshot.signals.some(s=>s.id===REAL_YIELDS_ID)){
     const {verifyRealYieldOriginals}=await import("./treasury-real-yields-source.ts");
     await verifyRealYieldOriginals(root,snapshot.signals,snapshot.cutoff);
+  }
+  if(snapshot.signals.some(s=>s.id===EURO_PE_ID)){
+    const {verifyEuroEquity}=await import("./ecb-private-source.ts");
+    await verifyEuroEquity(root,snapshot.signals,snapshot.cutoff);
   }
   if(snapshot.signals.some(s=>s.id===IRISH_ID)){
     const {verifyIrishHouseholds}=await import("./irish-household-source.ts");

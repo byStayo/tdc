@@ -35,6 +35,8 @@ import {withRepoUse} from "../lib/consensus/repo-use-source.ts";
 import {savingsId} from "../lib/consensus/treasury-savings-point.ts";
 import {REAL_YIELDS_ID} from "../lib/consensus/treasury-real-yields.ts";
 import {loadRealYields} from "../lib/consensus/treasury-real-yields-source.ts";
+import {EURO_PE_ID} from "../lib/consensus/ecb-private-equity.ts";
+import {loadEuroEquity} from "../lib/consensus/ecb-private-source.ts";
 import {IRISH_ID} from "../lib/consensus/irish-households.ts";
 import {loadIrishHouseholds} from "../lib/consensus/irish-household-source.ts";
 import {DANISH_ID} from "../lib/consensus/danish-households.ts";
@@ -348,6 +350,14 @@ if (!scoped || sessionInputs || snapshot.signals.some(s=>s.id===REAL_YIELDS_ID))
   });
   snapshot={...snapshot,sourcesAttempted:snapshot.sourcesAttempted+1,
     signals:[...snapshot.signals.filter(s=>s.id!==REAL_YIELDS_ID),...(yields?[yields]:[])]};
+}
+if (!scoped || sessionInputs || snapshot.signals.some(s=>s.id===EURO_PE_ID)) {
+  const row=await loadEuroEquity(root,snapshot.cutoff).catch(()=>{
+    console.error("ECB private equity issuance could not be reconciled with the reported transactions.");
+    return null;
+  });
+  snapshot={...snapshot,sourcesAttempted:snapshot.sourcesAttempted+1,
+    signals:[...snapshot.signals.filter(s=>s.id!==EURO_PE_ID),...(row?[row]:[])]};
 }
 if (!scoped || sessionInputs || snapshot.signals.some(s=>s.id===IRISH_ID)) {
   const row=await loadIrishHouseholds(root,snapshot.cutoff).catch(()=>{

@@ -66,6 +66,7 @@ import ReportedEpsComparison from "./ReportedEpsComparison";
 import EtfFlows from "./EtfFlows";
 import EtfOrderActivity from "./EtfOrderActivity";
 import EtfPriceChecks from "./EtfPriceChecks";
+import EuroPrivateEquity from "./EuroPrivateEquity";
 import PrivateCreditContext from "./PrivateCreditContext";
 import OffExchangeActivity from "./OffExchangeActivity";
 import layout from "./MorningLayout.module.css";
@@ -944,8 +945,9 @@ function CapitalPanels({
     outward = signals.find((s) => s.id === "tic-us_lt_total"),
     privateEquity = signals.find((s) => s.id === "sec-private-equity-assets"),
     privateCredit = signals.find((s) => s.id === "fed-private-credit-loans"),
+    euroEquity = signals.find((s) => s.id === "ecb-private-equity-net-issues"),
     oregon = signals.find((s) => s.operfCapital);
-  if (!inward && !privateEquity && !privateCredit && !oregon) return null;
+  if (!inward && !privateEquity && !privateCredit && !euroEquity && !oregon) return null;
   const latest = inward?.series.at(-1),
     out = outward?.series.find((p) => p.date === latest?.date),
     net = latest && out ? latest.value - out.value : null,
@@ -1122,6 +1124,7 @@ function CapitalPanels({
             </details>
           </>
         ) : privateEquityAssets}
+        {euroEquity && <EuroPrivateEquity signal={euroEquity} now={now} />}
         {oregon?.operfCapital && (
           <details className={styles.olderCapital}>
             <summary>Oregon pension contributions and distributions · {datedYear(oregon.operfCapital.current.period)}

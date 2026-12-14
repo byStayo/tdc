@@ -1544,6 +1544,35 @@
   font-size: 12px;
   color: var(--accent);
 }
+.euroFlows {
+  margin: 16px 0 12px;
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+  text-align: right;
+}
+.euroFlows caption {
+  text-align: left;
+  font-weight: 500;
+}
+.euroFlows :is(th, td) {
+  padding: 8px 1px;
+  border-bottom: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+.euroFlows th {
+  text-align: inherit;
+  color: var(--text-secondary);
+  font-weight: 400;
+}
+.euroFlows tr > :first-child {
+  text-align: left;
+}
+.euroFlows td:last-child {
+  font-weight: 600;
+}
 .olderCapital {
   border-top: 1px solid var(--border);
   margin-top: 12px;
