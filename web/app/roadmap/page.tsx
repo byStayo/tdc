@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/lib/metadata";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import PublicationHeader from "@/components/PublicationHeader";
@@ -8,11 +9,8 @@ import type { SessionMonitor } from "@/lib/consensus/session-monitor";
 import checked from "@/lib/consensus/monitor-current.json";
 import RoadmapBoard from "./RoadmapBoard";
 
-export const metadata = {
-  title: "Product roadmap | The Daily Consensus",
-  description: "Track each signal family, review its sources and see how much evidence each ETF model has collected.",
-  alternates: { canonical: "/roadmap" },
-};
+export const metadata = pageMetadata("/roadmap", "Research Roadmap & Forecast Evidence",
+  "Compare ETF coverage, published votes, unresolved prices and measured outcomes. Follow the evidence required before a signal can contribute to a forecast.");
 
 export default async function RoadmapPage() {
   // Generated from the verified edition and public ledger by predev and prebuild.

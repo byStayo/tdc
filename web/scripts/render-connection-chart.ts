@@ -124,10 +124,16 @@ function editionContext(snapshot: Snapshot) {
 }
 
 const styles = `
-:root{color-scheme:light;--ink:#16243c;--muted:#465872;--line:#c6cfda;--accent:#174d83;--paper:#f8f9f8}
+:root{color-scheme:light;--ink:#122b29;--muted:#506762;--line:#d0d9d2;--accent:#00694f;--paper:#f8f8f4}
 *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:1rem/1.55 system-ui,sans-serif}
 main,header,footer{max-width:72rem;margin:auto;padding:1.5rem clamp(1rem,4vw,3rem)}
-header{border-bottom:2px solid var(--ink);padding-top:3rem}
+header{border-bottom:2px solid var(--ink);padding-top:1rem}
+header nav a,footer a,.providers a{display:inline-flex;align-items:center;min-height:44px}
+header nav{gap:.4rem 1.2rem}
+.mast{margin:0 0 1.5rem;border-bottom:1px solid var(--line);padding-bottom:.6rem}
+.mast a:first-child{margin-right:auto;font-weight:700;color:var(--ink);text-decoration:none}
+h1{letter-spacing:-.04em}section,details{scroll-margin-top:1rem}th,td{overflow-wrap:anywhere}
+@media screen and (prefers-color-scheme:dark){:root{color-scheme:dark;--ink:#f4f6ef;--muted:#a4b8b7;--line:#34474a;--accent:#81dfbf;--paper:#0c1518}}
 h1,h2{font-family:Georgia,serif;font-weight:500;line-height:1.15;text-wrap:balance}h1{font-size:clamp(2rem,5vw,3.4rem);margin:.3rem 0}
 h2{font-size:1.8rem;margin:0 0 1rem}section{margin:2rem 0 3rem}p{max-width:76ch;margin:.6rem 0}
 nav{display:flex;gap:1.2rem;flex-wrap:wrap;margin-top:1rem}a{color:var(--accent);text-underline-offset:.2em}
@@ -139,7 +145,7 @@ th{font-weight:600}td,pre,summary span{font-variant-numeric:tabular-nums}.view t
 meter{height:1rem;width:4.5rem;accent-color:var(--accent)}.history{margin-top:1rem}.history pre{max-height:17rem;overflow:auto}
 ul{padding-inline-start:1.4rem}.providers{list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(19rem,100%),1fr));gap:.6rem 1rem;padding:0}
 .providers details{border:1px solid var(--line);padding:0 .7rem}.providers ul{margin:0 0 1rem}
-.voting{color:#145634;font-weight:650}
+.voting{color:var(--accent);font-weight:650}
 @media(max-width:42rem){.view table thead,section#signals thead,section#product thead,section#family-status thead{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
 tbody,tr,td,tbody th{display:block}tr{border-bottom:1px solid var(--line);padding:.6rem 0}
 tbody th,td{border:0;padding:.15rem 0}td:before{content:attr(data-label) " ";color:var(--muted);font-size:.85rem}
@@ -235,7 +241,10 @@ export function renderConnectionChart(edition: HistoryEntry, snapshot: Snapshot,
       ' current</span></summary><ul>' + links + '</ul></details></li>';
   }).join("");
   return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
-    '<title>Connection report · The Daily Consensus</title><style>' + styles + '</style></head><body><header><a href="#views">The Daily Consensus</a>' +
+    '<meta name="description" content="Trace the published market outlook to each source, measurement and family vote, with dates and data availability.">' +
+    (product ? '<link rel="canonical" href="https://thedailyconsensus.com/research/connections.html">' : '<meta name="robots" content="noindex">') +
+    '<title>Connection report · The Daily Consensus</title><style>' + styles + '</style></head><body><header>' +
+    '<nav class="mast" aria-label="Publication"><a href="/">The Daily Consensus</a><a href="/research-desk">Research desk</a><a href="/roadmap">Roadmap</a></nav>' +
     '<h1>' + voteCount(market) + ' of ' + market.families.length + ' families vote on the daily market outlook</h1>' +
     '<p>' + current + ' of ' + readings.length + ' source records were current at the evidence cutoff. ' + delivering + ' of ' +
     sources.length + ' named source labels supplied a current reading.</p><p>' + countStatus("stale") + ' readings were stale, ' +

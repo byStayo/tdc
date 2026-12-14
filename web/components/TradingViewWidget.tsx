@@ -138,7 +138,7 @@ export default function TradingViewWidget({
         {kind === "chart" && state === "ready" && !chartInteractive && <button
           ref={activateChart}
           className="chart-interaction-shield"
-          aria-label={`Interact with ${symbol} chart`}
+          aria-label={`Interact with chart for ${symbol}`}
           onClick={() => setChartInteractive(true)}>
           <span>Interact with chart</span>
         </button>}
@@ -202,7 +202,7 @@ export default function TradingViewWidget({
         <button
           className="provider-widget-reload"
           onClick={() => setRetry((value) => value + 1)}
-          aria-label={`Reload ${widgetTitle.toLowerCase()}`}
+          aria-label={`Reload view for ${widgetTitle.toLowerCase()}`}
         >
           <RefreshCw size={14} aria-hidden="true" />
           Reload view

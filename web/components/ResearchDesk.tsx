@@ -1,96 +1,49 @@
 "use client";
-import PublicationFooter from "@/components/PublicationFooter";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import {
-  ArrowRight,
-  RefreshCw,
-  Search,
-  Star,
-} from "lucide-react";
+import { useEffect, useRef, useState, useTransition } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { ArrowRight, ChevronDown, RefreshCw, Search } from "lucide-react";
 import { NAVIGATION, type View } from "./Navigation";
-import ContextRail from "./ContextRail";
-import PublicationHeader from "./PublicationHeader";
-import WatchlistPanel from "./WatchlistPanel";
-import MacroPanel from "./MacroPanel";
-import PublicMarket from "./PublicMarket";
-import {
-  FilingsPanel,
-  PositioningPanel,
-  PublicNews,
-} from "./PublicEvidencePanels";
+import { deskUrl, type YieldSeries } from "@/lib/desk";
+import { INSTRUMENT_REPORTS, instrumentReport } from "@/lib/instrument-reports";
+import { isPublicSymbol as validSymbol } from "@/lib/public-normalization";
 import type { ResearchResponse, Workspace } from "@/lib/contracts";
-import MarketChart, { type Period } from "./MarketChart";
-import {
-  ArchivePanel,
-  NewsPanel,
-  OptionsPanel,
-  SourcesPanel,
-  TechnicalPanel,
-} from "./EvidencePanels";
+import PublicationHeader from "./PublicationHeader";
+import PublicationFooter from "./PublicationFooter";
+import ContextRail from "./ContextRail";
+import WatchlistPanel from "./WatchlistPanel";
+import PublicMarket from "./PublicMarket";
+import { FilingsPanel, PositioningPanel, PublicNews } from "./PublicEvidencePanels";
+import { ArchivePanel, SourcesPanel } from "./EvidencePanels";
 import ResearchBriefPanel from "./ResearchBriefPanel";
-import { INSTRUMENT_REPORTS } from "@/lib/instrument-reports";
-import {
-  compactNumber,
-  localDateLabel,
-  ExternalLink,
-  number,
-  PanelHeader,
-  QuoteChange,
-  timestamp,
-} from "./ui";
+import { PositionFigure, TreasuryChart } from "./DeskFigure";
+import { timestamp } from "./ui";
 
-const VIEW_COPY: Record<View, { title: string; description: string }> = {
-  brief: {
-    title: "The research desk.",
-    description: "Independent market research. Open to everyone.",
-  },
-  reports: {
-    title: "One market, a closer look.",
-    description: "Five published instrument reports. Evidence, counterpoints and what to watch.",
-  },
-  market: {
-    title: "Read the market.",
-    description: "Price, volume and the observations behind the numbers.",
-  },
-  positioning: {
-    title: "Positioning, with perspective.",
-    description:
-      "Reported futures categories, with dates and limitations in view.",
-  },
-  news: {
-    title: "Stay close to the source.",
-    description:
-      "Official disclosures and hosted headlines, clearly separated.",
-  },
-  archive: {
-    title: "Ideas worth revisiting.",
-    description: "The original Daily Consensus research, preserved in context.",
-  },
-  watchlist: {
-    title: "Keep your focus.",
-    description: "The instruments you want to follow, saved on this device.",
-  },
-  sources: {
-    title: "Know what’s behind it.",
-    description: "The sources, methods and limitations of this workspace.",
-  },
-};
 const DEFAULT_WATCHLIST = ["SPY", "QQQ", "IWM", "TLT", "GLD"];
-const validSymbol = (value: string) => /^[A-Z0-9][A-Z0-9.-]{0,14}$/.test(value);
+const labels = {
+  brief: "Daily brief", reports: "ETF reports", market: "Market & technicals",
+  positioning: "Positioning", news: "News & filings", archive: "Archive",
+  watchlist: "Watchlist", sources: "Sources",
+};
 
-export default function ResearchDesk({ initialWorkspace, initialBrief }: { initialWorkspace: Workspace; initialBrief: ResearchResponse }) {
-  const [view, setView] = useState<View>("brief");
-  const [symbol, setSymbol] = useState("SPY");
+export default function ResearchDesk({ view, workspace, brief, yields, clocks }: {
+  view: View;
+  workspace: Workspace;
+  brief: ResearchResponse | null;
+  yields: YieldSeries[];
+  clocks: { id: string; name: string; url: string }[];
+}) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const symbol = workspace.symbol;
+  const report = instrumentReport(symbol);
+  const reading = view === "brief" || view === "reports";
   const [search, setSearch] = useState("");
   const [searchError, setSearchError] = useState("");
-  const [period, setPeriod] = useState<Period>("3M");
-  const [workspace, setWorkspace] = useState<Workspace | null>(initialWorkspace);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
-  const [refresh, setRefresh] = useState(0);
-  const [brief, setBrief] = useState<ResearchResponse | null>(initialBrief);
-  const [researchBusy, setResearchBusy] = useState(false);
+  const menu = useRef<HTMLDetailsElement>(null);
+  const locationKey = view + "/" + symbol;
+  const previous = useRef(locationKey);
   const [watchlist, setWatchlist] = useState(DEFAULT_WATCHLIST);
   const [storageReady, setStorageReady] = useState(false);
   const [storageMessage, setStorageMessage] = useState("");
@@ -99,58 +52,6 @@ export default function ResearchDesk({ initialWorkspace, initialBrief }: { initi
   const [theme, setTheme] = useState<"dark" | "light">("dark");
   const searchRef = useRef<HTMLInputElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const previousView = useRef(view);
-  const researchRequest = useRef<AbortController | null>(null);
-  const publicMode = workspace?.mode !== "private";
-  const instrumentEdition = publicMode && view === "reports";
-  const hasSavedReport = INSTRUMENT_REPORTS.some(report => report.symbol === symbol);
-  useEffect(() => {
-    if (previousView.current === view) return;
-    previousView.current = view;
-    window.scrollTo({ top: 0, behavior: "instant" });
-    headingRef.current?.focus({ preventScroll: true });
-  }, [view]);
-
-  const generateBrief = useCallback(async () => {
-    researchRequest.current?.abort();
-    const controller = new AbortController();
-    researchRequest.current = controller;
-    setResearchBusy(true);
-    setBrief(null);
-    try {
-      const response = await fetch(instrumentEdition ? `/api/research?symbol=${encodeURIComponent(symbol)}` : "/api/research", {
-        method: publicMode ? "GET" : "POST",
-        ...(publicMode
-          ? {}
-          : {
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ symbol }),
-            }),
-        signal: controller.signal,
-      });
-      const result: ResearchResponse = await response.json();
-      if (!response.ok && !result.message)
-        throw new Error(
-          `Research is unavailable (HTTP ${response.status}). Please try again.`,
-        );
-      if (!controller.signal.aborted) setBrief(result);
-    } catch (cause) {
-      if (!controller.signal.aborted)
-        setBrief({
-          status: "unavailable",
-          scope: instrumentEdition ? "instrument" : "market",
-          ...(instrumentEdition ? { symbol } : {}),
-          data: null,
-          message:
-            cause instanceof Error
-              ? cause.message
-              : "Research is unavailable. Please try again.",
-        });
-    } finally {
-      if (!controller.signal.aborted) setResearchBusy(false);
-    }
-  }, [publicMode, symbol, instrumentEdition]);
-
   useEffect(() => {
     try {
       const saved = localStorage.getItem("tdc-watchlist-v1");
@@ -192,10 +93,17 @@ export default function ResearchDesk({ initialWorkspace, initialBrief }: { initi
         searchRef.current?.focus();
       }
     }
+    function dismissMenu(event: Event) {
+      if (menu.current?.open && event.target instanceof Node && !menu.current.contains(event.target))
+        menu.current.open = false;
+    }
+    document.addEventListener("pointerdown", dismissMenu);
+    document.addEventListener("focusin", dismissMenu);
     window.addEventListener("keydown", shortcut);
     return () => {
+      document.removeEventListener("pointerdown", dismissMenu);
+      document.removeEventListener("focusin", dismissMenu);
       window.removeEventListener("keydown", shortcut);
-      researchRequest.current?.abort();
     };
   }, []);
 
@@ -210,100 +118,12 @@ export default function ResearchDesk({ initialWorkspace, initialBrief }: { initi
     }
   }, [watchlist, storageReady]);
 
-  useEffect(() => {
-    if (symbol === initialWorkspace.symbol && period === "3M" && refresh === 0) {
-      setWorkspace(initialWorkspace);
-      setError("");
-      setLoading(false);
-      return;
-    }
-    const controller = new AbortController();
-    setLoading(true);
-    setError("");
-    setWorkspace(null);
-    fetch(
-      `/api/workspace?symbol=${encodeURIComponent(symbol)}&range=${period}`,
-      { signal: controller.signal },
-    )
-      .then(async (response) => {
-        if (!response.ok)
-          throw new Error(
-            `The workspace could not be loaded (HTTP ${response.status}). Please try again.`,
-          );
-        const data: Workspace = await response.json();
-        if (!data.quotes || !data.history || !data.sources)
-          throw new Error(
-            "The source returned an incomplete workspace. Please refresh to try again.",
-          );
-        return data;
-      })
-      .then((data) => {
-        if (!controller.signal.aborted) setWorkspace(data);
-      })
-      .catch((cause) => {
-        if (!controller.signal.aborted)
-          setError(
-            cause instanceof Error
-              ? cause.message
-              : "The workspace is unavailable. Please try again.",
-          );
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
-      });
-    return () => controller.abort();
-  }, [symbol, period, refresh, initialWorkspace]);
-
-  useEffect(() => {
-    if (!publicMode) return;
-    if (!instrumentEdition && refresh === 0) {
-      setBrief(initialBrief);
-      setResearchBusy(false);
-      return;
-    }
-    void generateBrief();
-    return () => researchRequest.current?.abort();
-  }, [publicMode, symbol, refresh, generateBrief, instrumentEdition, initialBrief]);
-
-  const selectedQuote = workspace?.quotes.data.find(
-    (quote) => quote.symbol === symbol,
-  );
-  const quotes = workspace?.quotes.data ?? [];
-  const isWatched = watchlist.includes(symbol);
-
-  function navigate(next: View) {
-    setView(next);
-  }
-  function selectSymbol(next: string) {
-    if (next === symbol) return;
-    researchRequest.current?.abort();
-    setResearchBusy(false);
-    setBrief(null);
-    setWorkspace(null);
-    setLoading(true);
-    setSymbol(next);
-    setSearch("");
-    setSearchError("");
-  }
-  function submitSearch(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const next = search.trim().toUpperCase().replace(/^\$/, "");
-    if (!validSymbol(next)) {
-      setSearchError("Enter a valid ticker, such as SPY or BRK.B.");
-      return;
-    }
-    selectSymbol(next);
-    setSearch("");
-    setSearchError("");
-    if (view === "archive" || view === "sources" || view === "watchlist")
-      setView("brief");
-  }
   function toggleWatch(next: string) {
     if (!watchlist.includes(next) && watchlist.length >= 30) {
       setWatchlistError(
         "Your watchlist holds up to 30 symbols. Remove one before adding another.",
       );
-      setView("watchlist");
+      navigate("watchlist");
       return;
     }
     setWatchlist((current) =>
@@ -345,413 +165,117 @@ export default function ResearchDesk({ initialWorkspace, initialBrief }: { initi
     }
   }
 
-  return (
-    <div className="research-app">
-      <a className="skip-link" href="#main-content">
-        Skip to research
-      </a>
-      <PublicationHeader active="desk" theme={theme} onToggleTheme={toggleTheme} />
-      <div className="desk-sections-wrap">
-        <div className="desk-mobile-section">
-          <label htmlFor="desk-section">Research section</label>
-          <select id="desk-section" value={view} onChange={event => navigate(event.target.value as View)}>
-            {NAVIGATION.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
-          </select>
-        </div>
-        <nav className="desk-sections" aria-label="Research sections">
-          {NAVIGATION.map(item => <button key={item.id}
-            aria-current={view === item.id ? "page" : undefined}
-            onClick={() => navigate(item.id)}>
-            <item.icon size={16} aria-hidden="true" />{item.label}
-          </button>)}
-        </nav>
+  useEffect(() => {
+    if (locationKey === previous.current) return;
+    previous.current = locationKey;
+    if (menu.current) menu.current.open = false;
+    setSearch("");
+    setSearchError("");
+    headingRef.current?.focus({ preventScroll: true });
+  }, [locationKey]);
+
+  function navigate(next: View, ticker = symbol) {
+    startTransition(() => router.push(deskUrl(next, ticker)));
+  }
+
+  function submitSearch(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const next = search.trim().toUpperCase().replace(/^\$/, "");
+    if (!validSymbol(next)) {
+      setSearchError("Enter a ticker such as SPY or BRK.B.");
+      searchRef.current?.focus();
+      return;
+    }
+    setSearch("");
+    setSearchError("");
+    // Stay on a tool when changing its ticker. A covered fund opens its
+    // own publication directly from the brief, watchlist or archive.
+    if (view === "news" || view === "market" || view === "positioning") navigate(view, next);
+    else navigate(instrumentReport(next) || view === "reports" ? "reports" : "market", next);
+  }
+  const refresh = () => startTransition(() => router.refresh());
+  const openMarket = (ticker: string) => navigate("market", ticker);
+  const navigation = <nav className="desk-links" aria-label="Research sections">
+    {NAVIGATION.map(item => <Link prefetch={false} key={item.id}
+      href={deskUrl(item.id, item.id === "reports" && !report ? "SPY" : symbol)}
+      aria-current={view === item.id ? "page" : undefined}
+      onClick={() => { if (menu.current) menu.current.open = false; }}>
+      <item.icon size={16} aria-hidden="true" />{labels[item.id]}
+    </Link>)}
+  </nav>;
+  const market = <PublicMarket key={symbol} symbol={symbol} theme={theme} compact={reading}
+    isWatched={watchlist.includes(symbol)} onWatch={() => toggleWatch(symbol)} />;
+  return <div className="research-app">
+    <a className="skip-link" href="#main-content">Skip to research</a>
+    <PublicationHeader active="desk" theme={theme} onToggleTheme={toggleTheme} />
+    <div className="desk-shell">
+      <div className="desk-mast">
+        <h1 ref={headingRef} tabIndex={-1}>Research desk<span>.</span>
+          <span className="sr-only"> {view === "reports" ? symbol + " " : ""}{labels[view]}</span>
+        </h1>
+        <details ref={menu} className="desk-menu" onKeyDown={event => {
+          if (event.key === "Escape") {
+            event.currentTarget.open = false;
+            event.currentTarget.querySelector("summary")?.focus();
+          }
+        }}>
+          <summary>Sections <ChevronDown size={15} aria-hidden="true" /></summary>{navigation}
+        </details>
+        <form className="ticker-search" role="search" action="/research-desk" onSubmit={submitSearch}>
+          <Search size={17} aria-hidden="true" />
+          <label htmlFor="ticker-search" className="sr-only">Search a ticker symbol</label>
+          <input id="ticker-search" name="report" ref={searchRef} value={search}
+            onChange={event => { setSearch(event.target.value); setSearchError(""); }}
+            placeholder="Search a ticker" autoComplete="off" autoCapitalize="characters" spellCheck={false}
+            aria-describedby={searchError ? "search-error" : undefined} aria-invalid={!!searchError} maxLength={16} />
+          <button type="submit" className="search-submit" aria-label="Load ticker"><ArrowRight size={17}/></button>
+          <kbd aria-hidden="true">/</kbd>
+        </form>
+        <button className="icon-button workspace-refresh" aria-label="Refresh workspace"
+          title="Refresh workspace" onClick={refresh} disabled={pending}>
+          <RefreshCw size={17} className={pending ? "spin" : ""} />
+        </button>
       </div>
-      <div className="workspace-shell">
-        <div className="topbar">
-          <span className="topbar-location">
-            Workspace<span>/</span>
-            <strong>
-              {NAVIGATION.find((item) => item.id === view)?.label}
-            </strong>
-          </span>
-          <form className="ticker-search" onSubmit={submitSearch}>
-            <Search size={16} aria-hidden="true" />
-            <label htmlFor="ticker-search" className="sr-only">
-              Search a ticker symbol
-            </label>
-            <input
-              id="ticker-search"
-              ref={searchRef}
-              value={search}
-              onChange={(event) => {
-                setSearch(event.target.value);
-                setSearchError("");
-              }}
-              placeholder="Search a ticker…"
-              autoComplete="off"
-              autoCapitalize="characters"
-              spellCheck={false}
-              aria-describedby={searchError ? "search-error" : undefined}
-              aria-invalid={!!searchError}
-              maxLength={16}
-            />
-            <button
-              type="submit"
-              className="search-submit"
-              aria-label="Load ticker"
-            >
-              <ArrowRight size={15} />
-            </button>
-            <kbd aria-hidden="true">/</kbd>
-          </form>
-            <button
-              className="icon-button workspace-refresh"
-              aria-label="Refresh workspace"
-              title="Refresh workspace"
-              onClick={() => setRefresh((value) => value + 1)}
-              disabled={loading}
-            >
-              <RefreshCw size={17} className={loading ? "spin" : ""} />
-            </button>
+      {searchError && <p className="desk-error" id="search-error" role="alert">{searchError}</p>}
+      <div className="desk-desktop">{navigation}</div>
+      <main id="main-content" aria-busy={pending}>
+        <span className="sr-only" role="status">{pending ? "Updating research" : labels[view] + (view === "brief" ? "" : " " + symbol)}</span>
+        {reading && <nav className="report-switch" aria-label="Published research">
+          <Link prefetch={false} href="/research-desk" aria-current={view === "brief" ? "page" : undefined}>Market</Link>
+          {INSTRUMENT_REPORTS.map(fund => <Link prefetch={false} key={fund.symbol}
+            href={deskUrl("reports", fund.symbol)} aria-current={view === "reports" && fund.symbol === symbol ? "page" : undefined}
+            title={fund.name}>{fund.symbol}<span>{fund.name}</span></Link>)}
+        </nav>}
+        {!report && view === "market" && <div className="notice ticker-coverage-notice" role="status">
+          <p>No published report for <strong>{symbol}</strong>. The chart below depends on TradingView coverage. <Link href="/research-desk">Read the market brief</Link>.</p>
+        </div>}
+        {reading && <ResearchBriefPanel symbol={symbol} clocks={clocks} brief={brief} busy={pending}
+          onGenerate={refresh} instrumentEdition={view === "reports"}
+          figure={view === "brief" && yields.length ? <TreasuryChart series={yields} />
+            : view === "reports" && report && workspace.positioning?.data.some(row => row.contractCode === report.contractCode)
+              ? <PositionFigure symbol={symbol} positions={workspace.positioning}/> : undefined} />}
+        <div className={view === "watchlist" ? "desk-columns desk-wide" : "desk-columns"}>
+          <div className="view-stack" key={locationKey}>
+            {(reading || view === "market") && market}
+            {view === "brief" && <>
+              <FilingsPanel filings={workspace.filings} loading={false} compact onViewAll={() => navigate("news")} />
+              <ArchivePanel archive={workspace.archive} loading={false} compact onViewAll={() => navigate("archive")} />
+            </>}
+            {view === "positioning" && <PositioningPanel positioning={workspace.positioning} loading={false}/>}
+            {view === "news" && <PublicNews symbol={symbol} theme={theme} filings={workspace.filings} loading={false}/>}
+            {view === "archive" && <ArchivePanel archive={workspace.archive} loading={false}/>}
+            {view === "sources" && <SourcesPanel sources={workspace.sources} loading={false} publicMode/>}
+            {view === "watchlist" && <WatchlistPanel publicMode watchlist={watchlist} symbol={symbol}
+              quotes={workspace.quotes.data} watchlistInput={watchlistInput} watchlistError={watchlistError}
+              storageMessage={storageMessage} onInput={value => { setWatchlistInput(value); setWatchlistError(""); }}
+              onAdd={addWatchlist} onToggle={toggleWatch} onSelect={openMarket}/>}
+          </div>
+          {view !== "watchlist" && <ContextRail publicMode workspace={workspace} quotes={workspace.quotes.data}
+            watchlist={watchlist} symbol={symbol} loading={false} onNavigate={navigate} onSelect={openMarket} />}
         </div>
-        {searchError && (
-          <p className="search-error" id="search-error" role="alert">
-            {searchError}
-          </p>
-        )}
-        <div className={`workspace-content ${view === "watchlist" ? "workspace-content-wide" : ""}`}>
-          <main
-            id="main-content"
-            className="main-workspace"
-            aria-busy={loading}
-          >
-            <p className="sr-only" role="status" aria-live="polite">
-              {loading
-                ? `Loading ${symbol} research workspace.`
-                : workspace
-                  ? publicMode && !hasSavedReport ? `No saved instrument report for ${symbol}. A hosted provider view may be available.` : `${symbol} research workspace loaded.`
-                  : "The research workspace could not be loaded."}
-            </p>
-            <div className="page-heading">
-              <div>
-                <p className="eyebrow">
-                  FREE MARKET RESEARCH{" "}
-                  <span className="eyebrow-divider">/</span>{" "}
-                  {workspace
-                    ? localDateLabel(workspace.fetchedAt).toUpperCase()
-                    : "THE DAILY CONSENSUS"}
-                </p>
-                <h1 ref={headingRef} tabIndex={-1}>{VIEW_COPY[view].title}</h1>
-                <p className="page-description">
-                  {VIEW_COPY[view].description}
-                </p>
-              </div>
-              <div className="heading-status">
-                <span className="market-status">
-                  <span
-                    className={`status-dot ${workspace ? "connected-dot" : ""}`}
-                  />
-                  {publicMode
-                    ? "Open research desk"
-                    : workspace
-                      ? workspace.market.state.replaceAll("_", " ")
-                      : loading
-                        ? "Connecting sources"
-                        : "Sources unavailable"}
-                </span>
-                <span>
-                  {workspace
-                    ? `Fetched ${timestamp(workspace.fetchedAt)}`
-                    : "Source timestamps shown with data"}
-                </span>
-              </div>
-            </div>
-            {publicMode && !hasSavedReport && ["brief", "reports", "market"].includes(view) && <div className="notice ticker-coverage-notice" role="status"><p>No saved instrument report for <strong>{symbol}</strong>. The market-wide brief remains available. TradingView may provide a hosted view if it recognises this symbol; its availability is separate from our saved research.</p></div>}
-            {error && (
-              <div className="error-banner" role="alert">
-                <div>
-                  <strong>We couldn’t load this workspace.</strong>
-                  <p>{error}</p>
-                </div>
-                <button
-                  className="button button-secondary"
-                  onClick={() => setRefresh((value) => value + 1)}
-                >
-                  <RefreshCw size={14} />
-                  Try again
-                </button>
-              </div>
-            )}
-            {!publicMode &&
-              workspace &&
-              quotes.length > 0 &&
-              !["archive", "sources", "watchlist"].includes(view) && (
-                <div className="quote-strip" aria-label="Market overview">
-                  {quotes.slice(0, 5).map((quote) => (
-                    <button
-                      key={quote.symbol}
-                      className={`quote-card ${symbol === quote.symbol ? "selected" : ""}`}
-                      onClick={() => selectSymbol(quote.symbol)}
-                      aria-pressed={symbol === quote.symbol}
-                    >
-                      <div>
-                        <strong>{quote.symbol}</strong>
-                        <span>{quote.name}</span>
-                      </div>
-                      <div>
-                        <span className="quote-price">
-                          ${number(quote.close)}
-                        </span>
-                        <QuoteChange quote={quote} />
-                      </div>
-                    </button>
-                  ))}
-                </div>
-              )}
-            <div className="view-stack">
-              {view === "brief" && (
-                <>
-                  <ResearchBriefPanel
-                    symbol={symbol}
-                    workspace={workspace}
-                    brief={brief}
-                    busy={researchBusy}
-                    onGenerate={generateBrief}
-                    publicEdition={publicMode}
-                  />
-                  {publicMode ? (
-                    <>
-                      <PublicMarket
-                        symbol={symbol}
-                        theme={theme}
-                        compact
-                        isWatched={isWatched}
-                        onWatch={() => toggleWatch(symbol)}
-                      />
-                      <FilingsPanel
-                        filings={workspace?.filings}
-                        loading={loading}
-                        compact
-                        onViewAll={() => navigate("news")}
-                      />
-                    </>
-                  ) : (
-                    <>
-                      <MarketChart
-                        symbol={symbol}
-                        history={workspace?.history}
-                        quote={selectedQuote}
-                        period={period}
-                        onPeriod={setPeriod}
-                        loading={loading}
-                      />
-                      <NewsPanel
-                        news={workspace?.news}
-                        loading={loading}
-                        compact
-                        onViewAll={() => navigate("news")}
-                      />
-                    </>
-                  )}
-                  <ArchivePanel
-                    archive={workspace?.archive}
-                    loading={loading}
-                    compact
-                    onViewAll={() => navigate("archive")}
-                  />
-                </>
-              )}
-              {view === "reports" && (
-                <>
-                  <section className="panel instrument-reports-picker" aria-label="Choose a published instrument report">
-                    <PanelHeader eyebrow="PUBLISHED RESEARCH" title="Choose your market" />
-                    <div className="instrument-report-options" role="group" aria-label="Instrument reports">
-                      {INSTRUMENT_REPORTS.map(report => (
-                        <button key={report.symbol} className={`instrument-report-option ${symbol === report.symbol ? "selected" : ""}`} aria-pressed={symbol === report.symbol} onClick={() => selectSymbol(report.symbol)}>
-                          <strong>{report.symbol}</strong><span>{report.name}</span>
-                        </button>
-                      ))}
-                    </div>
-                    <p className="panel-intro">Related futures positioning provides context for each instrument. Reports show their observation dates and do not measure ETF fund flows.</p>
-                  </section>
-                  <ResearchBriefPanel symbol={symbol} workspace={workspace} brief={brief} busy={researchBusy} onGenerate={generateBrief} publicEdition instrumentEdition />
-                  <PublicMarket symbol={symbol} theme={theme} compact isWatched={isWatched} onWatch={() => toggleWatch(symbol)} />
-                </>
-              )}
-              {view === "market" && publicMode && (
-                <PublicMarket
-                  symbol={symbol}
-                  theme={theme}
-                  isWatched={isWatched}
-                  onWatch={() => toggleWatch(symbol)}
-                />
-              )}
-              {view === "market" && !publicMode && (
-                <>
-                  <div className="instrument-toolbar">
-                    <div>
-                      <span className="eyebrow">SELECTED INSTRUMENT</span>
-                      <strong>{symbol}</strong>
-                    </div>
-                    <button
-                      className={`button button-secondary ${isWatched ? "is-saved" : ""}`}
-                      onClick={() => toggleWatch(symbol)}
-                    >
-                      <Star
-                        size={15}
-                        fill={isWatched ? "currentColor" : "none"}
-                      />
-                      {isWatched ? "On your watchlist" : "Add to watchlist"}
-                    </button>
-                  </div>
-                  <MarketChart
-                    symbol={symbol}
-                    history={workspace?.history}
-                    quote={selectedQuote}
-                    period={period}
-                    onPeriod={setPeriod}
-                    loading={loading}
-                  />
-                  {selectedQuote && (
-                    <div className="session-stats">
-                      {[
-                        ["Open", `$${number(selectedQuote.open)}`],
-                        ["Session high", `$${number(selectedQuote.high)}`],
-                        ["Session low", `$${number(selectedQuote.low)}`],
-                        ["Volume", compactNumber(selectedQuote.volume)],
-                      ].map(([label, value]) => (
-                        <div key={label}>
-                          <span>{label}</span>
-                          <strong>{value}</strong>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                  <TechnicalPanel
-                    indicators={workspace?.indicators}
-                    loading={loading}
-                  />
-                  {workspace?.company.data && (
-                    <section className="panel company-panel">
-                      <PanelHeader
-                        eyebrow="INSTRUMENT PROFILE"
-                        title={workspace.company.data.name}
-                      />
-                      <p>
-                        {workspace.company.data.description ||
-                          "The source did not provide a description for this instrument."}
-                      </p>
-                      <div className="company-facts">
-                        {workspace.company.data.exchange && (
-                          <span>
-                            Exchange
-                            <strong>{workspace.company.data.exchange}</strong>
-                          </span>
-                        )}
-                        {workspace.company.data.sector && (
-                          <span>
-                            Sector
-                            <strong>{workspace.company.data.sector}</strong>
-                          </span>
-                        )}
-                        {workspace.company.data.marketCap !== null && (
-                          <span>
-                            Market cap
-                            <strong>
-                              ${compactNumber(workspace.company.data.marketCap)}
-                            </strong>
-                          </span>
-                        )}
-                      </div>
-                      {workspace.company.data.homepage && (
-                        <ExternalLink
-                          href={workspace.company.data.homepage}
-                          className="text-link"
-                        >
-                          Official website
-                        </ExternalLink>
-                      )}
-                    </section>
-                  )}
-                </>
-              )}
-              {view === "positioning" && publicMode && (
-                <PositioningPanel
-                  positioning={workspace?.positioning}
-                  loading={loading}
-                />
-              )}
-              {view === "positioning" && !publicMode && (
-                <OptionsPanel
-                  key={symbol}
-                  options={workspace?.options}
-                  symbol={symbol}
-                  loading={loading}
-                />
-              )}
-              {view === "news" &&
-                (publicMode ? (
-                  <PublicNews
-                    symbol={symbol}
-                    theme={theme}
-                    filings={workspace?.filings}
-                    loading={loading}
-                  />
-                ) : (
-                  <NewsPanel news={workspace?.news} loading={loading} />
-                ))}
-              {view === "archive" && (
-                <ArchivePanel archive={workspace?.archive} loading={loading} />
-              )}
-              {view === "sources" && (
-                <SourcesPanel
-                  sources={workspace?.sources}
-                  loading={loading}
-                  publicMode={publicMode}
-                />
-              )}
-              {view === "watchlist" && (
-                <WatchlistPanel
-                  publicMode={publicMode}
-                  watchlist={watchlist}
-                  symbol={symbol}
-                  quotes={quotes}
-                  watchlistInput={watchlistInput}
-                  watchlistError={watchlistError}
-                  storageMessage={storageMessage}
-                  onInput={(value) => {
-                    setWatchlistInput(value);
-                    setWatchlistError("");
-                  }}
-                  onAdd={addWatchlist}
-                  onToggle={toggleWatch}
-                  onSelect={(next) => {
-                    selectSymbol(next);
-                    navigate("market");
-                  }}
-                />
-              )}
-            </div>
-            <div className="mobile-macro-context">
-              <MacroPanel macro={workspace?.macro} loading={loading} />
-            </div>
-          </main>
-          {view !== "watchlist" && <ContextRail
-            publicMode={publicMode}
-            workspace={workspace}
-            quotes={quotes}
-            watchlist={watchlist}
-            symbol={symbol}
-            loading={loading}
-            onNavigate={navigate}
-            onSelect={(next) => {
-              selectSymbol(next);
-              navigate("market");
-            }}
-          />}
-        </div>
-      </div>
-      <PublicationFooter />
+        <p className="desk-saved">Workspace saved {timestamp(workspace.fetchedAt)}. Each source shows its own observation date.</p>
+      </main>
     </div>
-  );
+    <PublicationFooter />
+  </div>;
 }

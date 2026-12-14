@@ -1,7 +1,7 @@
 import styles from "./Brand.module.css";
 
 export default function Brand({
-  label = "The Daily Consensus home",
+  label = "The Daily Consensus. Home",
 }: {
   label?: string;
 }) {
@@ -17,7 +17,7 @@ export default function Brand({
         <path d="M3 13v14M11 7v24M19 3v30M27 10v18" />
       </svg>
       <span className={styles.wordmark}>
-        <span className={styles.prefix}>the daily</span>
+        <span className={styles.prefix}>the daily </span>
         <strong>
           consensus<span className={styles.period}>.</span>
         </strong>

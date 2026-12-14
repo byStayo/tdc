@@ -16,7 +16,7 @@ const links = [
 ] as const;
 
 export default function PublicationHeader({ active, theme: controlledTheme, onToggleTheme }: {
-  active: (typeof links)[number]["id"];
+  active?: (typeof links)[number]["id"] | "community";
   theme?: Theme;
   onToggleTheme?: () => void;
 }) {
@@ -36,7 +36,7 @@ export default function PublicationHeader({ active, theme: controlledTheme, onTo
     <Brand />
     <nav className={styles.navigation} aria-label="Primary">
       {links.map(link => <Link key={link.id} href={link.href} aria-label={link.label} aria-current={active === link.id ? "page" : undefined}><span className={styles.full}>{link.label}</span>
-        <span aria-hidden="true" className={styles.short}>{({ morning: "Morning", desk: "Desk", methodology: "Method", archive: "Archive", roadmap: "Roadmap" })[link.id]}</span>
+        <span aria-hidden="true" className={styles.short}>{({ morning: "Morning", desk: "Desk", methodology: "Methodology", archive: "Archive", roadmap: "Roadmap" })[link.id]}</span>
       </Link>)}
     </nav>
     <button className={styles.themeButton} onClick={toggleTheme}

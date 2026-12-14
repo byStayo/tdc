@@ -1,3 +1,6 @@
+import StructuredData from "@/components/StructuredData";
+import { siteUrl } from "@/lib/site";
+import { pageMetadata } from "@/lib/metadata";
 import PublicationFooter from "@/components/PublicationFooter";
 import { archiveDisplayTitle } from "@/lib/archive-title";
 import type { Metadata } from 'next';
@@ -5,7 +8,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowLeft, ArrowUpRight, BookOpen, ChevronRight } from 'lucide-react';
 import {
-  archiveArticle, archiveArticles, archiveDate, archivePath,
+  archiveArticle, archiveArticles, archiveDate, archivePath, archiveGroups, originalArticle,
   localArchiveLink, relatedArchiveArticles, safeArchiveMediaUrl, safeArchiveUrl,
   type ArchiveBlock, type ArchiveInline,
 } from '@/lib/archive';
@@ -26,16 +29,16 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
   const article = archiveArticle(id);
   if (!article) notFound();
+  const title = archiveDisplayTitle(article);
   const description = `From the archive, ${archiveDate(article.publishedAt)}. ${article.excerpt}`;
+  const metadata = pageMetadata(archivePath(originalArticle(article).id), title, description);
+  const image = safeArchiveMediaUrl(firstFigure(article.blocks) ?? "");
   return {
-    title: `${archiveDisplayTitle(article)} | The Daily Consensus Archive`,
-    description,
+    ...metadata,
     authors: [{ name: article.author }],
-    alternates: { canonical: archivePath(article.id) },
     openGraph: {
-      type: 'article', title: archiveDisplayTitle(article), description,
-      siteName: 'The Daily Consensus', publishedTime: article.publishedAt,
-      authors: [article.author],
+      ...metadata.openGraph, type: "article", publishedTime: article.publishedAt,
+      authors: [article.author], ...(image?.startsWith("/") && { images: [siteUrl + image] }),
     },
   };
 }
@@ -112,7 +115,16 @@ export default async function ArchiveArticlePage({ params }: Props) {
   if (!article) notFound();
   const related = relatedArchiveArticles(article);
 
+  const image = safeArchiveMediaUrl(firstFigure(article.blocks) ?? "");
   return <div className={styles.page}>
+    <StructuredData data={{
+      "@type": "Article", headline: archiveDisplayTitle(article),
+      mainEntityOfPage: siteUrl + archivePath(originalArticle(article).id),
+      datePublished: article.publishedAt,
+      author: { "@type": article.author === "The Daily Consensus" ? "Organization" : "Person", name: article.author },
+      publisher: { "@type": "Organization", name: "The Daily Consensus", url: siteUrl },
+      ...(image?.startsWith("/") && { image: siteUrl + image }),
+    }} />
     <a href="#article" className="skip-link">Skip to article</a>
     <PublicationHeader active="archive" />
     <main className={styles.main}>
@@ -135,7 +147,7 @@ export default async function ArchiveArticlePage({ params }: Props) {
         </footer>
       </article>
       <section className={styles.related} aria-labelledby="more-archive">
-        <div className={styles.relatedHeading}><h2 id="more-archive">More from the archive</h2><Link href="/research">All {archiveArticles().length} articles <ChevronRight size={15} aria-hidden="true" /></Link></div>
+        <div className={styles.relatedHeading}><h2 id="more-archive">More from the archive</h2><Link href="/research">All {archiveGroups.length} articles <ChevronRight size={15} aria-hidden="true" /></Link></div>
         <div className={styles.relatedGrid}>{related.map((item) => <Link href={archivePath(item.id)} key={item.id} className={styles.relatedCard}>
           <time dateTime={item.publishedAt}>{archiveDate(item.publishedAt)}</time>
           <h3>{archiveDisplayTitle(item)}</h3>

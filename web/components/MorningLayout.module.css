@@ -525,3 +525,31 @@
   .familyMap { gap: 4px; }
   .familyCell { padding-inline: 0; }
 }
+
+.intro h1 { font: 400 var(--page-title-size)/1.06 var(--serif); margin-block: 10px; letter-spacing: -.044em; }
+.intro p a { display: inline-flex; min-height: 36px; align-items: center; gap: 5px; color: var(--accent); font-weight: 650; }
+.intro p a { text-decoration: underline; text-underline-offset: 4px; }
+.intro p a:hover { text-decoration-thickness: 2px; }
+.intro { margin-bottom: 20px; }
+.edition > strong { font-size: 16px; font-variant-numeric: tabular-nums; }
+.edition summary { color: var(--accent); font-weight: 600; font-size: 14px; }
+.toolbar .instruments button[aria-pressed=true] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.toolbar button, .tabs button { font-size: 14px; min-height: 44px; font-weight: 600; }
+.tabs button { color: var(--text-secondary); }
+.tabs button[aria-selected=true] { color: var(--accent); }
+@media(max-width: 760px) {
+  .intro { margin-bottom: 10px; }
+  .intro h1 { font-size: clamp(32px,8.6vw,44px); }
+  .intro h1 + p { font-size: 15px; line-height: 1.45; }
+  .intro p a { min-height: 42px; }
+  .edition { margin-top: 0; justify-content: space-between; }
+  .edition > strong, .edition summary { font-size: 13px; }
+  .edition details > div { width: min(268px, 90vw); right: 0; left: auto; }
+  .toolbar button, .tabs button { font-size: 13px; }
+  .tabs { margin-top: 3px; margin-bottom: 12px; justify-content: space-between; column-gap: 5px; }
+  .tabs button { padding-inline: 0; }
+  .tabs button svg { display: none; }
+}
+@media(max-width: 370px) {
+  .tabs button, .toolbar button { font-size: 12px; }
+}

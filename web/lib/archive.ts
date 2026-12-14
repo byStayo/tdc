@@ -1,3 +1,4 @@
+import { archiveEditions } from './archive-title';
 import archiveContent from './archive-content.json';
 
 export type ArchiveInline =
@@ -31,6 +32,14 @@ export type ArchiveArticle = {
 const articles = archiveContent as ArchiveArticle[];
 const byId = new Map(articles.map((article) => [article.id, article]));
 
+export const archiveGroups = archiveEditions(articles);
+const originals = new Map(archiveGroups.flatMap(group =>
+  group.map(item => [item.id, group[0]] as const)));
+
+export function originalArticle(article: ArchiveArticle) {
+  return originals.get(article.id) ?? article;
+}
+
 export function archiveArticles(): readonly ArchiveArticle[] {
   return articles;
 }
@@ -50,8 +59,8 @@ export function archiveDate(publishedAt: string): string {
 }
 
 export function relatedArchiveArticles(article: ArchiveArticle): ArchiveArticle[] {
-  const samePublication = articles.filter((item) => item.publisher === article.publisher);
-  const position = samePublication.findIndex((item) => item.id === article.id);
+  const samePublication = archiveGroups.map(([entry]) => entry).filter((item) => item.publisher === article.publisher);
+  const position = samePublication.findIndex((item) => item.id === originalArticle(article).id);
   return [...samePublication.slice(position + 1), ...samePublication.slice(0, position)]
     .slice(0, 3);
 }

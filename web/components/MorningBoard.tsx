@@ -3,7 +3,8 @@ import { RANGE_POLICY, sessionRangeSource, visibleSessionRanges } from "@/lib/co
 import PublicationFooter from "@/components/PublicationFooter";
 import { isCftcPosition } from "@/lib/consensus/cftc-provenance";
 
-import { useEffect, useRef, useState } from "react";
+import { unpackEdition, type DisplayEdition } from "@/lib/edition-display";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowDownRight,
   ArrowRight,
@@ -1561,7 +1562,7 @@ function ReviewedDevelopments({
 }
 
 export default function MorningBoard({
-  initial,
+  initial: packed,
   history,
   performance,
   dailySettlements = [],
@@ -1569,7 +1570,7 @@ export default function MorningBoard({
   kibotResearch,
   communityEnabled = false,
 }: {
-  initial: Snapshot;
+  initial: DisplayEdition;
   history: HistoryEntry[];
   performance: PerformanceReport;
   dailySettlements?: DailySettlementStatus[];
@@ -1577,6 +1578,7 @@ export default function MorningBoard({
   kibotResearch: KibotResearch | null;
   communityEnabled?: boolean;
 }) {
+  const initial = useMemo(() => unpackEdition(packed), [packed]);
   const [snapshot, setSnapshot] = useState(initial),
     [instrument, setInstrument] = useState<Instrument>("MARKET"),
     [horizon, setHorizon] = useState<Horizon>("daily");
@@ -1823,7 +1825,7 @@ export default function MorningBoard({
                 className={layout.familyCell}
                 data-state={state}
                 onClick={() => setFamily(definition.id)}
-                aria-label={`${definition.label}: ${label}. Inspect sources`}
+                aria-label={`${familyNames[definition.id]}. ${label}. Inspect sources`}
               >
                 <i aria-hidden="true" />
                 <span>{familyNames[definition.id]}</span>
@@ -1919,12 +1921,16 @@ export default function MorningBoard({
         <div className={layout.intro}>
           <div>
             <span className={styles.eyebrow}>
-              <Coffee size={14} /> YOUR MORNING, IN FOCUS
+              MARKET RESEARCH
             </span>
             <h1 ref={headingRef} tabIndex={-1}>
               The morning briefing<span>.</span>
             </h1>
-            <p>The signals. The context. A clearer start.</p>
+            <p>Compare the evidence behind each market view.{" "}
+              <a href={instrument === "MARKET" ? "/research-desk" : "/research-desk?report=" + instrument}>
+                {instrument === "MARKET" ? "Read the daily brief" : "Read the " + instrument + " report"} <ArrowRight size={15} aria-hidden="true"/>
+              </a>
+            </p>
           </div>
           <div className={layout.edition} data-historical={historical}>
             <span className={layout.editionLabel}>
@@ -2050,11 +2056,11 @@ export default function MorningBoard({
         >
           {tab === "morning" && (
             <>
+              {overview}
               {!historical && horizon === "daily" && (
                 <DirectionalPanel key={instrument} instrument={instrument} cutoff={snapshot.cutoff}
                   rows={directionalPanel(snapshot, instrument)} />
               )}
-              {overview}
               <section
                 className={styles.catalystStrip}
                 aria-label="Upcoming economic catalysts"

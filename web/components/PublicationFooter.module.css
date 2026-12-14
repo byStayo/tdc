@@ -1,8 +1,21 @@
-.footer { width: 100%; max-width: var(--page-width); margin: 48px auto 0; padding: 28px var(--page-gutter) 36px; border-top: 1px solid var(--border); display: grid; grid-template-columns: minmax(210px,1.2fr) minmax(250px,2fr) auto; gap: 28px; align-items: start; font-size: 12px; line-height: 1.8; color: var(--text-muted); }
-.brand { display: grid; gap: 5px; }
-.brand a { color: var(--text); font: 500 17px / 1.5 var(--font-display),sans-serif; letter-spacing: -.3px; }
-.brand span { color: var(--text-muted); }
-.footer p { max-width: 65ch; }
-.method { min-height: 44px; display: inline-flex; align-items: center; color: var(--accent); }
-@media(max-width:900px) { .footer { grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 20px; } .method { grid-column: 1 / -1; } }
-@media(max-width:600px) { .footer { grid-template-columns: minmax(0,1fr); margin-top: 32px; padding-top: 24px; gap: 16px; } }
+.footer {
+  max-width: var(--page-width); margin: 56px auto 0; padding: 32px var(--page-gutter) 40px;
+  border-top: 1px solid var(--border); display: grid; grid-template-columns: 1.6fr .8fr 1fr 1fr;
+  gap: 40px; align-items: start; font-size: 14px; color: var(--text-secondary);
+}
+.brand p { margin-top: 16px; max-width: 38ch; font-size: 14px; line-height: 1.75; color: var(--text-muted); }
+.footer nav { display: flex; flex-direction: column; align-items: flex-start; }
+.footer nav strong { color: var(--text); margin-bottom: 8px; font-weight: 750; }
+.footer nav a { min-height: 44px; display: flex; align-items: center; }
+.footer nav a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.footer .funds { display: grid; grid-template-columns: repeat(3,minmax(44px,1fr)); }
+.funds strong { grid-column: 1/-1; }
+@media(max-width: 930px) {
+  .footer { grid-template-columns: 1fr 1.2fr 1fr; gap: 28px; }
+  .brand { grid-column: 1/-1; }
+  .brand p { max-width: 65ch; }
+}
+@media(max-width: 600px) {
+  .footer { grid-template-columns: minmax(0,.8fr) minmax(0,1.2fr); margin-top: 32px; padding-block: 24px; gap: 18px 12px; font-size: 13px; }
+  .footer .funds { grid-column: 1/-1; grid-template-columns: repeat(5,1fr); }
+}

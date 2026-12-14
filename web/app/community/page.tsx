@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/metadata";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import PublicationHeader from "@/components/PublicationHeader";
@@ -9,11 +9,8 @@ import layout from "@/components/MorningBoard.module.css";
 import HostedSentiment from "./HostedSentiment";
 import styles from "./community.module.css";
 
-export const metadata: Metadata = {
-  title: "Community | The Daily Consensus",
-  description: "Explore a current sample of market discussion and compare X, Reddit, news and prediction markets for five ETFs.",
-  alternates: { canonical: "/community" },
-};
+export const metadata = pageMetadata("/community", "Market Conversation · ETF Sentiment",
+  "Explore discussion of five ETFs across Bluesky, X, Reddit, news and prediction markets. Compare sources, coverage and timing separately from official forecasts.");
 
 export default async function CommunityPage({ searchParams }: {
   searchParams: Promise<{ scope?: string | string[] }>;
@@ -22,7 +19,7 @@ export default async function CommunityPage({ searchParams }: {
   const fund = INSTRUMENTS.find(f => f === scope) ?? "MARKET";
   return <div className={layout.board}>
     <a href="#community" className={layout.skip}>Skip to community</a>
-    <PublicationHeader active="desk" />
+    <PublicationHeader active="community" />
     <main className={styles.main} id="community">
       <div className={styles.kicker}>Research desk · Community</div>
       <h1>Market conversation</h1>

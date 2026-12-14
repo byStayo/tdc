@@ -1,13 +1,12 @@
+import { pageMetadata } from "@/lib/metadata";
 import PublicationFooter from "@/components/PublicationFooter";
 import Link from "next/link";
 import { FAMILIES, MACRO_SERIES } from "@/lib/consensus/registry";
 import styles from "@/components/MorningBoard.module.css";
 import PublicationHeader from "@/components/PublicationHeader";
 import reading from "./methodology.module.css";
-export const metadata = {
-  title: "Sources & Methodology | The Daily Consensus",
-  alternates: { canonical: "/methodology" },
-};
+export const metadata = pageMetadata("/methodology", "Market Signals · Sources & Methodology",
+  "See how source families, observation dates and equal votes shape each market reading. Review coverage, missing evidence and the rules for evaluating forecasts.");
 export default function Methodology() {
   return (
     <div className={styles.board}>

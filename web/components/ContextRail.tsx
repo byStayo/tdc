@@ -1,12 +1,12 @@
 "use client";
 import {
   ArrowRight,
-  BookOpen,
   ChevronRight,
   Plus,
 } from "lucide-react";
 import type { Quote, Workspace } from "@/lib/contracts";
 import type { View } from "./Navigation";
+import { instrumentReport } from "@/lib/instrument-reports";
 import MacroPanel from "./MacroPanel";
 import { number, StatusBadge } from "./ui";
 interface Props {
@@ -44,7 +44,7 @@ export default function ContextRail({
             <Plus size={16} />
           </button>
         </div>
-        <p className="rail-description">Your personal market shortlist.</p>
+        <p className="rail-description">Choose a ticker to open its chart.</p>
         <div className="rail-watchlist">
           {watchlist.slice(0, 6).map((item) => {
             const quote = quotes.find((row) => row.symbol === item);
@@ -55,10 +55,9 @@ export default function ContextRail({
                 onClick={() => onSelect(item)}
                 aria-pressed={symbol === item}
               >
-                <span className="mini-ticker-mark" aria-hidden="true">{item}</span>
+                <span className="mini-ticker-mark">{item}</span>
                 <span className="rail-watch-name">
-                  <strong>{item}</strong>
-                  {quote?.name && <small>{quote.name}</small>}
+                  <strong>{quote?.name ?? instrumentReport(item)?.name ?? "Market chart"}</strong>
                 </span>
                 {publicMode ? (
                   <ChevronRight size={14} className="rail-watch-chevron" />
@@ -132,24 +131,6 @@ export default function ContextRail({
         <button className="rail-link" onClick={() => onNavigate("sources")}>
           Review source coverage
           <ArrowRight size={14} />
-        </button>
-      </section>
-      <section className="rail-note">
-        <span className="rail-note-icon">
-          <BookOpen size={20} strokeWidth={1.5} />
-        </span>
-        <p className="eyebrow">A NOTE ON PERSPECTIVE</p>
-        <h3>
-          Conviction starts
-          <br />
-          with context.
-        </h3>
-        <p>
-          A price is one observation. Read the sources, consider the opposing
-          view, and notice what’s missing.
-        </p>
-        <button className="text-button" onClick={() => onNavigate("sources")}>
-          Our methodology <ArrowRight size={14} />
         </button>
       </section>
     </aside>

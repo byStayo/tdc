@@ -50,3 +50,9 @@
   .filters .open { grid-column: 1/-1; }
   .net { font-size: 11px; }
 }
+.panel .filters button { min-height: 44px; }
+.panel .note { font-size: 14px; line-height: 1.65; max-width: 85ch; }
+.kicker { font-size: 12px; }
+.panel .head h2 { text-wrap: pretty; }
+.panel .net b { color: var(--text); }
+.panel .filters .open { font-weight: 700; }

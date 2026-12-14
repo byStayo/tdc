@@ -75,3 +75,22 @@
 .originalTitle summary::before { content: "+"; margin-right: 8px; }
 .originalTitle[open] summary::before { content: "−"; }
 .originalTitle p { padding: 10px 0; }
+
+.articleHeader h1 { font: 400 clamp(34px, 4.2vw, 57px)/1.1 var(--serif); letter-spacing: -.035em; }
+.backLink { margin-bottom: 24px; font-size: 14px; }
+.byline { font-size: 14px; }
+.archiveNotice strong, .archiveNotice p { font-size: 14px; }
+.body { color: var(--text); font-size: clamp(17px, 1.6vw, 19px); line-height: 1.75; }
+.body p { text-wrap: pretty; }
+.body h2, .body h3, .body h4 { font-family: var(--font-display), sans-serif; }
+.body figure { margin-block: 2em; }
+.body figcaption { font-size: 14px; line-height: 1.6; }
+.body code { white-space: pre-wrap; overflow-wrap: anywhere; }
+.relatedCard h3 { font: 400 23px/1.25 var(--serif); }
+@media(max-width: 700px) {
+  .backLink { margin-bottom: 15px; }
+  .articleHeader { margin-bottom: 20px; }
+  .articleHeader h1 { margin-bottom: 14px; }
+  .archiveNotice { margin-bottom: 22px; }
+  .byline { font-size: 13px; }
+}

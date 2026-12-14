@@ -447,3 +447,16 @@
   .gapImpact strong { font-size: 16px; }
   .gapActions { gap: 22px; }
 }
+
+.main > .heading:first-child h1 { font: 400 var(--page-title-size)/1.06 var(--serif); letter-spacing: -.04em; }
+.main > .heading:first-child .kicker { font-size: 12px; color: var(--accent); }
+.main .jump a { display: inline-flex; min-height: 44px; align-items: center; font-size: 14px; }
+.main .switcher { height: auto; }
+.main .switcher button, .main .filters button { min-height: 44px; }
+.main .summary > p { max-width: 64ch; line-height: 1.65; }
+.main .summary summary { min-height: 44px; display: flex; align-items: center; }
+@media(max-width: 600px) {
+  .main .jump { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 14px; }
+  .main .jump a { white-space: normal; }
+  .main .controls { flex-wrap: wrap; }
+}

@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/lib/metadata";
 import Link from "next/link";
 import {ArrowLeft} from "lucide-react";
 import PublicationHeader from "@/components/PublicationHeader";
@@ -7,16 +8,13 @@ import {COMMUNITY_CONTACT} from "@/lib/community";
 import PermissionForm from "./PermissionForm";
 import s from "./review.module.css";
 
-export const metadata={
-  title:"Contribute a Bluesky post | The Daily Consensus",
-  description:"Give time-limited permission to review one of your public ETF posts.",
-  alternates:{canonical:"/community/review"},
-};
+export const metadata = { robots: { index: false, follow: true }, ...pageMetadata("/community/review", "Volunteer a Bluesky Post for Review",
+  "Review how permission works before sharing one public ETF post for a private comparison. No post is sent by this form.") };
 
 export default function CommunityReview(){
   return <div className={layout.board}>
     <a href="#permission" className={layout.skip}>Skip to contribution</a>
-    <PublicationHeader active="roadmap" />
+    <PublicationHeader active="community" />
     <main id="permission" className={s.main}>
       <Link className={s.back} href="/roadmap"><ArrowLeft size={15}/> Product roadmap</Link>
       <header>

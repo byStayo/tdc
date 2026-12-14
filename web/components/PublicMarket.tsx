@@ -30,7 +30,7 @@ export default function PublicMarket({
           <button
             className={`button button-secondary ${isWatched ? "is-saved" : ""}`}
             onClick={onWatch}
-            aria-label={`${isWatched ? "Remove" : "Add"} ${symbol} ${isWatched ? "from" : "to"} watchlist`}
+            aria-label={`${isWatched ? "Saved. Remove" : "Watch. Add"} ${symbol} ${isWatched ? "from" : "to"} watchlist`}
           >
             <Star size={14} fill={isWatched ? "currentColor" : "none"} />
             <span>{isWatched ? "Saved" : "Watch"}</span>

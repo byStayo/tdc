@@ -94,7 +94,7 @@ export default function OutcomeHistory({sessions,noIssue}:Pick<Roadmap,"sessions
           const states: State[]=hasIssue(row)?row.funds.map(r=>r.state):symbols.map(()=>"unissued");
           const a11y=day(row.entry)+", "+(hasIssue(row)?row.funds.map(f=>f.instrument+" "+meanings[f.state]).join(", "):"No forecast");
           return <button key={row.entry} type="button" aria-pressed={idx===selected} data-size={size}
-            title={a11y} aria-label={a11y} onClick={()=>choose(period,row.entry)}>
+            title={a11y} aria-label={shortDate(row.entry) + ". " + a11y} onClick={()=>choose(period,row.entry)}>
             <small>{shortDate(row.entry)}</small>
             {states.map((state,k)=><Mark state={state} key={symbols[k]}/>)}
           </button>;

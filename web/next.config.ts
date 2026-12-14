@@ -5,6 +5,7 @@ const config: NextConfig = {
   outputFileTracingRoot: process.cwd(),
   outputFileTracingIncludes: {
     '/': ['./lib/consensus/current.json'],
+    '/research-desk': ['./lib/consensus/current.json'],
     '/roadmap': ['./public/research/roadmap.json'],
     '/api/consensus': ['./lib/consensus/current.json'],
     '/api/health': ['./lib/consensus/current.json'],
@@ -17,7 +18,10 @@ const config: NextConfig = {
       { key: 'X-Frame-Options', value: 'DENY' },
       { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
       { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
+    ] }, { source: '/api/:path*', headers: [
+      { key: 'X-Robots-Tag', value: 'noindex' },
     ] }, { source: '/widgets/:path*', headers: [
+      { key: 'X-Robots-Tag', value: 'noindex' },
       { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
     ] }, { source: '/widgets/sentiment', headers: [
       { key: 'Referrer-Policy', value: 'no-referrer' },

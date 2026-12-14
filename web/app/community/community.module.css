@@ -57,3 +57,11 @@
 @container (max-width: 230px) {
   .sources button { flex-basis: 100%; }
 }
+.main h1 { font: 400 var(--page-title-size)/1.06 var(--serif); letter-spacing: -.04em; }
+.main .kicker { color: var(--accent); font-weight: 750; }
+.main .panel { border-radius: var(--radius); }
+.main .description, .main .privacy { font-size: 15px; }
+@media(max-width: 540px) {
+  .main .funds { display: grid; grid-template-columns: 1.45fr repeat(5, minmax(0, 1fr)); gap: 1px; }
+  .main .funds a { padding-inline: 0; font-size: 13px; }
+}

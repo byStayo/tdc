@@ -9,13 +9,13 @@ const day = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", y
 function Observation({ signal, reference, monthly = false }: { signal?: Signal; reference: string; monthly?: boolean }) {
   const point = signal?.series.at(-1);
   if (!signal || !point) return <span className={styles.activityDate}>Unavailable</span>;
-  const label = (monthly ? month : day).format(new Date(point.date));
+  const label = (monthly ? month : day).format(new Date(point.date)) + (effectiveStatus(signal, reference) === "stale" ? " · older" : "");
   return (
     <a href={signal.source.url} target="_blank" rel="noreferrer" className={styles.activityValue}
-      aria-label={`${signal.title}, ${percent.format(point.value)} percent, ${label}. Open source`}>
+      aria-label={`${signal.title}, ${percent.format(point.value)}% ${label}. Open source`}>
       <strong>{percent.format(point.value)}%</strong>
       <span className={styles.activityDate}>
-        {label}{effectiveStatus(signal, reference) === "stale" ? " · older" : ""}
+        {label}
       </span>
     </a>
   );
