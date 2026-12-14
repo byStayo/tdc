@@ -69,6 +69,9 @@
 
 .library { margin-top: 32px; }
 .entries, .finder, .articleInfo { min-width: 0; }
+.article, .entries { scroll-margin-top: 16px; }
+.articleLink { min-height: 44px; }
+.article:target { border-top-color: var(--accent); }
 .filter input { min-width: 0; }
 .articleLink h3 { overflow-wrap: anywhere; text-wrap: pretty; }
 @media(min-width: 900px) {
@@ -86,4 +89,17 @@
   .articleLink { align-items: baseline; }
 }
 @media(max-width: 600px) { .library { margin-top: 18px; } }
+@media(max-width: 899px) {
+  /* A single year is already printed on each result. Keep its heading for screen readers. */
+  .yearSection:only-child { margin-top:12px; border-top:1px solid var(--border); }
+  .yearSection:only-child .yearHeading {
+    position:absolute;
+    width:1px;
+    height:1px;
+    clip-path:inset(50%);
+    padding:0;
+    overflow:hidden;
+    white-space:nowrap;
+  }
+}
 @media(max-height: 425px) { .finder { position: static; } }

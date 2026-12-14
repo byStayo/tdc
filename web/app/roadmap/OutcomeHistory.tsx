@@ -1,6 +1,7 @@
 "use client";
 
 import {useSearchParams} from "next/navigation";
+import { timestampWithYear } from "@/lib/date-format";
 import {ArrowUpRight, Check, ChevronLeft, ChevronRight, Minus, Clock3} from "lucide-react";
 import {HORIZONS, INSTRUMENTS, type Horizon} from "@/lib/consensus/types";
 import type {Roadmap} from "@/scripts/product-roadmap";
@@ -20,8 +21,6 @@ const meanings:Record<State,string>={
   unissued:"No forecast",
 };
 const stamp=new Intl.DateTimeFormat("en-US",{month:"short",day:"numeric",year:"numeric",timeZone:"UTC"});
-const clock=new Intl.DateTimeFormat("en-US",{month:"short",day:"numeric",year:"numeric",hour:"numeric",
-  minute:"2-digit",timeZone:"America/New_York",timeZoneName:"short"});
 const day=(d:string)=>stamp.format(new Date(d));
 const shortDate=(d:string)=>Number(d.slice(5,7))+"/"+Number(d.slice(-2));
 const count=(r:Group)=>r.funds.filter(f=>f.state==="eligible").length;
@@ -119,7 +118,7 @@ export default function OutcomeHistory({sessions,noIssue}:Pick<Roadmap,"sessions
             </dd>
           </div>)}</dl>
           <p>{chosen.editions>1 && <>{chosen.editions} editions shared this opening. </>}
-            <a href={archive(chosen.finalEdition)}>Final issue · {clock.format(new Date(chosen.issuedAt))} <ArrowUpRight size={13}/></a></p>
+            <a href={archive(chosen.finalEdition)}>Final issue · {timestampWithYear(chosen.issuedAt)} <ArrowUpRight size={13}/></a></p>
           {chosen.funds.some(f=>f.selected && f.selected!==chosen.finalEdition) &&
             <p>An earlier issue counts where the final edition still lacks a verified outcome.</p>}
         </>:<p>There was no edition for this opening. Adding a price later cannot create a forecast.</p>}

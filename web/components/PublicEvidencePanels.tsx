@@ -1,8 +1,11 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { ChevronRight, FileText, Search } from "lucide-react";
 import type { Envelope, Filing, Positioning } from "@/lib/contracts";
+import { INSTRUMENT_REPORTS } from "@/lib/instrument-reports";
+import { contractsForSymbol, EDITORIAL_ISSUERS, hasRelatedContract } from "@/lib/public-normalization";
 import newsletterReading from "@/lib/published-newsletter-reading.json";
 import TradingViewWidget, { usesBroadMarketNews } from "./TradingViewWidget";
 import {
@@ -17,6 +20,8 @@ import {
 } from "./ui";
 
 const issuerNames: Record<string, string> = { "320193": "Apple Inc.", "789019": "Microsoft Corp.", "2488": "Advanced Micro Devices, Inc.", "1045810": "NVIDIA Corp." };
+const issuerName = (item: Filing) => issuerNames[String(Number(item.cik))] ?? item.company;
+const issuerSymbol = (item: Filing) => EDITORIAL_ISSUERS.find(issuer => issuer.cik === item.cik)?.ticker;
 function positioningCategories(item: Positioning) {
   return [
     { name: "Asset managers", long: item.assetManagerLong, short: item.assetManagerShort },
@@ -38,6 +43,7 @@ export function FilingsPanel({
 }) {
   const [query, setQuery] = useState("");
   const [form, setForm] = useState("all");
+  const needle = query.trim().replace(/^\$/, "").toLowerCase();
   const forms = [
     ...new Set(filings?.data.map((item) => item.form) ?? []),
   ].sort();
@@ -46,11 +52,11 @@ export function FilingsPanel({
       (filings?.data ?? []).filter(
         (item) =>
           (form === "all" || item.form === form) &&
-          `${item.company} ${item.form} ${item.description}`
+          [issuerName(item), issuerSymbol(item), item.company, item.form, item.description].join(" ")
             .toLowerCase()
-            .includes(query.toLowerCase()),
+            .includes(needle),
       ),
-    [filings, query, form],
+    [filings, needle, form],
   );
   const shown = compact ? entries.slice(0, 3) : entries;
   return (
@@ -62,7 +68,7 @@ export function FilingsPanel({
             <ChevronRight size={14} />
           </button>
         ) : (
-          <StatusBadge status={filings?.status} />
+          <StatusBadge status={filings?.status} label={filings?.status==="ok" ? "Published" : undefined} />
         )}
       </PanelHeader>
       <p className="panel-intro">
@@ -74,8 +80,9 @@ export function FilingsPanel({
           <label className="field-search">
             <Search size={15} />
             <span className="sr-only">Filter SEC filings</span>
-            <input
-              placeholder="Filter companies or disclosures"
+            <input type="search" enterKeyHint="done" autoCorrect="off" autoComplete="off"
+              onKeyDown={event=>{if(event.key==="Enter"&&!event.nativeEvent.isComposing) event.currentTarget.blur()}}
+              placeholder="Company, ticker or filing"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
             />
@@ -96,6 +103,10 @@ export function FilingsPanel({
           </label>
         </div>
       )}
+      {!compact && (needle || form!=="all") && <div className="contract-matches" role="status">
+        {shown.length} {shown.length===1 ? "filing" : "filings"}
+        <button type="button" onClick={()=>{setQuery("");setForm("all")}}>Clear filters</button>
+      </div>}
       {shown.length ? (
         <div className="filings-list">
           {shown.map((filing) => (
@@ -107,7 +118,7 @@ export function FilingsPanel({
               <div className="filing-body">
                 <h3>
                   <ExternalLink href={filing.url} title={filing.company}>
-                    {issuerNames[String(Number(filing.cik))] ?? filing.company}
+                    {issuerName(filing)}
                   </ExternalLink>
                 </h3>
                 <p>{filing.description || `${filing.form} filing`}</p>
@@ -153,39 +164,48 @@ export function FilingsPanel({
 export function PositioningPanel({
   positioning,
   loading,
+  initialFilter = "",
 }: {
   positioning?: Envelope<Positioning[]>;
   loading: boolean;
+  initialFilter?: string;
 }) {
-  const [query, setQuery] = useState("");
-  const rows = (positioning?.data ?? []).filter((item) =>
-    `${item.market} ${item.contractCode}`
-      .toLowerCase()
-      .includes(query.toLowerCase()),
-  );
+  const [query, setQuery] = useState(initialFilter);
+  const needle = query.trim().replace(/^\$/, "").toLowerCase();
+  const ticker = needle.toUpperCase();
+  const rows = (positioning?.data ?? []).filter(item => {
+    if (hasRelatedContract(ticker)) return contractsForSymbol(ticker).includes(item.contractCode);
+    const fund = INSTRUMENT_REPORTS.find(report => report.contractCode === item.contractCode);
+    return [item.market, item.contractCode, fund?.symbol, fund?.name].join(" ").toLowerCase().includes(needle);
+  });
   return (
     <section className="panel positioning-panel">
       <PanelHeader
         eyebrow="CFTC · TRADERS IN FINANCIAL FUTURES"
         title="Positioning, in context"
       >
-        <StatusBadge status={positioning?.status} />
+        <StatusBadge status={positioning?.status} label={positioning?.status==="ok" ? "Published" : undefined} />
       </PanelHeader>
       <p className="panel-intro">
-        Reported futures positions by participant category. These are aggregate
-        observations, not individual investor identities or real-time activity.
+        Compare reported futures positions by group. ETF searches show the related futures contract.
       </p>
       <div className="panel-toolbar">
         <label className="field-search">
           <Search size={15} />
           <span className="sr-only">Filter futures markets</span>
           <input
-            placeholder="Find a market or contract code"
+            type="search" placeholder="ETF, market or contract code"
+            enterKeyHint="done" autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete="off"
+            onKeyDown={event=>{if(event.key==="Enter"&&!event.nativeEvent.isComposing) event.currentTarget.blur()}}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
           />
         </label>
       </div>
+      {needle && <div className="contract-matches" role="status">
+        {rows.length} {rows.length===1?"contract":"contracts"}
+        <button type="button" onClick={()=>setQuery("")}>Show all</button>
+      </div>}
       {rows.length ? (
         <div className="positioning-list">
           {rows.map((item) => (
@@ -281,7 +301,7 @@ export function PositioningPanel({
           loading={loading}
         >
           {query
-            ? "Try a broader market name or contract code."
+            ? "Try an ETF like QQQ, a market name or a contract code."
             : (positioning?.message ??
               "No current CFTC records were returned. No positions are inferred.")}
         </EmptyState>
@@ -308,9 +328,25 @@ export function PublicNews({
   loading: boolean;
 }) {
   const broadNews = usesBroadMarketNews(symbol);
+  const requested = useSearchParams().get("panel");
+  const panels = [
+    ...(newsletterReading.length ? [["reading","Reading"]] : []),
+    ["filings","SEC filings"],
+    ["headlines","Headlines"],
+  ];
+  const active = panels.find(([id])=>id===requested)?.[0] ?? (broadNews ? panels[0][0] : "headlines");
+  function showPanel(id:string) {
+    const url = new URL(window.location.href);
+    url.searchParams.set("panel",id);
+    window.history.replaceState(null,"",url);
+  }
   return (
     <div className="view-stack">
-      {newsletterReading.length > 0 && (
+      <div className="news-switch" role="group" aria-label="News and filings">
+        {panels.map(([id,label])=><button key={id} type="button" aria-pressed={active===id}
+          onClick={()=>showPanel(id)}>{label}</button>)}
+      </div>
+      {active==="reading" && (
         <section className="panel news-panel" aria-label="Newsletter reading">
           <PanelHeader eyebrow="BROAD MARKET" title="Newsletter reading" />
           <div className="news-list">
@@ -330,8 +366,8 @@ export function PublicNews({
           </div>
         </section>
       )}
-      <FilingsPanel filings={filings} loading={loading} />
-      <section className="panel">
+      {active==="filings" && <FilingsPanel filings={filings} loading={loading} />}
+      {active==="headlines" && <section className="panel">
         <PanelHeader
           eyebrow="HOSTED BY TRADINGVIEW"
           title={
@@ -342,10 +378,9 @@ export function PublicNews({
         />
         <p className="panel-intro">
           {broadNews
-            ? `Stock-market headlines for wider context while viewing ${symbol}. This is a broad market feed, not news specific to the fund.`
+            ? `For ${symbol}, TradingView shows headlines for the wider stock market.`
             : `Publisher headlines filtered for ${symbol} in a separate hosted view.`}{" "}
-          This feed is distinct from the SEC filings above and is not used as
-          input to our published research.
+          These headlines do not enter the published outlook.
         </p>
         <TradingViewWidget
           kind="news"
@@ -353,7 +388,7 @@ export function PublicNews({
           theme={theme}
           newsScope={broadNews ? "market" : "symbol"}
         />
-      </section>
+      </section>}
     </div>
   );
 }

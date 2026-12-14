@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
+import { timestamp as date } from "@/lib/date-format";
 import type { useCurrentCommunity } from "@/components/CommunityPanel";
 import { includesSentiSense, SentiSenseNotice } from "@/components/SentiSenseNotice";
 import { compareFamilies, researchCoverage } from "@/lib/consensus/family-comparison";
@@ -23,10 +24,6 @@ const statuses = {
 type Status = keyof typeof statuses;
 const measurements = ["up", "down", "flat", "social", "pending"] as const;
 const marks: Partial<Record<Status, string>> = { up: "+", down: "−", flat: "0", social: "S", pending: "·" };
-const date = (stamp: string) => new Intl.DateTimeFormat("en-US", {
-  month: "short", day: "numeric", hour: "numeric", minute: "2-digit",
-  timeZone: "America/New_York", timeZoneName: "short",
-}).format(new Date(stamp));
 const votes = ["voting", "context", "missing"] as const;
 const checks = ["dated", "waiting", "unused"] as const;
 const title = (instrument: Instrument) => instrument === "MARKET" ? "Market" : instrument;

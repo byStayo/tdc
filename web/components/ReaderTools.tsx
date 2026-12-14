@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import Link from "next/link";
+import Link from "./PublicationLink";
 import { usePathname } from "next/navigation";
 import { flushSync } from "react-dom";
 import { ArrowUpRight, Bookmark, Check, Link2, Search, X } from "lucide-react";
@@ -24,6 +24,9 @@ const pages: Page[] = [
   { href: deskUrl("market"), title: "Charts and technicals", note: "Market tools" },
   { href: deskUrl("positioning"), title: "Futures positioning", note: "CFTC · dealers and funds" },
   { href: deskUrl("news"), title: "News and filings", note: "Company announcements" },
+  { href: deskUrl("news")+"&panel=filings", title: "SEC filings", note: "Company disclosures and financial statements" },
+  { href: deskUrl("sources"), title: "Research sources", note: "Data providers and publication times" },
+  { href: "/research/connections.html", title: "All sources", note: "Signal groups and data connections" },
   { href: "/community", title: "Community", note: "Market conversation" },
   { href: "/roadmap", title: "Research roadmap", note: "Forecast progress and testing" },
   { href: "/methodology", title: "How it works", note: "Methodology and sources" },
@@ -50,6 +53,31 @@ export function ReaderProvider({ articles, children }: { articles: [string,strin
   const input = useRef<HTMLInputElement>(null);
   const path = usePathname();
   useEffect(() => { dialog.current?.close(); }, [path]);
+  useEffect(() => {
+    // On iOS the keyboard reduces the visual viewport without changing 100dvh.
+    const viewport = window.visualViewport;
+    const sheet = dialog.current;
+    if (!viewport || !sheet) return;
+    const resize = () => {
+      if (viewport.scale > 1.01) return;
+      const typing = window.innerHeight - viewport.height > 120 &&
+        document.activeElement?.matches("input, textarea, [contenteditable=true]");
+      document.documentElement.toggleAttribute("data-keyboard", !!typing);
+      if (sheet.open) {
+        sheet.style.setProperty("--reader-height", viewport.height + "px");
+        sheet.style.setProperty("--reader-offset", viewport.offsetTop + "px");
+      }
+    };
+    viewport.addEventListener("resize", resize);
+    viewport.addEventListener("scroll", resize);
+    sheet.addEventListener("toggle", resize);
+    return () => {
+      viewport.removeEventListener("resize", resize);
+      viewport.removeEventListener("scroll", resize);
+      sheet.removeEventListener("toggle", resize);
+      document.documentElement.removeAttribute("data-keyboard");
+    };
+  }, []);
   function open(which:Panel) {
     flushSync(() => {setQuery(""); setPanel(which);});
     dialog.current?.showModal();
@@ -89,7 +117,9 @@ export function ReaderProvider({ articles, children }: { articles: [string,strin
     if (!term) return pages.slice(0,6);
     const terms = term.split(/\s+/);
     const results=index.filter(p=>terms.every(t=>(p.title+" "+p.note).toLowerCase().includes(t)));
-    if (isPublicSymbol(symbol) && !INSTRUMENT_REPORTS.some(f=>f.symbol===symbol) && (!results.length || query.trim().startsWith("$")))
+    const explicit = query.trim().startsWith("$");
+    if (isPublicSymbol(symbol) && !INSTRUMENT_REPORTS.some(f=>f.symbol===symbol) &&
+      (explicit || (!results.length && (symbol.length <= 5 || query.trim() === symbol))))
       results.push({ title: "Look up " + symbol, href: deskUrl("market", symbol), note: "Check chart availability" });
     return results;
   }
@@ -98,6 +128,11 @@ export function ReaderProvider({ articles, children }: { articles: [string,strin
     <dialog className={s.sheet} ref={dialog} aria-labelledby="reader-heading"
       onClick={e=>{if(e.target===e.currentTarget)dialog.current?.close()}}
       onKeyDown={e=>{
+        if (e.key==="Escape" && !e.nativeEvent.isComposing) {
+          e.preventDefault();
+          dialog.current?.close();
+          return;
+        }
         if (!searching || !["ArrowDown","ArrowUp"].includes(e.key)) return;
         const links=Array.from(e.currentTarget.querySelectorAll<HTMLAnchorElement>("a"));
         const i=links.indexOf(document.activeElement as HTMLAnchorElement);
@@ -111,7 +146,7 @@ export function ReaderProvider({ articles, children }: { articles: [string,strin
         </div>
         <div className={s.field} hidden={!searching}><Search size={19}/>
           <input type="search" placeholder="Ticker, topic or page" aria-label="Search the site" ref={input} value={query}
-            autoComplete="off" spellCheck="false" onChange={e=>setQuery(e.target.value)}
+            autoComplete="off" autoCorrect="off" autoCapitalize="none" enterKeyHint="go" spellCheck="false" onChange={e=>setQuery(e.target.value)}
             onKeyDown={e=>{if(e.key==="Enter"&&!e.nativeEvent.isComposing)dialog.current?.querySelector("a")?.click()}}/>
         </div>
         <div className={s.list} key={panel+query}>
@@ -123,7 +158,10 @@ export function ReaderProvider({ articles, children }: { articles: [string,strin
             </Link>
             {!searching && <button aria-label={"Remove "+item.title+" from saved"} onClick={()=>toggle(item.href)}><X size={17}/></button>}
           </div>)}
-          {!searching&&!found.length && <Link className={s.browse} prefetch={false} href="/research" onClick={()=>dialog.current?.close()}>Browse the archive →</Link>}
+          {searching&&needle&&!query.trim().startsWith("$") && <Link className={s.browse}
+            href={"/research?" + new URLSearchParams({q:query.trim()})} onClick={()=>dialog.current?.close()}>Search article summaries →</Link>}
+          {!searching&&!found.length && <Link className={s.browse} href="/research" onClick={()=>dialog.current?.close()}>Browse the archive →</Link>}
+          {!searching && <Link className={s.browse} href={deskUrl("watchlist")} onClick={()=>dialog.current?.close()}>My watchlist →</Link>}
         </div>
       </div>
     </dialog>

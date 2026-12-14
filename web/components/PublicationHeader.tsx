@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "./PublicationLink";
 import { Bookmark, BookOpen, ChevronDown, Compass, House, Menu, Moon, Search, Sun } from "lucide-react";
 import Brand from "./Brand";
 import { useReader } from "./ReaderTools";
@@ -44,7 +44,17 @@ export default function PublicationHeader({ active, theme: controlledTheme, onTo
   return <header className={s.header}>
     <Brand />
     <nav className={s.nav} aria-label="Primary">
-      {links.map(item=><Link key={item.id} prefetch={false} href={item.href} aria-current={active===item.id?"page":undefined}>
+      {links.map(item=><Link key={item.id} href={item.href} aria-current={active===item.id?"page":undefined}
+        onNavigate={event=>{
+          if (window.location.pathname!==item.href || (window.location.search && item.id!=="archive")) return;
+          event.preventDefault();
+          window.scrollTo({top:0,behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
+          const heading = document.querySelector("main h1") ?? document.querySelector("h1");
+          if (heading instanceof HTMLElement) {
+            heading.tabIndex = -1;
+            heading.focus({preventScroll:true});
+          }
+        }}>
         <item.icon size={21} aria-hidden="true"/><span className={s.full}>{item.label}</span><span className={s.short}>{item.mobile}</span>
       </Link>)}
       <button className={s.saved} data-filled={saved.length>0} onClick={()=>open("saved")} aria-label="Saved reading">

@@ -144,3 +144,20 @@
  .signalCount{font-size:13px;margin-bottom:10px}
 }
 @media(max-width:355px){.stamp{font-size:11px}.tabs button,.horizons button{font-size:13px}.instruments button{font-size:12px}.stamp div{font-size:14px}}
+.sourceStatus {
+  margin: 12px 0;
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px 16px;
+  align-items:center;
+  font-size:15px;
+  line-height:1.5;
+  color:var(--text-secondary);
+}
+.sourceStatus button {
+  color:var(--accent);
+  min-height:44px;
+  font-weight:700;
+  text-decoration:underline;
+  text-underline-offset:4px;
+}

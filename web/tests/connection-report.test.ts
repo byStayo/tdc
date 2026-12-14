@@ -89,6 +89,8 @@ test("the offline chart keeps original values, source clocks and the archived ho
   assert.match(html, /2026-11-19   4.1/);
   assert.match(html, /4.25 %/);
   assert.doesNotMatch(html, /directional coverage|<script\b|<checked>/i);
+  assert.match(html, /id="sections" aria-label="Report sections"/);
+  assert.match(html, /class="jump"[^>]*><a href="#sections">↑ Sections<\/a>/);
   snapshot.regularSessionRanges = { method: RANGE_POLICY, url: RANGE_SOURCE,
     attribution: RANGE_ATTRIBUTION, rows: [{ fund: "TLT", session: "2026-11-20", closeFifth: 4,
       observedAt: "2026-11-20T21:00:00.000Z", verifiedAt: edition.issuedAt, receiptSha256: "b".repeat(64) }] };

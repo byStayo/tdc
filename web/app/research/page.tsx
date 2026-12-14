@@ -10,8 +10,11 @@ import PublicationHeader from '@/components/PublicationHeader';
 export const metadata = pageMetadata("/research", "Market Research Archive · 2023 & 2025",
   "Explore Daily Consensus articles from 2023 and 2025 with publication dates, authors, charts and links to the original sources.");
 
-export default function ResearchArchivePage() {
-
+export default async function ResearchArchivePage({ searchParams }: {
+  searchParams: Promise<{q?:string|string[]}>;
+}) {
+  const {q} = await searchParams;
+  const query = (Array.isArray(q) ? q[0] : q) ?? "";
   return <div className={styles.page}>
     <a href="#archive" className="skip-link">Skip to research archive</a>
     <PublicationHeader active="archive" />
@@ -19,10 +22,10 @@ export default function ResearchArchivePage() {
       <div className={styles.intro}>
         <p className={styles.eyebrow}><BookOpen size={15} aria-hidden="true" /> Historical research</p>
         <h1>Research archive</h1>
-        <p className={styles.description}>{archiveGroups.length} articles from WordPress and Substack, with original charts and attribution.</p>
-        <p className={styles.context}>Prices and forecasts are historical. They haven’t been updated or checked against later outcomes.</p>
+        <p className={styles.description}>{archiveGroups.length} articles from WordPress and Substack.</p>
+        <p className={styles.context}>Prices and forecasts reflect the original publication dates.</p>
       </div>
-      <ArchiveFilter articles={archiveGroups.map(([article, ...copies]) => ({
+      <ArchiveFilter initialQuery={query} articles={archiveGroups.map(([article, ...copies]) => ({
         copies: copies.map(copy => ({ href: archivePath(copy.id), time: copy.publishedAt })),
         href: archivePath(article.id), title: archiveDisplayTitle(article), excerpt: article.excerpt,
         date: archiveDate(article.publishedAt), publishedAt: article.publishedAt,

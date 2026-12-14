@@ -1,6 +1,7 @@
 "use client";
 
 import FamilyComparison from "./FamilyComparison";
+import { timestampWithYear } from "@/lib/date-format";
 import PriceGaps from "./PriceGaps";
 import TradingChecks from "./TradingChecks";
 import ModelEvidence from "./ModelEvidence";
@@ -39,9 +40,9 @@ const steps: Record<Family, string> = {
   capital: "Match each fund’s ETFIQ flows to its prior NAV and compare them with flows across peer funds.",
 };
 const date = (iso: string, clock = false) => {
+  if (clock) return timestampWithYear(iso);
   const day = iso.length === 10;
-  return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: day ? "UTC" : "America/New_York",
-    ...(clock && { year: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" }) }).format(new Date(iso));
+  return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: day ? "UTC" : "America/New_York" }).format(new Date(iso));
 };
 const signed = (score: number, places = 3) => (score > 0 ? "+" : "") + score.toFixed(places);
 const stageOrder = (a: Row, b: Row) => states.indexOf(b.stage) - states.indexOf(a.stage);

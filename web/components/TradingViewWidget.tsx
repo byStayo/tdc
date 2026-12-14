@@ -107,7 +107,7 @@ export default function TradingViewWidget({
     const timeout = window.setTimeout(() => {
       if (!disposed)
         setState((current) => (current === "ready" ? current : "error"));
-    }, 15000);
+    }, 10000);
     return () => {
       disposed = true;
       window.clearTimeout(mountTimer);
@@ -157,6 +157,9 @@ export default function TradingViewWidget({
                     : EMBEDS[kind].label.toLowerCase()}{" "}
                   from TradingView…
                 </p>
+                <ExternalLink href={providerLink} className="provider-direct">
+                  Open TradingView
+                </ExternalLink>
               </>
             ) : (
               <>

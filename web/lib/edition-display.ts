@@ -1,4 +1,50 @@
-import type { Signal, Snapshot } from "./consensus/types.ts";
+import type { HistoryEntry, Signal, Snapshot } from "./consensus/types.ts";
+import type { PerformanceReport } from "./consensus/performance-types.ts";
+import { editionTiming } from "./consensus/edition-timing.ts";
+import { closingMoves } from "./market-moves.ts";
+
+// The unopened briefing is a projection, never a partially populated Snapshot.
+// Include all issued verdicts so switching instrument or horizon stays local.
+export function briefingSummary(snapshot: Snapshot, history: HistoryEntry[]) {
+  const { id, issuedAt, cutoff, engineVersion, consensus } = snapshot;
+  return {
+    id, issuedAt, cutoff, engineVersion, consensus,
+    moves: closingMoves(snapshot),
+    timing: editionTiming(snapshot, history),
+    events: snapshot.catalysts.filter(item => item.kind !== "release")
+      .map(({at, dateZone, title}) => ({at, dateZone, title})),
+  };
+}
+
+// The History tab shows counts by issue, horizon and instrument. Group the
+// targets here so it doesn't need a copy of every audit explanation.
+export function briefingPerformance({ pending, ...report }: PerformanceReport) {
+  const awaiting: Record<string, string[]> = {};
+  for (const { snapshotId, horizon, instrument } of pending ?? []) {
+    (awaiting[`${snapshotId}/${horizon}`] ??= []).push(instrument);
+  }
+  return { ...report, awaiting };
+}
+
+export async function readEdition(entry: HistoryEntry, request: typeof fetch = fetch): Promise<Snapshot> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 25_000);
+  let next: Snapshot;
+  try {
+    const response = await request(`/consensus/${encodeURIComponent(entry.id)}.json`, {
+      signal: controller.signal,
+    });
+    if (!response.ok) throw new Error("This edition could not be loaded.");
+    next = (await response.json()) as Snapshot;
+  } finally {
+    clearTimeout(timer);
+  }
+  const bytes = new TextEncoder().encode(JSON.stringify(next));
+  const hash = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)),
+    n => n.toString(16).padStart(2, "0")).join("");
+  if (hash !== entry.sha256 || next.id !== entry.id) throw new Error("Edition integrity check failed.");
+  return next;
+}
 
 // Only the server-to-browser handoff uses columns. Most market series share
 // trading days, so send each date once. The publication and API keep Point[].

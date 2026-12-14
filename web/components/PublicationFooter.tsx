@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "./PublicationLink";
 import Brand from "./Brand";
 import { INSTRUMENT_REPORTS } from "@/lib/instrument-reports";
 import { deskUrl } from "@/lib/desk";

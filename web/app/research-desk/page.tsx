@@ -35,7 +35,9 @@ export default async function Page({ searchParams }: Props) {
   const selection = deskSelection(await searchParams);
   if (!selection) notFound();
   const { view, symbol } = selection;
-  const workspace = await getPublicWorkspace(symbol);
+  // The positioning tool filters locally across the full saved CFTC set.
+  // A linked ETF selects an initial result without discarding the other contracts.
+  const workspace = await getPublicWorkspace(view === "positioning" ? "MARKET" : symbol);
   // Send only the rows this view can display. The full collections stay available
   // on their own links and through the existing public API.
   if (view !== "archive") workspace.archive = workspace.archive.slice(0, view === "brief" ? 2 : 0);
@@ -68,7 +70,7 @@ export default async function Page({ searchParams }: Props) {
       publisher: { "@type": "Organization", name: "The Daily Consensus", url: siteUrl },
       citation: brief.sources?.map(source => source.url),
     }}/>}
-    <ResearchDesk clocks={clocks} view={view} workspace={workspace} brief={brief}
+    <ResearchDesk clocks={clocks} view={view} workspace={{...workspace, symbol}} brief={brief}
       yields={view === "brief" ? treasuryContext(publishedSnapshot().signals) : []} />
   </>;
 }

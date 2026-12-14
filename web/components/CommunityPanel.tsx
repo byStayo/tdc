@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { communityHasTone, communityIsRanked, communityIsDaily, COMMUNITY_CONTACT, COMMUNITY_LABELS, currentCommunity, type CommunitySample } from "@/lib/community";
 import type { Instrument } from "@/lib/consensus/types";
 import styles from "./CommunityPanel.module.css";
-const format = (value: string) => new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/New_York", timeZoneName: "short" }).format(new Date(value));
+import { timestamp as format } from "@/lib/date-format";
 export function useCurrentCommunity(historical = false) {
   const [sample, setSample] = useState<CommunitySample | null>(null);
   const [loading, setLoading] = useState(!historical);

@@ -5,9 +5,10 @@ import { pageMetadata } from "@/lib/metadata";
 import PublicationFooter from "@/components/PublicationFooter";
 import { archiveDisplayTitle } from "@/lib/archive-title";
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import Link from '@/components/PublicationLink';
+import { ArchiveReturn } from "../ArchiveNavigation";
 import { notFound } from 'next/navigation';
-import { ArrowLeft, ArrowUpRight, BookOpen, ChevronRight } from 'lucide-react';
+import { ArrowUpRight, BookOpen, ChevronRight } from 'lucide-react';
 import {
   archiveArticle, archiveArticles, archiveDate, archivePath, archiveGroups, originalArticle,
   localArchiveLink, relatedArchiveArticles, safeArchiveMediaUrl, safeArchiveUrl,
@@ -96,12 +97,9 @@ function ArticleBlocks({ blocks, eagerImage, main = false }: { blocks: ArchiveBl
         if (!src) return null;
         const dimensions = (mediaSizes as Record<string, { width: number; height: number }>)[src];
         return <figure key={index}>
-          <a href={src} target="_blank" rel="noopener noreferrer" className={styles.figureLink}>
-            <ArchiveImage src={src} alt={block.alt || 'Original figure accompanying this article'}
-              width={dimensions?.width ?? block.width ?? 740} height={dimensions?.height ?? block.height ?? 520}
-              eager={block.src === eagerImage} />
-            <span className="sr-only">Open original image in a new tab</span>
-          </a>
+          <ArchiveImage src={src} alt={block.alt || 'Original figure accompanying this article'}
+            width={dimensions?.width ?? block.width ?? 740} height={dimensions?.height ?? block.height ?? 520}
+            eager={block.src === eagerImage} />
           <figcaption>
             {block.caption.length > 0 && <span><InlineContent nodes={block.caption} /></span>}
             {source && <a href={source} target="_blank" rel="noopener noreferrer" className={styles.imageSource}>Original image source<span className="sr-only"> (opens in a new tab)</span></a>}
@@ -137,7 +135,7 @@ export default async function ArchiveArticlePage({ params }: Props) {
     <a href="#article" className="skip-link">Skip to article</a>
     <PublicationHeader active="archive" />
     <main className={styles.main}>
-      <div className={styles.actions}><Link href="/research" className={styles.backLink}><ArrowLeft size={15} aria-hidden="true" /> Research archive</Link><ReadingActions href={archivePath(originalArticle(article).id)}/></div>
+      <div className={styles.actions}><ArchiveReturn className={styles.backLink} /><ReadingActions href={archivePath(originalArticle(article).id)}/></div>
       <article id="article" className={styles.article}>
         <header className={styles.articleHeader}>
           <p className={styles.eyebrow}><BookOpen size={14} aria-hidden="true" /> From the archive · {article.publisher}</p>
