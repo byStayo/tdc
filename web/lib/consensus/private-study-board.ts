@@ -481,6 +481,14 @@ export function renderXToneDelivery(report:Awaited<ReturnType<typeof socialStatu
     <table aria-label="X samples on the last trading date"><thead><tr><th>ETF</th><th>Full date</th><th>Regular hours</th></tr></thead>
     <tbody>${trading.rows.map((r,i)=>`<tr><th scope="row">${text(r.fund)}</th><td>${label(rows[i].state,r.allDay)}</td><td>${label(rows[i].state,r.regular)}</td></tr>`).join("")}</tbody>
     </table></section>` : ""}
+    ${report.multiple ? `<section id="x-multiple" aria-label="Posts mentioning several funds">
+    <h4>Posts about more than one ETF</h4>
+    <p>Every named fund must return the same set of ETF labels. For each fund, this group excludes the handles already counted in its single-fund sample.</p>
+    <table aria-label="X posts mentioning multiple ETFs"><thead><tr><th>ETF</th><th>Daily</th><th>14 days</th><th>Trading date</th><th>Regular</th></tr></thead>
+    <tbody>${report.multiple.map(r=>`<tr><th scope="row">${text(r.fund)}</th>${[r.daily,r.fortnight,r.allDay,r.regular].map(active=>
+      `<td>${active?"Ready":"Below 10"}</td>`).join("")}</tr>`).join("")}</tbody></table>
+    </section>` : ""}
+
     <p>One latest assessment per attributed handle. At least ten handles are required for each sample. Handles can change.
     This source supplies fund sentiment labels. It cannot verify authors, reproduce post text or establish a forecast.
     Run <code>npm run consensus:check-x-tone</code> for unexpired readings.</p>

@@ -58,13 +58,21 @@ The December 13 check found both windows populated for Reddit on all five funds,
 
 ### Current X assessments by ETF
 
-`npm run consensus:collect-sentisense-social-private -- --x-tone` checks all five ETFs through the [SentiSense Documents API](https://sentisense.ai/docs/api/documents/). The weekday script includes this on configured access. No direct X credential, X credits or model call are involved. Run `npm run consensus:check-x-tone` to read the unexpired owner-only output. The following digest and private study board receive availability flags only. Their direct X and Instagram account states remain independent.
+`npm run consensus:collect-sentisense-social-private -- --x-tone` checks all five ETFs through the [SentiSense Documents API](https://sentisense.ai/docs/api/documents/). The weekday script includes this on configured access. No direct X credential, X credits or model call are involved. Run `npm run consensus:check-x-tone` to read the unexpired owner-only output. The owner’s on-demand digest reads unexpired aggregates. The static study board receives availability flags only. Their direct X and Instagram account states remain independent.
 
 Use the last completed New York calendar day and the 14 calendar days through that date. Fetch UTC date ranges and then select the exact New York boundaries in memory. The reader gives each fund a turn before splitting capped responses into non-overlapping date ranges. A still-capped day, budget exhaustion, transport failure or changed schema suppresses the affected comparison. The collection stops on a provider refusal. Limit each attempt to 20 requests and three minutes with one reservation per completed day.
 
 Check HTTPS attribution to a named X status and compare its [timestamp](https://github.com/twitter-archive/snowflake/blob/snowflake-2010/src/main/scala/com/twitter/service/snowflake/IdWorker.scala) to the provider second. Reject conflicting mappings. Keep a single target among the five verified fund identities. Count the latest ticker-specific assessment per case-insensitive handle separately in each window. Subtract the negative share from the positive share, including neutral entries in the denominator. At least ten handles must survive in that window. This is a reading of SentiSense fund classifications. Attribution links cannot prove permanent author identity, current account visibility, whether a post is a reply, or a forecast horizon.
 
 Under the [API terms](https://sentisense.ai/agreement/api-terms/) use the source field only to check attribution. Never fetch the referenced post or infer its text. Discard identifiers and individual labels in memory. The owner-only current file is replaced in place and cannot be read through the digest, board or command after the earlier of the next New York midnight and 24 hours from the end of the latest day. No public community aggregate, direct X account, classifier benchmark, training row or vote is created by this check.
+
+### Separate multi-fund X check
+
+The third private X reader uses the [per-entity sentiment entries](https://sentisense.ai/docs/api/documents/) in the existing five deliveries. No extra request is required. For a post naming more than one tracked fund, require that every named fund's document response contains the same X status, timestamp, attribution, document key and set of fund-specific labels. The provider's overall document average is irrelevant. A missing counterpart excludes that post. A conflict, incomplete request or capped stream blocks the multi-fund check.
+
+Count each fund separately. In the multi-fund group, discard handles already seen in the same fund's single-target group during the full fortnight. Apply the ten-handle floor to each remaining period independently. Two small groups cannot qualify in combination. One participant may discuss several funds, so their counts cannot be summed to estimate market participation. The ordinary single-fund sample and its earlier receipts stay separate.
+
+Use `npm run consensus:check-x-tone` or `npm run editorial:digest` while the current results are available. The static study board contains availability only. Older versions have no multi-fund sample. Private use and expiry follow the single-target rule. This cannot promote the social family.
 
 ## Independent check of the Community Archive export
 

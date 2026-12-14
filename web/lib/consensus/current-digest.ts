@@ -93,7 +93,7 @@ export async function currentDigest(root: string, asOf: string) {
     accounts, newsletters,
     nativeX: x?.rows ? { ...x, rows: x.rows, source: active?.x?.mode === "public_search" ? "Public search" : "Following" } : null, nativeInstagram: instagram?.rows ? { ...instagram, rows: instagram.rows } : null,
     sentisenseX: xEntities && { day: xEntities.day, checkedAt: xEntities.checkedAt,
-      expiresAt: xEntities.expiresAt, rows: xEntities.rows, trading: xEntities.trading },
+      expiresAt: xEntities.expiresAt, rows: xEntities.rows, trading: xEntities.trading, multiple: xEntities.multiple },
     stocktwits, recentSample,
   };
 }

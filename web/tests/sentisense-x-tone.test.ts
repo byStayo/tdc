@@ -182,9 +182,94 @@ test("an older current receipt cannot imply a trading-date capture, and an impos
   assert.equal(await show(),null);
   delete saved.data.trading;
   assert.equal(await show(),null);
+  delete saved.data.multiple;
   saved.data.method="sentisense-x-etf-breadth-v1";
   const legacy=await show();
   assert.ok(legacy?.rows.every(r=>r.fortnight));
   assert.equal(legacy?.trading,undefined);
   assert.doesNotMatch(renderXToneDelivery(legacy),/Regular hours/);
+});
+
+function onSeveral(f:RangeFund, n=10, at=t) {
+  return Array.from({length:n},(_,i)=>{
+    const p=post("SPY",500+i,at+i*1000,"many_"+i);
+    p.sentiment=RANGE_FUNDS.map(fund=>({
+      ...post(fund,i).sentiment[0],
+      sentiment:fund==="SPY"?"NEGATIVE":fund==="QQQ"?"POSITIVE":"NEUTRAL"
+    }));
+    if(f==="QQQ")p.sentiment.reverse();
+    return p;
+  });
+}
+
+test("several ETFs require the same status and entity labels in each feed, without borrowing the overall average",async()=>{
+  const d=await collect(provider(f=>onSeveral(f)));
+  assert.equal(d.requests,5);
+  assert.equal(d.method,"sentisense-x-etf-breadth-v3");
+  assert(d.rows.every(r=>r.state==="checked"&&!r.daily&&!r.fortnight));
+  assert(d.multiple?.every(r=>r.daily?.attributions===10 && r.fortnight?.attributions===10));
+  assert.deepEqual(d.multiple?.map(r=>r.daily?.balance),[-100,100,0,0,0]);
+  assert.doesNotMatch(JSON.stringify(d),/many_|x\.com|kb\/|NEGATIVE|sourceName|Example/);
+});
+
+test("omit a status with a missing counterpart, ignore exact duplicates and never pool two small samples",async()=>{
+  const missing=await collect(provider(f=>onSeveral(f,f==="DIA"?9:10)));
+  assert(missing.multiple?.every(r=>!r.daily&&!r.fortnight));
+  const repeated=await collect(provider(f=>[...group(f,9),...onSeveral(f,9,t+26000),...onSeveral(f,9,t+26000)]));
+  assert(repeated.multiple?.every(r=>!r.daily&&!r.fortnight));
+  assert(repeated.rows.every(r=>!r.daily&&!r.fortnight));
+  const overlap=await collect(provider(f=>[post(f,200,t+18000,"MANY_9"),...onSeveral(f)]));
+  assert(overlap.multiple?.every(r=>!r.daily&&!r.fortnight));
+  const partial=await requestXTone("fixture",{clock,pause,maxRequests:5,
+    receive:provider(f=>f==="TLT"?group(f,200):onSeveral(f))});
+  assert.equal(partial.multiple,null);
+});
+
+test("a contradictory entity, post or participant cannot cross over from a multi-fund comparison",async()=>{
+  for(const damage of ["tone","status","name","ref"]){
+    const bad=await collect(provider(f=>{
+      const group=onSeveral(f);
+      if(f==="TLT"){
+        const p=group[0];
+        if(damage==="tone")p.sentiment[0].sentiment="POSITIVE";
+        if(damage==="status")p.url=post("QQQ",500,t,"many_0").url;
+        if(damage==="name")p.url=p.url.replace("many_0","changed");
+        if(damage==="ref")p.id=hash("inconsistent");
+      }
+      return group;
+    }));
+    assert.equal(bad.multiple,null,damage);
+    assert(bad.rows.every(r=>!r.daily&&!r.fortnight));
+  }
+});
+
+test("current multi-fund results expire, keep labels off the board and cannot be inferred from an older receipt",async t=>{
+  const root=await mkdtemp(join(tmpdir(),"tdc-verified-mentions-"));
+  t.after(()=>rm(root,{recursive:true,force:true}));
+  const at=Date.parse("2026-12-11T16:00:00Z");
+  assert.equal((await captureXTone(root,"synthetic",{clock,pause,receive:provider(f=>onSeveral(f,10,at))})).status,"checked");
+  const supply=await xToneDelivery(root,now);
+  assert(supply);
+  assert(supply.multiple?.every(r=>r.regular&&r.allDay&&!r.daily&&r.fortnight));
+  const html=renderXToneDelivery(supply);
+  assert.match(html,/x-multiple/);
+  assert.doesNotMatch(html+JSON.stringify(supply),/positive|negative|many_|attributions|balance|kb\/|https?:/i);
+  assert.equal(await xToneDelivery(root,supply.expiresAt),null);
+  const file=join(root,".editorial","x-entity-tone-current.json");
+  const saved=JSON.parse(await readFile(file,"utf8")).data;
+  const view=async(data:typeof saved)=>{
+    await writeFile(file,JSON.stringify({data,sha256:hash(JSON.stringify(data))}));
+    return xToneDelivery(root,now);
+  };
+  for(const damage of [{regular:{...saved.multiple[0].regular,positive:40}}, {allDay:null}, {who:"name"}]){
+    const changed=structuredClone(saved);
+    Object.assign(changed.multiple[0],damage);
+    assert.equal(await view(changed),null);
+  }
+  delete saved.multiple;
+  assert.equal(await view(saved),null);
+  saved.method="sentisense-x-etf-breadth-v2";
+  const earlier=await view(saved);
+  assert(earlier?.trading);
+  assert.equal(earlier.multiple,undefined);
 });
