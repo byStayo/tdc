@@ -66,6 +66,7 @@ import ReportedEpsComparison from "./ReportedEpsComparison";
 import EtfFlows from "./EtfFlows";
 import EtfOrderActivity from "./EtfOrderActivity";
 import EtfPriceChecks from "./EtfPriceChecks";
+import FederalTransfers from "./FederalTransfers";
 import EuroPrivateEquity from "./EuroPrivateEquity";
 import PrivateCreditContext from "./PrivateCreditContext";
 import OffExchangeActivity from "./OffExchangeActivity";
@@ -1612,6 +1613,7 @@ export default function MorningBoard({
     (signal) => effectiveStatus(signal, reference) === "available",
   );
   const householdEquity = current.find(signal => signal.householdEquity && signal.series.length && signal.source.releasedAt);
+  const federalTransfers = current.find(signal => signal.id === "frtib-us-stock-transfers" && signal.status === "available");
   const schwabRetail = current.find(signal => signal.schwabRetailFlows && signal.status === "available");
   const agedSincePublication = historical
     ? 0
@@ -2484,6 +2486,7 @@ export default function MorningBoard({
                     <a href={schwabRetail.source.url}>SEC filing of {datedYear(schwabRetail.schwabRetailFlows.filed)}</a>
                   </details>
                 )}
+                {federalTransfers && <FederalTransfers signal={federalTransfers} now={reference} />}
                 {communityEnabled && <CommunityPanel instrument={instrument} historical={historical} />}
               </ResearchSection>
               <section className={styles.scenario}>

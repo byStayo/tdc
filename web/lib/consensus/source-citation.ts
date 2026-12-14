@@ -1,3 +1,4 @@
+import {federalReviewURL} from "./federal-transfer-url.ts";
 import {IRISH_URL} from "./irish-households.ts";
 import {DANISH_URL} from "./danish-households.ts";
 import {FOREIGN_DURATION_URL} from "./foreign-duration-point.ts";
@@ -16,6 +17,7 @@ const HOSTS = new Set([
 ]);
 
 export function validateSourceCitation(value: string): void {
+  if(federalReviewURL(value)) return;
   if (/^https:\/\/ir\.tesla\.com\/press-release\/earnings-consensus-(?:first|second|third)-quarter-2026$/.test(value)) return;
   if(value===IRISH_URL || value===DANISH_URL || value===FOREIGN_DURATION_URL || /^https:\/\/fiscaldata\.treasury\.gov\/static-data\/published-reports\/dts\/DailyTreasuryStatement_20\d{6}\.pdf$/.test(value))return;
   let url: URL;

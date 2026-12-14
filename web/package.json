@@ -11,6 +11,7 @@
     "typecheck": "tsc --noEmit",
     "test": "node --experimental-strip-types --import ./tests/fixtures/legacy-publisher.ts --test tests/*.test.ts",
     "consensus:rehearse-daily-rule": "node --experimental-strip-types --import ./tests/fixtures/legacy-publisher.ts --test --test-isolation=none tests/acceptance/daily-rule-rehearsal.ts",
+    "consensus:federal-transfers": "node --experimental-strip-types scripts/check-federal-transfers.ts",
     "consensus:study-readiness": "node --experimental-strip-types scripts/study-readiness.ts",
     "consensus:evaluate-directions": "node --experimental-strip-types scripts/evaluate-directional-panel.ts",
     "consensus:session-monitor": "node --experimental-strip-types scripts/collect-session-monitor.ts",

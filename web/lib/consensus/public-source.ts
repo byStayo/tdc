@@ -1,3 +1,4 @@
+import { federalTransferURL } from "./federal-transfer-url.ts";
 import { publicDate } from "../public-normalization.ts";
 import { combinedReportUrl } from "./option-report-url.ts";
 import { originalReportUrl } from "./cftc-release-clocks.ts";
@@ -10,6 +11,7 @@ import { sourceChunk, sourceResponse } from "./source-failure.ts";
 export type Fetcher = (url: string, init?: RequestInit) => Promise<Response>;
 
 const HOSTS = new Set([
+  "www.frtib.gov",
   "www.centralbank.ie",
   "api.statbank.dk",
   "fred.stlouisfed.org",
@@ -61,6 +63,7 @@ export function safeURL(input: string): string {
     url.protocol !== "https:" ||
     !HOSTS.has(url.hostname) ||
     (url.hostname === "www.cftc.gov" && !cftcPrint(input)) ||
+    (url.hostname === "www.frtib.gov" && !federalTransferURL(input)) ||
     (url.hostname === "www.centralbank.ie" && !irishSourceURL(input)) ||
     (url.hostname === "api.statbank.dk" && !danishSourceURL(input)) ||
     (url.hostname === "api.fiscaldata.treasury.gov" && !savingsRequest(url) && (!/^\/services\/api\/fiscal_service\/v1\/accounting\/od\/buybacks_(operations|security_details)$/.test(url.pathname) ||

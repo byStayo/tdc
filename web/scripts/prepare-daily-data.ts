@@ -11,6 +11,7 @@ import { prepareTaiwanClose, TaiwanCloseConflict } from "../lib/consensus/taiwan
 import {collectTwInstitutions} from "../lib/consensus/tw-institution-source.ts";
 import {collectRealYields} from "../lib/consensus/treasury-real-yields-source.ts";
 import { prepareMorningTape } from "../lib/consensus/morning-tape-source.ts";
+import { collectFederalTransfers } from "../lib/consensus/federal-transfer-source.ts";
 import {collectEuroEquity} from "../lib/consensus/ecb-private-source.ts";
 import {collectIrishHouseholds} from "../lib/consensus/irish-household-source.ts";
 import {collectDanishHouseholds} from "../lib/consensus/danish-household-source.ts";
@@ -86,6 +87,9 @@ const taiwanCloseJob=prepareTaiwanClose(PROJECT_ROOT).catch(error=>
 const twInstitutionsJob=collectTwInstitutions(PROJECT_ROOT).catch(()=>({status:"taiwan_institutions_unavailable"}));
 const realYieldsJob=collectRealYields(PROJECT_ROOT).then(s=>({status:"verified",observedAt:s.source.observedAt}))
   .catch(()=>({status:"treasury_curve_comparison_unavailable"}));
+const federalTransfersJob = collectFederalTransfers(PROJECT_ROOT).then(({ source }) => ({
+  status: "verified", observedAt: source.observedAt, directoryUpdated: source.vintageAt, retrievedAt: source.retrievedAt,
+})).catch(() => ({ status: "federal_transfers_unavailable" }));
 const euroEquityJob=collectEuroEquity(PROJECT_ROOT).then(({source})=>({
   status:"verified",observedAt:source.observedAt,vintageAt:source.vintageAt,retrievedAt:source.retrievedAt,
 })).catch(()=>({status:"ecb_equity_unavailable"}));
@@ -198,6 +202,7 @@ try {
   // first so a slower source cannot miss its own publication window.
   const [wholesaleMarketOrders,treasuryBuybacks,japanLongYields,dealerOutlook,germanLongYields,savingsPurchases,twInstitutions,euroPrivateEquity,irishHouseholds,danishHouseholds,realYields,projections,jolts]=await Promise.all(
     [wholesaleJob,buybackJob,japanLongJob,dealerJob,foreignDurationJob,savingsJob,twInstitutionsJob,euroEquityJob,irishJob,danishJob,realYieldsJob,projectionsJob,joltsJob]);
+  const federalTransfers = await federalTransfersJob;
   const taiwanClose = await taiwanCloseJob;
   if (taiwanClose instanceof TaiwanCloseConflict) throw taiwanClose;
   const curve = evidence.sources.find(source => source.id === TREASURY_CURVE_ID && source.status === "ok");
@@ -257,6 +262,7 @@ try {
     realYields,
     projections,
     jolts,
+    federalTransfers,
     euroPrivateEquity,
     irishHouseholds,
     danishHouseholds,
@@ -282,6 +288,6 @@ try {
   throw error;
 } finally {
   rangeAbort.abort();
-  await Promise.all([taiwanCloseJob, morningJob, joltsJob, projectionsJob, rangeJob, tltPremarketJob, freeFeeds, analystJob, wholesaleJob, japanLongJob, buybackJob, dealerJob, foreignDurationJob,savingsJob,twInstitutionsJob,euroEquityJob,irishJob,danishJob,realYieldsJob]);
+  await Promise.all([federalTransfersJob, taiwanCloseJob, morningJob, joltsJob, projectionsJob, rangeJob, tltPremarketJob, freeFeeds, analystJob, wholesaleJob, japanLongJob, buybackJob, dealerJob, foreignDurationJob,savingsJob,twInstitutionsJob,euroEquityJob,irishJob,danishJob,realYieldsJob]);
   await finishPublicationLock(release, failure);
 }

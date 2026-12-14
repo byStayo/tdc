@@ -1573,6 +1573,28 @@
 .euroFlows td:last-child {
   font-weight: 600;
 }
+.transferBar {
+  display: block;
+  margin: 3px 0 0 auto;
+  position: relative;
+  width: min(100%, 96px);
+  height: 6px;
+  border-radius: 1px;
+  background: color-mix(in srgb, var(--text-secondary) 9%, transparent);
+}
+.transferBar::before {
+  content: "";
+  position: absolute;
+  background: var(--text-secondary);
+  inset: -2px 50% -2px auto;
+  width: 1px;
+}
+.transferBar > span {
+  position: absolute;
+  height: 100%;
+  background: var(--accent);
+  border-radius: 1px;
+}
 .olderCapital {
   border-top: 1px solid var(--border);
   margin-top: 12px;

@@ -35,6 +35,8 @@ import {withRepoUse} from "../lib/consensus/repo-use-source.ts";
 import {savingsId} from "../lib/consensus/treasury-savings-point.ts";
 import {REAL_YIELDS_ID} from "../lib/consensus/treasury-real-yields.ts";
 import {loadRealYields} from "../lib/consensus/treasury-real-yields-source.ts";
+import { FEDERAL_TRANSFERS } from "../lib/consensus/federal-transfers.ts";
+import { loadFederalTransfers } from "../lib/consensus/federal-transfer-source.ts";
 import {EURO_PE_ID} from "../lib/consensus/ecb-private-equity.ts";
 import {loadEuroEquity} from "../lib/consensus/ecb-private-source.ts";
 import {IRISH_ID} from "../lib/consensus/irish-households.ts";
@@ -351,6 +353,14 @@ if (!scoped || sessionInputs || snapshot.signals.some(s=>s.id===REAL_YIELDS_ID))
   });
   snapshot={...snapshot,sourcesAttempted:snapshot.sourcesAttempted+1,
     signals:[...snapshot.signals.filter(s=>s.id!==REAL_YIELDS_ID),...(yields?[yields]:[])]};
+}
+if (!scoped || sessionInputs || snapshot.signals.some(s => s.id === FEDERAL_TRANSFERS)) {
+  const row = await loadFederalTransfers(root, snapshot.cutoff).catch(() => {
+    console.error("The federal retirement plan’s transfer totals or source dates could not be reconciled.");
+    return null;
+  });
+  snapshot = { ...snapshot, sourcesAttempted: snapshot.sourcesAttempted + 1,
+    signals: [...snapshot.signals.filter(s => s.id !== FEDERAL_TRANSFERS), ...(row ? [row] : [])] };
 }
 if (!scoped || sessionInputs || snapshot.signals.some(s=>s.id===EURO_PE_ID)) {
   const row=await loadEuroEquity(root,snapshot.cutoff).catch(()=>{
