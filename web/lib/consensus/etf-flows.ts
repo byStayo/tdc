@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { PublicDocument } from './calendars.ts';
 import type { Instrument, Signal, Snapshot } from './types.ts';
-import { sourceFailureKind } from './source-failure.ts';
+import { readWithOneReconnect, sourceFailureKind } from './source-failure.ts';
 import { captureFlowPeers, validateFlowPeers } from './etf-flow-peers.ts';
 import { flowWindow, latestFlow, validPair } from './etf-flow-window.ts';
 
@@ -72,10 +72,11 @@ function baseSignal(symbol: typeof symbols[number], retrievedAt: string): Signal
 export async function collectEtfFlows(read: (url: string) => Promise<PublicDocument>, now = () => new Date().toISOString(), archiveRoot?: string): Promise<Signal[]> {
   const started = now();
   try {
-    const doc = await read(ETF_FLOW_URL);
+    const deliver = (url: string) => readWithOneReconnect(read, url);
+    const doc = await deliver(ETF_FLOW_URL);
     if (!instant(doc.retrievedAt) || doc.retrievedAt > now() || createHash('sha256').update(doc.text).digest('hex') !== doc.sha256) fail();
     const parsed = parseEtfFlows(doc.text, doc.retrievedAt);
-    const comparisons = archiveRoot ? await captureFlowPeers(archiveRoot, doc, parsed.asOf, parsed.funds, read, ETF_FLOW_LICENSE, now)
+    const comparisons = archiveRoot ? await captureFlowPeers(archiveRoot, doc, parsed.asOf, parsed.funds, deliver, ETF_FLOW_LICENSE, now)
       .catch(error => { console.warn('ETFIQ peer capture failed.', String(error)); return undefined; }) : undefined;
     return symbols.map(symbol => {
       const base = baseSignal(symbol, doc.retrievedAt), row = parsed.funds.find(row => row.ticker === symbol);

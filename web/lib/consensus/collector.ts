@@ -867,7 +867,6 @@ export async function collectSnapshot(
     holdings,
     taiwan,
     analystRatings,
-    etfFlows,
     futuresOptions,
     retailOrders,
     exchangeOrders,
@@ -920,7 +919,6 @@ export async function collectSnapshot(
     collectHoldings((url) => publicText(url, fetcher)),
     collectTaiwanForPublication((url) => publicText(url, fetcher), undefined, archiveRoot),
     collectAnalystRatings((url) => publicText(url, fetcher), undefined, previous, archiveRoot),
-    collectEtfFlows((url) => publicText(url, fetcher), undefined, archiveRoot),
     collectFuturesOptions((url) => publicText(url, fetcher),undefined,archiveRoot),
     collectEtfiqRetailOrders((url) => publicText(url, fetcher)),
     collectSecMidas((url) => publicText(url, fetcher), fetcher, previous?.signals),
@@ -952,6 +950,10 @@ export async function collectSnapshot(
       archiveRoot ? join(archiveRoot, ".consensus/private-bls-payroll-news/current-collector") : undefined),
     collectInflationAndMoney(fetcher, archiveRoot),
   ]);
+  // Keep the shared daily file and its five confirmations out of the initial
+  // burst, including concurrent retail requests to the same provider. Finish
+  // them before fixing the cutoff. The original signal order is unchanged.
+  const etfFlows = await collectEtfFlows((url) => publicText(url, fetcher), undefined, archiveRoot);
   const {attachOptionPrints,latestOnly}=await import("./option-interest-proof.ts");
   let verifiedInterest=latestOnly(futuresOptions);
   if(archiveRoot && futuresOptions.some(s=>s.series.length===2)){

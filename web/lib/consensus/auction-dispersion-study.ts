@@ -1,6 +1,5 @@
 import { readFile } from "node:fs/promises";
-import { setTimeout as pause } from "node:timers/promises";
-import { SourceTransportError } from "./source-failure.ts";
+import { readWithOneReconnect } from "./source-failure.ts";
 import { join } from "node:path";
 import {
   AUCTION_SOURCE_DIRECTORY,
@@ -113,21 +112,6 @@ export async function collectAuctionStudyOnly(root: string, fetcher: Fetcher = f
   return { status, receivedAt: announced.retrievedAt, sha256: announced.sha256 };
 }
 
-// This single large announcement file is shared by three consumers. If
-// the connection breaks before delivery, retry it once during collection.
-// An HTTP response, a changed schema, or an empty schedule is final.
-// This function is never used for replay or publication of a pinned draft.
-async function announcement(read: (url:string) => Promise<PublicDocument>) {
-  try {
-    return await read(TREASURY_ANNOUNCED);
-  } catch (error) {
-    if (!(error instanceof SourceTransportError) ||
-        !["Source connection failed", "Source connection interrupted"].includes(error.message)) throw error;
-    await pause(750);
-    return read(TREASURY_ANNOUNCED);
-  }
-}
-
 /** Use the exact calendar acquisition visible in this edition; an optional study outage cannot invalidate its public data. */
 export async function collectMarketCalendarsWithAuction(
   read: (url: string) => Promise<PublicDocument>,
@@ -137,7 +121,7 @@ export async function collectMarketCalendarsWithAuction(
   let announced: PublicDocument | undefined;
   const calendars = await collectMarketCalendars(async (url) => {
     if (url !== TREASURY_ANNOUNCED) return read(url);
-    announced = await announcement(read);
+    announced = await readWithOneReconnect(read, TREASURY_ANNOUNCED);
     return announced;
   });
   const calendar = calendars.signals.find((signal) => signal.id === "treasury-calendar");

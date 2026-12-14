@@ -207,3 +207,23 @@ test("an intervening release preserves both fixed flow dates and only one counte
   await assert.rejects(verifyFlowUpdates(root,both,first));
   assert.deepEqual(fund(await withFlowUpdates(root,next,first)),fund(next));
 });
+
+test("an interrupted fund history retries that history alone and preserves the required private confirmation", async t => {
+  const {SourceTransportError} = await import("../lib/consensus/source-failure.ts");
+  const root = await mkdtemp(join(tmpdir(), "tdc-peer-retry-"));
+  t.after(() => rm(root, {recursive:true, force:true}));
+  const source = reader(), attempts = new Map<string, number>();
+  const rows = await collectEtfFlows(async url => {
+    attempts.set(url, (attempts.get(url) || 0) + 1);
+    if (url.includes("qqq.json") && attempts.get(url) === 1) throw new SourceTransportError("Source connection failed");
+    return source(url);
+  }, () => at, root);
+  assert.equal(attempts.get(ETF_FLOW_URL), 1);
+  assert.deepEqual([...attempts.values()].sort(), [1, 1, 2]);
+  for (const ticker of ["QQQ", "TLT"] as const) {
+    const fund = rows.find(s => s.id === "etfiq-flow-" + ticker)!;
+    assert.ok(fund.etfFlowPeers);
+    validateEtfFlows(fund, at);
+    await replayFlowPeers(root, fund, ticker, at);
+  }
+});

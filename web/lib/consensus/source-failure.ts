@@ -6,6 +6,22 @@ export class SourceChallengeError extends Error {}
 export const sourceFailureKind = (error: unknown): "transport" | "validation" =>
   error instanceof SourceTransportError ? "transport" : "validation";
 
+/**
+ * Only for idempotent public reads before the draft is pinned. Retry the
+ * exact URL once after a broken connection. HTTP responses (including rate
+ * limits), access challenges and invalid deliveries are final.
+ */
+export async function readWithOneReconnect<T>(read: (url: string) => Promise<T>, url: string): Promise<T> {
+  try {
+    return await read(url);
+  } catch (error) {
+    if (!(error instanceof SourceTransportError) ||
+        !["Source connection failed", "Source connection interrupted"].includes(error.message)) throw error;
+    await new Promise(resolve => setTimeout(resolve, 750));
+    return read(url);
+  }
+}
+
 export async function sourceResponse(
   fetcher: (url: string, init?: RequestInit) => Promise<Response>,
   url: string,

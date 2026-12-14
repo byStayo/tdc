@@ -127,3 +127,37 @@ test('signed round-trip redemption legs survive collection and saved validation'
   assert.doesNotThrow(() => validateEtfFlows(flow));
   assert.doesNotThrow(() => validateEtfFlows(signals[0]));
 });
+
+test('the daily file can recover from an interrupted body only once, before collection is pinned', async () => {
+  let calls = 0;
+  const rows = await collectEtfFlows(async url => {
+    assert.equal(url, ETF_FLOW_URL);
+    if (++calls === 1) throw new SourceTransportError('Source connection interrupted');
+    return document();
+  }, () => at);
+  assert.equal(calls, 2);
+  const fund = rows.find(s => s.id === 'etfiq-flow-QQQ')!;
+  assert.equal(fund.status, 'available');
+  assert.equal(fund.source.sha256, document().sha256);
+  assert.equal(fund.source.retrievedAt, at);
+  assert.equal(fund.collectionNote, undefined);
+  assert.equal(fund.failureKind, undefined);
+  validateEtfFlows(fund, at);
+
+  for (const [error, attempts] of [
+    [new SourceTransportError('Source connection failed'), 2],
+    [new SourceTransportError('Source HTTP 429'), 1],
+    [new SourceTransportError('Source HTTP 503'), 1],
+    [new Error('Source connection interrupted'), 1],
+    [null, 1]
+  ] as const) {
+    calls = 0;
+    const withheld = await collectEtfFlows(async () => {
+      calls++;
+      if (error) throw error;
+      return {...document(), sha256: '0'.repeat(64)};
+    }, () => at);
+    assert.equal(calls, attempts);
+    assert.ok(withheld.every(s => s.status === 'unavailable' && !s.series.length));
+  }
+});
