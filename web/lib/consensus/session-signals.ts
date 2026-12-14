@@ -142,6 +142,20 @@ export function replaceSessionSignals(signals: Signal[], fresh: Signal[] | undef
 // Reopen immutable native receipts under the publication lock. Public archive
 // verification can reproduce the indicators without access to those files.
 export async function verifySessionOriginals(root: string, signals: Signal[], cutoff: string) {
+  // The archived market breadth is separately reconstructed from members.
+  // Compare each current technical and each individual premarket reading
+  // with the same issuer, auction and session receipts used for collection.
+  const first=signals.filter(s=>s.status==="available" && (s.id.startsWith("firstrate-technical-") ||
+    (s.id.startsWith("firstrate-premarket-") && s.id!=="firstrate-premarket-equity-breadth")));
+  if(first.length){
+    const {loadFirstRateTechnicals,loadFirstRatePremarket}=await import("./firstrate.ts");
+    const checked=[
+      ...first.some(s=>s.family==="technicals") ? await loadFirstRateTechnicals(root,cutoff,()=>{}) : [],
+      ...first.some(s=>s.family==="premarket") ? await loadFirstRatePremarket(root,cutoff) : [],
+    ];
+    if(first.some(s=>!isDeepStrictEqual(s,checked.find(row=>row.id===s.id))))
+      throw Error("FirstRate technical or premarket reading differs from its verified original");
+  }
   const tlt = signals.find(s => s.id === TLT_PREMARKET_ID && s.status === "available");
   if (tlt) {
     const { loadTltPremarket } = await import("./market-history-premarket.ts");

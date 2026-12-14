@@ -15,6 +15,7 @@ import {
 } from "../lib/consensus/etf-evidence-reader.ts";
 import {collectEtfEvidence,verifyEtfOriginals,loadEtfEvidence} from "../lib/consensus/etf-evidence-source.ts";
 import {validateSourceCitation} from "../lib/consensus/source-citation.ts";
+import {verifyCollectedSources} from "../lib/consensus/history.ts";
 import type {Snapshot} from "../lib/consensus/types.ts";
 
 const at="2026-12-13T08:35:00.000Z", other="2026-12-14T14:30:00.000Z";
@@ -183,6 +184,24 @@ test("a negative balance just inside zero survives a durable draft and exact pee
   assert.deepEqual(spy.metrics.slice(0,2).map(m=>m.value),[-5,0]);
   spy.metrics[1].value=-1;
   await assert.rejects(verifyEtfOriginals(root,rows,at));
+});
+test("neutral ETF peer readings require every retained original in preflight and issuance", async t => {
+  const {root,files,options}=await testRoot(t);
+  const collected=await collectEtfEvidence(root,{...options,receive:async path=>{
+    if(path!==analystPath("IWM"))return options.receive(path);
+    const source=analyst("SPY");
+    const d=delivery(path,{...source,data:{...source.data,ticker:"IWM"}});
+    return {...d,body:Buffer.from(d.text),temporary:false};
+  }});
+  assert.equal(collected.analysts,4);
+  const signals=await loadEtfEvidence(root,at);
+  assert.deepEqual(signals.filter(s=>s.family==="analysts").map(s=>s.series[0].value),[0,0,0,0]);
+  const draft:Snapshot={schemaVersion:1,origin:"prospective",engineVersion:"consensus-rules-1.1.0",
+    id:at.replace(/[:.]/g,"-"),issuedAt:at,cutoff:at,signals,catalysts:[],sourcesAttempted:30,collectionErrors:[]};
+  await verifyCollectedSources(root,draft);
+  await unlink(join(files,"ratings-2026-12-13-DIA.json"));
+  await assert.rejects(verifyCollectedSources(root,draft),/original deliveries/);
+  assert.equal((await loadEtfEvidence(root,at)).length,5);
 });
 test("one lost date blocks only the affected ETF, a missing rating blocks the entire peer set",async t=>{
   const {root,files,options}=await testRoot(t);

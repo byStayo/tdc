@@ -220,6 +220,8 @@ test("a pending issue can gain or lose a verified comparison but can never be a 
   assert.ok(fewer.status==="checked");
   assert.deepEqual([fewer.verified,fewer.lost],[0,1]);
   assert.equal((await inspectPendingRules(root,draft,{...board,asOf:session+"T14:30:00.000Z"})).status,"expired");
+  const bell=session+"T14:30:00.000Z";
+  assert.equal((await inspectPendingRules(root,{...draft,issuedAt:bell},{...board,asOf:bell})).status,"expired");
   const next=await inspectPendingRules(root,draft,{...board,target:"2026-12-18",
     groups:board.groups.map(g=>({...g,target:"2026-12-18"}))});
   assert.ok(next.status==="checked");

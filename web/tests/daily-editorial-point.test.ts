@@ -6,6 +6,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { editorialDailyInput } from "../lib/consensus/daily-editorial-point.ts";
 import { verifyEditorialDailyInput } from "../lib/consensus/daily-editorial-original.ts";
+import {dailyRuleStatus} from "../lib/consensus/daily-rule-status.ts";
 import { analystSignals, EQUITY_FUNDS, newsSignal, newsWindow } from "../lib/consensus/etf-evidence.ts";
 import { analystPath, articlePath } from "../lib/consensus/etf-evidence-reader.ts";
 import { loadEtfEvidence } from "../lib/consensus/etf-evidence-source.ts";
@@ -111,6 +112,24 @@ test("ratings use the target fund and its three simultaneous peers, never TLT or
     assert.equal(rating(partial, "QQQ"), null);
     assert.equal(rating(partial, "IWM"), null);
     assert.equal(rating(partial, "DIA")?.candidate, 1);
+  }
+});
+
+test("the owner can distinguish a verified overlap from a wrong-day, missing or inconsistent peer",()=>{
+  const inspect=(rows:Signal[])=>dailyRuleStatus({...issue(rows),engineVersion:"consensus-rules-2.0.0"})
+    .find(row=>row.scope==="QQQ" && row.rule==="fund-ratings")!;
+  for(const edge of [50,51]){
+    const rows=ratings([[10,15], [35,edge], [50,55], [70,75]]);
+    const overlap=inspect(rows);
+    assert.equal(overlap.state,"review");
+    assert.match(overlap.reason,/no direction/);
+    assert.equal(inspect(rows.slice(0,3)).state,"missing");
+    const bad=structuredClone(rows);
+    bad[0].metrics[2].value++;
+    assert.doesNotMatch(inspect(bad).reason,/no direction/);
+    bad[0].collectionNote="retained";
+    assert.match(inspect(bad).reason,/retained/);
+    assert.equal(inspect(ratings(undefined,"2026-12-13T13:00:00.000Z")).state,"calendar");
   }
 });
 

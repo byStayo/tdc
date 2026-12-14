@@ -23,7 +23,7 @@ export async function inspectPendingRules(root:string, draft:Snapshot, issued:Da
   const deadline=new Date(Date.parse(draft.cutoff)+COLLECTION_REVIEW_MS).toISOString();
   if(asOf<draft.issuedAt || draft.issuedAt<draft.cutoff || new Date(asOf).toISOString()!==asOf)
     throw Error("Invalid private preview clock");
-  if(asOf>deadline || !target || target!==nextRuleTarget(asOf))
+  if(asOf>deadline || !target || target!==nextRuleTarget(draft.cutoff) || target!==nextRuleTarget(asOf))
     return {status:"expired" as const,target,deadline};
   const sameTarget=target===issued.target;
   const rows:Entry[]=[];

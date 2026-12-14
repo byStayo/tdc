@@ -39,14 +39,51 @@ test("the reviewed draft binds the exact input and predecessor while keeping act
     await seedReleaseBook(root);
     const first = edition(11), draft = edition(12), issuedAt = edition(13).issuedAt;
     await publishSnapshot(root, first);
-    await assert.rejects(publishCollectedSnapshot(root, draft, digest(first), first.id, issuedAt), /hash/);
-    await assert.rejects(publishCollectedSnapshot(root, draft, digest(draft), first.id, edition(17).issuedAt), /recent/);
-    const result = await publishCollectedSnapshot(root, draft, digest(draft), first.id, issuedAt);
+    await assert.rejects(publishCollectedSnapshot(root, draft, digest(first), first.id, () => issuedAt), /hash/);
+    await assert.rejects(publishCollectedSnapshot(root, draft, digest(draft), first.id, () => edition(17).issuedAt), /recent/);
+    const result = await publishCollectedSnapshot(root, draft, digest(draft), first.id, () => issuedAt);
     const { current } = await verifyPublicationTree(root);
     assert.equal(result.id, edition(13).id);
     assert.equal(current.issuedAt, issuedAt);
     assert.equal(current.cutoff, draft.cutoff);
-    await assert.rejects(publishCollectedSnapshot(root, draft, digest(draft), first.id, issuedAt), /current edition changed/i);
+    await assert.rejects(publishCollectedSnapshot(root, draft, digest(draft), first.id, () => issuedAt), /current edition changed/i);
+  } finally { await rm(root, { recursive: true, force: true }); }
+});
+
+test("preopen review cannot cross the opening even with no timing-dependent measurements", async () => {
+  const root = await mkdtemp(join(tmpdir(), "tdc-bell-"));
+  try {
+    await seedReleaseBook(root);
+    const first = edition(11), draft = edition(14);
+    await publishSnapshot(root, first);
+    const bell = "2026-11-03T14:30:00.000Z";
+    const before = "2026-11-03T14:29:59.998Z";
+    const publish = (clock: () => string) => publishCollectedSnapshot(root, draft, digest(draft), first.id, clock);
+    await assert.rejects(publish(() => bell), /issue window/);
+    for (const [end, error] of [
+      [bell, /issue window/], [edition(15).issuedAt, /issue window/],
+      [draft.issuedAt, /recent/], [edition(19).issuedAt, /recent/],
+    ] as const) {
+      let reads = 0;
+      await assert.rejects(publish(() => ++reads === 1 ? before : end), error);
+      assert.equal(reads, 2);
+    }
+    assert.equal((await verifyPublicationTree(root)).current?.id, first.id);
+    assert.deepEqual((await readdir(join(root, "public/consensus"))).sort(), [first.id+".json", "index.json"]);
+    const accepted = await publish(() => before);
+    assert.equal(accepted.id, before.replace(/[:.]/g, "-"));
+  } finally { await rm(root, { recursive: true, force: true }); }
+});
+
+test("after the bell, only a newly observed collection can be issued for the following session", async () => {
+  const root = await mkdtemp(join(tmpdir(), "tdc-after-bell-"));
+  try {
+    await seedReleaseBook(root);
+    const draft = edition(15);
+    await assert.rejects(publishCollectedSnapshot(root, draft, digest(draft), null,
+      () => "2026-11-03T19:00:00.001Z"), /recent/);
+    const result = await publishCollectedSnapshot(root, draft, digest(draft), null, () => edition(19).issuedAt);
+    assert.equal(result.id, edition(19).id);
   } finally { await rm(root, { recursive: true, force: true }); }
 });
 

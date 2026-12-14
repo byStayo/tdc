@@ -4,6 +4,7 @@ import {asIssuedConsensus} from "./as-issued.ts";
 import {dailyRuleBook} from "./daily-rule-book.ts";
 import {dailyPoint,dailyRuleWindow,nextRuleTarget} from "./daily-rule-features.ts";
 import {dailyRuleIds,dailyRules,equities,ruleFunds,type DailyRule} from "./daily-rule-protocol.ts";
+import {validateEtfEvidence} from "./etf-evidence.ts";
 import {FX_CURRENCIES} from "./ecb-fixes.ts";
 import {savingsDates,savingsId} from "./treasury-savings-point.ts";
 import type {Instrument,Snapshot} from "./types.ts";
@@ -63,8 +64,19 @@ function diagnose(snapshot:Snapshot,rule:DailyRule,scope:Instrument,target:strin
       return check(ids("etf-option-profile-",true),"Compare options volume with open interest on the same date.",prior);
     case "fund-tone":case "market-tone":
       return check(ids("etf-news-tone-",true),"Verify the five-session news window and publisher counts.",prior,"metric");
-    case "fund-ratings":
-      return check(equities.map(f=>"etf-analyst-range-"+f.toLowerCase()),"Compare four analyst ratings from the forecast morning.",target,"metric");
+    case "fund-ratings":{
+      const names=equities.map(f=>"etf-analyst-range-"+f.toLowerCase());
+      const problem=check(names,"Compare four analyst ratings from the forecast morning.",target,"metric");
+      if(problem.state!=="review" || problem.sourceDate!==target) return problem;
+      const selected=index.get("etf-analyst-range-"+scope.toLowerCase());
+      if(selected?.series[0]?.value!==0)return problem;
+      // Establish the actual four-fund comparison, including its timing,
+      // before reporting a tie. The rule itself still abstains.
+      try{
+        validateEtfEvidence(snapshot.signals.filter(s=>names.includes(s.id)),snapshot.cutoff);
+      }catch{return problem;}
+      return issue("review",scope+" and its peers have overlapping or touching rating ranges. The comparison has no direction.",target);
+    }
     case "market-targets":
       return check(["issuer-price-target-breadth"],"Compare five companies with stable analyst counts.",prior,"metric");
     case "fund-fed":case "market-fed":

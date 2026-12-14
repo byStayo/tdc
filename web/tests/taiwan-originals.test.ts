@@ -5,6 +5,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { collectTaiwanForPublication, TWSE_SERIES, twseURL } from "../lib/consensus/taiwan.ts";
+import {verifyCollectedSources} from "../lib/consensus/history.ts";
+import type {Snapshot} from "../lib/consensus/types.ts";
 import { extractTaiwanReturn, verifyTaiwanOriginal } from "../lib/consensus/taiwan-originals.ts";
 
 const at = "2026-11-04T06:00:00.000Z", directory = ".consensus/private-twse-taiex-return/v1";
@@ -86,6 +88,9 @@ test("replay rejects changed series, licence, clock, cohort, receipt metadata an
     const file = join(dir, (await readdir(dir))[0]);
     const original = JSON.parse(await readFile(file, "utf8"));
     assert.equal(original.url, url);
+    const draft:Snapshot={...issued,schemaVersion:1,issuedAt:at,id:at.replace(/[:.]/g,"-"),
+      engineVersion:"consensus-rules-2.0.0",origin:"prospective",catalysts:[],collectionErrors:[],sourcesAttempted:1};
+    await verifyCollectedSources(root,draft);
     for (const altered of [
       { ...original, url: twseURL(TWSE_SERIES[0]) },
       { ...original, receivedAt: "2026-11-04T05:59:00.000Z" },
@@ -95,7 +100,54 @@ test("replay rejects changed series, licence, clock, cohort, receipt metadata an
     ]) {
       await writeFile(file, JSON.stringify(altered));
       assert.equal(await verifyTaiwanOriginal(root, issued, "DIA"), false);
+      await assert.rejects(verifyCollectedSources(root,draft),/Taiwan daily return/);
       assert.deepEqual(JSON.parse(await readFile(file, "utf8")), altered);
     }
+  });
+});
+
+import { SourceChallengeError, SourceTransportError } from "../lib/consensus/source-failure.ts";
+
+test("a broken public Taiwan connection retries the same URL once and retains the successful clock for every equity",async()=>{
+  await isolated(async root=>{
+    const text=JSON.stringify(rows), sha256=createHash("sha256").update(text).digest("hex");
+    const requests:string[]=[];
+    const signals=await collectTaiwanForPublication(async request=>{
+      if(request!==url)throw Error("Other feeds unavailable");
+      requests.push(request);
+      if(requests.length===1)throw new SourceTransportError("Source connection interrupted");
+      return {text,sha256,retrievedAt:at};
+    },()=>at,root);
+    assert.deepEqual(requests,[url,url]);
+    const snapshot={cutoff:at,signals};
+    for(const fund of ["MARKET","SPY","QQQ","IWM","DIA"] as const) {
+      assert.equal(extractTaiwanReturn(snapshot,fund)?.receivedAt,at);
+      assert.ok(await verifyTaiwanOriginal(root,snapshot,fund));
+    }
+    assert.equal(await verifyTaiwanOriginal(root,snapshot,"TLT"),false);
+  });
+});
+
+test("an interrupted retry, a response, a challenge or bad data cannot trigger more reads", async()=>{
+  await isolated(async root=>{
+    for(const [failure,count] of [
+      [new SourceTransportError("Source connection failed"),2],
+      [new SourceTransportError("Source HTTP 429"),1],
+      [new SourceChallengeError("Access challenge"),1],
+      [new Error("Invalid OHLC response"),1],
+      [null,1],
+    ] as const) {
+      let attempts=0;
+      const signals=await collectTaiwanForPublication(async request=>{
+        if(request!==url)throw Error("Other feeds unavailable");
+        attempts++;
+        if(failure)throw failure;
+        return {text:"{}",retrievedAt:at,sha256:createHash("sha256").update("{}").digest("hex")};
+      },()=>at,root);
+      assert.equal(attempts,count);
+      assert.equal(extractTaiwanReturn({signals,cutoff:at},"SPY"),null);
+      assert.equal(await verifyTaiwanOriginal(root,{signals,cutoff:at},"SPY"),false);
+    }
+    assert.deepEqual(await readdir(root),[]);
   });
 });

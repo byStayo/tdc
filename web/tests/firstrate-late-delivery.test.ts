@@ -5,6 +5,7 @@ import { join } from "node:path";
 import test, { type TestContext } from "node:test";
 import { exchangeSession, exchangeSessions } from "../lib/consensus/exchange-calendar.ts";
 import { FIRST_RATE_SYMBOLS, confirmFirstRateHoldingPeriods, loadFirstRateTechnicals, prepareFirstRate } from "../lib/consensus/firstrate.ts";
+import {verifySessionOriginals} from "../lib/consensus/session-signals.ts";
 import { missingFirstRateWindows } from "../lib/consensus/firstrate-holding-periods.ts";
 import { writeHourlyFixtures } from "./fixtures/firstrate-hourly-controls.ts";
 import { digest } from "../lib/consensus/history.ts";
@@ -214,6 +215,13 @@ test("a legacy price archive gains weekly eligibility only at its independent re
   const warnings: string[] = [];
   assert.deepEqual((await defaultEvaluationPrices(root, reviewedAt, message => warnings.push(message))).map(p => p.instrument), ["SPY", "QQQ", "IWM"]);
   assert.ok(warnings.some(message => message.includes("DIA withheld")));
+  await assert.rejects(loadFirstRateTechnicals(root,reviewedAt));
+  const siblings=await loadFirstRateTechnicals(root,reviewedAt,warning=>warnings.push(warning));
+  assert.deepEqual(siblings.map(s=>s.instruments[0]),["SPY","QQQ","IWM"]);
+  await verifySessionOriginals(root,siblings,reviewedAt);
+  const changed=structuredClone(siblings);
+  changed[0].metrics[0].value++;
+  await assert.rejects(verifySessionOriginals(root,changed,reviewedAt),/FirstRate technical/);
 });
 
 test("a rolling control cannot hide an earlier accepted prefix or move its review clock back",async t=>{

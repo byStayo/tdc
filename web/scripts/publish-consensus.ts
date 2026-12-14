@@ -72,7 +72,7 @@ import { loadTltAuctionTrend } from "../lib/consensus/tlt-auction-source.ts";
 import { TLT_AUCTION_TREND } from "../lib/consensus/tlt-auction-trend.ts";
 import { pendingSettledTltInputs, TLT_CLOSE_ID } from "../lib/consensus/tlt-close-signal.ts";
 import { refreshTaiwan } from "../lib/consensus/taiwan.ts";
-import { digest, publishCollectedSnapshot, publishSnapshot } from "../lib/consensus/history.ts";
+import { digest, publishCollectedSnapshot } from "../lib/consensus/history.ts";
 import { forecastSnapshot, permitsModelInputs } from "../lib/consensus/model.ts";
 import { freezeConsensus } from "../lib/consensus/as-issued.ts";
 import { effectiveStatus } from "../lib/consensus/engine.ts";
@@ -159,7 +159,7 @@ if (updateSessions) {
     .catch((error: Error) => { console.warn("ETF ranges unavailable.", error.message); return undefined; });
   if (ranges) snapshot.regularSessionRanges = ranges;
   else delete snapshot.regularSessionRanges;
-  const readings = await loadFirstRateTechnicals(root, snapshot.cutoff).catch((error: Error) => {
+  const readings = await loadFirstRateTechnicals(root, snapshot.cutoff, message=>console.warn(message)).catch((error: Error) => {
     console.error(`FirstRate technical observations unavailable: ${error.message}`);
     return [];
   });
@@ -414,7 +414,7 @@ snapshot.forecasts = forecastSnapshot(snapshot, registry.models.filter(model =>
 await durableJSON(draftPath, snapshot);
 const available = snapshot.signals.filter(signal => effectiveStatus(signal, snapshot.cutoff) === "available").length;
 if (process.argv.includes("--publish")) {
-  const result = await publishSnapshot(root, snapshot);
+  const result = await publishCollectedSnapshot(root, snapshot, digest(snapshot), previous?.id ?? null);
   console.log(
     JSON.stringify({
       ...result,

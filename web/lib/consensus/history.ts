@@ -634,24 +634,190 @@ async function reconcilePublication(root: string): Promise<{ current: Snapshot |
 
 export type PublicationStep = "archive" | "index" | "current";
 export const COLLECTION_REVIEW_MS = 4 * 3600000;
+/** Replay the same original deliveries during read-only review and again
+ * with the publication lock held. Include neutral and contextual evidence. */
+export async function verifyCollectedSources(root: string, snapshot: Snapshot) {
+  for (const signal of snapshot.signals) if (signal.twseMonthStart) {
+    const { verifyTaiwanTurn } = await import("./taiwan-month-source.ts");
+    await verifyTaiwanTurn(root, signal, snapshot.cutoff);
+  }
+  // A regular intramonth TAIEX reading can supply eight daily comparisons
+  // even before the first approval. Recheck it while the lock is held.
+  const twse=snapshot.signals.find(s=>s.id==="twse-taiex-return");
+  if(twse && !twse.twseMonthStart && twse.status==="available" && twse.series.length>=2 &&
+    twse.collectionNote===undefined && twse.failureKind===undefined &&
+    twse.source.observedAt && twse.source.observedAt===nextRuleTarget(snapshot.issuedAt)){
+    const {verifyTaiwanOriginal}=await import("./taiwan-originals.ts");
+    if(!await verifyTaiwanOriginal(root,snapshot,"MARKET"))
+      throw Error("The Taiwan daily return differs from its original delivery");
+  }
+  await verifySessionOriginals(root, snapshot.signals, snapshot.cutoff);
+  if(snapshot.signals.some(s=>s.id==="sec-private-equity-assets"&&s.status==="available")){
+    const {verifySecFundReport}=await import("./private-fund-report.ts");
+    await verifySecFundReport(root,snapshot.signals,snapshot.cutoff);
+  }
+  if(snapshot.signals.some(s=>s.id.startsWith(CHART_PREFIX)||hasProfiles(s)||isMove(s))){
+    const {verifyChartAndOptionOriginals}=await import("./etf-move-source.ts");
+    await verifyChartAndOptionOriginals(root,snapshot.signals,snapshot.cutoff);
+  }
+  if(snapshot.signals.some(s=>s.id===twEquityId || s.id===twBondId)){
+    const {verifyTwInstitutionOriginals}=await import("./tw-institution-source.ts");
+    validateTwInstitutions(snapshot.signals,snapshot.issuedAt);
+    await verifyTwInstitutionOriginals(root,snapshot.signals,snapshot.cutoff);
+  }
+  if(snapshot.signals.some(s=>s.id===FOREIGN_DURATION_ID)){
+    const {verifyForeignDurationOriginals}=await import("./foreign-duration-source.ts");
+    validateForeignDuration(snapshot.signals,snapshot.issuedAt);
+    await verifyForeignDurationOriginals(root,snapshot.signals,snapshot.cutoff);
+  }
+  if(snapshot.signals.some(s=>s.id===repoUseId)){
+    const {verifyRepoUseOriginal}=await import("./repo-use-source.ts");
+    await verifyRepoUseOriginal(root,snapshot.signals,snapshot.cutoff);
+  }
+  await verifyOptionInterest(root,snapshot.signals,snapshot.cutoff);
+  await verifyOptionPrints(root,snapshot.signals,snapshot.cutoff);
+  await verifyGdeltWindow(root,snapshot);
+  if(snapshot.signals.some(s=>s.futuresAccounts)){
+    const {verifyFuturesAccounts}=await import("./futures-source.ts");
+    await verifyFuturesAccounts(root,snapshot.signals,snapshot.cutoff);
+  }
+  if (snapshot.signals.some(s=>s.id===MANAGER_FUNDS_ID)) {
+    const { verifyManagerOriginals } = await import("./manager-source.ts");
+    validateManagerFunds(snapshot.signals, snapshot.issuedAt);
+    await verifyManagerOriginals(root, snapshot.signals, snapshot.cutoff);
+  }
+  if(snapshot.signals.some(s=>s.id===JOLTS_ID)){
+    const {verifyJoltsOriginals}=await import("./jolts-source.ts");
+    validateJolts(snapshot.signals,snapshot.issuedAt);
+    await verifyJoltsOriginals(root,snapshot.signals,snapshot.cutoff);
+  }
+  if(snapshot.signals.some(s=>s.id===FED_PROJECTIONS)){
+    const {verifyProjectionOriginals}=await import("./fed-projections-source.ts");
+    validateProjections(snapshot.signals,snapshot.issuedAt);
+    await verifyProjectionOriginals(root,snapshot.signals,snapshot.cutoff);
+  }
+  if(snapshot.signals.some(s=>s.id===REAL_YIELDS_ID)){
+    const {verifyRealYieldOriginals}=await import("./treasury-real-yields-source.ts");
+    await verifyRealYieldOriginals(root,snapshot.signals,snapshot.cutoff);
+  }
+  if(snapshot.signals.some(s=>s.id===DANISH_ID)){
+    const {verifyDanishHouseholdOriginals}=await import("./danish-household-source.ts");
+    await verifyDanishHouseholdOriginals(root,snapshot.signals,snapshot.cutoff);
+  }
+  if(snapshot.signals.some(s=>s.id===savingsId)){
+    const {verifySavingsOriginals}=await import("./treasury-savings-source.ts");
+    await verifySavingsOriginals(root,snapshot.signals,snapshot.cutoff);
+  }
+  if(snapshot.signals.some(s=>s.id===listedIncomeId)){
+    const {verifyListedIncomeOriginals}=await import("./listed-income-source.ts");
+    await verifyListedIncomeOriginals(root,snapshot.signals,snapshot.cutoff);
+  }
+  if(snapshot.signals.some(s=>s.id===iwmStatementId)){
+    const {verifyIwmStatements}=await import("./iwm-statement-source.ts");
+    await verifyIwmStatements(root,snapshot.signals,snapshot.cutoff);
+  }
+  if(snapshot.signals.some(s=>s.id===iwmEarningsId)){
+    const {verifyIwmEarningsOriginals}=await import("./iwm-earnings-source.ts");
+    await verifyIwmEarningsOriginals(root,snapshot.signals,snapshot.cutoff);
+  }
+  if (snapshot.signals.some(s=>s.id===DEALER_OUTLOOK)) {
+    const {verifyDealerOriginals}=await import("./dealer-auction-source.ts");
+    validateDealerOutlook(snapshot.signals,snapshot.issuedAt);
+    await verifyDealerOriginals(root,snapshot.signals,snapshot.cutoff);
+  }
+  if (snapshot.signals.some(s=>s.id===BUYBACK_ID)) {
+    const {verifyBuybackOriginals}=await import("./treasury-buybacks-source.ts");
+    validateBuyback(snapshot.signals,snapshot.issuedAt);
+    await verifyBuybackOriginals(root,snapshot.signals,snapshot.cutoff);
+  }
+  if (snapshot.signals.some(s=>s.id===DEALER_POLICY)) {
+    await verifyDealerPolicy(root,snapshot.signals,snapshot.cutoff);
+  }
+  if (snapshot.signals.some(s=>s.id===JGB_ID)) {
+    const {verifyJapanOriginals}=await import("./japan-long-bonds-source.ts");
+    validateJapanLongBonds(snapshot.signals,snapshot.issuedAt);
+    await verifyJapanOriginals(root,snapshot.signals,snapshot.cutoff);
+  }
+  if (snapshot.signals.some(s=>s.id===MARGIN_ID)) {
+    const {verifyIssuerMargin}=await import("./issuer-margin-source.ts");
+    validateIssuerMargin(snapshot.signals,snapshot.issuedAt);
+    await verifyIssuerMargin(root,snapshot.signals,snapshot.cutoff);
+  }
+  if (snapshot.signals.some(isFundReport)) {
+    const {verifyFundReportOriginals}=await import("./fund-report-source.ts");
+    await verifyFundReportOriginals(root,snapshot.signals,snapshot.cutoff);
+  }
+  if (snapshot.signals.some(etfEvidence)) {
+    const {verifyEtfOriginals}=await import("./etf-evidence-source.ts");
+    await verifyEtfOriginals(root,snapshot.signals,snapshot.cutoff);
+  }
+  if (snapshot.signals.some(s=>s.id===RETAIL_AUCTION_ID)) {
+    const { verifyRetailSource } = await import("./treasury-retail-source.ts");
+    await verifyRetailSource(root,snapshot.signals,snapshot.cutoff);
+  }
+  if (snapshot.signals.some(s=>s.id===WHOLESALE_ID)) {
+    const { verifyWholesale } = await import("./wholesale-source.ts");
+    await verifyWholesale(root,snapshot.signals,snapshot.cutoff);
+  }
+  if (snapshot.signals.some(s => isIssuerObservation(s.id))) {
+    const { verifyIssuerAnalystOriginals } = await import("./issuer-analyst-source.ts");
+    await verifyIssuerAnalystOriginals(root,snapshot);
+    const { verifyHoldingTargets } = await import("./holding-target-source.ts");
+    await verifyHoldingTargets(root,snapshot);
+  }
+  if (snapshot.signals.some(s => s.id === INTERNATIONAL_ID)) {
+    const { verifyInternationalOriginals } = await import("./international-equity-source.ts");
+    await verifyInternationalOriginals(root, snapshot.signals, snapshot.cutoff);
+  }
+  if (snapshot.signals.some(s => s.id===TLT_AUCTION_TREND)) {
+    const { verifyTltAuctionOriginals } = await import("./tlt-auction-source.ts");
+    await verifyTltAuctionOriginals(root,snapshot.signals,snapshot.cutoff);
+    if (snapshot.tltCurrencyEffect) {
+      const {verifyCurrencyOriginal}=await import("./tlt-currency-source.ts");
+      await verifyCurrencyOriginal(root,snapshot);
+    }
+  }
+  if (snapshot.signals.some(signal => signal.eventOdds)) {
+    const { verifyOddsOriginals } = await import("./event-odds-source.ts");
+    await verifyOddsOriginals(root, snapshot);
+  }
+}
+
+function assertCollectionWindow(draft: Snapshot, at: string, startedAt: string) {
+  if (!instant(at) || !instant(draft.cutoff) || !instant(draft.issuedAt) ||
+      draft.cutoff > draft.issuedAt || at < draft.issuedAt || at < startedAt ||
+      Date.parse(at) - Date.parse(draft.cutoff) > COLLECTION_REVIEW_MS)
+    throw new Error("Publication requires a recent reviewed collection");
+  const target = nextRuleTarget(draft.cutoff);
+  if (!target || nextRuleTarget(at) !== target)
+    throw new Error("The issue window closed or the next opening is unverified. Collect a new draft.");
+}
+
 export async function publishCollectedSnapshot(
   root: string,
   draft: Snapshot,
   expectedHash: string,
   expectedCurrentId: string | null,
-  issuedAt = new Date().toISOString(),
+  clock: () => string = () => new Date().toISOString(),
 ) {
   if (digest(draft) !== expectedHash) throw new Error("Reviewed collection hash changed");
-  if (!instant(issuedAt) || !instant(draft.cutoff) || draft.issuedAt > issuedAt ||
-      draft.cutoff > issuedAt || Date.parse(issuedAt) - Date.parse(draft.cutoff) > COLLECTION_REVIEW_MS)
-    throw new Error("Publication requires a recent reviewed collection");
-  return publishSnapshot(root, { ...draft, issuedAt, id: issuedAt.replace(/[:.]/g, "-") }, { expectedCurrentId });
+  const issuedAt = clock();
+  assertCollectionWindow(draft, issuedAt, issuedAt);
+  return publishSnapshot(root, { ...draft, issuedAt, id: issuedAt.replace(/[:.]/g, "-") }, {
+    expectedCurrentId,
+    // Acquiring the lock and rechecking local originals can cross the bell.
+    beforeArchive: () => assertCollectionWindow(draft, clock(), issuedAt),
+  });
 }
 
 export async function publishSnapshot(
   root: string,
   snapshot: Snapshot,
-  options: { afterStep?: (step: PublicationStep) => void | Promise<void>; expectedCurrentId?: string | null } = {},
+  options: {
+    afterStep?: (step: PublicationStep) => void | Promise<void>;
+    expectedCurrentId?: string | null;
+    beforeArchive?: () => void;
+  } = {},
 ): Promise<{ changed: boolean; id: string; sha256: string }> {
   validateSnapshot(snapshot);
   checkReferenceRights(snapshot.signals,snapshot.issuedAt);
@@ -666,140 +832,7 @@ export async function publishSnapshot(
     // approval can have landed while this process was collecting V2 inputs.
     const { verifyRulePublication }=await import("./daily-rule-review.ts");
     await verifyRulePublication(root,snapshot);
-    for (const signal of snapshot.signals) if (signal.twseMonthStart) {
-      const { verifyTaiwanTurn } = await import("./taiwan-month-source.ts");
-      await verifyTaiwanTurn(root, signal, snapshot.cutoff);
-    }
-    await verifySessionOriginals(root, snapshot.signals, snapshot.cutoff);
-    if(snapshot.signals.some(s=>s.id==="sec-private-equity-assets"&&s.status==="available")){
-      const {verifySecFundReport}=await import("./private-fund-report.ts");
-      await verifySecFundReport(root,snapshot.signals,snapshot.cutoff);
-    }
-    if(snapshot.signals.some(s=>s.id.startsWith(CHART_PREFIX)||hasProfiles(s)||isMove(s))){
-      const {verifyChartAndOptionOriginals}=await import("./etf-move-source.ts");
-      await verifyChartAndOptionOriginals(root,snapshot.signals,snapshot.cutoff);
-    }
-    if(snapshot.signals.some(s=>s.id===twEquityId || s.id===twBondId)){
-      const {verifyTwInstitutionOriginals}=await import("./tw-institution-source.ts");
-      validateTwInstitutions(snapshot.signals,snapshot.issuedAt);
-      await verifyTwInstitutionOriginals(root,snapshot.signals,snapshot.cutoff);
-    }
-    if(snapshot.signals.some(s=>s.id===FOREIGN_DURATION_ID)){
-      const {verifyForeignDurationOriginals}=await import("./foreign-duration-source.ts");
-      validateForeignDuration(snapshot.signals,snapshot.issuedAt);
-      await verifyForeignDurationOriginals(root,snapshot.signals,snapshot.cutoff);
-    }
-    if(snapshot.signals.some(s=>s.id===repoUseId)){
-      const {verifyRepoUseOriginal}=await import("./repo-use-source.ts");
-      await verifyRepoUseOriginal(root,snapshot.signals,snapshot.cutoff);
-    }
-    await verifyOptionInterest(root,snapshot.signals,snapshot.cutoff);
-    await verifyOptionPrints(root,snapshot.signals,snapshot.cutoff);
-    await verifyGdeltWindow(root,snapshot);
-    if(snapshot.signals.some(s=>s.futuresAccounts)){
-      const {verifyFuturesAccounts}=await import("./futures-source.ts");
-      await verifyFuturesAccounts(root,snapshot.signals,snapshot.cutoff);
-    }
-    if (snapshot.signals.some(s=>s.id===MANAGER_FUNDS_ID)) {
-      const { verifyManagerOriginals } = await import("./manager-source.ts");
-      validateManagerFunds(snapshot.signals, snapshot.issuedAt);
-      await verifyManagerOriginals(root, snapshot.signals, snapshot.cutoff);
-    }
-    if(snapshot.signals.some(s=>s.id===JOLTS_ID)){
-      const {verifyJoltsOriginals}=await import("./jolts-source.ts");
-      validateJolts(snapshot.signals,snapshot.issuedAt);
-      await verifyJoltsOriginals(root,snapshot.signals,snapshot.cutoff);
-    }
-    if(snapshot.signals.some(s=>s.id===FED_PROJECTIONS)){
-      const {verifyProjectionOriginals}=await import("./fed-projections-source.ts");
-      validateProjections(snapshot.signals,snapshot.issuedAt);
-      await verifyProjectionOriginals(root,snapshot.signals,snapshot.cutoff);
-    }
-    if(snapshot.signals.some(s=>s.id===REAL_YIELDS_ID)){
-      const {verifyRealYieldOriginals}=await import("./treasury-real-yields-source.ts");
-      await verifyRealYieldOriginals(root,snapshot.signals,snapshot.cutoff);
-    }
-    if(snapshot.signals.some(s=>s.id===DANISH_ID)){
-      const {verifyDanishHouseholdOriginals}=await import("./danish-household-source.ts");
-      await verifyDanishHouseholdOriginals(root,snapshot.signals,snapshot.cutoff);
-    }
-    if(snapshot.signals.some(s=>s.id===savingsId)){
-      const {verifySavingsOriginals}=await import("./treasury-savings-source.ts");
-      await verifySavingsOriginals(root,snapshot.signals,snapshot.cutoff);
-    }
-    if(snapshot.signals.some(s=>s.id===listedIncomeId)){
-      const {verifyListedIncomeOriginals}=await import("./listed-income-source.ts");
-      await verifyListedIncomeOriginals(root,snapshot.signals,snapshot.cutoff);
-    }
-    if(snapshot.signals.some(s=>s.id===iwmStatementId)){
-      const {verifyIwmStatements}=await import("./iwm-statement-source.ts");
-      await verifyIwmStatements(root,snapshot.signals,snapshot.cutoff);
-    }
-    if(snapshot.signals.some(s=>s.id===iwmEarningsId)){
-      const {verifyIwmEarningsOriginals}=await import("./iwm-earnings-source.ts");
-      await verifyIwmEarningsOriginals(root,snapshot.signals,snapshot.cutoff);
-    }
-    if (snapshot.signals.some(s=>s.id===DEALER_OUTLOOK)) {
-      const {verifyDealerOriginals}=await import("./dealer-auction-source.ts");
-      validateDealerOutlook(snapshot.signals,snapshot.issuedAt);
-      await verifyDealerOriginals(root,snapshot.signals,snapshot.cutoff);
-    }
-    if (snapshot.signals.some(s=>s.id===BUYBACK_ID)) {
-      const {verifyBuybackOriginals}=await import("./treasury-buybacks-source.ts");
-      validateBuyback(snapshot.signals,snapshot.issuedAt);
-      await verifyBuybackOriginals(root,snapshot.signals,snapshot.cutoff);
-    }
-    if (snapshot.signals.some(s=>s.id===DEALER_POLICY)) {
-      await verifyDealerPolicy(root,snapshot.signals,snapshot.cutoff);
-    }
-    if (snapshot.signals.some(s=>s.id===JGB_ID)) {
-      const {verifyJapanOriginals}=await import("./japan-long-bonds-source.ts");
-      validateJapanLongBonds(snapshot.signals,snapshot.issuedAt);
-      await verifyJapanOriginals(root,snapshot.signals,snapshot.cutoff);
-    }
-    if (snapshot.signals.some(s=>s.id===MARGIN_ID)) {
-      const {verifyIssuerMargin}=await import("./issuer-margin-source.ts");
-      validateIssuerMargin(snapshot.signals,snapshot.issuedAt);
-      await verifyIssuerMargin(root,snapshot.signals,snapshot.cutoff);
-    }
-    if (snapshot.signals.some(isFundReport)) {
-      const {verifyFundReportOriginals}=await import("./fund-report-source.ts");
-      await verifyFundReportOriginals(root,snapshot.signals,snapshot.cutoff);
-    }
-    if (snapshot.signals.some(etfEvidence)) {
-      const {verifyEtfOriginals}=await import("./etf-evidence-source.ts");
-      await verifyEtfOriginals(root,snapshot.signals,snapshot.cutoff);
-    }
-    if (snapshot.signals.some(s=>s.id===RETAIL_AUCTION_ID)) {
-      const { verifyRetailSource } = await import("./treasury-retail-source.ts");
-      await verifyRetailSource(root,snapshot.signals,snapshot.cutoff);
-    }
-    if (snapshot.signals.some(s=>s.id===WHOLESALE_ID)) {
-      const { verifyWholesale } = await import("./wholesale-source.ts");
-      await verifyWholesale(root,snapshot.signals,snapshot.cutoff);
-    }
-    if (snapshot.signals.some(s => isIssuerObservation(s.id))) {
-      const { verifyIssuerAnalystOriginals } = await import("./issuer-analyst-source.ts");
-      await verifyIssuerAnalystOriginals(root,snapshot);
-      const { verifyHoldingTargets } = await import("./holding-target-source.ts");
-      await verifyHoldingTargets(root,snapshot);
-    }
-    if (snapshot.signals.some(s => s.id === INTERNATIONAL_ID)) {
-      const { verifyInternationalOriginals } = await import("./international-equity-source.ts");
-      await verifyInternationalOriginals(root, snapshot.signals, snapshot.cutoff);
-    }
-    if (snapshot.signals.some(s => s.id===TLT_AUCTION_TREND)) {
-      const { verifyTltAuctionOriginals } = await import("./tlt-auction-source.ts");
-      await verifyTltAuctionOriginals(root,snapshot.signals,snapshot.cutoff);
-      if (snapshot.tltCurrencyEffect) {
-        const {verifyCurrencyOriginal}=await import("./tlt-currency-source.ts");
-        await verifyCurrencyOriginal(root,snapshot);
-      }
-    }
-    if (snapshot.signals.some(signal => signal.eventOdds)) {
-      const { verifyOddsOriginals } = await import("./event-odds-source.ts");
-      await verifyOddsOriginals(root, snapshot);
-    }
+    await verifyCollectedSources(root, snapshot);
     const { current: prior, history: index } = await reconcilePublication(root);
     if (options.expectedCurrentId !== undefined && (prior?.id ?? null) !== options.expectedCurrentId)
       throw new Error("Current edition changed after collection; review a new draft");
@@ -823,6 +856,7 @@ export async function publishSnapshot(
       hash = digest(snapshot);
     if (index.some((entry) => entry.id === snapshot.id))
       throw new Error("Duplicate history entry");
+    options.beforeArchive?.();
     await durableJSON(path, snapshot, true);
     await options.afterStep?.("archive");
     await durableJSON(indexPath, [
