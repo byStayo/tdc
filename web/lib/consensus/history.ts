@@ -655,6 +655,10 @@ export async function verifyCollectedSources(root: string, snapshot: Snapshot) {
     const { verifyTaiwanTurn } = await import("./taiwan-month-source.ts");
     await verifyTaiwanTurn(root, signal, snapshot.cutoff);
   }
+  if (snapshot.signals.some(s => s.id === "twse-taiex-return" || s.id === "twse-taiex-price")) {
+    const { verifyTaiwanClose } = await import("./taiwan-close-source.ts");
+    await verifyTaiwanClose(root, snapshot.signals, snapshot.cutoff);
+  }
   // A regular intramonth TAIEX reading can supply eight daily comparisons
   // even before the first approval. Recheck it while the lock is held.
   const twse=snapshot.signals.find(s=>s.id==="twse-taiex-return");

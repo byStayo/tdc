@@ -68,7 +68,7 @@ export function safeURL(input: string): string {
     (url.hostname === "fiscaldata.treasury.gov" &&
       !/^https:\/\/fiscaldata\.treasury\.gov\/static-data\/published-reports\/dts\/DailyTreasuryStatement_20\d{6}\.pdf$/.test(url.href) &&
       !/^https:\/\/fiscaldata\.treasury\.gov\/static-data\/published-reports\/buybacks\/(?:announcement\/BBA|result\/BBR)_\d{14}\.xml$/.test(url.href)) ||
-    (url.hostname === "www.twse.com.tw" && !/^https:\/\/www\.twse\.com\.tw\/(?:indicesReport\/MFI94U\?response=open_data&date=\d{6}01|exchangeReport\/MI_INDEX\?(?:response=open_data&date=\d{8}|date=\d{8}&type=IND&response=json)|holidaySchedule\/holidaySchedule\?response=open_data&date=\d{4}0101)$/.test(url.href)) ||
+    (url.hostname === "www.twse.com.tw" && !/^https:\/\/www\.twse\.com\.tw\/(?:indicesReport\/(?:MFI94U|MI_5MINS_HIST)\?response=open_data&date=\d{6}01|exchangeReport\/MI_INDEX\?(?:response=open_data&date=\d{8}|date=\d{8}&type=IND&response=json)|holidaySchedule\/holidaySchedule\?response=open_data&date=\d{4}0101)$/.test(url.href)) ||
     url.username ||
     url.password ||
     url.port ||

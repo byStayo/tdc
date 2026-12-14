@@ -79,6 +79,7 @@ import {attachCurrencyEffect,selectTltTrend} from "../lib/consensus/tlt-currency
 import { loadTltAuctionTrend } from "../lib/consensus/tlt-auction-source.ts";
 import { TLT_AUCTION_TREND } from "../lib/consensus/tlt-auction-trend.ts";
 import { pendingSettledTltInputs, TLT_CLOSE_ID } from "../lib/consensus/tlt-close-signal.ts";
+import { verifyTaiwanClose } from "../lib/consensus/taiwan-close-source.ts";
 import { refreshTaiwan } from "../lib/consensus/taiwan.ts";
 import { digest, publishCollectedSnapshot } from "../lib/consensus/history.ts";
 import { forecastSnapshot, permitsModelInputs } from "../lib/consensus/model.ts";
@@ -454,6 +455,7 @@ snapshot.evaluationAnchors = reservationAnchors(reservations);
 for (const model of registry.models) await validateActiveModelTree(root, model, reservations);
 snapshot.forecasts = forecastSnapshot(snapshot, registry.models.filter(model =>
   permitsModelInputs(snapshot, model.instrument, model.horizon)));
+const taiwanCloseCheck = await verifyTaiwanClose(root, snapshot.signals, snapshot.cutoff);
 await durableJSON(draftPath, snapshot);
 const available = snapshot.signals.filter(signal => effectiveStatus(signal, snapshot.cutoff) === "available").length;
 if (process.argv.includes("--publish")) {
@@ -469,6 +471,7 @@ if (process.argv.includes("--publish")) {
   console.log(
     JSON.stringify({
       draft: ".consensus/last-collection.json",
+      taiwanCloseCheck,
       ...(treasuryPacket ? { preparedTreasury: treasuryDocuments ? "replayed-original" : "independently-collected" } : {}),
       regularComparisons: snapshot.regularComparisons?.map(r => r.fund) ?? [],
       regularSessionRanges: snapshot.regularSessionRanges?.rows.map(row => ({

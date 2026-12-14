@@ -7,6 +7,7 @@ import { durableJSON } from "../lib/publication-storage.ts";
 import { digest } from "../lib/consensus/history.ts";
 import { TREASURY_CURVE_ID } from "../lib/treasury-curve-editorial.ts";
 import { completedListingWindow, reviewListingWindow } from "../lib/consensus/listing-comparison.ts";
+import { prepareTaiwanClose, TaiwanCloseConflict } from "../lib/consensus/taiwan-close-source.ts";
 import {collectTwInstitutions} from "../lib/consensus/tw-institution-source.ts";
 import {collectRealYields} from "../lib/consensus/treasury-real-yields-source.ts";
 import { prepareMorningTape } from "../lib/consensus/morning-tape-source.ts";
@@ -79,6 +80,9 @@ const projectionsJob=collectProjections(PROJECT_ROOT)
   .catch(()=>({status:"fed_projections_unavailable"}));
 const dealerJob=collectDealerOutlook(PROJECT_ROOT).catch(()=>({status:"dealer_outlook_unavailable"}));
 const buybackJob=collectBuybacks(PROJECT_ROOT).catch(()=>({status:"treasury_buybacks_unavailable"}));
+// Settle all background jobs before reporting a conflicting dated record.
+const taiwanCloseJob=prepareTaiwanClose(PROJECT_ROOT).catch(error=>
+  error instanceof TaiwanCloseConflict ? error : {status:"taiwan_close_unconfirmed"});
 const twInstitutionsJob=collectTwInstitutions(PROJECT_ROOT).catch(()=>({status:"taiwan_institutions_unavailable"}));
 const realYieldsJob=collectRealYields(PROJECT_ROOT).then(s=>({status:"verified",observedAt:s.source.observedAt}))
   .catch(()=>({status:"treasury_curve_comparison_unavailable"}));
@@ -194,6 +198,8 @@ try {
   // first so a slower source cannot miss its own publication window.
   const [wholesaleMarketOrders,treasuryBuybacks,japanLongYields,dealerOutlook,germanLongYields,savingsPurchases,twInstitutions,euroPrivateEquity,irishHouseholds,danishHouseholds,realYields,projections,jolts]=await Promise.all(
     [wholesaleJob,buybackJob,japanLongJob,dealerJob,foreignDurationJob,savingsJob,twInstitutionsJob,euroEquityJob,irishJob,danishJob,realYieldsJob,projectionsJob,joltsJob]);
+  const taiwanClose = await taiwanCloseJob;
+  if (taiwanClose instanceof TaiwanCloseConflict) throw taiwanClose;
   const curve = evidence.sources.find(source => source.id === TREASURY_CURVE_ID && source.status === "ok");
   const consensus = await collect("publish-consensus.ts", curve ? ["--prepared-treasury", basename(output), digest(evidence)] : []);
   const issuerRevenue = await collect("research-issuer-revenue.ts", ["--collect-only"], 60_000)
@@ -256,6 +262,7 @@ try {
     danishHouseholds,
     savingsPurchases,
     twInstitutions,
+    taiwanClose,
     dealerOutlook,
     wholesaleMarketOrders,
     listingComparison,
@@ -275,6 +282,6 @@ try {
   throw error;
 } finally {
   rangeAbort.abort();
-  await Promise.all([morningJob, joltsJob, projectionsJob, rangeJob, tltPremarketJob, freeFeeds, analystJob, wholesaleJob, japanLongJob, buybackJob, dealerJob, foreignDurationJob,savingsJob,twInstitutionsJob,euroEquityJob,irishJob,danishJob,realYieldsJob]);
+  await Promise.all([taiwanCloseJob, morningJob, joltsJob, projectionsJob, rangeJob, tltPremarketJob, freeFeeds, analystJob, wholesaleJob, japanLongJob, buybackJob, dealerJob, foreignDurationJob,savingsJob,twInstitutionsJob,euroEquityJob,irishJob,danishJob,realYieldsJob]);
   await finishPublicationLock(release, failure);
 }
