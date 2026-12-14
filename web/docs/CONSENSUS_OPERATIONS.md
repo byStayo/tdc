@@ -130,6 +130,12 @@ The morning live verifier reopens the actual receipt and each trial after captur
 
 After the close, the check separates an absent daily outcome from a pending transaction or a settled price with no admitted trial. A reserved outcome can correctly remain excluded. An admitted comparison needs a committed record and the matching edition, engine and ETF in the public daily outcome index. A corrupt receipt, duplicate outcome identity or failed replay requires review.
 
+## Replaying the options and VIX futures comparison
+
+The [fixed comparison](HEDGE_POSITIONS.md) reuses the 195 mornings in the [futures study](FUTURES_ACCOUNTS.md). The original inputs were captured before the result code at `8a4f631` was run. Use `npm run consensus:research-hedges` on the publishing Mac to compare the saved observations, model fits, probabilities and decisions. Run `python3 -B scripts/verify-hedge-positions.py` for the independent reconstruction. Both paths work offline. The `--inputs` flag on the first command stops before prices. The `--seal` flag can recover missing model outputs only if they reproduce the original bytes. Missing primary records require recovery from the original capture. A later download has a different receipt.
+
+The owner board at `.consensus/private-research/study-progress.html#hedge-test` requires the three independently checked files. The controls use the same funds and dates. A hit counts an estimate above 50% when the close is above the open, or one at or below 50% otherwise. Positive bars mean lower probability error. Each side of the chart spans 0.02. Only TLT improved relative to the two original groups, by less than the prespecified 0.01. None passed. These results are private and contribute no days to daily qualification.
+
 ## Qualifying a new daily vote
 
 The private board and `consensus:daily-rules -- --status` compare the names of **all** saved events, witnesses and admissions, including earlier editions. A witness needs its event. An admission needs both. Any missing link withholds the affected counts and a new review until the original records are verified. The inspection reads no price or return for this check. Unwitnessed events remain excluded. `eligibleForReview` omits previously approved and retired scopes. The new-approval command also checks the inventory under the publication lock. A prior approval can wait for fresh data without consuming another review.

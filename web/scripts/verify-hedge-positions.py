@@ -153,8 +153,8 @@ def score(rows, result, detail):
 
 def verify():
     source, days, used = inputs()
-    report = json.loads(private(WORK/"comparison.json"))
-    detail = json.loads(private(WORK/"predictions.json"))
+    report = json.loads(private(WORK/"comparison.json","4583466220d4ab0dae3acd5007a9e5a1fd35df666ec8fff61f2e95d6d5e19d83"))
+    detail = json.loads(private(WORK/"predictions.json","ee0159d9aaafee7a0cf58195fb41a54c6ac00f2c2b4d3c490710f978073691e1"))
     check(report["manifest"] == source and report["eligibleForPromotion"] is False, "Wrong comparison scope")
     folder = BASE["DATA"] / "private-technical-momentum"
     source = BASE["SRC"]

@@ -44,3 +44,38 @@ test("only the ten frozen CFTC annual zip links are available to the research co
     "fut_fin_txt_2026.zip?a","fut_fin_txt_2026.zip#"])
     assert.throws(()=>safeURL(prefix+name));
 });
+
+import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { hedgeFolder } from "../lib/consensus/hedge-sources.ts";
+import { privateHedgeStatus, renderHedges } from "../lib/consensus/private-futures-status.ts";
+
+test("a partial or edited hedge comparison cannot enter the private chart", async () => {
+  const root = await mkdtemp(join(tmpdir(),"tdc-hedge-panel-"));
+  try {
+    assert.equal(renderHedges(await privateHedgeStatus(root)), "");
+    const dir = join(root,hedgeFolder);
+    await mkdir(dir,{recursive:true,mode:0o700});
+    assert.equal(await privateHedgeStatus(root),"review");
+    await writeFile(join(dir,"comparison.json"),'{"results":["untrusted"]}',{mode:0o600});
+    const html = renderHedges(await privateHedgeStatus(root));
+    assert.match(html,/id="hedge-test"/);
+    assert.match(html,/independent replay/);
+    assert.doesNotMatch(html,/untrusted|<details|Passed/);
+  } finally { await rm(root,{force:true,recursive:true}); }
+});
+
+test("a higher hit count alone cannot mark the probability comparison as passed", () => {
+  const control = (control:"reported"|"coin"|"prevalence") =>
+    ({control,brier:.25,gain:.004,lower:-.020,hits:18});
+  const html=renderHedges([{fund:"SPY",ties:0,hits:24,testUp:22,brier:.246,pass:false,
+    split:{train:117,validation:39,test:39,trainEnds:"",testStarts:"",testEnds:""},
+    controls:[control("reported"),control("coin"),control("prevalence")]}]);
+  assert.match(html,/24 of 39/);
+  assert.match(html,/got 18 right/);
+  assert.match(html,/0 \/ 1/);
+  assert.match(html,/did not exceed 0\.01/);
+  assert.match(html,/reached zero or below/);
+  assert.doesNotMatch(html,/coefficient/);
+});
