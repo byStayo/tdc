@@ -8,11 +8,11 @@ import { dailyRuleIds, type DailyRule } from "./daily-rule-protocol.ts";
 
 // Diagnostics only. No labels, source data, error text or study identities can
 // enter the core journal, the release manifest or the public archive here.
-export type IntakeStudy = (typeof publisherSecondaryStudies)[number]["name"] | DailyRule | "all" | "core" | "morning-hour";
+export type IntakeStudy = (typeof publisherSecondaryStudies)[number]["name"] | DailyRule | "all" | "core" | "morning-hour" | "target-revisions";
 type Study = IntakeStudy;
 const studies = {
   ...Object.fromEntries(dailyRuleIds.map(rule=>[rule,true])) as Record<DailyRule,true>,
-  all: true, core: true, retail: true, premarket: true, "morning-hour": true, "fund-flows": true, analysts: true,
+  all: true, core: true, retail: true, premarket: true, "morning-hour": true, "target-revisions": true, "fund-flows": true, analysts: true,
   institutions: true, international: true, events: true, "inflation-odds": true,
   "option-pressure": true, technicals: true, options: true, news: true, earnings: true,
 } satisfies Record<Study, true>;

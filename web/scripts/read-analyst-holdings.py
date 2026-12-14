@@ -41,7 +41,7 @@ def unique_positions(xml, identifiers):
     return [selected[code] for code in identifiers]
 
 
-def read(root, symbol, identifiers):
+def read(root, symbol, identifiers, *, as_of=None):
     if symbol not in ("IWM", "DIA"):
         raise ValueError("Unexpected fund")
     flow = runpy.run_path(str(Path(__file__).with_name("collect-sec-etf-flows.py")))
@@ -49,7 +49,7 @@ def read(root, symbol, identifiers):
     if directory.is_symlink() or not directory.is_dir():
         raise ValueError("Missing SEC archive")
     archive = directory / "v1"
-    receipt = flow["last_cached"](archive, symbol)
+    receipt = flow["last_cached"](archive, symbol, as_of=as_of)
     if receipt is None:
         raise ValueError("Missing SEC receipt")
     xml = flow["protected"](archive / symbol / receipt["accession"] / "filing.xml", 8_000_000)
@@ -59,4 +59,8 @@ def read(root, symbol, identifiers):
 
 
 if __name__ == "__main__":
-    print(json.dumps(read(Path(sys.argv[1]), sys.argv[2], sys.argv[3:]), allow_nan=False))
+    args = sys.argv[3:]
+    as_of = None
+    if args and args[0] == "--as-of":
+        as_of, args = args[1], args[2:]
+    print(json.dumps(read(Path(sys.argv[1]), sys.argv[2], args, as_of=as_of), allow_nan=False))

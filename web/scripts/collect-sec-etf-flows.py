@@ -323,7 +323,8 @@ def latest_from_sec(reader, symbol, inventories):
     return select_latest(inventories[fund.cik], fund, entries)
 
 
-def last_cached(root, symbol):
+def last_cached(root, symbol, *, as_of=None):
+    """Recreate the newest report available to a witnessed issue when replaying it."""
     directory = root / symbol
     if not directory.is_dir():
         return None
@@ -332,6 +333,11 @@ def last_cached(root, symbol):
         if path.is_symlink() or info.st_uid != os.getuid() or info.st_mode & 0o077:
             raise ValueError("Untrusted private SEC directory")
     rows = [read_receipt(path, symbol) for path in directory.iterdir() if ACCESSION.fullmatch(path.name)]
+    if as_of is not None:
+        ceiling = timestamp(as_of)
+        if ceiling > datetime.now(timezone.utc):
+            raise ValueError("An SEC replay cannot assume a future delivery")
+        rows = [row for row in rows if timestamp(row["verifiedAt"]) <= ceiling]
     if not rows:
         return None
     rows.sort(key=lambda row: (row["periodEnd"], row["acceptedAt"]), reverse=True)

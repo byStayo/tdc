@@ -131,14 +131,19 @@ export async function retainedMicrosoft(root:string,cutoff:string) {
   return saved.packet.originals[ANALYST_NAMES.indexOf("MSFT")];
 }
 
-export async function loadTargetBreadth(root:string,cutoff:string) {
+export async function readTargetSample(root:string,cutoff:string) {
   const {outputs,retrievedAt,sha256}=await load(root,"history",cutoff);
   const values=outputs.map(r=>{
     if (!("change" in r)) throw Error("Wrong issuer source");
     return r;
   });
   const count=(sign:number)=>values.filter(v=>v.change===sign).length;
-  return targetBreadth([count(1),count(-1),count(0)],values.map(r=>r.observedAt).sort().at(-1)!,{retrievedAt,sha256});
+  const clocks = values.map(r=>r.observedAt).sort();
+  return { firstObservedAt: clocks[0], signal: targetBreadth([count(1),count(-1),count(0)],clocks.at(-1)!,{retrievedAt,sha256}) };
+}
+
+export async function loadTargetBreadth(root:string,cutoff:string) {
+  return (await readTargetSample(root,cutoff)).signal;
 }
 
 // Microsoft uses calendar quarter ends. AMD, NVIDIA and Qualcomm use

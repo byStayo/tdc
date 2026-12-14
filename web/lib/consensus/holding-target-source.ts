@@ -42,8 +42,8 @@ const decode=(body:Buffer)=>new TextDecoder("utf-8",{fatal:true}).decode(body);
 // Parsing a full small-cap N-PORT can outlast a short HTTP deadline.
 // Keep the other collectors responsive and recheck all delivery clocks.
 const runHoldings = promisify(execFile);
-async function holdings(root:string,fund:SampleFund):Promise<Filing> {
-  const {stdout}=await runHoldings("python3",["-B",script,root,fund,...samples[fund].map(row=>row[2])],
+async function holdings(root:string,fund:SampleFund,asOf?:string):Promise<Filing> {
+  const {stdout}=await runHoldings("python3",["-B",script,root,fund,...(asOf?["--as-of", asOf]:[]),...samples[fund].map(row=>row[2])],
     {encoding:"utf8",maxBuffer:16_384,timeout:90_000});
   return JSON.parse(stdout);
 }
@@ -104,12 +104,12 @@ export function compareHoldingTargets(fund:SampleFund,filing:Filing,refs:Directo
     refs.sec.sha256,refs.sec.retrievedAt,originals]);
   return holdingTargets(fund,periodEnd,weight,[count(1),count(-1),count(0)],observedAt,{retrievedAt,sha256});
 }
-async function replay(root:string,fund:SampleFund,cutoff:string,p:Packet){
+async function replay(root:string,fund:SampleFund,cutoff:string,p:Packet,issued=false){
   if(p.fund!==fund || p.day!==newYorkDate(cutoff))throw Error("Different fund or day");
   const stocks=await readResearchReceipt<Delivery>(file(root,cutoff));
   const sec=await readResearchReceipt<Delivery>(file(root,cutoff,"-sec"));
   if(!stocks || !sec)throw Error("Missing issuer directories");
-  const result=compareHoldingTargets(fund,await holdings(root,fund),{stocks,sec},p.originals,cutoff);
+  const result=compareHoldingTargets(fund,await holdings(root,fund,issued?cutoff:undefined),{stocks,sec},p.originals,cutoff);
   if(result.source.sha256!==p.sha256)throw Error("Holding proof changed");
   return result;
 }
@@ -136,6 +136,17 @@ export async function verifyHoldingTargets(root:string,snapshot:Pick<Snapshot,"s
     if(!packet || !isDeepStrictEqual(signal,await replay(root,fund,snapshot.cutoff,packet)))
       throw Error("Analyst targets differ from fund evidence");
   }
+}
+
+// Only for an already witnessed edition. A subsequent N-PORT amendment
+// cannot replace the filings that were available at the captured cutoff.
+// Publication and new collection continue to require the latest report.
+export async function verifyArchivedTarget(root:string,fund:SampleFund,signal:Signal,cutoff:string){
+  if(sampleFund(signal.id)!==fund || !rangeInstant(cutoff))throw Error("Invalid archived analyst target");
+  const packet=await readResearchReceipt<Packet>(file(root,cutoff,"-"+fund));
+  if(!packet || !isDeepStrictEqual(signal,await replay(root,fund,cutoff,packet,true)))
+    throw Error("Archived portfolio and targets differ from the originals");
+  return packet.originals.map((doc,i)=>readTargets(doc,samples[fund][i][0],cutoff).observedAt).sort()[0];
 }
 
 class HoldingWindowClosed extends Error {}

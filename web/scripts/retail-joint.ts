@@ -1,18 +1,19 @@
 import { fileURLToPath } from "node:url";
 import { acquirePublicationLock, finishPublicationLock } from "../lib/publication-lock.ts";
-import { morningDiagnostic, publisherSecondaryStudies } from "../lib/consensus/secondary-studies.ts";
+import { morningDiagnostic, publisherSecondaryStudies, revisionDiagnostic } from "../lib/consensus/secondary-studies.ts";
 import { collectAuctionStudyOnly } from "../lib/consensus/auction-dispersion-study.ts";
 import { secondaryFamilyStudies } from "../lib/consensus/secondary-family-studies.ts";
 
 const flags = process.argv.slice(2);
-const group = ["--premarket", "--morning-hour", "--fund-flows", "--analysts", "--institutions", "--international", "--events", "--inflation-odds", "--option-pressure", "--families", "--all"].includes(flags[0]) ? flags[0] : "--retail";
+const group = ["--premarket", "--morning-hour", "--target-revisions", "--fund-flows", "--analysts", "--institutions", "--international", "--events", "--inflation-odds", "--option-pressure", "--families", "--all"].includes(flags[0]) ? flags[0] : "--retail";
 if (group !== "--retail") flags.shift();
 const [action = "--status", ...extra] = flags;
 if (extra.length || (!["--register", "--status", "--advance"].includes(action) && !(group === "--events" && action === "--capture")))
   throw Error("Choose --status, --register, --advance, or --capture for the Treasury events study");
 if (group === "--all" && action !== "--status") throw Error("The all-family inventory supports --status only");
 const root = fileURLToPath(new URL("../", import.meta.url));
-const selected = group === "--morning-hour" ? [morningDiagnostic] : group === "--all" ? publisherSecondaryStudies : group === "--families" ? secondaryFamilyStudies :
+const selected = group === "--target-revisions" ? [revisionDiagnostic] :
+  group === "--morning-hour" ? [morningDiagnostic] : group === "--all" ? publisherSecondaryStudies : group === "--families" ? secondaryFamilyStudies :
   publisherSecondaryStudies.filter(({name}) => name === group.slice(2));
 async function run() {
   if (action === "--capture") {

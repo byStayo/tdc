@@ -29,6 +29,7 @@ import { socialStatus } from "./private-social-status.ts";
 import { privateCollectionStatus, type CollectionPin, type PendingCollection } from "./private-collection-status.ts";
 import { newYorkDate } from "./time.ts";
 import { studyReadiness } from "./study-readiness.ts";
+import { targetRevisionBoard, renderRevisions, type RevisionReport } from "./target-revision-board.ts";
 import { morningHourBoard, renderMorningHour, type MorningReport } from "./morning-hour-board.ts";
 import { readStudyIntakeReceipts, type StudyIntakeSummary } from "./study-intake-receipt.ts";
 
@@ -403,7 +404,7 @@ export function renderUpcomingReleases(result?:RevenueProgress){
       ${"basis" in row.filing?`<small>${row.filing.basis==="exact"?"Exact filing match":"Overlapping rounding intervals"}</small>`:""}</section>`).join("")}</div>`;
 }
 
-function renderMonitor(progress: Progress, replay: Replay, intake: Intake, collection: PendingCollection, prices: Prices, international: International, filings: Filings, japan: Japan, archive: ArchivePrices, rules?:DailyRuleBoard, releases?:RevenueProgress, prelaunch?:Prelaunch, delta:Delta=null, confluence:PrivateConfluence=null, futures:PrivateFutures=null, fifteen:PrivateFifteen=null, hedges:PrivateHedges=null, hasProvider=false, hasOverseas=false, hasSocial=false, hasAdditions=false, morning:MorningReport=null) {
+function renderMonitor(progress: Progress, replay: Replay, intake: Intake, collection: PendingCollection, prices: Prices, international: International, filings: Filings, japan: Japan, archive: ArchivePrices, rules?:DailyRuleBoard, releases?:RevenueProgress, prelaunch?:Prelaunch, delta:Delta=null, confluence:PrivateConfluence=null, futures:PrivateFutures=null, fifteen:PrivateFifteen=null, hedges:PrivateHedges=null, hasProvider=false, hasOverseas=false, hasSocial=false, hasAdditions=false, morning:MorningReport=null, revisions:RevisionReport=null) {
   const clearing = { before_cutoff:"All five reports arrived before this edition’s cutoff.",
     after_cutoff:"All five reports arrived after the cutoff. They need a later edition to qualify by time.",
     missing:"No complete report is saved.", review:"Check the private receipt." };
@@ -429,12 +430,13 @@ function renderMonitor(progress: Progress, replay: Replay, intake: Intake, colle
   return `<h1>${market.voting} of ${rows.length} daily market votes</h1>
     <p>Published ${text(issued)} ET · ${market.measured} families have a market reading, including the ${market.voting} voting rules.
     Open a family to see its next requirement. Each ETF has its own inputs and eligible outcomes.</p>
-    <nav>${rules?'<a href="#vote-progress">Vote progress</a>':""}<a href="#family-grid">All families</a>${morning?'<a href="#morning-hour">Early trading</a>':""}${fifteen?'<a href="#fifteen">15-input test</a>':""}${hasAdditions?'<a href="#family-additions">Added inputs</a>':""}${confluence?'<a href="#confluence">12-input test</a>':""}${futures?'<a href="#futures-test">CFTC test</a>':""}${hedges?'<a href="#hedge-test">Volatility test</a>':""}${rules?.delivery?'<a href="#delivery">Opening checks</a>':""}${rules?'<a href="#qualification">Daily voting rules</a>':""}${archive?'<a href="#archive-checks">Pending outcomes</a>':""}${prices?'<a href="#price-checks">Price checks</a>':""}${international?'<a href="#international-test">International test</a>':""}${filings?'<a href="#filing-test">News test</a>':""}${delta?'<a href="#option-delta">Options test</a>':""}${japan?'<a href="#japan-test">TLT test</a>':""}${releases?'<a href="#next-earnings">Revenue checks</a>':""}${prelaunch?.some(r=>r.status!=="missing")?'<a href="#prelaunch-results">Historical tests</a>':""}${hasProvider?'<a href="#provider-usage">SentiSense usage</a>':""}${hasOverseas?'<a href="#overseas">Overseas comparison</a>':""}${hasSocial?'<a href="#social-connections">Social connections</a>':""}<a href="#scores">Daily replay</a><a href="#family-impact">Family impact</a><a href="#studies">Next open</a></nav>
+    <nav>${rules?'<a href="#vote-progress">Vote progress</a>':""}<a href="#family-grid">All families</a>${morning?'<a href="#morning-hour">Early trading</a>':""}${revisions?'<a href="#target-revisions">Analyst targets</a>':""}${fifteen?'<a href="#fifteen">15-input test</a>':""}${hasAdditions?'<a href="#family-additions">Added inputs</a>':""}${confluence?'<a href="#confluence">12-input test</a>':""}${futures?'<a href="#futures-test">CFTC test</a>':""}${hedges?'<a href="#hedge-test">Volatility test</a>':""}${rules?.delivery?'<a href="#delivery">Opening checks</a>':""}${rules?'<a href="#qualification">Daily voting rules</a>':""}${archive?'<a href="#archive-checks">Pending outcomes</a>':""}${prices?'<a href="#price-checks">Price checks</a>':""}${international?'<a href="#international-test">International test</a>':""}${filings?'<a href="#filing-test">News test</a>':""}${delta?'<a href="#option-delta">Options test</a>':""}${japan?'<a href="#japan-test">TLT test</a>':""}${releases?'<a href="#next-earnings">Revenue checks</a>':""}${prelaunch?.some(r=>r.status!=="missing")?'<a href="#prelaunch-results">Historical tests</a>':""}${hasProvider?'<a href="#provider-usage">SentiSense usage</a>':""}${hasOverseas?'<a href="#overseas">Overseas comparison</a>':""}${hasSocial?'<a href="#social-connections">Social connections</a>':""}<a href="#scores">Daily replay</a><a href="#family-impact">Family impact</a><a href="#studies">Next open</a></nav>
     <div class="scope-grid">${scopes.map(({ instrument, voting, measured }) =>
       `<div><b>${text(instrument)}</b><strong>${voting}/${rows.length} votes</strong>${measured} readings</div>`).join("")}</div>
     ${rules?renderVoteProgress(replay.monitor,rules):""}
     ${renderOpeningDelivery(rules)}
     ${renderMorningHour(morning)}
+    ${renderRevisions(revisions)}
     ${renderCollection(collection)}
     <h2 id="family-grid">Daily connections</h2>
     <p>Votes enter the published score, including neutral votes. Comparisons are research readings. An input alone provides context.
@@ -517,7 +519,9 @@ export function renderOmission(report:Replay["omission"]){
 const stockFields=[["delivery","Stocktwits"],["outlook","Short views"],["claims","Calls with reasons"],
   ["tags","Self-tags"],["tone","Tone vs. tags"]] as const;
 export function renderStudyBoard(progress: Progress, replay: Replay, preview?: InputPreview, intake: Intake = null,
-  social?: Awaited<ReturnType<typeof socialStatus>>, collection: PendingCollection = null, prices:Prices = null, international:International = null, filings:Filings = null, japan:Japan = null, archive:ArchivePrices = null, receipts?:Receipts, prelaunch?:Prelaunch, rules?:DailyRuleBoard, releases?:RevenueProgress, delta:Delta=null, confluence:PrivateConfluence=null, futures:PrivateFutures=null, fifteen:PrivateFifteen=null, hedges:PrivateHedges=null, provider?:ProviderUsage, overseas:PrivateOverseas=null, additions:PrivateAdditions=null, morning:MorningReport=null) {
+  social?: Awaited<ReturnType<typeof socialStatus>>, collection: PendingCollection = null, prices:Prices = null, international:International = null, filings:Filings = null, japan:Japan = null, archive:ArchivePrices = null, receipts?:Receipts, prelaunch?:Prelaunch, rules?:DailyRuleBoard, releases?:RevenueProgress, delta:Delta=null, confluence:PrivateConfluence=null, futures:PrivateFutures=null, fifteen:PrivateFifteen=null, hedges:PrivateHedges=null, provider?:ProviderUsage, overseas:PrivateOverseas=null, additions:PrivateAdditions=null, morning:MorningReport=null, revisions:RevisionReport=null) {
+  if (revisions && revisions !== "review" && (revisions.edition !== replay.edition || revisions.asOf !== replay.asOf))
+    throw Error("Analyst comparison belongs to another edition");
   if (morning && morning !== "review" && (morning.edition !== replay.edition || morning.asOf !== replay.asOf))
     throw Error("Early trading belongs to another edition");
   if(rules && (rules.edition!==replay.edition || rules.asOf!==replay.asOf))throw Error("Daily rule board belongs to another edition");
@@ -615,6 +619,7 @@ export function renderStudyBoard(progress: Progress, replay: Replay, preview?: I
     ${additionStyles}
     .checks section{background:#141d20;overflow-wrap:anywhere;padding:18px}.checks h3{margin:7px 0}
     .hour-table{font-variant-numeric:tabular-nums}.hour-table caption,.hour-table :is(th,td):nth-child(2){text-align:left}
+    #target-revisions td small{display:block;margin-top:4px;color:#becac9;font-size:13px;line-height:1.55;white-space:normal}
     .hour-table caption{font-size:14px;color:#becac9}.hour-table td:not(:nth-child(2)){white-space:nowrap}
     @media(max-width:600px){
       .hour-table thead{position:absolute;clip-path:inset(100%);width:1px;height:1px;overflow:hidden}
@@ -627,7 +632,7 @@ export function renderStudyBoard(progress: Progress, replay: Replay, preview?: I
     @media(max-width:500px){.scope-grid,.matrix tr{grid-template-columns:repeat(2,1fr)}}
     @media(max-width:720px){.study{grid-template-columns:1fr;gap:6px}table{font-size:12px}}
     </style><main><small>THE DAILY CONSENSUS · PRIVATE · CHECKED ${text(when)} ET</small>
-    ${renderMonitor(progress, replay, intake, collection, prices, international, filings, japan, archive,rules,releases,prelaunch,delta,confluence,futures,fifteen,hedges,!!provider,!!overseas,!!social,!!additions,morning)}
+    ${renderMonitor(progress, replay, intake, collection, prices, international, filings, japan, archive,rules,releases,prelaunch,delta,confluence,futures,fifteen,hedges,!!provider,!!overseas,!!social,!!additions,morning,revisions)}
     ${renderRuleProgress(rules)}
     ${receipts?renderIntakeReceipts(receipts):""}
     ${provider ? renderProviderUsage(provider) : ""}
@@ -690,6 +695,7 @@ export async function refreshStudyBoard(root: string, pin?: CollectionPin) {
   const preview = await previewStudyInputs(root, progress, replay.edition, replay.asOf);
   const receipts=await readStudyIntakeReceipts(root);
   const rules=await dailyRuleBoard(root,replay.edition,replay.asOf);
+  const revisions=await targetRevisionBoard(root,replay.edition,replay.asOf).catch(()=>"review" as const);
   const morning=await morningHourBoard(root,replay.edition,replay.asOf).catch(()=>"review" as const);
   const archive=await privateArchivePriceStatus(root,replay.asOf).catch(()=>"review" as const);
   const prices=await privatePriceStatus(root,replay.asOf).catch(()=>"review" as const);
@@ -709,11 +715,11 @@ export async function refreshStudyBoard(root: string, pin?: CollectionPin) {
   const provider = await privateProviderUsage(root,replay.asOf);
   const collection = await privateCollectionStatus(root,replay.edition,replay.asOf,pin,rules);
   const intake = await privateOptionIntake(root,preview.session,replay.monitor.cutoff,replay.asOf);
-  await durableJSON(resolve(directory, "study-readiness.json"), { asOf: replay.asOf, ...progress, preview, optionIntake:intake, receipts, rules, morning });
+  await durableJSON(resolve(directory, "study-readiness.json"), { asOf: replay.asOf, ...progress, preview, optionIntake:intake, receipts, rules, morning, revisions });
   await durableJSON(resolve(directory, "directional-panel.json"), replay);
   const target = resolve(directory, "study-progress.html");
   const tmp = target + "." + randomUUID() + ".tmp";
-  await writeFile(tmp, renderStudyBoard(progress,replay,preview,intake,social,collection,prices,international,filings,japan,archive,receipts,prelaunch,rules,releases,delta,confluence,futures,fifteen,hedges,provider,overseas,additions,morning), { flag:"wx", mode:0o600 });
+  await writeFile(tmp, renderStudyBoard(progress,replay,preview,intake,social,collection,prices,international,filings,japan,archive,receipts,prelaunch,rules,releases,delta,confluence,futures,fifteen,hedges,provider,overseas,additions,morning,revisions), { flag:"wx", mode:0o600 });
   try { await rename(tmp,target); await syncDirectory(directory); }
   finally { await unlink(tmp).catch((e: NodeJS.ErrnoException) => { if (e.code !== "ENOENT") throw e; }); }
   const pending=collection?.status==="pending"?collection.rules:null;
@@ -722,8 +728,9 @@ export async function refreshStudyBoard(root: string, pin?: CollectionPin) {
       needsAttention:rules.delivery.needsAttention,missingPrice:rules.delivery.missingPrice,accepted:rules.delivery.accepted},
     dailyRules:{target:rules.target,comparisons:rules.comparisons,registered:rules.registered,verified:rules.verified,
       eligible:rules.eligible,enrolled:rules.enrolled,ready:rules.ready,needsReview:rules.review},
+    targetRevisions: revisions && (revisions==="review" ? "review" : { session:revisions.session, enrolled:revisions.enrolled, review:revisions.review }),
     morningHour: morning && (morning==="review" ? "review" : { session:morning.session, enrolled:morning.enrolled, review:morning.review }),
-    intakeFailures:intakeProblems(receipts), needsReview: rules.review+(morning==="review"?1:morning?.review??0)+progress.rows.filter(r => r.stage === "private_evidence_needs_review").length,
+    intakeFailures:intakeProblems(receipts), needsReview: rules.review+(revisions==="review"?1:revisions?.review??0)+(morning==="review"?1:morning?.review??0)+progress.rows.filter(r => r.stage === "private_evidence_needs_review").length,
     pendingRules:pending?.status==="checked"?{target:pending.target,verified:pending.verified,
       originalFailed:pending.originalFailed,gained:pending.gained,lost:pending.lost,postRegistration:pending.postRegistration}
       :pending?.status??null,

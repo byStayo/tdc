@@ -172,6 +172,29 @@ class SecFlowTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "source changed"):
                 flows.last_cached(root, "TLT")
 
+    def test_past_analyst_cutoff_uses_the_dated_receipt_before_a_newer_amendment(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            fund = flows.FUNDS["IWM"]
+            def insert(accession, acceptance, day, kind):
+                index, xml = originals("IWM", accession=accession, acceptance=acceptance, form=kind)
+                raw = dict(zip(flows.urls(fund, accession), (index, xml)))
+                return flows.collect_filing(root, "IWM", accession, lambda url, limit: raw[url],
+                                            lambda: datetime(2026, 11, day, 12, tzinfo=timezone.utc))
+            first = insert(fund.sample, "2026-10-22 11:25:28", 1, "NPORT-P")
+            second = insert("0000000001-26-123456", "2026-10-23 11:25:28", 8, "NPORT-P/A")
+            self.assertIsNone(flows.last_cached(root, "IWM", as_of="2026-11-01T11:59:59.999Z"))
+            self.assertEqual(flows.last_cached(root, "IWM", as_of="2026-11-06T12:12:00.000Z"), first)
+            self.assertEqual(flows.last_cached(root, "IWM", as_of="2026-11-08T12:00:00.000Z"), second)
+            self.assertEqual(flows.last_cached(root, "IWM"), second)
+            for date in ["2026-11-10", "2099-11-10T12:12:00.000Z"]:
+                with self.assertRaises(ValueError):
+                    flows.last_cached(root, "IWM", as_of=date)
+            saved = root / "IWM" / fund.sample / "filing.xml"
+            saved.write_bytes(saved.read_bytes().replace(b'2.10', b'2.11'))
+            with self.assertRaisesRegex(ValueError, "source changed"):
+                flows.last_cached(root, "IWM", as_of="2026-11-06T12:12:00.000Z")
+
     def test_full_cli_replays_originals_and_a_malformed_fund_is_isolated(self):
         with tempfile.TemporaryDirectory() as tmp:
             raw = {}

@@ -144,9 +144,9 @@ test("a different quarter, premature statement, mismatched issuer release or lat
 test("partial access spends one attempt, sends no further queries, and never seals a partial group",async t=>{
   const {root,snapshot,options}=await setup(t);
   let calls=0;
-  const failed=await collectIssuerAnalysts(root,{...options,receive:async (...args)=>{
+  const failed=await collectIssuerAnalysts(root,{...options,receive:async (route,key)=>{
     if (++calls===3) throw Error("rate limit");
-    return options.receive(...args);
+    return options.receive(route,key);
   }});
   assert.equal(failed.attempted,3);
   assert.equal((await collectIssuerAnalysts(root,options)).attempted,0);
