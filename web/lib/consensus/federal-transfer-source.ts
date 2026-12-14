@@ -66,7 +66,7 @@ export function federalSourceIndex(text: string, at: string) {
 // Keep PDFs off the argument list. Only the whitelisted official originals are passed to Poppler.
 async function extract<T>(input: Item[]): Promise<T[]> {
   const stdout = await new Promise<string>((resolve, reject) => {
-    const child = execFile("python3", ["-B", reader], { timeout: 110000, maxBuffer: 65536, encoding: "utf8" }, (err, out) => {
+    const child = execFile("python3", ["-B", reader], { timeout: 210_000, maxBuffer: 65536, encoding: "utf8" }, (err, out) => {
       if (err) reject(Error("Federal documents could not be read and reconciled"));
       else resolve(out);
     });
