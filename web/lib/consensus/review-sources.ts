@@ -6,6 +6,7 @@ import { publicBytes, type Fetcher } from "./public-source.ts";
 import { readResearchReceipt } from "./research-price-capture.ts";
 import { sourceFailureKind } from "./source-failure.ts";
 import { newYorkDate, newYorkTimestamp } from "./time.ts";
+import { collectCompanyReleases, replayResultsSource, resultsIndexReader } from "./sec-results-review.ts";
 import type { ReviewedSource } from "./reviewed.ts";
 
 const federalReserve = "https://www.federalreserve.gov";
@@ -109,6 +110,7 @@ const relative = (source: ReviewedSource) => join(archive, source.id + "-" + sou
 const details = (s: ReviewedSource) => [s.id, s.url, s.name, s.publishedAt, s.retrievedAt, s.sha256].join("\n");
 
 export async function loadReviewedOriginal(root: string, source: ReviewedSource) {
+  if (source.id.startsWith("release-sec-")) return replayResultsSource(root, source);
   if (!/^release-(?:fed|prod2|cpi|ppi|empsit|jolts)-\d{4}-\d\d-\d\d$/.test(source.id) ||
     !/^[a-f0-9]{64}$/.test(source.sha256)) throw Error("Unexpected development identity");
   const stored = await readResearchReceipt<Saved>(join(root,relative(source)));
@@ -125,15 +127,17 @@ export async function replayDevelopmentSource(root: string, source: ReviewedSour
   return (await loadReviewedOriginal(root, source)).source;
 }
 
-export async function checkReviewSources(root: string, sources: ReviewedSource[]) {
+export async function checkReviewSources(root: string, sources: ReviewedSource[], through = now()) {
   const required = sources.filter(s => s.id.startsWith("release-"));
-  await Promise.all(required.map(s => replayDevelopmentSource(root,s)));
+  const index = resultsIndexReader(root);
+  await Promise.all(required.map(s => s.id.startsWith("release-sec-")
+    ? replayResultsSource(root, s, through, index) : replayDevelopmentSource(root,s)));
   return required.length;
 }
 
 /** Private intake for the subscription review. The reader never writes a public
  * signal, forecast, review packet or article. A failed publisher is isolated. */
-export async function prepareReviewSources(root: string, fetcher: Fetcher = fetch) {
+export async function prepareReviewSources(root: string, fetcher: Fetcher = fetch, includeCompanies = true) {
   const asOf = now();
   const packet: {sources: ReviewedSource[]} = JSON.parse(await readFile(join(root,"lib/consensus/reviewed-developments.json"),"utf8"));
   const from = newYorkDate(new Date(Date.parse(asOf) - week).toISOString());
@@ -178,8 +182,19 @@ export async function prepareReviewSources(root: string, fetcher: Fetcher = fetc
       releases.push({ source, original, status:previous ? "source_changed" : "needs_review" });
     } catch (error) { issues.push({url:c.url,reason:sourceFailureKind(error)}); }
   }
+  let companies: Awaited<ReturnType<typeof collectCompanyReleases>>["companies"] | undefined;
+  if (includeCompanies) {
+    try {
+      const entries = await collectCompanyReleases(root, asOf, packet.sources, fetcher);
+      releases.push(...entries.releases);
+      issues.push(...entries.issues);
+      companies = entries.companies;
+    } catch (error) {
+      issues.push({ url:"https://www.sec.gov/Archives/edgar/daily-index/", reason:sourceFailureKind(error) });
+    }
+  }
   releases.sort((a,b) => b.source.publishedAt.localeCompare(a.source.publishedAt));
-  const result = { asOf, releases, issues };
+  const result = { asOf, releases, issues, ...(companies ? { companies } : {}) };
   await durableJSON(join(root,archive,"latest.json"),result);
   return result;
 }

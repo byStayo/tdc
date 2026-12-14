@@ -74,7 +74,7 @@ function loadBytes(dir: string, doc: Delivery) {
 
 // The nightly index can be large. Only reuse its exact bytes after checking
 // the IWM capture's original URL, session, digest, length and release times.
-async function sharedIndex(root:string,window:Window,at:string):Promise<Document|undefined>{
+export async function sharedIndex(root:string,window:Window,at:string):Promise<Document|undefined>{
   let dir:string,source:Source;
   try {
     dir=await folder(root,"private-iwm-filing-earnings");

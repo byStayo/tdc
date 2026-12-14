@@ -54,7 +54,7 @@ test("seven-day discovery includes only elapsed official publications with match
 
 test("daily review saves private originals, ignores rotating markup and flags actual text changes", async t => {
   const root=await setup(t);
-  const r=await prepareReviewSources(root,network("<script>1</script>"+content));
+  const r=await prepareReviewSources(root,network("<script>1</script>"+content),false);
   assert.deepEqual(r.issues,[]);
   assert.deepEqual(r.releases.map(x=>x.status),["needs_review","needs_review"]);
   assert.equal(await readFile(join(root,packet),"utf8"),'{"sources":[]}');
@@ -66,10 +66,10 @@ test("daily review saves private originals, ignores rotating markup and flags ac
   const reviewed=JSON.stringify({sources:r.releases.map(x=>x.source)});
   await writeFile(join(root,packet),reviewed);
   t.mock.timers.tick(1000);
-  const b=await prepareReviewSources(root,network("<script>2</script>"+content));
+  const b=await prepareReviewSources(root,network("<script>2</script>"+content),false);
   assert.deepEqual(b.releases.map(x=>x.status),["reviewed","reviewed"]);
   assert.deepEqual(b.releases[1].source,r.releases[1].source);
-  const changed=await prepareReviewSources(root,network(content.replace("changed","rose")));
+  const changed=await prepareReviewSources(root,network(content.replace("changed","rose")),false);
   assert.equal(changed.releases[1].status,"source_changed");
   assert.notEqual(changed.releases[1].original,r.releases[1].original);
   assert.deepEqual(await replayDevelopmentSource(root,r.releases[1].source),r.releases[1].source);
@@ -78,7 +78,7 @@ test("daily review saves private originals, ignores rotating markup and flags ac
 
 test("mismatched files cannot re-enter the review queue and one failed source leaves the rest intact",async t=>{
   const root=await setup(t);
-  const r=await prepareReviewSources(root,network(content,"no embargo"));
+  const r=await prepareReviewSources(root,network(content,"no embargo"),false);
   assert.equal(r.issues.length,1);
   assert.equal(r.releases.length,1);
   const item=r.releases[0];
@@ -88,14 +88,14 @@ test("mismatched files cannot re-enter the review queue and one failed source le
   await writeFile(file,JSON.stringify(row));
   await assert.rejects(replayDevelopmentSource(root,item.source));
   await assert.rejects(replayDevelopmentSource(root,{...item.source,id:"../../file"}));
-  const next=await prepareReviewSources(root,network());
+  const next=await prepareReviewSources(root,network(),false);
   assert.equal(next.issues.length,1);
   assert.equal(next.releases[0].source.id,"release-cpi-2026-12-10");
 });
 
 test("the locked publisher requires the actual checked document before writing a new sourced issue", async t => {
   const root=await setup(t);
-  const r=await prepareReviewSources(root,network());
+  const r=await prepareReviewSources(root,network(),false);
   const item=r.releases[0];
   const packet:ReviewPacket={
     schemaVersion:1,reviewedAt:cutoff,reviewer:"Private fixture check",sources:[item.source],earnings:[],

@@ -1,8 +1,16 @@
 {
   "schemaVersion": 1,
-  "reviewedAt": "2026-12-13T06:57:00.001Z",
+  "reviewedAt": "2026-12-14T06:17:13.562Z",
   "reviewer": "Codex subscription editorial review",
   "sources": [
+    {
+      "id": "release-sec-2026-12-10-909832-0000909832-26-000181",
+      "name": "SEC EDGAR · COST results, Form 8-K accepted",
+      "url": "https://www.sec.gov/Archives/edgar/data/909832/000090983226000181/costex9918-k121026.htm",
+      "publishedAt": "2026-12-10T21:20:01.000Z",
+      "retrievedAt": "2026-12-14T06:05:14.484Z",
+      "sha256": "6c16edf6a75b417469317093b2d5573ead2b3fc9f272e5c075f9f0d60a2bb36a"
+    },
     {
       "id": "release-cpi-2026-12-10",
       "name": "Bureau of Labor Statistics · Consumer Price Index",
@@ -10,6 +18,30 @@
       "publishedAt": "2026-12-10T13:30:00.000Z",
       "retrievedAt": "2026-12-13T02:53:48.512Z",
       "sha256": "c2695ca1b91c7db17593d57c91713566b9d3a89ad6665a96ca060413f10f7c73"
+    },
+    {
+      "id": "release-sec-2026-12-10-936395-0001628280-26-078279",
+      "name": "SEC EDGAR · CIEN results, Form 8-K accepted",
+      "url": "https://www.sec.gov/Archives/edgar/data/936395/000162828026078279/ex9912026q4earningspressre.htm",
+      "publishedAt": "2026-12-10T12:13:41.000Z",
+      "retrievedAt": "2026-12-14T06:05:15.157Z",
+      "sha256": "9c1b835ba34e116be6c4f7c871696cb13503393a2066a67ff0ce01cc070a69a9"
+    },
+    {
+      "id": "release-sec-2026-12-09-1730168-0001730168-26-000089",
+      "name": "SEC EDGAR · AVGO results, Form 8-K accepted",
+      "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000089/avgo-11012026x8kxex99.htm",
+      "publishedAt": "2026-12-09T21:17:56.000Z",
+      "retrievedAt": "2026-12-14T06:05:17.955Z",
+      "sha256": "c06827a215d00f585331f8aa2967d97e458134b131f8c4589dfcdc6c942e906a"
+    },
+    {
+      "id": "release-sec-2026-12-09-796343-0000796343-26-000177",
+      "name": "SEC EDGAR · ADBE results, Form 8-K accepted",
+      "url": "https://www.sec.gov/Archives/edgar/data/796343/000079634326000177/adbeex991q426.htm",
+      "publishedAt": "2026-12-09T21:05:50.000Z",
+      "retrievedAt": "2026-12-14T06:05:16.578Z",
+      "sha256": "ae32da7125714fa82ae0a27c44c4eaa2f72c8bfb9af48ae0ff37079555121c74"
     },
     {
       "id": "release-fed-2026-12-09",
@@ -20,6 +52,14 @@
       "sha256": "15b43721a57b70287494ae75a8658cd8833e57825c2689140cfd7d8bf7015e7a"
     },
     {
+      "id": "release-sec-2026-12-08-1397187-0001397187-26-000149",
+      "name": "SEC EDGAR · LULU results, Form 8-K accepted",
+      "url": "https://www.sec.gov/Archives/edgar/data/1397187/000139718726000149/lulu-20261101xex991.htm",
+      "publishedAt": "2026-12-08T21:08:38.000Z",
+      "retrievedAt": "2026-12-14T06:05:21.580Z",
+      "sha256": "201893b28a2203a970bdbebd80de8e5ebb3a7fde930bc75db8a80b32823de63b"
+    },
+    {
       "id": "release-prod2-2026-12-08",
       "name": "Bureau of Labor Statistics · Productivity and Costs",
       "url": "https://www.bls.gov/news.release/archives/prod2_12082026.htm",
@@ -28,12 +68,20 @@
       "sha256": "a11a0c772682941c57a3ed7a758485733bce956f03cc2bc72ba91e20e90953e9"
     },
     {
-      "id": "apple-release",
-      "name": "Apple · fourth-quarter release",
-      "url": "https://www.apple.com/newsroom/2026/11/apple-reports-fourth-quarter-results/",
-      "publishedAt": "2026-11-02",
-      "retrievedAt": "2026-11-03T07:27:51.857Z",
-      "sha256": "ef9dbe93e58deecceee4151855ad0e896e2a092248a2451e69a86f7591dee22e"
+      "id": "release-sec-2026-12-08-1639300-0001140361-26-047283",
+      "name": "SEC EDGAR · OLLI results, Form 8-K accepted",
+      "url": "https://www.sec.gov/Archives/edgar/data/1639300/000114036126047283/ef20087253_ex99-1.htm",
+      "publishedAt": "2026-12-08T12:05:19.000Z",
+      "retrievedAt": "2026-12-14T06:05:22.409Z",
+      "sha256": "c10dd1520132bf51f17b9259d5a5fa59ed051399e2b59b984d31f78fa035f83c"
+    },
+    {
+      "id": "release-sec-2026-12-08-866787-0001171843-26-007951",
+      "name": "SEC EDGAR · AZO results, Form 8-K accepted",
+      "url": "https://www.sec.gov/Archives/edgar/data/866787/000117184326007951/exh_991.htm",
+      "publishedAt": "2026-12-08T11:55:17.000Z",
+      "retrievedAt": "2026-12-14T06:05:20.042Z",
+      "sha256": "4ddebaabff5396d00f48f801aff65288fc34df6543084cd434cbd2fd324ddec4"
     },
     {
       "id": "apple-statements",
@@ -52,37 +100,12 @@
       "sha256": "2fd8780c45a7f1151e51bd8cfab07a1462d203a1cf95a43ef0afcde32a2cc413"
     },
     {
-      "id": "fed-october",
-      "name": "Federal Reserve · October policy decision",
-      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261028a.htm",
-      "publishedAt": "2026-10-28T18:00:00.000Z",
-      "retrievedAt": "2026-11-03T07:28:18.412Z",
-      "sha256": "fe15455925ea426646f2a015793df93cf66c7fa08783dc895ff7211d563dcbc9"
-    },
-    {
       "id": "boj-october",
       "name": "Bank of Japan · October policy decision",
       "url": "https://www.boj.or.jp/en/mopo/mpmdeci/mpr_2026/k261030a.pdf",
       "publishedAt": "2026-10-30",
       "retrievedAt": "2026-11-03T07:46:20.344Z",
       "sha256": "f62859324bd87cc493b9bd2ec09b9030012602cfe66b7298543ad7cffc97a044"
-    },
-    {
-      "id": "amd-schedule",
-      "name": "AMD · third-quarter earnings schedule",
-      "url": "https://ir.amd.com/news-events/press-releases/detail/1300/amd-to-report-fiscal-third-quarter-2026-financial-results",
-      "publishedAt": "2026-10-06",
-      "retrievedAt": "2026-11-03T08:27:02.239Z",
-      "sha256": "5b68a7c4e439b5818d8cf1b8efba10727c78774f87983fbe9afa470fb339e0ca"
-    },
-    {
-      "id": "qualcomm-schedule",
-      "name": "Qualcomm · fourth-quarter earnings schedule",
-      "url": "https://investor.qualcomm.com/news-events/press-releases/news-details/2026/Qualcomm-Schedules-Fourth-Quarter-and-Fiscal-2026-Earnings-Release-and-Conference-Call/default.aspx",
-      "publishedAt": "2026-10-22",
-      "retrievedAt": "2026-11-03T08:27:01.000Z",
-      "sha256": "82890f8099c8463ffdc15a875dc9c68b908533f375ac1ae30f87a35e9dd6fc18",
-      "format": "retrieved_text"
     },
     {
       "id": "nvidia-schedule",
@@ -92,15 +115,6 @@
       "retrievedAt": "2026-11-03T08:27:58.000Z",
       "sha256": "70889c49f07cb1a6a27ad07b953106976e3b001248882a0855c297b164507ddf",
       "format": "retrieved_text"
-    },
-    {
-      "id": "bls-jolts-september",
-      "name": "BLS · September 2026 JOLTS · released November 3 at 10:00 AM ET",
-      "url": "https://www.bls.gov/news.release/archives/jolts_11032026.htm",
-      "publishedAt": "2026-11-03T15:00:00.000Z",
-      "retrievedAt": "2026-11-03T17:31:54.836Z",
-      "sha256": "8eaf43218eb7a7f3d57a7a9ecf20dab5a40bab05e7faaca569053b9d95a258d1",
-      "format": "document"
     },
     {
       "id": "microsoft-fy27-q1-call",
@@ -139,23 +153,6 @@
       "format": "document"
     },
     {
-      "id": "boe-november-2026",
-      "name": "Bank of England · November MPC summary and minutes",
-      "url": "https://www.bankofengland.co.uk/monetary-policy-summary-and-minutes/2026/november-2026",
-      "publishedAt": "2026-11-05T12:00:00.000Z",
-      "retrievedAt": "2026-11-05T13:06:17.313Z",
-      "sha256": "aa05cb8ef5d788b341f77ed7bc440a6c788da8e6311efb973f69afffc3953243",
-      "publicationTimeSourceId": "boe-november-2026-release-time"
-    },
-    {
-      "id": "boe-november-2026-release-time",
-      "name": "Bank of England news feed · decision release time",
-      "url": "https://www.bankofengland.co.uk/rss/news",
-      "publishedAt": "2026-11-05T12:00:00.000Z",
-      "retrievedAt": "2026-11-05T13:06:17.268Z",
-      "sha256": "a40f52ca3ae219f612aa048fc0d2d66346c37570c901a2658187b67d78297ce7"
-    },
-    {
       "id": "nasdaq-2026q3-trf",
       "name": "Nasdaq · quarterly report on Form 10-Q",
       "url": "https://www.sec.gov/Archives/edgar/data/1120193/000112019326000020/ndaq-20260930.htm",
@@ -173,6 +170,32 @@
     }
   ],
   "developments": [
+    {
+      "id": "costco-fy27-first-quarter",
+      "title": "Costco sales rose 12.7% as fuel and currencies lifted the comparison",
+      "facts": "Costco reported $74.36 billion in net sales for the 12 weeks ended November 22, up from $65.98 billion a year earlier. Comparable sales rose 11% worldwide. Excluding changes in gasoline prices and exchange rates, growth was 7.7% worldwide and 8.3% in the United States.",
+      "limitation": "These figures combine the number of purchases with the amount spent. The 3.3 percentage point gap in the worldwide comparison combines fuel and currency effects.",
+      "sourceIds": [
+        "release-sec-2026-12-10-909832-0000909832-26-000181"
+      ],
+      "impacts": [
+        {
+          "instrument": "MARKET",
+          "channel": "Household spending",
+          "interpretation": "The fuel and currency adjustment leaves substantial growth in comparable sales. The next check is whether other retailers saw similar gains."
+        },
+        {
+          "instrument": "SPY",
+          "channel": "Consumer staples",
+          "interpretation": "The U.S. comparison strips out the effects of gasoline prices and currency swings, making it easier to assess demand for everyday purchases."
+        },
+        {
+          "instrument": "QQQ",
+          "channel": "Demand outside technology",
+          "interpretation": "Costco gives a comparison for growth outside software and semiconductors. Its sales depend on household budgets more directly than spending on data centers does."
+        }
+      ]
+    },
     {
       "id": "november-consumer-prices",
       "title": "Gasoline pulled November inflation lower while core prices rose",
@@ -213,6 +236,84 @@
         }
       ],
       "limitation": "The monthly figures are seasonally adjusted. The annual comparison is unadjusted. A single energy-driven decline gives limited evidence about persistent inflation."
+    },
+    {
+      "id": "ciena-fy26-fourth-quarter",
+      "title": "Ciena raised its annual sales outlook after a 33% rise in revenue",
+      "facts": "Ciena reported $1.80 billion in revenue for the quarter ended October 31, up 33% from a year earlier. The optical networking supplier raised its fiscal 2027 revenue forecast to a range of $8.4 billion to $8.8 billion.",
+      "limitation": "Customers can change delivery schedules. Ciena’s guidance is an estimate for the full fiscal year, and the timing of equipment deliveries can move revenue between quarters.",
+      "sourceIds": [
+        "release-sec-2026-12-10-936395-0001628280-26-078279"
+      ],
+      "impacts": [
+        {
+          "instrument": "MARKET",
+          "channel": "Network equipment orders",
+          "interpretation": "Traffic between data centers requires network equipment alongside computing hardware. Ciena’s results help test whether investment is reaching that part of the supply chain."
+        },
+        {
+          "instrument": "IWM",
+          "channel": "Orders for smaller suppliers",
+          "interpretation": "Look for parts suppliers to report higher shipments before extending Ciena’s growth rate to smaller manufacturers."
+        },
+        {
+          "instrument": "DIA",
+          "channel": "Capital equipment",
+          "interpretation": "Comparing shipments with orders at other equipment makers can help distinguish a broad investment cycle from demand concentrated in optical networks."
+        }
+      ]
+    },
+    {
+      "id": "broadcom-fy26-fourth-quarter",
+      "title": "AI chips accounted for nearly two-thirds of Broadcom’s revenue",
+      "facts": "Broadcom reported revenue of $35.4 billion for the quarter ended November 1, up 97% year over year. Sales of AI semiconductors rose 245% to $22.3 billion, about 63% of the total. Management expects $26 billion in AI semiconductor revenue next quarter.",
+      "limitation": "The 63% share uses rounded figures from the company. The $26 billion projection covers AI semiconductors alone and depends on the timing of customer orders.",
+      "sourceIds": [
+        "release-sec-2026-12-09-1730168-0001730168-26-000089"
+      ],
+      "impacts": [
+        {
+          "instrument": "MARKET",
+          "channel": "Concentration of growth",
+          "interpretation": "One product category supplied most of Broadcom’s revenue. Compare that strength with results from companies selling software to end users."
+        },
+        {
+          "instrument": "SPY",
+          "channel": "Breadth of earnings growth",
+          "interpretation": "Large gains in chip sales can lift aggregate revenue while the typical company grows more slowly. Sector results will show how far the growth extends."
+        },
+        {
+          "instrument": "QQQ",
+          "channel": "Data center investment",
+          "interpretation": "The next test of management’s forecast is whether large buyers maintain their equipment budgets and accept deliveries on schedule."
+        }
+      ]
+    },
+    {
+      "id": "adobe-fy26-fourth-quarter",
+      "title": "Adobe grew quarterly revenue 11% to $6.87 billion",
+      "facts": "Adobe reported fourth-quarter revenue of $6.87 billion for the period ended November 27. Sales rose 11% year over year, or 10% holding exchange rates constant. Diluted earnings were $4.80 a share under U.S. accounting rules.",
+      "limitation": "Adobe sells several products together. Companywide sales growth alone cannot isolate additional revenue from AI features.",
+      "sourceIds": [
+        "release-sec-2026-12-09-796343-0000796343-26-000177"
+      ],
+      "impacts": [
+        {
+          "instrument": "QQQ",
+          "channel": "Software subscriptions",
+          "interpretation": "Customer renewals and spending on upgraded plans help show how much software users will pay for new tools."
+        },
+        {
+          "instrument": "SPY",
+          "channel": "Technology sector comparisons",
+          "interpretation": "Comparing Adobe with hardware suppliers separates revenue from software customers from the much faster growth in equipment purchases."
+        },
+        {
+          "instrument": "DIA",
+          "channel": "Enterprise software budgets",
+          "interpretation": "Adobe provides a reference for how business customers are spending on software. The next comparison is subscription growth at other large providers."
+        }
+      ]
     },
     {
       "id": "december-fomc-decision",
@@ -256,6 +357,32 @@
       "limitation": "The decision preceded the November CPI release by one day. The statement leaves the timing and size of any future rate moves open."
     },
     {
+      "id": "lululemon-fy26-third-quarter",
+      "title": "Lululemon’s sales fell 16% in the Americas as international sales grew",
+      "facts": "Lululemon reported $2.3 billion in revenue for the quarter ended November 1, down 9% year over year. Revenue fell 16% in the Americas. International sales rose 8% in reported dollars and 3% at constant exchange rates.",
+      "limitation": "The Americas include markets outside the United States. One brand’s sales can reflect changes in product appeal as well as household budgets.",
+      "sourceIds": [
+        "release-sec-2026-12-08-1397187-0001397187-26-000149"
+      ],
+      "impacts": [
+        {
+          "instrument": "MARKET",
+          "channel": "Discretionary purchases",
+          "interpretation": "The split between apparel and warehouse sales makes product mix important when judging how much consumers are willing to spend."
+        },
+        {
+          "instrument": "IWM",
+          "channel": "Domestic retail competition",
+          "interpretation": "Smaller clothing retailers face similar choices about markdowns. Margin reports can show whether discounts are spreading beyond one brand."
+        },
+        {
+          "instrument": "SPY",
+          "channel": "Apparel and specialty retail",
+          "interpretation": "International growth cushioned the overall decline. Retailers with more sales concentrated in North America have less of that offset."
+        }
+      ]
+    },
+    {
       "id": "third-quarter-productivity",
       "title": "Output grew with hours flat in the third quarter",
       "facts": "Revised U.S. figures show that nonfarm businesses produced 4.9% more output at an annual rate with hours unchanged. Output per hour rose 4.9% and hourly compensation rose 2.8%. Labor cost per unit of output fell 2.0% at an annual rate but rose 1.8% from a year earlier.",
@@ -297,238 +424,46 @@
       "limitation": "The quarter-to-quarter rates are annualized. The release covers nonfarm businesses across the economy and does not isolate any ETF’s holdings."
     },
     {
-      "id": "boe-november-bank-rate",
-      "title": "Bank of England raises Bank Rate to 4%",
-      "facts": "At its November 4 meeting, eight members voted to raise UK Bank Rate by 25 basis points, from 3.75% to 4%. One voted for 4.25%, a larger increase. The Bank’s news feed timestamps the decision at noon London time (7 a.m. ET) on November 5.",
+      "id": "ollies-fy26-third-quarter",
+      "title": "New locations helped lift Ollie’s sales 10.8%",
+      "facts": "Ollie’s Bargain Outlet reported $680.2 million in net sales for the quarter ended October 31, up 10.8% year over year. Sales at comparable stores rose 1.1%, driven by larger purchases. The chain opened 33 stores and closed one.",
+      "limitation": "The company said a shift in the timing of a promotional flyer reduced comparable growth by about 0.7 percentage points. That estimate leaves uncertainty about the underlying pace.",
       "sourceIds": [
-        "boe-november-2026",
-        "boe-november-2026-release-time"
+        "release-sec-2026-12-08-1639300-0001140361-26-047283"
       ],
       "impacts": [
-        {
-          "instrument": "MARKET",
-          "channel": "Differences in central-bank policy",
-          "interpretation": "All nine members favoured tighter UK policy. The disagreement concerned the size of the move; it tells us neither the next Fed decision nor the return on US assets."
-        },
-        {
-          "instrument": "SPY",
-          "channel": "Overseas demand and dollar earnings",
-          "interpretation": "UK rates can affect customer demand and sterling revenue for US companies with UK operations. The announcement supplies neither their exposure weights nor a move in SPY."
-        },
-        {
-          "instrument": "QQQ",
-          "channel": "Sterling revenue translation",
-          "interpretation": "For a US technology company earning sterling, the exchange rate at conversion matters. The UK decision gives no post-announcement exchange rate, company revenue revision or Nasdaq return."
-        },
-        {
-          "instrument": "DIA",
-          "channel": "Orders from UK customers",
-          "interpretation": "Higher sterling borrowing costs can matter to UK customers financing equipment purchases. Exposure varies by industrial company; the release contains no Dow-company order data."
-        },
-        {
-          "instrument": "TLT",
-          "channel": "UK policy versus US long yields",
-          "interpretation": "Bank Rate sets a UK short rate. TLT holds long US Treasuries; a UK policy change can frame a cross-market comparison but does not establish a move in US long yields or in TLT."
-        }
-      ],
-      "limitation": "This is a UK policy decision. No priced expectation, gilt or Treasury price response, sterling reaction or ETF return was measured. The US yield and funding observations in this edition precede the announcement."
-    },
-    {
-      "id": "qualcomm-quarter",
-      "title": "Qualcomm reports lower Q4 revenue and a $10.4–11.2bn outlook",
-      "facts": "Qualcomm reported $10.322bn revenue for the September 27 quarter versus $11.270bn a year earlier. GAAP diluted EPS was $1.17 versus a $2.89 loss; the prior-year quarter included $6.088bn of income tax expense. Management expects FY2027 Q1 revenue of $10.4–11.2bn. This outlook is separate from the reported quarter.",
-      "sourceIds": [
-        "qualcomm-fy26-q4-release"
-      ],
-      "impacts": [
-        {
-          "instrument": "MARKET",
-          "channel": "Consumer-device demand and business mix",
-          "interpretation": "The revenue decline at one chip supplier adds a different demand signal from other recent company reports. Its handset, automotive and licensing mix cannot stand for the whole economy."
-        },
-        {
-          "instrument": "SPY",
-          "channel": "Company earnings and sector breadth",
-          "interpretation": "Qualcomm broadens the selected large-company earnings sample. A market-wide conclusion still needs other sectors and verified expectations; the shift from a GAAP loss to profit is not an analyst beat."
-        },
-        {
-          "instrument": "QQQ",
-          "channel": "Technology demand and management outlook",
-          "interpretation": "The next-quarter revenue range is a management execution benchmark for this technology supplier. The prior-year GAAP loss and tax expense make a simple EPS growth percentage misleading; no QQQ price response is measured."
-        }
-      ],
-      "limitation": "Selected issuer context only. GAAP results differ from adjusted results; analyst expectations and after-hours prices are unavailable. The PDF supplies a publication date, not an exact release time. Management guidance can differ from eventual results."
-    },
-    {
-      "id": "amd-quarter",
-      "title": "AMD reports Q3 results and a $17bn Q4 outlook",
-      "facts": "AMD reported $13.377bn revenue for the September 26 quarter, compared with $9.246bn a year earlier. GAAP diluted EPS was $1.46 versus $0.75. Data Center revenue reached $8.5bn. Management expects fourth-quarter revenue of $17bn, plus or minus 3%; that is guidance, not a reported result.",
-      "sourceIds": [
-        "amd-fy26-q3-release"
-      ],
-      "impacts": [
-        {
-          "instrument": "MARKET",
-          "channel": "Data-center demand and capital spending",
-          "interpretation": "AMD adds evidence of spending on data-center hardware at one supplier. It cannot establish the return on that investment across the economy or the direction of the overall market."
-        },
-        {
-          "instrument": "SPY",
-          "channel": "Semiconductor earnings and broad-market expectations",
-          "interpretation": "The new quarter adds to the large-company earnings picture. A broad-market conclusion still requires other sectors, verified expectations and prices; revenue growth alone is not an earnings beat."
-        },
-        {
-          "instrument": "QQQ",
-          "channel": "Technology demand and next-quarter execution",
-          "interpretation": "The $17bn next-quarter revenue midpoint makes delivery against management expectations a relevant technology-sector question. The outlook remains forward-looking and is separate from analyst estimates or a measured QQQ response."
-        }
-      ],
-      "limitation": "One company release, with GAAP EPS kept separate from adjusted EPS. Analyst consensus, a verified earnings surprise and any after-hours price reaction are unavailable. Management guidance can differ from eventual results."
-    },
-    {
-      "id": "jolts-september",
-      "title": "Openings were steady; more workers quit",
-      "facts": "BLS reported September job openings of 7.5 million and hires of 5.4 million, both little changed. Quits increased to 3.4 million; layoffs and discharges were little changed at 1.6 million. August openings were revised to 7.2 million. The release was published November 3 at 10:00 AM ET.",
-      "sourceIds": [
-        "bls-jolts-september"
-      ],
-      "impacts": [
-        {
-          "instrument": "MARKET",
-          "channel": "Labor demand and turnover",
-          "interpretation": "Stable reported openings and hiring sit alongside increased quits. Labor demand and wage pressure can move differently; one lagged survey does not settle growth or the next rate decision."
-        },
-        {
-          "instrument": "SPY",
-          "channel": "Demand and labor costs",
-          "interpretation": "Broad-company earnings can be affected by both household demand and wage costs. The survey supplies a dated labor observation, not an S&P 500 earnings surprise or measured return."
-        },
-        {
-          "instrument": "QQQ",
-          "channel": "Discount rates and business demand",
-          "interpretation": "Labor data can affect rate expectations and business demand, which may matter for technology valuations. These economy-wide counts do not measure technology hiring or a Nasdaq price reaction."
-        },
         {
           "instrument": "IWM",
-          "channel": "Small-establishment conditions and finance",
-          "interpretation": "BLS reported a lower layoffs rate at establishments with 1–9 employees. That size class is not the Russell 2000; company margins, refinancing costs and actual small-cap prices remain separate inputs."
+          "channel": "Small retailer expansion",
+          "interpretation": "Growth at existing stores lagged the chain’s total by a wide margin. Costs for opening and stocking new locations matter when assessing how much of the expansion reaches earnings."
         },
         {
-          "instrument": "DIA",
-          "channel": "Sector mix and customer demand",
-          "interpretation": "BLS identified more hiring in accommodation and food services. The sector mix may inform customer demand, but it is not a direct reading of hiring or margins across Dow constituents."
-        },
-        {
-          "instrument": "TLT",
-          "channel": "Expected rates and long-bond yields",
-          "interpretation": "Stable openings alongside increased quits can leave competing interpretations of labor pressure. TLT depends on expected future rates and term premium; no long-yield response is measured here."
+          "instrument": "MARKET",
+          "channel": "Discount retail demand",
+          "interpretation": "Larger purchases helped comparable sales. To gauge how broadly households are shifting to discounters, look for growth in customer visits across several chains."
         }
-      ],
-      "limitation": "Lagged, seasonally adjusted survey estimates that can be revised. Economist expectations, an employment-payroll surprise and instrument price reactions are not measured. Provenance correction: the citation now uses the dated BLS archive; the figures and interpretation are unchanged."
+      ]
     },
     {
-      "id": "apple-quarter",
-      "title": "Apple's new quarter updates the earnings picture",
-      "facts": "Apple reported $114.477bn revenue for the September 26 quarter, up from $102.466bn a year earlier. GAAP diluted EPS rose to $2.10 from $1.85. A tariff refund added $0.05 to EPS; that benefit is not recurring operating growth.",
+      "id": "autozone-fy27-first-quarter",
+      "title": "Inventory accounting explained nearly all of AutoZone’s margin gain",
+      "facts": "AutoZone reported $5 billion in net sales for the 12 weeks ended November 21, up 7.2% year over year. Domestic comparable sales rose 3.5%. Gross margin rose 1.70 percentage points to 52.7%. The company attributed 1.67 points of that gain to the noncash effect of inventory accounting.",
+      "limitation": "The adjustment reflects last-in, first-out inventory accounting. The figures alone cannot show how much pricing power AutoZone gained or how much cash its stores generated.",
       "sourceIds": [
-        "apple-statements",
-        "apple-release"
+        "release-sec-2026-12-08-866787-0001171843-26-007951"
       ],
       "impacts": [
         {
-          "instrument": "MARKET",
-          "channel": "Consumer demand and margins",
-          "interpretation": "Apple adds a newer consumer and technology earnings observation. Separate sales growth from the refund benefit when assessing the durability of margins."
-        },
-        {
           "instrument": "SPY",
-          "channel": "Large-company earnings",
-          "interpretation": "Apple is one contributor to broad-market earnings. Its improved reported quarter does not establish whether the S&P 500 will rise or whether expectations were exceeded."
-        },
-        {
-          "instrument": "QQQ",
-          "channel": "Technology earnings quality",
-          "interpretation": "The sales and EPS comparison informs the technology earnings picture. The refund benefit warrants separating reported EPS growth from recurring business performance."
+          "channel": "Retail profitability",
+          "interpretation": "The increase in gross margin gives little evidence that stores earned more on each sale after stripping out inventory accounting."
         },
         {
           "instrument": "DIA",
-          "channel": "Consumer and technology demand",
-          "interpretation": "Apple contributes a company-specific demand signal for the Dow. Translating it into an index effect also requires prices and the other constituents."
+          "channel": "Inventory costs",
+          "interpretation": "For companies carrying large stocks of parts, the order in which purchase costs enter earnings can change reported margins. Compare those margins with cash flow before drawing conclusions."
         }
-      ],
-      "limitation": "Selected company release. No independently verified analyst consensus, index-weight calculation or market-price response is included."
-    },
-    {
-      "id": "microsoft-quarter",
-      "title": "Microsoft's growth comes with a GAAP distinction",
-      "facts": "Microsoft reported September-quarter revenue of $92.279bn, up from $77.673bn a year earlier. GAAP diluted EPS was $4.92; adjusted EPS was $4.89. The company reported 48% Azure revenue growth.",
-      "sourceIds": [
-        "microsoft-release"
-      ],
-      "impacts": [
-        {
-          "instrument": "MARKET",
-          "channel": "Cloud investment and earnings",
-          "interpretation": "Cloud growth is evidence of demand at one large supplier. It does not on its own measure economy-wide AI returns or justify current equity valuations."
-        },
-        {
-          "instrument": "SPY",
-          "channel": "Large-company growth",
-          "interpretation": "Revenue growth supports the earnings backdrop for a major index constituent. The index impact still depends on expectations, valuation and other companies."
-        },
-        {
-          "instrument": "QQQ",
-          "channel": "Cloud and technology demand",
-          "interpretation": "Azure growth informs the technology demand picture. Distinguish GAAP from adjusted EPS, and compare with a verified expectation before describing a beat."
-        },
-        {
-          "instrument": "DIA",
-          "channel": "Enterprise spending",
-          "interpretation": "Microsoft supplies a company-specific view of enterprise demand. Strong reported growth is not a measured next-session return for the Dow."
-        }
-      ],
-      "limitation": "Company-reported actuals. Analyst expectations, a verified earnings surprise and the market reaction are not measured."
-    },
-    {
-      "id": "fed-october-decision",
-      "title": "The Fed held rates; two members wanted a hike",
-      "facts": "On October 28, the Fed kept its target range at 3.75–4.00%. The vote was 10–2, with both dissenters preferring a quarter-point increase. The statement described inflation as elevated.",
-      "sourceIds": [
-        "fed-october"
-      ],
-      "impacts": [
-        {
-          "instrument": "MARKET",
-          "channel": "Funding costs and discount rates",
-          "interpretation": "A hold leaves the current policy target unchanged. The dissent highlights disagreement over inflation; it does not establish the direction of the next decision."
-        },
-        {
-          "instrument": "SPY",
-          "channel": "Valuation and financing",
-          "interpretation": "Policy rates influence financing costs and equity discount rates. The effect on the index depends on the path already priced and subsequent data."
-        },
-        {
-          "instrument": "QQQ",
-          "channel": "Long-duration valuations",
-          "interpretation": "Technology valuations can be sensitive to discount rates. An unchanged policy rate is not an unchanged long-term yield or a measured price response."
-        },
-        {
-          "instrument": "IWM",
-          "channel": "Borrowing and refinancing",
-          "interpretation": "Small-company funding conditions depend partly on short-term rates and credit spreads. A hold leaves that policy-rate hurdle in place."
-        },
-        {
-          "instrument": "DIA",
-          "channel": "Financing and economic demand",
-          "interpretation": "Rates affect company funding and customer demand through different channels. A single policy decision does not imply a uniform response across the Dow."
-        },
-        {
-          "instrument": "TLT",
-          "channel": "Long-term yields and duration",
-          "interpretation": "Long Treasuries respond to expected future rates and term premium, not only today's target. The hold alone is insufficient to infer TLT's next move."
-        }
-      ],
-      "limitation": "The official decision is known; future policy, priced expectations and instrument returns are not predictions in this review."
+      ]
     }
   ],
   "earnings": [

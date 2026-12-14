@@ -866,11 +866,13 @@ export async function publishSnapshot(
       const {verifyFlowUpdates} = await import("./etf-flow-peers.ts");
       await verifyFlowUpdates(root,snapshot,prior);
     }
-    const newReleases = snapshot.review?.sources.filter(source => source.id.startsWith("release-") &&
-      !prior?.review?.sources.some(verified => digest(source) === digest(verified)));
-    if (newReleases?.length) {
+    // Later 8-K/A filings can correct a results release we already carry.
+    const releasesToCheck = snapshot.review?.sources.filter(source => source.id.startsWith("release-") &&
+      ((source.id.startsWith("release-sec-") && Date.parse(snapshot.cutoff) - Date.parse(source.publishedAt) <= 7 * 86_400_000) ||
+       !prior?.review?.sources.some(verified => digest(source) === digest(verified))));
+    if (releasesToCheck?.length) {
       const { checkReviewSources } = await import("./review-sources.ts");
-      await checkReviewSources(root, newReleases);
+      await checkReviewSources(root, releasesToCheck, snapshot.cutoff);
     }
     if (prior && observationDigest(prior) === observationDigest(snapshot))
       return { changed: false, id: prior.id, sha256: digest(prior) };
