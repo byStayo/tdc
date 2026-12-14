@@ -1,5 +1,11 @@
 # The Daily Consensus completion plan
 
+### December 14 at 5:28 p.m. New York
+
+- [x] Test the fixed text rule against each author tag separately. Require both groups, a complete sample, recent timestamps and original method agreement. Check the exact random-pairing calculation independently.
+- [x] Check the tick sample layout and recent public archive candidates for the November 27 evidence.
+- [ ] Run the first fresh comparison under the shared request limit, retain only the expiring private aggregates and report any shortfall privately. Independent blind labels remain outstanding.
+
 ### December 14 at 5:14 p.m. New York
 
 - [x] Keep the production reader intact when merging the data pipeline. Check exact archive selection, delayed source loading and the research desk.

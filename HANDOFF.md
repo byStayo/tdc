@@ -1,3 +1,9 @@
+## December 14 at 5:28 p.m. New York · Checking both author tags
+
+The [two-sided author check](web/docs/BLUESKY_SAMPLE.md#can-the-text-distinguish-both-author-tags) is fixed before eligible collection. It checks the existing text interpretation on the same five streams, after cross-fund exclusions. It uses separate denominators for bullish and bearish authors. The first eligible messages come after 22:40 UTC. Use only the owner’s current private reader. A self-tag cannot replace an independent reviewer or a verified return.
+
+All 45 targeted tests and the 581-module type check passed. A separate Python implementation matched the integer calculation for 31,026 synthetic tables. The [trade-source check](web/docs/FREE_FEED_PATH.md#december-14-follow-up-on-the-two-november-27-crosses) did not qualify a new price source. No change to the release, provider budget or holdouts.
+
 ## December 14 at 5:14 p.m. New York · Dividend checks independent of prices
 
 - Merged the live reader into the publisher at `bea04b7` and kept the archive selector’s exact edition attribute. All 26 targeted tests and 578 scoped TypeScript modules plus dependencies passed.

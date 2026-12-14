@@ -993,6 +993,43 @@ test("one private self-tag comparison uses the latest distinct original and supp
   assert.equal(copied.check?.lastHour,null);
 });
 
+nodeTest("the existing private reader verifies both tag groups only on a fresh complete visit", async t => {
+  const at = "2026-12-14T23:56:00.000Z";
+  t.mock.timers.enable({apis:["Date"], now: Date.parse(at) + 5_000});
+  const root = await mkdtemp(join(tmpdir(),"tdc-tag-comparison-"));
+  t.after(()=>rm(root,{recursive:true,force:true}));
+  const file = join(root, ".editorial", "stocktwits-sample.json");
+  const sample = await collectStocktwitsSample(at,async url=>{
+    const page=fixture(url,12);
+    const index=funds.findIndex(([fund])=>fund===page.symbol.symbol);
+    for (const [i,row] of page.messages.entries()) {
+      row.id+=index*1000;
+      row.user.id+=index*1000;
+      row.created_at=new Date(Date.parse(at)-(i<8 ? i : 5000+i)*1000).toISOString().replace(".000Z","Z");
+      row.body="$"+page.symbol.symbol+" at 100, my target is "+(i%2?95-i:102+i);
+    }
+    page.cursor.max=page.messages.at(-1)!.id;
+    return response(page);
+  },new Map());
+  assert.equal(sample.status,"ok");
+  assert.doesNotMatch(JSON.stringify(sample),/private-name|my target is|94000/);
+  await durableJSON(file,sample);
+  const result = await checkFixedTone(root,at);
+  assert.equal(result?.language?.all.tagEstimate?.covered,60);
+  assert.equal(result?.bothSides?.authors,40);
+  assert.equal(result?.bothSides?.matched,40);
+  assert.equal(result?.bothSides?.balancedAgreementPct,100);
+  assert.equal(await checkFixedTone(root,sample.expiresAt),null);
+  const tampered=structuredClone(sample);
+  tampered.pooledAgreement!.tagCheck!.down.matched--;
+  await durableJSON(file,tampered);
+  assert.equal((await checkFixedTone(root,at))?.bothSides,undefined);
+  const incomplete=structuredClone(sample);
+  incomplete.rows.pop();
+  await durableJSON(file,incomplete);
+  assert.equal(await checkFixedTone(root,at),null);
+});
+
 test("one second of clock skew preserves ID pagination and chooses each author's newest eligible message",async()=>{
   for (const across of [false,true]){
     const {daily,comparison}=await collectStocktwitsVisit(cutoff,async url=>{

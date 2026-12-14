@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import { readFundDelivery } from "../bluesky-private.ts";
+import { checkedAuthorTags, type TagCheck } from "./author-tag-check.ts";
 import { checkedLanguageTrial, type LanguageTrial } from "./private-author-language.ts";
 import { xAccessStatus } from "./x-access.ts";
 import { readWsbCheck } from "./marketgrep-coverage.ts";
@@ -40,6 +41,7 @@ type Coverage = {method:string;toneMethod?:string;outlookMethod?:string;claimMet
   pooledAgreement?:{method:string;participants:number;tagged:number;strict:number;covered:number;matched:number|null;
     finance?:FinanceResult|null;
     language?:LanguageTrial|null;
+    tagCheck?:TagCheck|null;
     earlierTags?:EarlierTagResult|null;
     affect?:{method:string;covered:number;matched:number|null;majority:number|null}|null}|null;
   readings:Delivery[]};
@@ -204,7 +206,8 @@ export async function checkFixedTone(root:string,asOf=new Date().toISOString()) 
   const result=tagCheck(saved);
   const language=p?.finance && result.financialLanguage ?
     checkedLanguageTrial(p.language,saved.cutoff,p.tagged,p.strict,p.finance):null;
-  return {...result,maxAgeDays:saved.maxAgeDays,size:saved.size,...(language?{language}:{})};
+  const bothSides = language ? checkedAuthorTags(p?.tagCheck, saved.cutoff, language.all.tagEstimate) : null;
+  return {...result,maxAgeDays:saved.maxAgeDays,size:saved.size,...(language?{language}:{}), ...(bothSides?{bothSides}:{})};
 }
 
 function tagCheck(d: Coverage) {

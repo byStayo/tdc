@@ -14,6 +14,7 @@ import { fundOutlook, OUTLOOK_METHOD, outlookGroups, type Outlook } from "./fund
 import { addRecent, comparisonSize, comparisonScope, discussionReport, hour, maxLookback, startRecent, summarizeDiscussion, type Recent } from "./stocktwits-discussion.ts";
 import { expressedPosition } from "./expressed-position.ts";
 import { AUTHOR_CHECK, authorLanguageCheck, languageViews, type LanguageTrial } from "./private-author-language.ts";
+import { authorTagCheck } from "./author-tag-check.ts";
 import { fundLanguageCheck } from "./stocktwits-views.ts";
 import { currentFixedSample } from "./stocktwits-reader.ts";
 import { readResearchReceipt } from "./research-price-capture.ts";
@@ -228,6 +229,7 @@ function pooledAgreement(frames:Frame[],dictionary:Polarity|null,trialCutoff?:st
   const people=new Set<number>();
   const finance=financeComparison();
   const whole=authorLanguageCheck(), current=authorLanguageCheck();
+  const recent = trialCutoff ? authorTagCheck(trialCutoff) : null;
   const hourStart=trialCutoff?Date.parse(trialCutoff)-hour:0;
   let tagged=0,covered=0,matched=0,strict=0;
   let affected=0,agree=0,firstTag=0,failed=false;
@@ -242,6 +244,7 @@ function pooledAgreement(frames:Frame[],dictionary:Polarity|null,trialCutoff?:st
     if (!r.tag) continue;
     if(scores) {
       whole.add(scores,r.tag);
+      recent?.add(r.at, scores.sentiment, r.tag);
       if(r.at>hourStart)current.add(scores,r.tag);
     }
     if(marketLanguage)finance.add(marketLanguage,r.affect,r.tag);
@@ -265,8 +268,9 @@ function pooledAgreement(frames:Frame[],dictionary:Polarity|null,trialCutoff?:st
     method:AUTHOR_CHECK,cutoff:trialCutoff,all,
     hour:frames.every(f=>!f.hourSkipped && (f.state==="end" || f.lastAt<=hourStart))?current.finish():null
   }:null;
+  const tagCheck = language && recent?.finish();
   return {method:"stocktwits-latest-author-v1",participants:people.size,tagged,strict,covered,
-    ...(language?{language}:{}),
+    ...(language?{language}:{}), ...(tagCheck?{tagCheck}:{}),
     matched:covered>=MINIMUM_PARTICIPANTS ? matched : null,
     ...(dictionary?{finance:finance.finish(),earlierTags:earlierTags(rows,byText,dictionary)}:{}),
     affect:failed ? null : {method:AFFECT_METHOD,covered:affected,
