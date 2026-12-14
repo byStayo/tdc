@@ -29,6 +29,7 @@ export default function ResearchSection({
   }, [open, onExpand]);
   return (
     <details
+      suppressHydrationWarning
       ref={readInitialOpen}
       className={styles.researchSection}
       onToggle={(event) => setOpen(event.currentTarget.open)}

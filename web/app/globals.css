@@ -470,6 +470,7 @@ html:has(dialog[open]){overscroll-behavior:none}
 @media (hover:none) {
   :where(button,summary,a):active { opacity:.68; }
 }
+html[data-reader-wait] body::after,
 body:has([data-route-pending])::after,
 body:has(#main-content[aria-busy=true])::after {
   content:"";
@@ -482,6 +483,7 @@ body:has(#main-content[aria-busy=true])::after {
   transform-origin:left;
 }
 @media (prefers-reduced-motion:no-preference) {
+  html[data-reader-wait] body::after,
   body:has([data-route-pending])::after,
   body:has(#main-content[aria-busy=true])::after {
     animation:route-pending 1.2s .14s ease-in-out infinite both;

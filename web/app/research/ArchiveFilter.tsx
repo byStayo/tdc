@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "@/components/PublicationLink";
+import ReaderInput from "@/components/ReaderInput";
 import { useRememberArticle } from "./ArchiveNavigation";
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Search } from "lucide-react";
@@ -56,9 +57,9 @@ export default function ArchiveFilter({ articles, initialQuery }: { articles: En
     }}>
       <label className={styles.filter}>
         <Search size={18} aria-hidden="true" />
-        <input ref={field} type="search" aria-label="Search the archive" value={query} name="q"
+        <ReaderInput inputRef={field} type="search" aria-label="Search the archive" value={query} name="q"
           enterKeyHint="search" autoCapitalize="none" autoCorrect="off" autoComplete="off"
-          onChange={event => setQuery(event.target.value)} placeholder="Search titles, topics or authors" />
+          onValue={setQuery} placeholder="Search titles, topics or authors" />
       </label>
       {needle && <button type="button" className={styles.clear} onClick={() => { setQuery(""); field.current?.focus(); }}>Clear search</button>}
       <span role="status">{needle && (matches.length ? label(matches.length) : "No matches. Try another word or clear the search.")}</span>

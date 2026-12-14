@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import ReaderChoice from "@/components/ReaderChoice";
+import { ReaderSelect } from "@/components/ReaderInput";
 import type { Roadmap } from "@/scripts/product-roadmap";
 import s from "./roadmap.module.css";
 
@@ -32,16 +34,16 @@ export default function ModelEvidence({models}:{models:Model[]}) {
   return <div className={s.evidence} id="model-evidence">
     <div className={s.heading}>
       <h3>Which outcomes count?</h3>
-      <select aria-label="Model breakdown" value={pick} onChange={e=>setPick(e.target.value)}>
+      <ReaderSelect aria-label="Model breakdown" value={pick} onValue={setPick}>
         <option value="all">All {models.length} models</option>
         {models.map(m=><option key={key(m)} value={key(m)}>{m.instrument} · {m.horizon}</option>)}
-      </select>
+      </ReaderSelect>
     </div>
     <div className={s.evidenceBody}>
       <div className={s.byStep}>
         <div role="group" aria-label="Price evidence scenario" className={s.switcher}>
-          <button type="button" aria-pressed={!scenario} onClick={()=>setScenario(false)}>Recorded</button>
-          <button type="button" aria-pressed={scenario} onClick={()=>setScenario(true)}>If all prices clear</button>
+          <ReaderChoice aria-pressed={!scenario} onClick={()=>setScenario(false)}>Recorded</ReaderChoice>
+          <ReaderChoice aria-pressed={scenario} onClick={()=>setScenario(true)}>If all prices clear</ReaderChoice>
         </div>
         <ol aria-label="Outcome selection">
           {steps.map(([label,n,why])=><li key={label}>

@@ -11,6 +11,7 @@ import { INSTRUMENT_REPORTS, instrumentReport } from "@/lib/instrument-reports";
 import { isPublicSymbol as validSymbol } from "@/lib/public-normalization";
 import type { ResearchResponse, Workspace } from "@/lib/contracts";
 import PublicationHeader from "./PublicationHeader";
+import ReaderInput from "./ReaderInput";
 import { ReadingActions } from "./ReaderTools";
 import PublicationFooter from "./PublicationFooter";
 import { FilingsPanel } from "./FilingsPanel";
@@ -202,15 +203,15 @@ export default function ResearchDesk({ view, workspace, brief, yields, clocks }:
     </Link>)}
   </nav>;
   const market = <PublicMarket key={symbol} symbol={symbol} theme={theme} compact={reading}
-    isWatched={watchlist.includes(symbol)} onWatch={() => toggleWatch(symbol)} />;
+    storageReady={storageReady} isWatched={watchlist.includes(symbol)} onWatch={() => toggleWatch(symbol)} />;
   const tickerSearch = (view==="market" || view==="news") && <>
     <form className="ticker-search" role="search" action="/research-desk" onSubmit={submitSearch}>
       <Search size={17} aria-hidden="true" />
       <label htmlFor="ticker-search" className="sr-only">Search a ticker symbol</label>
       <input type="hidden" name="section" value={view} />
       {view==="news" && <input type="hidden" name="panel" value="headlines" />}
-      <input id="ticker-search" type="search" name="symbol" ref={searchRef} value={search}
-        onChange={event => { setSearch(event.target.value); setSearchError(""); }}
+      <ReaderInput id="ticker-search" type="search" name="symbol" inputRef={searchRef} value={search}
+        onValue={value => { setSearch(value); setSearchError(""); }}
         placeholder={view==="news" ? "Find news by ticker" : "Find a chart by ticker"} autoComplete="off" autoCapitalize="characters" spellCheck={false} autoCorrect="off" enterKeyHint="search"
         aria-describedby={searchError ? "search-error" : undefined} aria-invalid={!!searchError} maxLength={16} />
       <button type="submit" className="search-submit" aria-label="Load ticker"><ArrowRight size={17}/></button>
@@ -226,7 +227,7 @@ export default function ResearchDesk({ view, workspace, brief, yields, clocks }:
             {reading&&<span className="sr-only"> {view==="reports"?symbol+" ":""}{labels[view]}</span>}
           </h1>
           {reading && (view==="brief" || report) && <ReadingActions href={deskUrl(view,view==="brief"?"SPY":symbol)}/>}
-        <details ref={menu} className="desk-menu" onKeyDown={event => {
+        <details suppressHydrationWarning ref={menu} className="desk-menu" onKeyDown={event => {
           if (event.key === "Escape") {
             event.currentTarget.open = false;
             event.currentTarget.querySelector("summary")?.focus();
@@ -278,7 +279,7 @@ export default function ResearchDesk({ view, workspace, brief, yields, clocks }:
             {view === "news" && <PublicNews symbol={symbol} theme={theme} filings={workspace.filings} loading={false} tickerSearch={tickerSearch}/>}
             {view === "archive" && <ArchivePanel archive={workspace.archive} loading={false}/>}
             {view === "sources" && <SourcesPanel sources={workspace.sources} loading={false} publicMode/>}
-            {view === "watchlist" && <WatchlistPanel publicMode watchlist={watchlist} symbol={symbol}
+            {view === "watchlist" && <WatchlistPanel publicMode storageReady={storageReady} watchlist={watchlist} symbol={symbol}
               quotes={workspace.quotes} watchlistInput={watchlistInput} watchlistError={watchlistError}
               storageMessage={storageMessage} onInput={value => { setWatchlistInput(value); setWatchlistError(""); }}
               onAdd={addWatchlist} onToggle={toggleWatch} onSelect={openMarket}/>}

@@ -1,6 +1,8 @@
 "use client";
 
 import FamilyComparison from "./FamilyComparison";
+import ReaderChoice from "@/components/ReaderChoice";
+import { ReaderSelect } from "@/components/ReaderInput";
 import { timestampWithYear } from "@/lib/date-format";
 import PriceGaps from "./PriceGaps";
 import TradingChecks from "./TradingChecks";
@@ -172,11 +174,11 @@ export default function RoadmapBoard({ data, monitor }: { data: Roadmap; monitor
       <div><span className={s.kicker}>Issued {date(data.issued, true)}</span>
         <h1>Research roadmap</h1></div>
       <div className={s.controls}>
-        <select aria-label="Market or ETF" value={instrument} onChange={e => select("scope", e.target.value)}>
+        <ReaderSelect aria-label="Market or ETF" value={instrument} onValue={value => select("scope", value)}>
           {INSTRUMENTS.map(v => <option key={v} value={v}>{v === "MARKET" ? "Market" : v}</option>)}
-        </select>
+        </ReaderSelect>
         <div className={s.switcher} role="group" aria-label="Forecast horizon">
-          {HORIZONS.map(h => <button key={h} aria-pressed={h === horizon} onClick={() => select("horizon", h)}>{horizons[h]}</button>)}
+          {HORIZONS.map(h => <ReaderChoice key={h} aria-pressed={h === horizon} onClick={() => select("horizon", h)}>{horizons[h]}</ReaderChoice>)}
         </div>
       </div>
     </div>
@@ -212,10 +214,10 @@ export default function RoadmapBoard({ data, monitor }: { data: Roadmap; monitor
       <div className={s.heading}><div><span className={s.kicker}>Progress by family</span>
         <h2>What still needs work</h2></div>
         <div className={s.filters} role="group" aria-label="Filter families">
-          {(["all", "missing", "context", "voting", "changed"] as const).map(f => <button key={f} onClick={() => setFilter(f)} aria-pressed={filter === f}>
+          {(["all", "missing", "context", "voting", "changed"] as const).map(f => <ReaderChoice key={f} onClick={() => setFilter(f)} aria-pressed={filter === f}>
             {f === "all" ? "All" : f === "changed" ? "Changed" : labels[f]} <span>{f === "all" ? view.families.length : f === "changed" ? changed.length : count(f)}</span>
-          </button>)}
-          {horizon === "daily" && <button onClick={()=>setFilter("study")} aria-pressed={dailyFilter}>Forward tests <span>{studies.length}</span></button>}
+          </ReaderChoice>)}
+          {horizon === "daily" && <ReaderChoice onClick={()=>setFilter("study")} aria-pressed={dailyFilter}>Forward tests <span>{studies.length}</span></ReaderChoice>}
         </div>
       </div>
       <p>{previous && <>{changed.length} {changed.length === 1 ? "family changed" : "families changed"} status since <a href={archive(previous.id)}>{date(previous.issued, true)}</a>. </>}
@@ -223,9 +225,9 @@ export default function RoadmapBoard({ data, monitor }: { data: Roadmap; monitor
       {rules.length>0 && <div className={s.testTools} role="group" aria-label="Daily test inputs">
         <div><strong>{nextOpen ? "Opening on "+date(nextOpen) : "Calendar pending"}</strong>
           <span>{dated} of {rules.length} proposed rules have dated inputs in this issue. These checks add no votes.</span></div>
-        <div>{(["dated","needed"] as const).map(key=><button key={key} aria-pressed={filter===key}
+        <div>{(["dated","needed"] as const).map(key=><ReaderChoice key={key} aria-pressed={filter===key}
           onClick={()=>setFilter(filter===key?"all":key)}>
-          {key==="dated"?"Dated inputs":"Still needed"} <b>{key==="dated"?dated:rules.length-dated}</b></button>)}</div>
+          {key==="dated"?"Dated inputs":"Still needed"} <b>{key==="dated"?dated:rules.length-dated}</b></ReaderChoice>)}</div>
       </div>}
       <div className={s.table} key={instrument + horizon}>
         <div aria-hidden="true" className={s.columns}><span>Signal family</span><span>Status</span><span>Current</span>
@@ -269,7 +271,7 @@ export default function RoadmapBoard({ data, monitor }: { data: Roadmap; monitor
             </div>
           </details>;
         })}
-        {shown.length === 0 && <p className={s.empty}>No families match this filter. <button onClick={() => setFilter("all")}>Show all families</button></p>}
+        {shown.length === 0 && <p className={s.empty}>No families match this filter. <ReaderChoice onClick={() => setFilter("all")}>Show all families</ReaderChoice></p>}
       </div>
       <p className={s.note}>Each strip shows the last issue on each of {data.dates.length} publication dates under the same rules, oldest first.
         { " " }{data.studyScope.length} separate ETF research tests cover {data.studies.length} families. Use Forward tests to see these alongside the proposed rules.</p>

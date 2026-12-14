@@ -117,12 +117,13 @@ export default function FamilyComparison(props: Props) {
   useEffect(() => {
     function reveal() {
       if (window.location.hash === "#compare" && panel.current) panel.current.open = true;
+      if (panel.current?.open) setOpen(true);
     }
     reveal();
     window.addEventListener("hashchange", reveal);
     return () => window.removeEventListener("hashchange", reveal);
   }, []);
-  return <details ref={panel} id="compare" className={s.compare} onToggle={event => setOpen(event.currentTarget.open)}>
+  return <details suppressHydrationWarning ref={panel} id="compare" className={s.compare} onToggle={event => setOpen(event.currentTarget.open)}>
     <summary>
       <span>Compare the market and all five ETFs</span>
       <span>{labels[props.horizon]}<ChevronDown size={18} aria-hidden="true" /></span>

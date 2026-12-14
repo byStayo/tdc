@@ -1,6 +1,7 @@
 "use client";
 import { ArrowRight, ChevronRight } from "lucide-react";
 import Link from "./PublicationLink";
+import ReaderChoice from "./ReaderChoice";
 import type { Instrument } from "@/lib/consensus/types";
 import { type closingMoves, moveCaption, signedReturn, periods } from "@/lib/market-moves";
 import { INSTRUMENT_REPORTS } from "@/lib/instrument-reports";
@@ -26,15 +27,15 @@ export default function ClosingMoves({rows, instrument, select, period, setPerio
         {!historical&&<Link href={isMarket?"/research-desk":deskUrl("reports",instrument)}>
           {isMarket?"Read the market brief":"Read the "+instrument+" report"}<ArrowRight size={17} aria-hidden="true"/>
         </Link>}
-        {!isMarket&&<button onClick={()=>select("MARKET")}>All funds</button>}
+        {!isMarket&&<ReaderChoice onClick={()=>select("MARKET")}>All funds</ReaderChoice>}
       </div>
     </div>
     <div className={s.comparison}>
       <div className={s.top}>
         <h3>{rows.length ? "Compare ETFs" : "Explore ETFs"}</h3>
         {!!rows.length && <div role="group" aria-label="Trading days">
-          {periods.map((days,i)=><button key={days} aria-pressed={i===period}
-            aria-label={days+"D · "+days+" trading "+(days===1?"day":"days")} onClick={()=>setPeriod(i as 0|1|2)}>{days}D</button>)}
+          {periods.map((days,i)=><ReaderChoice key={days} aria-pressed={i===period}
+            aria-label={days+"D · "+days+" trading "+(days===1?"day":"days")} onClick={()=>setPeriod(i as 0|1|2)}>{days}D</ReaderChoice>)}
         </div>}
       </div>
       <div role="group" aria-label="Instrument">
@@ -45,8 +46,8 @@ export default function ClosingMoves({rows, instrument, select, period, setPerio
           const nameId = "fund-name-"+fund.symbol, returnId = "fund-return-"+fund.symbol;
           return <div key={fund.symbol} className={s.row} data-down={change!==undefined && change<0} data-selected={selected}>
             <span className={s.fund}>
-              <button aria-pressed={selected} aria-describedby={nameId+" "+returnId}
-                onClick={()=>select(selected?"MARKET":fund.symbol)}>{fund.symbol}</button>
+              <ReaderChoice aria-pressed={selected} aria-describedby={nameId+" "+returnId}
+                onClick={()=>select(selected?"MARKET":fund.symbol)}>{fund.symbol}</ReaderChoice>
               <span id={nameId}>{fund.name}</span>
             </span>
             <span aria-hidden="true" className={s.track}>
@@ -60,7 +61,7 @@ export default function ClosingMoves({rows, instrument, select, period, setPerio
           </div>;
         })}
       </div>
-      {!!rows.length && <details><summary>How returns are measured</summary>
+      {!!rows.length && <details suppressHydrationWarning><summary>How returns are measured</summary>
         <p>Each bar starts at zero. Left is a loss and right is a gain. Returns compare closing prices over {periods[period]} trading {period===0?"day":"days"}, including cash distributions. The scale follows the largest move. Source <a href={rows[0].source}>Market History</a>.</p>
       </details>}
     </div>

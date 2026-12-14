@@ -5,6 +5,7 @@ import Link from "./PublicationLink";
 import { Bookmark, BookOpen, ChevronDown, Compass, House, Menu, Moon, Search, Sun } from "lucide-react";
 import Brand from "./Brand";
 import { useReader } from "./ReaderTools";
+import ReaderChoice from "./ReaderChoice";
 import s from "./PublicationHeader.module.css";
 
 type Theme = "dark" | "light";
@@ -25,7 +26,7 @@ export default function PublicationHeader({ active, theme: controlledTheme, onTo
   active?: (typeof links)[number]["id"] | "community" | "roadmap" | "methodology";
   theme?: Theme; onToggleTheme?: () => void;
 }) {
-  const {open, saved}=useReader();
+  const {open, saved, ready}=useReader();
   const menu=useRef<HTMLDetailsElement>(null);
   const [savedTheme, setSavedTheme]=useState<Theme>("dark");
   useEffect(()=>{
@@ -57,21 +58,21 @@ export default function PublicationHeader({ active, theme: controlledTheme, onTo
         }}>
         <item.icon size={21} aria-hidden="true"/><span className={s.full}>{item.label}</span><span className={s.short}>{item.mobile}</span>
       </Link>)}
-      <button className={s.saved} data-filled={saved.length>0} onClick={()=>open("saved")} aria-label="Saved reading">
+      <ReaderChoice className={s.saved} data-filled={saved.length>0} onClick={()=>open("saved")} aria-label="Saved reading">
         <Bookmark size={20} fill={saved.length?"currentColor":"none"}/>Saved
-      </button>
+      </ReaderChoice>
     </nav>
     <div className={s.tools}>
-      <button type="button" className={s.find} aria-label="Search site" aria-keyshortcuts="Control+k Meta+k /"
-        onClick={()=>open("search")}><Search size={19}/><span>Search</span><kbd>/</kbd></button>
-      <details className={s.more} ref={menu} onKeyDown={e=>{
+      <ReaderChoice className={s.find} aria-label="Search site" aria-keyshortcuts="Control+k Meta+k /"
+        onClick={()=>open("search")}><Search size={19}/><span>Search</span><kbd>/</kbd></ReaderChoice>
+      <details suppressHydrationWarning className={s.more} ref={menu} onKeyDown={e=>{
         if(e.key==="Escape"){e.currentTarget.open=false;e.currentTarget.querySelector("summary")?.focus()}
       }}>
         <summary aria-label="More pages and settings"><span>More</span><ChevronDown size={15}/><Menu size={23}/></summary>
         <nav aria-label="More pages">
           {more.map(([id,href,label])=><Link key={id} href={href} prefetch={false} aria-current={id===active?"page":undefined}
             onClick={()=>{if(menu.current)menu.current.open=false}}>{label}</Link>)}
-          <button type="button" onClick={toggleTheme} aria-label={theme==="dark"?"Switch to light theme":"Switch to dark theme"}>
+          <button type="button" disabled={!ready} onClick={toggleTheme} aria-label={theme==="dark"?"Switch to light theme":"Switch to dark theme"}>
             {theme==="dark"?<Sun size={18}/>:<Moon size={18}/>}{theme==="dark"?"Light appearance":"Dark appearance"}
           </button>
         </nav>

@@ -6,6 +6,8 @@ import type { YieldSeries } from "@/lib/desk";
 import type { Envelope, Positioning } from "@/lib/contracts";
 import { instrumentReport } from "@/lib/instrument-reports";
 import { dateLabel } from "@/lib/date-format";
+import ReaderChoice from "./ReaderChoice";
+import ReaderInput from "./ReaderInput";
 
 const signed = (n: number) => (n > 0 ? "+" : "") + n.toLocaleString("en-US");
 
@@ -34,8 +36,8 @@ export function TreasuryChart({ series }: { series: YieldSeries[] }) {
     <div className="figure-heading">
       <h3>US Treasury yields</h3>
       <div role="group" aria-label="Treasury maturity">
-        {series.map(s => <button key={s.years} aria-pressed={s.years === years}
-          aria-label={s.years + "Y · " + s.years + "-year yield"} onClick={() => setTerm(s.years)}>{s.years}Y</button>)}
+        {series.map(s => <ReaderChoice key={s.years} aria-pressed={s.years === years}
+          aria-label={s.years + "Y · " + s.years + "-year yield"} onClick={() => setTerm(s.years)}>{s.years}Y</ReaderChoice>)}
       </div>
     </div>
     <div className="yield-value" aria-live="polite">
@@ -61,23 +63,23 @@ export function TreasuryChart({ series }: { series: YieldSeries[] }) {
       {match>=0&&<path d={"M"+coordinates[index][0]+" 0 V112"} stroke="currentColor" opacity=".55" strokeDasharray="3 3"/>}
       <circle cx={coordinates[index][0]} cy={coordinates[index][1]} r="5" fill="currentColor" stroke="var(--panel)" strokeWidth="2"/>
     </svg>
-    <input type="range" min={0} max={points.length-1} step={1} value={index}
+    <ReaderInput type="range" min={0} max={points.length-1} step={1} value={index}
       aria-label="Inspect Treasury yield by date" aria-valuetext={dateLabel(end.date)+", "+end.value.toFixed(2)+" percent"}
-      onChange={e=>move(e.currentTarget.valueAsNumber)}
+      onValue={value=>move(Number(value))}
       onDoubleClick={()=>setDate(null)} onKeyDown={e=>{if(e.key==="Escape")setDate(null)}}/>
     </div>
     </div>
     <figcaption><span>{dateLabel(points[0].date, true)}</span><span>{points.length} readings</span><time dateTime={points.at(-1)!.date}>{dateLabel(points.at(-1)!.date,true)}</time></figcaption>
     {date && match < 0 && <p role="status">No {years}-year reading for {dateLabel(date)}. Showing the latest date.</p>}
     <div className="yield-hint" role="group" aria-label="Explore yield dates">
-      <button type="button" aria-label="Previous yield reading" disabled={!index} onClick={()=>move(index-1)}><ChevronLeft size={20}/></button>
+      <ReaderChoice aria-label="Previous yield reading" disabled={!index} onClick={()=>move(index-1)}><ChevronLeft size={20}/></ReaderChoice>
       {date === null ? <span>Drag or tap the chart</span> :
         <button type="button" aria-label="Back to latest reading" onClick={()=>setDate(null)}>Back to latest</button>}
       <button type="button" aria-label="Next yield reading" disabled={index===points.length-1} onClick={()=>move(index+1)}><ChevronRight size={20}/></button>
     </div>
     <div className="figure-source">
       <a href={source}>US Treasury <ArrowUpRight size={15}/></a>
-      <details>
+      <details suppressHydrationWarning>
         <summary>View data <ChevronDown size={15}/></summary>
         <div tabIndex={0} role="region" aria-label={years + "-year yield observations"}>
           <table>

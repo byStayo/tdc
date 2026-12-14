@@ -1,6 +1,8 @@
 "use client";
 
 import {useSearchParams} from "next/navigation";
+import ReaderChoice from "@/components/ReaderChoice";
+import { ReaderSelect } from "@/components/ReaderInput";
 import { timestampWithYear } from "@/lib/date-format";
 import {ArrowUpRight, Check, ChevronLeft, ChevronRight, Minus, Clock3} from "lucide-react";
 import {HORIZONS, INSTRUMENTS, type Horizon} from "@/lib/consensus/types";
@@ -65,8 +67,8 @@ export default function OutcomeHistory({sessions,noIssue}:Pick<Roadmap,"sessions
     <div className={s.heading}>
       <h3 id="outcomes-title">Outcomes by session</h3>
       <div role="group" aria-label="Outcome period" className={s.switcher}>
-        {HORIZONS.map(h=><button key={h} type="button" aria-pressed={period===h}
-          onClick={()=>choose(h)}>{labels[h]}</button>)}
+        {HORIZONS.map(h=><ReaderChoice key={h} aria-pressed={period===h}
+          onClick={()=>choose(h)}>{labels[h]}</ReaderChoice>)}
       </div>
     </div>
     {!chosen?<p>No {period} window has reached its close.</p>:<>
@@ -74,16 +76,16 @@ export default function OutcomeHistory({sessions,noIssue}:Pick<Roadmap,"sessions
         {" "}{missing>0 && <>An opening without one adds no outcome to the model.</>}</p>
       <div className={s.sessionControls}>
         <div>
-          <button type="button" aria-label="Previous opening" disabled={selected===0}
-            onClick={()=>choose(period,rows[selected-1].entry)}><ChevronLeft size={18}/></button>
-          <select aria-label="Session opening date" value={chosen.entry} onChange={e=>choose(period,e.target.value)}>
+          <ReaderChoice aria-label="Previous opening" disabled={selected===0}
+            onClick={()=>choose(period,rows[selected-1].entry)}><ChevronLeft size={18}/></ReaderChoice>
+          <ReaderSelect aria-label="Session opening date" value={chosen.entry} onValue={value=>choose(period,value)}>
             {rows.slice().reverse().map(d=><option value={d.entry} key={d.entry}>{day(d.entry)} · {hasIssue(d)?count(d)+"/5":"No issue"}</option>)}
-          </select>
-          <button type="button" aria-label="Next opening" disabled={selected===rows.length-1}
-            onClick={()=>choose(period,rows[selected+1].entry)}><ChevronRight size={18}/></button>
+          </ReaderSelect>
+          <ReaderChoice aria-label="Next opening" disabled={selected===rows.length-1}
+            onClick={()=>choose(period,rows[selected+1].entry)}><ChevronRight size={18}/></ReaderChoice>
         </div>
-        {lastComplete && <button type="button" className={s.jumpComplete}
-          onClick={()=>choose(period,lastComplete.entry)}>Last with all five eligible · {day(lastComplete.entry)}</button>}
+        {lastComplete && <ReaderChoice className={s.jumpComplete}
+          onClick={()=>choose(period,lastComplete.entry)}>Last with all five eligible · {day(lastComplete.entry)}</ReaderChoice>}
       </div>
       <div className={s.windowMatrix} role="group" aria-label="ETF history by opening date">
         <div className={s.tickers} aria-hidden="true"><small>ETF</small>{symbols.map(t=><span key={t}>{t}</span>)}</div>
@@ -92,11 +94,11 @@ export default function OutcomeHistory({sessions,noIssue}:Pick<Roadmap,"sessions
           const size=idx<midStart||idx>=midEnd?"wide":idx<smallStart||idx>=smallEnd?"medium":"any";
           const states: State[]=hasIssue(row)?row.funds.map(r=>r.state):symbols.map(()=>"unissued");
           const a11y=day(row.entry)+", "+(hasIssue(row)?row.funds.map(f=>f.instrument+" "+meanings[f.state]).join(", "):"No forecast");
-          return <button key={row.entry} type="button" aria-pressed={idx===selected} data-size={size}
+          return <ReaderChoice key={row.entry} aria-pressed={idx===selected} data-size={size}
             title={a11y} aria-label={shortDate(row.entry) + ". " + a11y} onClick={()=>choose(period,row.entry)}>
             <small>{shortDate(row.entry)}</small>
             {states.map((state,k)=><Mark state={state} key={symbols[k]}/>)}
-          </button>;
+          </ReaderChoice>;
         })}
       </div>
       <div className={s.historyLegend}>

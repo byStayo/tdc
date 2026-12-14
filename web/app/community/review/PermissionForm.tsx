@@ -1,6 +1,7 @@
 "use client";
 
 import {useEffect,useRef,useState} from "react";
+import { useReader } from "@/components/ReaderTools";
 import {ArrowUpRight,Check,Copy} from "lucide-react";
 import {permissionReply,publicPostLink,publicPostPair,REVIEW_FUNDS,type ReviewFund} from "@/lib/bluesky-permission";
 import {COMMUNITY_CONTACT} from "@/lib/community";
@@ -12,6 +13,7 @@ const time=(ms:number)=>new Intl.DateTimeFormat("en-US",{
 }).format(ms);
 
 export default function PermissionForm(){
+  const {ready}=useReader();
   const [fund,select]=useState<ReviewFund>("SPY");
   const [reply,setReply]=useState<Reply|null>(null);
   const [state,setState]=useState<"ready"|"copied"|"manual"|"expired">("ready");
@@ -55,14 +57,14 @@ export default function PermissionForm(){
       <h2 id="pick"><span>01</span> Choose the ETF</h2>
       <p>Use your own English-language post from the last 24 hours. It should name just one ETF with a cashtag like <strong>${fund}</strong>. Skip quotes, replies and links.</p>
       <div className={s.tickers} role="group" aria-label="Choose an ETF">
-        {REVIEW_FUNDS.map(t=><button key={t} type="button" aria-pressed={t===fund}
+        {REVIEW_FUNDS.map(t=><button key={t} type="button" disabled={!ready} aria-pressed={t===fund}
           onClick={()=>{if(t!==fund){clear();select(t);}}}>{t}</button>)}
       </div>
     </section>
     <section aria-labelledby="post">
       <h2 id="post"><span>02</span> Reply to your own post</h2>
       <p>Review the permission below before sharing it publicly. Paste the exact wording in a direct reply on Bluesky from the same account. Set the language to English.</p>
-      {!reply?<button type="button" className={s.action} onClick={()=>{
+      {!reply?<button type="button" disabled={!ready} className={s.action} onClick={()=>{
         setReply(permissionReply(fund,Date.now()));setState("ready");
       }}>Prepare permission for {fund}</button>:<>
         <textarea ref={note} readOnly aria-label="Permission text to copy" value={reply.text} rows={5}/>

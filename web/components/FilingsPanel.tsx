@@ -1,6 +1,8 @@
 "use client";
+import ReaderInput, { ReaderSelect } from "./ReaderInput";
+import ReaderChoice from "./ReaderChoice";
 
-import { useMemo } from "react";
+import { useMemo, type Dispatch, type SetStateAction } from "react";
 import { ChevronRight, FileText, Search } from "lucide-react";
 import type { Envelope, Filing } from "@/lib/contracts";
 import { EDITORIAL_ISSUERS } from "@/lib/public-normalization";
@@ -24,7 +26,7 @@ export function FilingsPanel({
   compact?: boolean;
   onViewAll?: () => void;
   filter?: FilingFilter;
-  onFilter?: (filter: FilingFilter) => void;
+  onFilter?: Dispatch<SetStateAction<FilingFilter>>;
 }) {
   const { query, form } = filter ?? { query: "", form: "all" };
   const needle = query.trim().replace(/^\$/, "").toLowerCase();
@@ -47,10 +49,10 @@ export function FilingsPanel({
     <section className="panel filings-panel">
       <PanelHeader eyebrow="PRIMARY SOURCES" title={compact ? "From the official record" : "Company filings"}>
         {compact && onViewAll ? (
-          <button className="text-button" onClick={onViewAll}>
+          <ReaderChoice className="text-button" onClick={onViewAll}>
             All filings
             <ChevronRight size={14} />
-          </button>
+          </ReaderChoice>
         ) : (
           <StatusBadge status={filings?.status} label={filings?.status==="ok" ? "Published" : undefined} />
         )}
@@ -64,18 +66,18 @@ export function FilingsPanel({
           <label className="field-search">
             <Search size={15} />
             <span className="sr-only">Filter SEC filings</span>
-            <input type="search" enterKeyHint="done" autoCorrect="off" autoComplete="off" autoCapitalize="none" spellCheck={false}
+            <ReaderInput type="search" enterKeyHint="done" autoCorrect="off" autoComplete="off" autoCapitalize="none" spellCheck={false}
               onKeyDown={event=>{if(event.key==="Enter"&&!event.nativeEvent.isComposing) event.currentTarget.blur()}}
               placeholder="Company, ticker or filing"
               value={query}
-              onChange={(event) => onFilter?.({query: event.target.value, form})}
+              onValue={value => onFilter?.(current => ({ ...current, query: value }))}
             />
           </label>
           <label className="select-field">
             <span className="sr-only">Filing form</span>
-            <select
+            <ReaderSelect
               value={form}
-              onChange={(event) => onFilter?.({query, form: event.target.value})}
+              onValue={value => onFilter?.(current => ({ ...current, form: value }))}
             >
               <option value="all">All forms</option>
               {forms.map((value) => (
@@ -83,13 +85,13 @@ export function FilingsPanel({
                   {value}
                 </option>
               ))}
-            </select>
+            </ReaderSelect>
           </label>
         </div>
       )}
       {!compact && <div className="contract-matches" role="status" aria-atomic="true">
         {shown.length} {shown.length===1 ? "filing" : "filings"}
-        {(query || form !== "all") && <button type="button" onClick={()=>onFilter?.({query:"",form:"all"})}>Clear filters</button>}
+        {(query || form !== "all") && <ReaderChoice onClick={()=>onFilter?.({query:"",form:"all"})}>Clear filters</ReaderChoice>}
       </div>}
       {shown.length ? (
         <div className="filings-list">
