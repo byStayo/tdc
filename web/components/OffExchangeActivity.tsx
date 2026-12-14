@@ -61,7 +61,41 @@ function WholesaleOrders({ sample, instrument, stale }: { sample:Signal; instrum
   </div>;
 }
 
-export default function OffExchangeActivity({ review, instrument, historical, sample, stale=false }: {
+function CoveredOrderSizes({ primary, mix, instrument, stale }: {
+  primary: Signal; mix: Signal; instrument: Instrument; stale: boolean;
+}) {
+  if (mix.id !== "sec-market-order-size" || mix.status !== "available" ||
+      !mix.instruments.includes(instrument) || mix.source.observedAt !== primary.source.observedAt ||
+      !primary.metrics[6] || !mix.source.observedAt || mix.metrics.length !== 11) return null;
+  const month = (iso: string) => new Date(iso).toLocaleDateString("en-US", {
+    month: "short", year: "numeric", timeZone: "UTC"
+  });
+  const period = month(primary.metrics[6].date) + " to " + month(mix.source.observedAt);
+  const rows = ETFS.filter(f => instrument === "MARKET" || instrument === f);
+  const values = new Map(mix.metrics.map(m => [m.label, m.value]));
+  const points = (value: number) => (value > 0 ? "+" : value < 0 ? "−" : "") + Math.abs(value).toFixed(2);
+  if (!rows.length || !rows.every(f => ["HRTF", "JNST"].every(c => Number.isFinite(values.get(c + " " + f))))) return null;
+  return <details className={styles.orderSizes}>
+    <summary>Smaller orders at two firms{stale ? " · Stale" : ""}</summary>
+    <p className={styles.finePrint}>Of market orders worth at least $250, what share were under $1,000?
+      Each column shows the monthly change in percentage points.</p>
+    <table aria-label="Change in smaller orders by firm">
+      <caption>{period}</caption>
+      <thead><tr><th scope="col">ETF</th><th scope="col">HRT Financial</th><th scope="col">Jane Street</th></tr></thead>
+      <tbody>{rows.map(f => <tr key={f}><th scope="row">{f}</th>
+        <td>{points(values.get("HRTF " + f)!)}</td><td>{points(values.get("JNST " + f)!)}</td>
+      </tr>)}</tbody>
+    </table>
+    <p className={styles.finePrint}>Only matching odd and round lots count. An order can reach both firms.
+      Size alone tells us neither who placed the order nor whether they bought or sold.</p>
+    <a className={styles.venueOfficial} href={mix.source.url} target="_blank" rel="noopener noreferrer">
+      Jane Street Rule 605 reports <ArrowUpRight size={14} aria-hidden="true" />
+    </a>
+  </details>;
+}
+
+export default function OffExchangeActivity({ review, instrument, historical, sample, mix, stale=false }: {
+  mix?: Signal;
   sample?: Signal;
   stale?: boolean;
   review?: ReviewPacket;
@@ -79,6 +113,7 @@ export default function OffExchangeActivity({ review, instrument, historical, sa
     <section id="off-exchange" className={`${styles.panel} ${styles.venuePanel}`} aria-labelledby="venue-heading">
       <h2 id="venue-heading">{market ? "Off-exchange trading" : `${instrument} off-exchange trading`}</h2>
       {disclosed && <WholesaleOrders sample={sample} instrument={instrument} stale={stale}/>}
+      {disclosed && mix && <CoveredOrderSizes primary={sample} mix={mix} instrument={instrument} stale={stale} />}
       {!historical && <FinraWeeklyView key={instrument} instrument={instrument} />}
       {!historical && (
         <div className={styles.venueReaders}>

@@ -36,6 +36,7 @@ import {savingsId} from "../lib/consensus/treasury-savings-point.ts";
 import {REAL_YIELDS_ID} from "../lib/consensus/treasury-real-yields.ts";
 import {loadRealYields} from "../lib/consensus/treasury-real-yields-source.ts";
 import { FEDERAL_TRANSFERS } from "../lib/consensus/federal-transfers.ts";
+import { DocumentReadTimeout } from "../lib/consensus/read-document.ts";
 import { loadFederalTransfers } from "../lib/consensus/federal-transfer-source.ts";
 import {EURO_PE_ID} from "../lib/consensus/ecb-private-equity.ts";
 import {loadEuroEquity} from "../lib/consensus/ecb-private-source.ts";
@@ -71,7 +72,7 @@ import { loadEtfEvidence } from "../lib/consensus/etf-evidence-source.ts";
 import { RETAIL_AUCTION_ID, replaceRetailAuction } from "../lib/consensus/treasury-retail.ts";
 import { loadRetailSource } from "../lib/consensus/treasury-retail-source.ts";
 import { WHOLESALE_ID, replaceWholesale } from "../lib/consensus/wholesale-activity.ts";
-import { loadWholesale } from "../lib/consensus/wholesale-source.ts";
+import { loadWholesale, loadOrderMix } from "../lib/consensus/wholesale-source.ts";
 import { hasProfiles, replaceOptionProfiles } from "../lib/consensus/option-profile.ts";
 import { readOptionEvidence, type OptionEvidence } from "../lib/consensus/option-profile-source.ts";
 import { issuerPanel } from "../lib/consensus/issuer-analyst-source.ts";
@@ -99,6 +100,13 @@ import type { Snapshot } from "../lib/consensus/types.ts";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const draftPath = resolve(root, ".consensus/last-collection.json");
 const checkCurrent = process.argv.includes("--check-current");
+// Keep known calendar expiries distinct from incomplete source replays.
+// Only the fixed diagnostics and public fund codes below may reach this log.
+const replayProblems: string[] = [];
+function sourceProblem(message: string) {
+  console.error(message);
+  if (checkCurrent) replayProblems.push(message);
+}
 if (checkCurrent && process.argv.length !== 3)
   throw Error("Run --check-current alone. It never stages or publishes a draft.");
 if (process.argv[2] === "--publish-collected") {
@@ -226,7 +234,7 @@ let withPremarket = replaceSessionSignals(previousWindows, sessionRows, snapshot
 // Never carry an earlier morning across the opening bell, including scoped refreshes.
 if (updateSessions || withPremarket.some(s => s.id.startsWith(TAPE_PREFIX))) {
   const panel = await readMorningTape(root, snapshot.cutoff).catch(() => null);
-  if (!panel || panel.invalid.length) console.error("An early trading receipt needs review.");
+  if (!panel || panel.invalid.length) sourceProblem("An early trading receipt needs review.");
   withPremarket = replaceMorningTape(withPremarket, panel?.funds ?? [], snapshot.cutoff);
   if (panel?.funds.length) snapshot.sourcesAttempted++;
 }
@@ -242,7 +250,7 @@ let chartProofs:ChartEvidence[]=[];
 let optionProofs:OptionEvidence[]=[];
 if (updateSessions || snapshot.signals.some(s=>s.id.startsWith(CHART_PREFIX))) {
   chartProofs=await readChartEvidence(root,snapshot.cutoff).catch(()=>{
-    console.warn("Opening hour and trend require a complete chart review.");
+    sourceProblem("Opening hour and trend require a complete chart review.");
     return [];
   });
   snapshot.signals=[...snapshot.signals.filter(s=>!s.id.startsWith(CHART_PREFIX)),...chartProofs.map(x=>x.signal)];
@@ -250,11 +258,11 @@ if (updateSessions || snapshot.signals.some(s=>s.id.startsWith(CHART_PREFIX))) {
 }
 if (updateSessions || snapshot.regularComparisons || snapshot.signals.some(s => s.id === TLT_MOMENTUM)) {
   const compared = await readRegularComparisons(root, chartProofs, snapshot.cutoff,
-    fund => console.warn("The consolidated return comparison needs review for " + fund));
+    fund => sourceProblem("The consolidated return comparison needs review for " + fund));
   if (compared.length) snapshot.regularComparisons = compared;
   else delete snapshot.regularComparisons;
   const tlt = await readTltMomentum(root, chartProofs, snapshot.regularSessionRanges, snapshot.cutoff).catch(() => {
-    console.warn("TLT comparison needs review. Retaining the incomplete technical input.");
+    sourceProblem("TLT comparison needs review. Retaining the incomplete technical input.");
     return null;
   });
   snapshot = replaceTltMomentum(snapshot, tlt);
@@ -275,47 +283,52 @@ if (!scoped || sessionInputs || analystOnly || hadIssuerPanel) {
 }
 if (!scoped || sessionInputs || analystOnly || snapshot.signals.some(hasEarningsComparison)) {
   const row=await loadIssuerMargin(root,snapshot.cutoff).catch(()=>{
-    console.error("The quarterly expectations and filings could not be reconciled. Withholding Tesla margins.");
+    sourceProblem("The quarterly expectations and filings could not be reconciled. Withholding Tesla margins.");
     return null;
   });
   const adjusted=await loadAdjustedPanel(root,snapshot.cutoff,
-    fund=>console.warn("Withholding adjusted earnings for "+fund+" pending source review."));
+    fund=>sourceProblem("Withholding adjusted earnings for "+fund+" pending source review."));
   if (row || adjusted.length || snapshot.signals.some(hasEarningsComparison))
     snapshot=replaceIssuerMargin(snapshot,row,adjusted);
 }
 if (!scoped || sessionInputs || snapshot.signals.some(s=>s.id===MANAGER_FUNDS_ID)) {
-  const row = await loadManagerFunds(root, snapshot.cutoff).catch(() => {
-    console.error("The 13F disclosures could not be verified for all three managers.");
+  const row = await loadManagerFunds(root, snapshot.cutoff).catch(error => {
+    sourceProblem(error instanceof DocumentReadTimeout ? "The local 13F check timed out twice." :
+      "The 13F disclosures could not be verified for all three managers.");
     return null;
   });
   snapshot = replaceManagerFunds(snapshot, row);
 }
 if (!scoped || sessionInputs || snapshot.signals.some(s=>s.id===JOLTS_ID)) {
   const report=await loadJolts(root,snapshot.cutoff).catch(()=>{
-    console.error("The two BLS openings and hires tables could not be reconciled.");
+    sourceProblem("The two BLS openings and hires tables could not be reconciled.");
     return null;
   });
   snapshot=replaceJolts(snapshot,report);
 }
 if (!scoped || sessionInputs || snapshot.signals.some(s=>s.id===FED_PROJECTIONS)) {
   const report=await loadProjections(root,snapshot.cutoff).catch(()=>{
-    console.error("The Federal Reserve projection comparison failed its source checks.");
+    sourceProblem("The Federal Reserve projection comparison failed its source checks.");
     return null;
   });
   snapshot=replaceProjections(snapshot,report);
 }
 if (!scoped || sessionInputs || snapshot.signals.some(s=>s.id===WHOLESALE_ID)) {
   const report = await loadWholesale(root,snapshot.cutoff).catch(()=>{
-    console.error("No verified wholesale execution window. Withholding the comparison.");
+    sourceProblem("No verified wholesale execution window. Withholding the comparison.");
     return null;
   });
-  if (report || snapshot.signals.some(s=>s.id===WHOLESALE_ID)) snapshot=replaceWholesale(snapshot,report);
+  const mix=report ? await loadOrderMix(root,report,snapshot.cutoff).catch(()=>{
+    sourceProblem("The order-size comparison needs two matching reporting periods.");
+    return null;
+  }) : null;
+  if (report || snapshot.signals.some(s=>s.id===WHOLESALE_ID)) snapshot=replaceWholesale(snapshot,report,mix);
 }
 const retailAward = snapshot.signals.find(s=>s.id===RETAIL_AUCTION_ID);
 if (!scoped || sessionInputs || retailAward) {
   // Never fall back to an earlier packet after a failed fresh verification.
   const retail = scoped ? await loadRetailSource(root,snapshot.cutoff).catch(()=>{
-    console.error("Treasury retail award could not be verified. Withholding the comparison.");
+    sourceProblem("Treasury retail award could not be verified. Withholding the comparison.");
     return null;
   }) : retailAward ?? null;
   if (retail || retailAward) snapshot = replaceRetailAuction(snapshot,retail);
@@ -323,21 +336,21 @@ if (!scoped || sessionInputs || retailAward) {
 const priorTwPositions=snapshot.signals.some(s=>s.id===twEquityId || s.id===twBondId);
 if (!scoped || sessionInputs || taiwanOnly || priorTwPositions) {
   const rows=await loadTwInstitutions(root,snapshot.cutoff).catch(()=>{
-    console.error("Taiwan institutional reports did not verify for this opening.");
+    sourceProblem("Taiwan institutional reports did not verify for this opening.");
     return [];
   });
   if(rows.length || priorTwPositions)snapshot=replaceTwInstitutions(snapshot,rows);
 }
 if (!scoped || sessionInputs || snapshot.signals.some(s=>s.id===FOREIGN_DURATION_ID)) {
   const row=await loadForeignDuration(root,snapshot.cutoff).catch(()=>{
-    console.error("The German government yields could not be matched to both U.S. dates.");
+    sourceProblem("The German government yields could not be matched to both U.S. dates.");
     return null;
   });
   if(row || snapshot.signals.some(s=>s.id===FOREIGN_DURATION_ID))snapshot=replaceForeignDuration(snapshot,row);
 }
 if (!scoped || sessionInputs || snapshot.signals.some(s=>s.id===iwmEarningsId)) {
   const income=await loadIwmEarnings(root,snapshot.cutoff).catch(()=>{
-    console.error("IWM quarterly income did not match the dated SEC filings.");
+    sourceProblem("IWM quarterly income did not match the dated SEC filings.");
     return [];
   });
   // No comparable report is a normal result. Never carry a prior filing to a later opening.
@@ -346,7 +359,7 @@ if (!scoped || sessionInputs || snapshot.signals.some(s=>s.id===iwmEarningsId)) 
 }
 if (!scoped || sessionInputs || snapshot.signals.some(s=>s.id===iwmStatementId)) {
   const filings=await loadIwmStatements(root,snapshot.cutoff).catch(()=>{
-    console.error("IWM net income could not be matched to the portfolio and statutory filings.");
+    sourceProblem("IWM net income could not be matched to the portfolio and statutory filings.");
     return [];
   });
   snapshot={...snapshot,sourcesAttempted:snapshot.sourcesAttempted+1,
@@ -354,15 +367,16 @@ if (!scoped || sessionInputs || snapshot.signals.some(s=>s.id===iwmStatementId))
 }
 if (!scoped || sessionInputs || snapshot.signals.some(s=>s.id===REAL_YIELDS_ID)) {
   const yields=await loadRealYields(root,snapshot.cutoff).catch(()=>{
-    console.error("The long Treasury yields did not pass the paired curve checks.");
+    sourceProblem("The long Treasury yields did not pass the paired curve checks.");
     return null;
   });
   snapshot={...snapshot,sourcesAttempted:snapshot.sourcesAttempted+1,
     signals:[...snapshot.signals.filter(s=>s.id!==REAL_YIELDS_ID),...(yields?[yields]:[])]};
 }
 if (!scoped || sessionInputs || snapshot.signals.some(s => s.id === FEDERAL_TRANSFERS)) {
-  const row = await loadFederalTransfers(root, snapshot.cutoff).catch(() => {
-    console.error("The federal retirement plan’s transfer totals or source dates could not be reconciled.");
+  const row = await loadFederalTransfers(root, snapshot.cutoff).catch(error => {
+    sourceProblem(error instanceof DocumentReadTimeout ? "The local retirement plan document check timed out twice." :
+      "The federal retirement plan’s transfer totals or source dates could not be reconciled.");
     return null;
   });
   snapshot = { ...snapshot, sourcesAttempted: snapshot.sourcesAttempted + 1,
@@ -370,15 +384,16 @@ if (!scoped || sessionInputs || snapshot.signals.some(s => s.id === FEDERAL_TRAN
 }
 if (!scoped || sessionInputs || snapshot.signals.some(s=>s.id===EURO_PE_ID)) {
   const row=await loadEuroEquity(root,snapshot.cutoff).catch(()=>{
-    console.error("ECB private equity issuance could not be reconciled with the reported transactions.");
+    sourceProblem("ECB private equity issuance could not be reconciled with the reported transactions.");
     return null;
   });
   snapshot={...snapshot,sourcesAttempted:snapshot.sourcesAttempted+1,
     signals:[...snapshot.signals.filter(s=>s.id!==EURO_PE_ID),...(row?[row]:[])]};
 }
 if (!scoped || sessionInputs || snapshot.signals.some(s=>s.id===IRISH_ID)) {
-  const row=await loadIrishHouseholds(root,snapshot.cutoff).catch(()=>{
-    console.error("Irish household holdings could not be reconciled with the source tables.");
+  const row=await loadIrishHouseholds(root,snapshot.cutoff).catch(error => {
+    sourceProblem(error instanceof DocumentReadTimeout ? "The local Irish household workbook check timed out twice." :
+      "Irish household holdings could not be reconciled with the source tables.");
     return null;
   });
   snapshot={...snapshot,sourcesAttempted:snapshot.sourcesAttempted+1,
@@ -386,7 +401,7 @@ if (!scoped || sessionInputs || snapshot.signals.some(s=>s.id===IRISH_ID)) {
 }
 if (!scoped || sessionInputs || snapshot.signals.some(s=>s.id===DANISH_ID)) {
   const households=await loadDanishHouseholds(root,snapshot.cutoff).catch(()=>{
-    console.error("Danish household holdings and purchases failed their original table check.");
+    sourceProblem("Danish household holdings and purchases failed their original table check.");
     return null;
   });
   snapshot={...snapshot,sourcesAttempted:snapshot.sourcesAttempted+1,
@@ -394,7 +409,7 @@ if (!scoped || sessionInputs || snapshot.signals.some(s=>s.id===DANISH_ID)) {
 }
 if (!scoped || sessionInputs || snapshot.signals.some(s=>s.id===savingsId)) {
   const savings=await loadSavings(root,snapshot.cutoff).catch(()=>{
-    console.error("Savings purchases did not match the six dated Treasury statements.");
+    sourceProblem("Savings purchases did not match the six dated Treasury statements.");
     return null;
   });
   snapshot={...snapshot,sourcesAttempted:snapshot.sourcesAttempted+1,
@@ -402,7 +417,7 @@ if (!scoped || sessionInputs || snapshot.signals.some(s=>s.id===savingsId)) {
 }
 if (!scoped || sessionInputs || snapshot.signals.some(s=>s.id===listedIncomeId)) {
   const income=await loadListedIncome(root,snapshot.cutoff).catch(()=>{
-    console.error("Listed company income did not match the dated SEC filings.");
+    sourceProblem("Listed company income did not match the dated SEC filings.");
     return [];
   });
   snapshot={...snapshot,sourcesAttempted:snapshot.sourcesAttempted+1,
@@ -410,42 +425,42 @@ if (!scoped || sessionInputs || snapshot.signals.some(s=>s.id===listedIncomeId))
 }
 if (!scoped || sessionInputs || snapshot.signals.some(s=>s.id===DEALER_OUTLOOK)) {
   const row=await loadDealerOutlook(root,snapshot.cutoff).catch(()=>{
-    console.error("Primary dealer surveys could not be matched by tenor and year.");
+    sourceProblem("Primary dealer surveys could not be matched by tenor and year.");
     return null;
   });
   if(row || snapshot.signals.some(s=>s.id===DEALER_OUTLOOK))snapshot=replaceDealerOutlook(snapshot,row);
 }
 if (!scoped || sessionInputs || snapshot.signals.some(s=>s.id===BUYBACK_ID)) {
   const row=await loadBuybacks(root,snapshot.cutoff).catch(()=>{
-    console.error("Long Treasury buybacks could not be matched to the final results.");
+    sourceProblem("Long Treasury buybacks could not be matched to the final results.");
     return null;
   });
   if(row || snapshot.signals.some(s=>s.id===BUYBACK_ID))snapshot=replaceBuyback(snapshot,row);
 }
 if (!scoped || sessionInputs || snapshot.signals.some(s=>s.id===JGB_ID)) {
   const row=await loadJapanLongBonds(root,snapshot.cutoff).catch(()=>{
-    console.error("Japanese long-term yields failed the original table check.");
+    sourceProblem("Japanese long-term yields failed the original table check.");
     return null;
   });
   if (row || snapshot.signals.some(s=>s.id===JGB_ID)) snapshot=replaceJapanLongBonds(snapshot,row);
 }
 if (!scoped || sessionInputs || snapshot.signals.some(isFundReport)) {
   const reports=await loadFundReports(root,snapshot.cutoff).catch(()=>{
-    console.error("Fund financial statements could not be verified. Withholding these comparisons.");
+    sourceProblem("Fund financial statements could not be verified. Withholding these comparisons.");
     return [];
   });
   if (reports.length || snapshot.signals.some(isFundReport)) snapshot=replaceFundReports(snapshot,reports);
 }
 if (!scoped || sessionInputs || snapshot.signals.some(etfEvidence)) {
   const rows=await loadEtfEvidence(root,snapshot.cutoff).catch(()=>{
-    console.error("Fund evidence unavailable. Check original news and peer deliveries.");
+    sourceProblem("Fund evidence unavailable. Check original news and peer deliveries.");
     return [];
   });
   if (rows.length || snapshot.signals.some(etfEvidence)) snapshot=replaceEtfEvidence(snapshot,rows);
 }
 if (!scoped || sessionInputs || snapshot.signals.some(hasProfiles)) {
   optionProofs = await readOptionEvidence(root,snapshot.cutoff).catch(()=>{
-    console.error("ETF option profile originals could not be verified. Withholding all five.");
+    sourceProblem("ETF option profile originals could not be verified. Withholding all five.");
     return [];
   });
   const profiles=optionProofs.map(p=>p.signal);
@@ -457,7 +472,7 @@ if(chartProofs.length && optionProofs.length){
     const moves=moveRows(chartProofs,optionProofs,snapshot.cutoff);
     snapshot.signals.push(...moves);
   } catch {
-    console.error("ETF expected moves unavailable. Verify the preceding-session fields and the dated regular closes.");
+    sourceProblem("ETF expected moves unavailable. Verify the preceding-session fields and the dated regular closes.");
   }
 }
 snapshot = await attachCurrencyEffect(root,snapshot);
@@ -478,7 +493,10 @@ if (checkCurrent) {
   await verifyCollectedSources(root,snapshot);
   console.log(JSON.stringify({mode:"current_replay",baseEdition:previous!.id,cutoff:snapshot.cutoff,
     signals:snapshot.signals.length,available,earnings:snapshot.signals.filter(hasEarningsComparison).map(s=>s.id),
-    removed:previous!.signals.filter(s=>!snapshot.signals.some(other=>s.id===other.id)).map(s=>s.id)}));
+    added:snapshot.signals.filter(s=>!previous!.signals.some(other=>s.id===other.id)).map(s=>s.id),
+    removed:previous!.signals.filter(s=>!snapshot.signals.some(other=>s.id===other.id)).map(s=>s.id),
+    problems:replayProblems}));
+  if (replayProblems.length) process.exitCode = 2;
 } else await durableJSON(draftPath, snapshot);
 if (process.argv.includes("--publish")) {
   const result = await publishCollectedSnapshot(root, snapshot, digest(snapshot), previous?.id ?? null);

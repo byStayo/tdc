@@ -1,9 +1,8 @@
-import { execFile } from "node:child_process";
+import { readDocument } from "./read-document.ts";
 import { createHash } from "node:crypto";
 import { lstat, readdir } from "node:fs/promises";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
-import { isDeepStrictEqual, promisify } from "node:util";
+import { isDeepStrictEqual } from "node:util";
 import { durableDirectory, durableJSON } from "../publication-storage.ts";
 import {
   expiredIrishQuarter, IRISH_ID, IRISH_URL, irishSignal, irishSourceURL, validateIrishHouseholds,
@@ -23,8 +22,6 @@ const filePattern = /^20\d\d-\d\d-\d\d_20\d\d-\d\d-\d\d_\d{6}\.json$/;
 const filename = (d: Issue) => [d.observedAt, d.releasedAt, String(d.revision).padStart(6, "0")].join("_") + ".json";
 const hash = (data: Buffer | string) => createHash("sha256").update(data).digest("hex");
 const now = () => new Date().toISOString();
-const run = promisify(execFile);
-const parser = fileURLToPath(new URL("../../scripts/read_irish_holdings.py", import.meta.url));
 const months = "January February March April May June July August September October November December".split(" ");
 const maxSheet = 2_600_000, maxPage = 350_000;
 
@@ -85,10 +82,8 @@ export async function replayIrishHoldings(receipt: Receipt, name: string, cutoff
   const info = issue(page, cutoff);
   if (filename(info) !== name || page.retrievedAt > book.retrievedAt) throw Error("Irish report and workbook do not match");
   const bytes = decode(book, info.url, cutoff);
-  const task = run("python3", ["-B", parser, info.observedAt], { timeout: 90_000, encoding: "utf8", maxBuffer: 4096 });
-  task.child.stdin!.on("error", () => { /* The reader requires a complete, checked ZIP before returning. */ });
-  task.child.stdin!.end(bytes);
-  const rows: IrishQuarter[] = JSON.parse((await task).stdout);
+  const original = await readDocument({ report: "irish", data: bytes, end: info.observedAt });
+  const rows: IrishQuarter[] = JSON.parse(original);
   if (rows.at(-1)?.date !== info.observedAt) throw Error("Quarter does not match the Irish release");
   return irishSignal(rows, { releasedAt: info.releasedAt, retrievedAt: book.retrievedAt, sha256 }, cutoff);
 }

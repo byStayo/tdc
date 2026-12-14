@@ -232,5 +232,14 @@ def main():
     print(json.dumps(rows, separators=(",", ":")))
 
 
+def run():
+    try:
+        main()
+    except subprocess.TimeoutExpired:
+        # The local reader can replay the same bytes once. A bad PDF, changed
+        # chart or mismatched date must never be marked as a timeout.
+        raise SystemExit(75) from None
+
+
 if __name__ == "__main__":
-    main()
+    run()

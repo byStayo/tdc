@@ -86,11 +86,11 @@ export async function currentDigest(root: string, asOf: string) {
       { cutoff: ig.cutoff, expiresAt: ig.expiresAt, rows: directSample(ig, "instagram") } : null :
     active ? { cutoff: active.cutoff, expiresAt: active.expiresAt, rows: directSample(active.instagram, "instagram") } : null;
   const accounts = { x: status.x, access: status.xAccess, instagram: status.instagram, weekday: status.weekdayInstagram };
-  const delivered = [newsletters, stocktwits, recentSample, xEntities, x?.rows && x, instagram?.rows && instagram]
+  const delivered = [status.bluesky, newsletters, stocktwits, recentSample, xEntities, x?.rows && x, instagram?.rows && instagram]
     .flatMap(r => r ? [r.expiresAt] : []);
   return {
     privateOnly: true, asOf, firstExpiry: delivered.sort()[0] ?? null, voting: false,
-    accounts, newsletters,
+    accounts, newsletters, ...(status.bluesky && { bluesky: status.bluesky }),
     nativeX: x?.rows ? { ...x, rows: x.rows, source: active?.x?.mode === "public_search" ? "Public search" : "Following" } : null, nativeInstagram: instagram?.rows ? { ...instagram, rows: instagram.rows } : null,
     sentisenseX: xEntities && { day: xEntities.day, checkedAt: xEntities.checkedAt,
       expiresAt: xEntities.expiresAt, rows: xEntities.rows, trading: xEntities.trading, multiple: xEntities.multiple },

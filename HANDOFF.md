@@ -1,3 +1,12 @@
+## December 14 at 5:06 p.m. New York · Monday close and two execution reports
+
+I verified production deployment `dpl_3YGxRcgsSknSsmLSW52SsRFJyyjF` from reader commit `4a832c1` after its separate build. The health endpoint, all five ETF reports, the [exact archive](https://thedailyconsensus.com/consensus/2026-12-14T13-27-52-107Z.json), index, both outcome files, home and roadmap passed. Edition 67 remains live.
+
+- [Smaller covered orders](web/docs/CONSENSUS_OPERATIONS.md#covered-market-orders-at-two-firms) now enter preparation and review. Four original Rule 605 reports covered 182 market-order groups in September and October. I checked all ten comparisons independently. The original HRTF series is intact. The next reviewed issue can show each firm's change by fund. The reports measure order size and have no directional weight.
+- The read-only publisher replay at 16:56 ET checked 183 signals, 162 then available. It included the new order comparison and both adjusted EPS series. The reader now distinguishes a local document timeout from missing data. A timeout can retry the same private bytes once. The close also retires the previous regular chart at the right time. All 548 scoped TypeScript modules and dependencies passed. Ten order-parser checks, six component and integration checks and 84 isolated layouts passed.
+- The private digest now checks [Bluesky coverage](web/docs/BLUESKY_SAMPLE.md) by ETF and retries a dropped newsletter connection once. The private study board passed 308 layout checks, keyboard navigation and the offline request check. Keep discussion receipts private and current only. No social vote.
+- The closing check found Friday’s last available records. Use `npm run --silent consensus:evaluate-kibot-private -- --after-close 2026-12-14 --collect-when-ready` when Nasdaq coverage and the CTA file have arrived. A wait exits 2 without opening the outcome ledger. The strict audit verified 1,005 targets across 67 issues. It reported 615 resolved, 170 due and 220 still running. Nine editions share Monday's five daily prices. None of these checks changed an approval, a forecast, an earlier archive or a holdout.
+
 ## December 14 at 2:32 p.m. New York · Discussion coverage
 
 The reader release recorded in [the build log](VISUAL_BUILD_STATUS.md) is integrated at `94f3e42`. I verified the live health response for all five funds, edition 67’s exact archive and index, both outcome files and the public roadmap. No change in price approvals or votes.

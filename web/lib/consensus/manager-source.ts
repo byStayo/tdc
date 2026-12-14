@@ -1,9 +1,8 @@
-import { execFile } from "node:child_process";
+import { readDocument } from "./read-document.ts";
 import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
-import { fileURLToPath } from "node:url";
-import { isDeepStrictEqual, promisify } from "node:util";
+import { isDeepStrictEqual } from "node:util";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { durableDirectory, durableJSON } from "../publication-storage.ts";
 import { publicBytes, type Fetcher } from "./public-source.ts";
@@ -17,8 +16,6 @@ const folder = (root: string) => join(root, ".consensus/private-etf-13f/v1");
 const state = (root: string) => join(folder(root), "latest.json");
 const hash = (s: string | Buffer) => createHash("sha256").update(s).digest("hex");
 const now = () => new Date().toISOString();
-const parser = fileURLToPath(new URL("../../scripts/manager_funds.py", import.meta.url));
-const run = promisify(execFile);
 type Manager = typeof fundManagers[number];
 type Original = { url: string; retrievedAt: string; sha256: string; gzip: string };
 type Verified = Omit<Original, "gzip"> & { bytes: Buffer };
@@ -69,12 +66,9 @@ function decoded(raw: Original, url: string, limit: number, cutoff: string): Ver
 
 async function verifyTable(manager: Manager, period: string, f: FundFiling, cover: Buffer, table: Buffer): Promise<Parsed> {
   const identity = JSON.stringify({ cik:manager.cik, name:manager.name, period, amendment:f.amendment });
-  const task = run("python3", ["-B", parser], { timeout: 30000, maxBuffer: 8192, encoding:"utf8" });
-  task.child.stdin!.on("error", () => { /* The process exit and bounded response are authoritative. */ });
-  task.child.stdin!.write(identity + "\n" + cover.length + "\n");
-  task.child.stdin!.write(cover);
-  task.child.stdin!.end(table);
-  const { stdout } = await task;
+  const stdout = await readDocument({
+    report: "manager", header: identity + "\n" + cover.length + "\n", cover, table,
+  });
   return JSON.parse(stdout);
 }
 

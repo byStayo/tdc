@@ -2195,7 +2195,7 @@ export default function MorningBoard({
               </ResearchSection>
               <ResearchSection number="04" title="ETF flows and trading" description="Money moving in and out of funds, orders and off-exchange trades">
               <OffExchangeActivity review={snapshot.review} instrument={instrument} historical={historical}
-                sample={wholesale} stale={!!wholesale && effectiveStatus(wholesale,reference)!=="available"} />
+                sample={wholesale} mix={snapshot.signals.find(s=>s.id==="sec-market-order-size")} stale={!!wholesale && effectiveStatus(wholesale,reference)!=="available"} />
               <EtfFlows signals={snapshot.signals} instrument={instrument} reference={reference} />
               <EtfOrderActivity signals={snapshot.signals} instrument={instrument} reference={reference} />
               </ResearchSection>

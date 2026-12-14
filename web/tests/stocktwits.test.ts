@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { mkdtemp, readFile, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import test from "node:test";
+import { test as nodeTest, type TestContext } from "node:test";
 import { createHash } from "node:crypto";
 import { fundLanguageCheck, validFundCheck } from "../lib/consensus/stocktwits-views.ts";
 import { currentFixedSample, currentStockDiscussion } from "../lib/consensus/stocktwits-reader.ts";
@@ -16,7 +16,17 @@ import { collectStocktwits, collectStocktwitsVisit, collectStocktwitsSample, pri
 
 const funds=[["SPY",7271,"NYSEArca"],["QQQ",9581,"NASDAQ"],["IWM",5930,"NYSEArca"],
   ["DIA",4979,"NYSEArca"],["TLT",7428,"NASDAQ"]] as const;
-const cutoff=new Date(Math.floor(Date.now()/1000)*1000-5000).toISOString();
+// Keep generated messages and the provider clock together even when another
+// suite delays this file by more than the five-minute collection window.
+// The clock is local to each test. Real deadlines and timers stay active.
+const cutoff = "2026-12-14T18:00:00.000Z";
+function test(name: string, check: (context: TestContext) => void | Promise<void>) {
+  return nodeTest(name, context => {
+    context.mock.timers.enable({ apis: ["Date"], now: Date.parse(cutoff) + 5_000 });
+    return check(context);
+  });
+}
+
 const tick=(seconds:number)=>new Date(Date.parse(cutoff)-seconds*1000).toISOString().replace(".000Z","Z");
 const now=()=>new Date().toUTCString();
 const response=(data:unknown)=>new Response(JSON.stringify(data),{headers:{"content-type":"application/json",date:now()}});
@@ -33,6 +43,16 @@ function fixture(input:Parameters<typeof fetch>[0],count=12,offset=0,more=false)
   });
   return {response:{status:200},symbol:s,cursor:{more,max:messages.at(-1)?.id},messages};
 }
+
+test("a stale visit rejects all feeds before the first request", async t => {
+  t.mock.timers.tick(295_001);
+  let calls = 0;
+  await assert.rejects(collectStocktwitsVisit(cutoff, async () => {
+    calls++;
+    throw Error("unexpected request");
+  }), /fresh private Stocktwits cutoff/);
+  assert.equal(calls, 0);
+});
 
 test("all five public streams use bounded, anonymous API calls and compare single-fund self-tags with text",async()=>{
   const requests:string[]=[];
@@ -1098,7 +1118,8 @@ test("fund-level wording and views share one deduplicated fixed sample and expir
   assert.match(limited,/SPY +n\/a +n\/a +n\/a +n\/a/);
   assert.match(limited,/QQQ +n\/a +n\/a +— +—/);
   const board=renderFixedCoverage((await socialStatus(root,now)).fixed);
-  assert.match(board,/12 of 12 matched/);
+  assert.match(board,/Paired authors<\/span>12<\/td>/);
+  assert.doesNotMatch(board,/12 of 12 matched|6 by majority|12\/12/);
   assert.doesNotMatch(table+board,/private-name|810000|94000|example|will rise|https?:|password|sha256|authorId/i);
 });
 

@@ -62,6 +62,12 @@ export function currentDigestTable(d: Digest, now: string) {
     "X day and 14 days show provider positive/negative/neutral counts.",
     "ST shows distinct authors in a complete Stocktwits window.",
     "— below threshold or no clear reading   ·   n/a unavailable or incomplete");
+  if (d.bluesky) {
+    result.push("", "Bluesky   ·   First page per ETF   ·   Day ending " + when(d.bluesky.endedAt),
+      table(["Fund", "Page", "10 authors", "10 clear views"], d.bluesky.rows.map(r =>
+        [r.fund, r.delivered ? "Received" : "Empty", !r.delivered ? "n/a" : r.authors ? "Yes" : "—",
+          !r.delivered ? "n/a" : r.clear ? "Yes" : "—"])));
+  }
   if (d.newsletters) {
     const counts = d.newsletters.rows.flatMap(r => r.articles === null ? [] : [r.articles]);
     result.push("", "Newsletters   ·   " + counts.length + "/" + d.newsletters.rows.length + " feeds   ·   " +

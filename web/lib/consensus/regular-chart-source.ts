@@ -13,7 +13,7 @@ import {firstRateIssuerActionProof,marketHistoryActionCachePath,marketHistoryIss
 import {loadDailySplits,verifyDailySplits,type AuctionOriginal} from "./market-history-auctions.ts";
 import {readTltPremarketEvidence} from "./market-history-premarket.ts";
 import {checkedOpeningHour,reviewedMarketHistoryRangeSources} from "./market-history-ranges.ts";
-import {CHART_PREFIX,regularChartValues,regularChartSignal,validateRegularCharts} from "./regular-chart.ts";
+import {CHART_PREFIX,regularChartExpiry,regularChartValues,regularChartSignal,validateRegularCharts} from "./regular-chart.ts";
 import {priorRegularDay} from "./regular-daily-delivery.ts";
 import {rangeInstant,RANGE_FUNDS,type RangeFund} from "./regular-session-range.ts";
 import {readResearchReceipt} from "./research-price-capture.ts";
@@ -158,6 +158,9 @@ export type ChartEvidence={signal:Signal; verifiedAt:string; raw:Entry["raw"]; c
   firstHour:ReturnType<typeof checkedOpeningHour>};
 export async function readChartEvidence(root:string,cutoff:string):Promise<ChartEvidence[]>{
   const day=priorRegularDay(cutoff);
+  // Between the close and local midnight the previous date still selects
+  // yesterday's originals. They have expired, even when today's file is late.
+  if (cutoff >= regularChartExpiry(day)) return [];
   const stored=await Promise.all(RANGE_FUNDS.map(f=>readResearchReceipt<RecordFile>(file(root,f,day))));
   if(stored.every(r=>!r))return [];
   const inputs=await windows(root,cutoff);
@@ -191,6 +194,8 @@ export async function verifyRegularChartOriginals(root:string,signals:Signal[],c
 export async function prepareRegularCharts(root:string,settings:{live:boolean;signal?:AbortSignal;dryRun?:boolean}){
   const at=time(),day=priorRegularDay(at),dir=resolve(home(root),method);
   if(settings.live&&settings.dryRun)throw Error("Cannot fetch during a read-only review");
+  if (at >= regularChartExpiry(day)) return {day, sessions: 0, checked: 0, status: RANGE_FUNDS.map(fund =>
+    ({fund, state: "expired"}))};
   const inputs=await windows(root,at);
   const status=[];
   if(!settings.dryRun)await durableDirectory(dir,0o700);

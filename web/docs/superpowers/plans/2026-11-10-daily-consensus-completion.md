@@ -1,5 +1,13 @@
 # The Daily Consensus completion plan
 
+### December 14 at 5:06 p.m. New York
+
+- [x] Compare the same size and lot groups in Jane Street and HRTF disclosures for all five funds. Recalculate from originals, check isolated layouts and replay the publisher.
+- [x] Test the post-close publisher, local timeout recovery, newsletter reconnect and per-fund delivery receipts. Compare the two Nasdaq coverage clocks and the CTA final file before collecting a private settlement.
+- [x] Verify the independent reader release and all four edition files. Verify the private board in light and dark mode at eleven widths.
+- [ ] After the provider deliveries, check December 14 entry and close evidence for five funds. Reconcile corporate actions before reviewing longer periods. Count repeated editions separately from independent tests.
+- [ ] Check the new EPS and smaller-order views on the next reviewed public issue. Preserve the existing three market votes until a study qualifies.
+
 ### December 14 at 2:32 p.m. New York
 
 - [x] Verify the reader release against the actual archive, settlement files and health endpoint. Retain the integrated publisher branch.

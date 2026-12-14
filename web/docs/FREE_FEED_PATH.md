@@ -2,6 +2,14 @@
 
 ## December 14 checks
 
+### Comparing smaller market orders
+
+[Jane Street](https://www.janestreet.com/execution-quality-reports/) and [HRT Financial](https://public.s3.com/rule605/hrtf/) supplied separate September and October 2026 reports. All 182 plain market-order groups in the five ETFs reconciled against their execution and price breakdowns. JNST did not report the same fractional categories. The [matched comparison](CONSENSUS_OPERATIONS.md#covered-market-orders-at-two-firms) retains 40 identical groups per file. An independent decimal calculation from the [SEC's prescribed fields](https://www.sec.gov/files/rules/sro/nms/2025/34-103243-rule-605-plan.pdf#page=15) matched all ten changes. The firms disagreed for SPY and QQQ. Keep market-order size separate from the direction of trades and the identity of investors. Use only original calculations from numerical facts under the [same publication approach](#december-13-public-wholesale-executions) as the first firm.
+
+### Nasdaq retail share flow
+
+The [public UREF daily coverage file](https://static.quandl.com/coverage/UREF_DF.csv) returned 16,619 entries with one row each for SPY, QQQ, IWM, DIA and TLT. It contains only tickers. The response was last modified March 3, 2025. The [provider documentation](https://data.nasdaq.com/databases/UREF/documentation) lists only IWM and QQQ among these five in the free January 4, 2016 sample. This cannot verify a current five-fund delivery. The daily table includes extended hours. Its separate buy and sell volumes measure activity. Without a starting inventory they cannot give current holdings. Keep it out of the holdings field and the forecast. No paid query, independent receipt or production permission.
+
 ### What the price would cover
 
 - [QuantConnect's LEAN CLI](https://www.quantconnect.com/docs/v2/lean-cli/datasets/quantconnect/us-equity) lists $0.06 for a daily tick file for one security. Fifteen trade files would be $0.90 before subscriptions. Both by-symbol and bulk downloads require the US Equity Security Master, starting at $600 annually with higher organization tiers. In the [open engine](https://github.com/QuantConnect/Lean/blob/a4cae1b04557f9c1acc4c4342df01f56c18254fd/Common/Data/Auxiliary/TradeConditionFlags.cs) execution flags differ from official marks. The [tick layout](https://www.quantconnect.com/docs/v2/lean-engine/data-format/us-equity) lacks a linked correction identifier. [Section 2.6](https://www.quantconnect.com/terms) restricts extraction from hosted runs. Export of ordinary backtest summaries cannot establish the original market observations on this publisher.

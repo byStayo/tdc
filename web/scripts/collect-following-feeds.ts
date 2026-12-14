@@ -12,7 +12,7 @@ import { nativeAnnotationFolder, startNativeAnnotationCapture, type NativeAnnota
 import { discoverInstagram, instagramProfiles, metaIssue, metaVersion } from "../lib/consensus/instagram-reader.ts";
 import {xToneDelivery} from "../lib/consensus/sentisense-x-tone.ts";
 import { privateStocktwits, stocktwitsDelivery } from "../lib/consensus/stocktwits.ts";
-import { sourceChunk, sourceResponse } from "../lib/consensus/source-failure.ts";
+import { readWithOneReconnect, sourceChunk, sourceResponse, SourceTransportError } from "../lib/consensus/source-failure.ts";
 import { INSTRUMENTS, type Instrument } from "../lib/consensus/types.ts";
 import { newYorkDate } from "../lib/consensus/time.ts";
 import { X_POST_FIELDS, X_POST_TEXT_METHOD, xPostText } from "../lib/consensus/x-post-text.ts";
@@ -317,23 +317,38 @@ const parse = promisify(execFile);
 const reader = fileURLToPath(new URL("./newsletter_items.py",import.meta.url));
 type NewsletterItem = { title:string; url:string; at:string };
 
+// Keep errors out of the digest. A failed URL, provider body, or parser
+// traceback can contain private editorial leads. Never retry a rejected feed.
+function feedFailure(error: unknown, parsing: boolean) {
+  if (parsing) return error instanceof Error && "killed" in error && error.killed ? "parser_timeout" : "invalid_feed";
+  if (error instanceof SourceTransportError && !error.message.startsWith("Source HTTP ")) return "connection";
+  return error instanceof Error && error.message === "Feed exceeds 2 MB" ? "oversize" : "response";
+}
+
 export async function collectNewsletters(cutoff: string) {
   if (new Date(cutoff).toISOString() !== cutoff) throw Error("Expected a UTC newsletter cutoff");
   return Promise.all(starterFeeds.map(async ([name, host]) => {
     const url = new URL("https://" + host + "/feed");
+    let parsing = false;
     try {
-      const xml = await fetchText(url);
-      const task = parse("python3", ["-B", reader, host, cutoff], { encoding:"utf8", timeout:10_000, maxBuffer:96_000 });
+      // The RSS GET is public and idempotent. Keep this separate from social
+      // requests, which have their own reservation, quota and cursor rules.
+      const xml = await readWithOneReconnect(href => fetchText(new URL(href)), url.href);
+      parsing = true;
+      const task = parse("python3", ["-B", reader, host, cutoff], { encoding:"utf8", timeout:30_000, maxBuffer:96_000 });
       task.child.stdin!.on("error", () => { /* An early exit is reported by the parser. */ });
       task.child.stdin!.end(xml);
       const entries: NewsletterItem[] = JSON.parse((await task).stdout);
       return { name, feed: url.href, status: "ok", entries };
-    } catch { return { name, feed: url.href, status: "unavailable", entries: [] }; }
+    } catch (error) {
+      return { name, feed: url.href, status: "unavailable", entries: [], reason: feedFailure(error, parsing) };
+    }
   }));
 }
 
 const counts = (feeds:Awaited<ReturnType<typeof collectNewsletters>>) =>
-  feeds.map(feed => ({ name:feed.name, status:feed.status, items:feed.entries.length }));
+  feeds.map(feed => ({ name:feed.name, status:feed.status, items:feed.entries.length,
+    ...(feed.reason && { reason: feed.reason }) }));
 
 // Only call while holding following-digest.lock. The files have distinct
 // writers, but another publisher must not replace either mid-collection.

@@ -1,4 +1,5 @@
 import { join } from "node:path";
+import { readFundDelivery } from "../bluesky-private.ts";
 import { checkedLanguageTrial, type LanguageTrial } from "./private-author-language.ts";
 import { xAccessStatus } from "./x-access.ts";
 import { readWsbCheck } from "./marketgrep-coverage.ts";
@@ -180,7 +181,7 @@ export async function socialStatus(root:string,asOf:string) {
     "Tag and majority comparisons available";
   const stocktwitsFinance=!pooled?.finance?null:typeof pooled.finance==="string"?"Fewer than ten paired texts":
     pooled.finance.paired?"Direct comparison available":"Check available against author tags only";
-  return {platforms,tradingPlatforms,continuity,xTone,wsbCoverage,stocktwitsCheck,stocktwitsMood,stocktwitsFinance,
+  return {bluesky:await readFundDelivery(root,asOf),platforms,tradingPlatforms,continuity,xTone,wsbCoverage,stocktwitsCheck,stocktwitsMood,stocktwitsFinance,
     earlierTags:!!pooled?.earlier,x:account("x"),xAccess:await xAccessStatus(folder,asOf),...await instagramStatus(folder,asOf,digest,account("instagram")),stocktwits:rows,
     stocktwitsExpiresAt:valid ? stock.expiresAt : null,discussion:discussionStatus(stock,asOf),fixed:fixedSampleStatus(fixed,asOf)};
 }

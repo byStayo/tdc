@@ -5,9 +5,9 @@ import { acquirePublicationLock, finishPublicationLock } from "./publication-loc
 import { collectBlueskySample, privateIdentifier, type Exclusions, type BlueskySample } from "./consensus/bluesky.ts";
 import { BlueskyFailure, blueskyFailureReport } from "./consensus/bluesky-failure.ts";
 import { cachedFinancialLexicon } from "./consensus/financial-lexicon.ts";
-import { collectFundFeedDay, collectMarketFeedDay, collectMarketFeedDepth, collectMarketFeedDiagnostic, publicMarketFeedDay, collectRankedDay, publicRankedDay } from "./consensus/bluesky-market-feeds.ts";
+import { collectFundDelivery, verifiedFundDelivery, type FundDelivery, collectFundFeedDay, collectMarketFeedDay, collectMarketFeedDepth, collectMarketFeedDiagnostic, publicMarketFeedDay, collectRankedDay, publicRankedDay } from "./consensus/bluesky-market-feeds.ts";
 
-export type PrivateBlueskyOperation = { kind: "collect"; seconds?: number; recentSeconds?: number } | { kind: "market-feeds" } | { kind: "market-depth" } | { kind: "fund-day" }
+export type PrivateBlueskyOperation = { kind: "collect"; seconds?: number; recentSeconds?: number } | { kind: "market-feeds" } | { kind: "market-depth" } | { kind: "fund-day" } | { kind: "fund-coverage" }
   | { kind: "ranked-day" } | { kind: "publish-ranked-day" }
   | { kind: "market-day" } | { kind: "publish-market-day" } | { kind: "publish" } | { kind: "invalidate" } | { kind: "exclude"; identifier: string };
 async function privatePath(path: string, folder = false) {
@@ -42,13 +42,33 @@ export async function readBlueskyAnnotationExclusions(root: string): Promise<Exc
   return loadExclusions(directory);
 }
 
+const deliveryFile = "fund-delivery.json";
+const deliverySeal = (entry: FundDelivery, exclusions: Exclusions) =>
+  privateIdentifier(JSON.stringify([entry, exclusions]));
+
+/** The board receives only coverage states. Recheck the opt-outs and clock on
+ * every read. An absent or unusable receipt cannot supply a stale check. */
+export async function readFundDelivery(root: string, asOf: string) {
+  const directory = resolve(root, ".consensus/bluesky-private");
+  const path = resolve(directory, deliveryFile);
+  try {
+    await privatePath(directory, true);
+    await privatePath(path);
+    const stored = JSON.parse(await readFile(path, "utf8"));
+    const current = verifiedFundDelivery(stored?.report, asOf);
+    if (!current || stored.sha256 !== deliverySeal(stored.report, await loadExclusions(directory))) return null;
+    return current;
+  } catch { return null; }
+}
+
 async function savePrivate(directory: string, name: string, data: unknown) {
   const path = resolve(directory, name), temporary = `${path}.${process.pid}.tmp`;
   await writeFile(temporary, JSON.stringify(data, null, 2) + "\n", { mode: 0o600, flag: "wx" });
   try { await rename(temporary, path); } catch (error) { await unlink(temporary).catch(() => {}); throw error; }
 }
 export async function runPrivateBluesky(root: string, operation: PrivateBlueskyOperation, collect: typeof collectBlueskySample = collectBlueskySample,
-  collectDay: typeof collectMarketFeedDay = collectMarketFeedDay, rankedDay:typeof collectRankedDay=collectRankedDay) {
+  collectDay: typeof collectMarketFeedDay = collectMarketFeedDay, rankedDay:typeof collectRankedDay=collectRankedDay,
+  fundDelivery: typeof collectFundDelivery = collectFundDelivery) {
   const directory = resolve(root, ".consensus/bluesky-private");
   await mkdir(directory, { recursive: true, mode: 0o700 }); await privatePath(directory, true);
   const release = await acquirePublicationLock(root, "bluesky-private").catch((error: unknown) => {
@@ -64,8 +84,21 @@ export async function runPrivateBluesky(root: string, operation: PrivateBlueskyO
     const daily = resolve(directory, "market-day.json");
     const ranked = resolve(directory, "ranked-day.json");
     const remove = (path: string) => unlink(path).catch((e) => { if (e.code !== "ENOENT") throw e; });
-    const removeCandidate = async () => { await remove(candidate); await remove(daily); await remove(ranked); };
+    const removeCandidate = async () => { await remove(candidate); await remove(daily); await remove(ranked); await remove(resolve(directory, deliveryFile)); };
     const exclusions = await loadExclusions(directory);
+
+    if (operation.kind === "fund-coverage") {
+      await remove(resolve(directory, deliveryFile));
+      const report = await fundDelivery(exclusions);
+      const fresh = verifiedFundDelivery(report, new Date().toISOString());
+      if (!fresh) throw new BlueskyFailure("stream_schema");
+      if (JSON.stringify(await loadExclusions(directory)) !== JSON.stringify(exclusions))
+        throw new BlueskyFailure("invalid_exclusions");
+      await savePrivate(directory, deliveryFile, { report, sha256: deliverySeal(report, exclusions) });
+      const status = fresh.rows.some(r => !r.delivered) ? "incomplete" :
+        fresh.rows.every(r => r.authors) ? "sampled" : "insufficient_sample";
+      return { status, ...fresh, minimum: report.minimum, privateOnly: true, published: false };
+    }
     if (operation.kind === "fund-day" || operation.kind === "market-depth") {
       const vocabulary = await cachedFinancialLexicon(resolve(root, ".editorial")).catch(() => null);
       const result = operation.kind === "fund-day" ? await collectFundFeedDay(exclusions, fetch, vocabulary) :

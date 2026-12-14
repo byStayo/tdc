@@ -1,4 +1,5 @@
 import runpy
+import subprocess
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -45,6 +46,18 @@ def pixels(values):
 
 
 class TransfersTest(unittest.TestCase):
+    def test_only_timeout_exits_with_temporary_status(self):
+        run = reader["run"]
+        def fail():
+            raise subprocess.TimeoutExpired("pdftotext", 45)
+        with patch.dict(run.__globals__, {"main": fail}), self.assertRaises(SystemExit) as stopped:
+            run()
+        self.assertEqual(stopped.exception.code, 75)
+        def invalid():
+            raise ValueError("Changed chart")
+        with patch.dict(run.__globals__, {"main": invalid}), self.assertRaises(ValueError):
+            run()
+
     def test_native_selection_and_reversed_reading_order(self):
         values, x, zero, ratio = reader["decode"](chart()[::-1], month, False)
         self.assertEqual((values, x, zero, ratio), (amounts, centers, baseline, scale))

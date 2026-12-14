@@ -10,9 +10,10 @@ type Session = Pick<SessionPrice, "session" | "openAt" | "closeAt">;
 type Fetcher = Parameters<typeof sourceResponse>[0];
 
 const ARCHIVE = "https://ftp.nyse.com/cts_summary_files/";
-const MAX_BYTES = 80_000_000;
+export const CTA_ARCHIVE_LIMIT = 80_000_000;
 const MAX_CORRECTION_BYTES = 5_000_000;
 const MINUTE = 60_000;
+export const CTA_FINAL_DELAY = 240 * MINUTE;
 const HEADER = "Msg Cat/Type,TransTime,SeqNum,Symbol,instrumentType,partiId,prevClosePriceDate,lastClosePrice,highPrice,lowPrice,openPrice,totalVolume,shortSaleRestrictionInd,primaryListingMarketPartiId,financialStausInd,numberOfParticipants";
 const MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
 const CONSOLIDATED = new Set(["ConsolidatedEODSummary", "FractionalConsolidatedEODSummary"]);
@@ -154,7 +155,7 @@ function newest(
  */
 export function parseCtaReference(bytes: Uint8Array, bounds: Session): CtaReference {
   checkSession(bounds);
-  if (!bytes.byteLength || bytes.byteLength > MAX_BYTES)
+  if (!bytes.byteLength || bytes.byteLength > CTA_ARCHIVE_LIMIT)
     throw new Error("CTA archive is empty or exceeds 80 MB");
 
   const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
@@ -194,7 +195,7 @@ export function parseCtaReference(bytes: Uint8Array, bounds: Session): CtaRefere
       !lastConsolidated || !lastParticipant || lastParticipant.open === undefined ||
       // Appendix D's final sweep is about four hours after the core close.
       // The verified short-day archive shifts both the core close and the sweep.
-      Math.min(Date.parse(lastConsolidated.at), Date.parse(lastParticipant.at)) < close + 240 * MINUTE ||
+      Math.min(Date.parse(lastConsolidated.at), Date.parse(lastParticipant.at)) < close + CTA_FINAL_DELAY ||
       Math.abs(Date.parse(lastConsolidated.at) - Date.parse(lastParticipant.at)) >= MINUTE
     ) throw new Error(`CTA archive lacks a complete final ARCA summary for ${symbol}`);
     return { ...bounds, symbol, open: lastParticipant.open, close: lastParticipant.close, summaryAt: lastParticipant.at };
@@ -219,9 +220,9 @@ export async function collectCtaReference(
   if (options.cachedBytes) {
     return { reference: parseCtaReference(options.cachedBytes, bounds), bytes: options.cachedBytes };
   }
-  if (Date.now() < Date.parse(bounds.closeAt) + 240 * MINUTE)
+  if (Date.now() < Date.parse(bounds.closeAt) + CTA_FINAL_DELAY)
     throw new SourceMissingError("CTA final summary is not due yet");
-  const bytes = await fetchCtaArchive(ctaReferenceUrl(day), MAX_BYTES, options.fetcher);
+  const bytes = await fetchCtaArchive(ctaReferenceUrl(day), CTA_ARCHIVE_LIMIT, options.fetcher);
   return { reference: parseCtaReference(bytes, bounds), bytes };
 }
 

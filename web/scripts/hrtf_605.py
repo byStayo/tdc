@@ -1,4 +1,4 @@
-"""Verify the off-exchange wholesaler's public regulatory reports off the publication path."""
+"""Verify the two wholesalers’ public regulatory reports off the publication path."""
 from __future__ import annotations
 
 import csv
@@ -16,6 +16,7 @@ import urllib.request
 from zipfile import ZipFile
 
 BASE = "https://public.s3.com/rule605/hrtf/"
+JNST_BASE = "https://www.janestreet.com/static/execution-quality-reports/"
 ROOT = Path(__file__).resolve().parents[1] / ".consensus/private-rule605/hrtf-v1"
 FUNDS = ("SPY", "QQQ", "IWM", "DIA", "TLT")
 LIMITS = {"zip": (64 * 1024 * 1024, "application/zip"), "csv": (256 * 1024, "text/csv")}
@@ -33,10 +34,11 @@ def month(value):
             "Only a reviewed Rule 605 month can be used")
     return dt.date(int(value[:4]), int(value[4:]), 1)
 
-def source(code, kind):
+def source(code, kind, reporter='HRTF'):
     month(code)
     require(kind in LIMITS, "Unrecognized Rule 605 document")
-    return BASE + "HRTF" + code + "." + kind
+    require(reporter in ("HRTF", "JNST"), "Unreviewed Rule 605 participant")
+    return (BASE if reporter == "HRTF" else JNST_BASE) + reporter + code + "." + kind
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, *args):
@@ -63,9 +65,11 @@ def require_private(path, limit):
     require(stat.S_ISREG(info.st_mode) and info.st_mode & 0o077 == 0 and 0 < info.st_size <= limit,
             "Rule 605 file must be bounded and owner-only")
 
-def get_file(folder, code, kind):
-    url=source(code,kind)
+def get_file(folder, code, kind, reporter="HRTF"):
+    url=source(code,kind,reporter)
     limit, content_type=LIMITS[kind]
+    if reporter=="JNST" and kind=="csv":
+        content_type="application/octet-stream"
     sha=hashlib.sha256()
     with get(url) as res:
         length=int(res.headers.get('Content-Length','0'))
@@ -88,7 +92,7 @@ def get_file(folder, code, kind):
         return dict(url=url, size=length, sha256=sha.hexdigest(), servedAt=stamp(served),
                     lastModified=stamp(modified), retrievedAt=stamp())
 
-def fetch_month(code, root=ROOT):
+def fetch_month(code, root=ROOT, reporter="HRTF"):
     month(code)
     dest=root/code
     if dest.exists():
@@ -97,7 +101,7 @@ def fetch_month(code, root=ROOT):
     with tempfile.TemporaryDirectory(dir=root) as tmp:
         folder=Path(tmp)/"receipt"
         folder.mkdir(mode=0o700)
-        manifest={kind:get_file(folder,code,kind) for kind in ("csv","zip")}
+        manifest={kind:get_file(folder,code,kind,reporter) for kind in ("csv","zip")}
         with (folder/"delivery.json").open('x',encoding="utf-8") as stream:
             json.dump(manifest,stream,sort_keys=True)
             flush(stream)
@@ -122,7 +126,7 @@ def end_of_month(code):
 def previous(code):
     return (month(code)-dt.timedelta(days=1)).strftime("%Y%m")
 
-def check_manifest(folder,code,cutoff):
+def check_manifest(folder,code,cutoff,reporter="HRTF"):
     from zoneinfo import ZoneInfo
     location=folder/"delivery.json"
     require_private(location,8192)
@@ -133,7 +137,7 @@ def check_manifest(folder,code,cutoff):
         file=folder/("report."+ext)
         require_private(file,limit)
         require(set(doc)=={"url","size","servedAt","retrievedAt","lastModified","sha256"} and
-                doc["url"]==source(code,ext) and file.stat().st_size==doc["size"],"Rule 605 document changed")
+                doc["url"]==source(code,ext,reporter) and file.stat().st_size==doc["size"],"Rule 605 document changed")
         received=clock(doc["retrievedAt"])
         modified=clock(doc["lastModified"])
         served=clock(doc["servedAt"])
@@ -147,12 +151,12 @@ def check_manifest(folder,code,cutoff):
         require(sha.hexdigest()==doc["sha256"],"Rule 605 source hash changed")
     return manifest
 
-def check_summary(file,code):
+def check_summary(file,code,reporter="HRTF"):
     raw=file.read_bytes()
     require(hashlib.sha256(raw.splitlines()[0]).hexdigest()==SUMMARY_HASH,"Unrecognized summary header")
     rows=list(csv.reader(raw.decode("ascii").splitlines()))[1:]
     required={(sp,size,kind) for sp in ("Y","N") for size in BUCKETS|{"199999"} for kind in ("M","ML")}
-    require(len(rows)==len(required) and all(len(r)==18 and r[:3]==["T","HRTF",code] for r in rows)
+    require(len(rows)==len(required) and all(len(r)==18 and r[:3]==["T",reporter,code] for r in rows)
             and {tuple(r[3:6]) for r in rows}==required,"Invalid Rule 605 summary period or categories")
 
 def micro(text):
@@ -160,12 +164,13 @@ def micro(text):
     whole,_,decimals=text.partition(".")
     return int(whole)*1_000_000+int(decimals.ljust(6,"0"))
 
-def market_orders(lines,code):
+def market_orders(lines,code,*,reporter="HRTF",order_counts=None):
     """Rule 605 Plan Exhibit A. Count plain market orders only. Each
     execution must also reconcile by execution time and relation to quote."""
     per_fund={symbol:[0,0] for symbol in FUNDS}
     keys=set()
-    prefix=("T|HRTF|"+code+"|").encode()
+    require(reporter in ("HRTF","JNST"),"Unknown Rule 605 participant")
+    prefix=("T|"+reporter+"|"+code+"|").encode()
     for raw in lines:
         require(0<len(raw)<=32_768 and raw.startswith(prefix) and raw.count(b"|")==54,
                 "Wrong participant, period or layout")
@@ -187,21 +192,38 @@ def market_orders(lines,code):
                 sum(map(micro,r[13:21]))==executed and
                 sum(micro(r[i]) for i in (36,39,41))==executed,
                 "Executed shares disagree with time or price-improvement subtotals")
+        if order_counts is not None and lot in ("ODD","ROUND") and size!="0":
+            # SEC field 8 is the order count. Exclude sub-$250 and fractional
+            # categories before matching the two centers. Never count fills.
+            count=int(r[7])
+            lower=int(size)
+            upper=min((int(bound) for bound in BUCKETS if int(bound)>lower),default=None)
+            value=micro(r[8])
+            require(lower*count*1_000_000<=value and (upper is None or value<upper*count*1_000_000),
+                    "Reported order count and notional group disagree")
+            order_counts[key]=count
         per_fund[symbol][0]+=here
         per_fund[symbol][1]+=executed
     for symbol,(here,total) in per_fund.items():
-        require(0<here<total and {lot for s,lot,_ in keys if s==symbol}=={"FRACT","ODD","ROUND"} and
-                {size for s,_,size in keys if s==symbol}==BUCKETS,
+        lots={lot for s,lot,_ in keys if s==symbol}
+        sizes={size for s,_,size in keys if s==symbol}
+        if reporter=="HRTF":
+            require(lots=={"FRACT","ODD","ROUND"} and sizes==BUCKETS,
+                    "Incomplete market-order evidence for "+symbol)
+        else:
+            require({"ODD","ROUND"}<=lots and BUCKETS-{"0"}<=sizes,
+                    "Incomplete comparable JNST market orders for "+symbol)
+        require(0<here<total,
                 "Incomplete market-order evidence for "+symbol)
     return per_fund, len(keys)
 
-def review(path,code,cutoff):
+def review(path,code,cutoff,*,reporter="HRTF",order_counts=None):
     folder=path/code
-    manifest=check_manifest(folder,code,cutoff)
-    check_summary(folder/"report.csv",code)
+    manifest=check_manifest(folder,code,cutoff,reporter)
+    check_summary(folder/"report.csv",code,reporter)
     with ZipFile(folder/"report.zip") as z:
         entries=z.infolist()
-        require(len(entries)==1 and entries[0].filename=="HRTF"+code+".txt" and
+        require(len(entries)==1 and entries[0].filename==reporter+code+".txt" and
                 entries[0].compress_type==8 and not entries[0].flag_bits&1 and 0<entries[0].file_size<=400_000_000,
                 "Invalid Rule 605 ZIP layout")
         # Bounded line lengths still apply. Buffer deflated reads in native
@@ -209,16 +231,20 @@ def review(path,code,cutoff):
         with z.open(entries[0]) as member, io.BufferedReader(member,buffer_size=262144) as lines:
             require(hashlib.sha256(lines.readline(4096).rstrip(b"\r\n")).hexdigest()==DETAIL_HASH,
                     "Unrecognized Rule 605 detail header")
-            totals,rows=market_orders(iter(lambda:lines.readline(32769),b""),code)
+            totals,rows=market_orders(iter(lambda:lines.readline(32769),b""),code,reporter=reporter,order_counts=order_counts)
     return manifest, totals, rows
 
 def compare(path,code,cutoff):
     # Compare execution ratios directly with integer cross products. Public
     # outputs expose no prices, orders, volumes or levels from either month.
+    return summarized(code, review(path,previous(code),cutoff), review(path,code,cutoff))
+
+
+def summarized(code, earlier_review, recent_review):
     from fractions import Fraction
     earlier=previous(code)
-    x,old,prior_rows=review(path,earlier,cutoff)
-    y,new,recent_rows=review(path,code,cutoff)
+    x,old,prior_rows=earlier_review
+    y,new,recent_rows=recent_review
     changes={s:round(10000*(Fraction(*new[s])-Fraction(*old[s]))) for s in FUNDS}
     data=json.dumps([x,y],separators=(",",":"),sort_keys=True).encode()
     return dict(method="hrtf-market-orders-v1", prior=end_of_month(earlier).isoformat(),

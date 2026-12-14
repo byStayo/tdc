@@ -1,7 +1,6 @@
-import { execFile } from "node:child_process";
+import { readDocument } from "./read-document.ts";
 import { createHash } from "node:crypto";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 import { immutableSourceReceipt } from "../publication-storage.ts";
 import { readResearchReceipt } from "./research-price-capture.ts";
@@ -13,7 +12,6 @@ import { FEDERAL_TRANSFERS, federalTransferSignal, reviewMatchesMonth, transferM
 import type { Signal } from "./types.ts";
 
 const version = "frtib-monthly-us-equity-transfers-v1";
-const reader = fileURLToPath(new URL("../../scripts/read-federal-transfers.py", import.meta.url));
 const current = () => new Date().toISOString();
 const sha = (value: Buffer | string) => createHash("sha256").update(value).digest("hex");
 const calendar = (day: string) => new Intl.DateTimeFormat("en-US", { timeZone: "UTC", dateStyle: "long" }).format(new Date(day));
@@ -65,14 +63,7 @@ export function federalSourceIndex(text: string, at: string) {
 
 // Keep PDFs off the argument list. Only the whitelisted official originals are passed to Poppler.
 async function extract<T>(input: Item[]): Promise<T[]> {
-  const stdout = await new Promise<string>((resolve, reject) => {
-    const child = execFile("python3", ["-B", reader], { timeout: 210_000, maxBuffer: 65536, encoding: "utf8" }, (err, out) => {
-      if (err) reject(Error("Federal documents could not be read and reconciled"));
-      else resolve(out);
-    });
-    child.stdin!.on("error", () => reject(Error("Unable to send original to transfer reader")));
-    child.stdin!.end(JSON.stringify(input));
-  });
+  const stdout = await readDocument({ report: "federal", data: JSON.stringify(input) });
   const output = JSON.parse(stdout);
   if (!Array.isArray(output) || output.length !== input.length) throw Error("Federal attachment count changed");
   return output;

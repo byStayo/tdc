@@ -28,7 +28,7 @@ import { privateInternationalStatus } from "./private-international-status.ts";
 import { privateArchivePriceStatus } from "./private-archive-price-status.ts";
 import { renderSettlement, settlementReview, type SettlementReview } from "./private-settlement.ts";
 import { compareBankCloses } from "./sec-contract-closes.ts";
-import { checkTradingCommodity } from "./trading-commodity.ts";
+import { checkTradingCommodity, OfflinePriceReplayTimeout } from "./trading-commodity.ts";
 import { privatePriceStatus } from "./private-price-status.ts";
 import { privateOptionIntake } from "./family-monitor.ts";
 import { FAMILIES } from "./registry.ts";
@@ -373,10 +373,11 @@ export function renderContracts(rows: ContractRows) {
       Banks may use fallback prices. These filings cannot confirm an opening trade or subsequent corrections.</p>`;
 }
 
-type DownloadCheck = Awaited<ReturnType<typeof checkTradingCommodity>> | "review" | null;
+type DownloadCheck = Awaited<ReturnType<typeof checkTradingCommodity>> | "review" | "timeout" | null;
 export function renderDownloadCheck(report: DownloadCheck) {
   if (!report) return "";
   const title = '<h2 id="etf-history">Daily ETF cross-check</h2>';
+  if (report==="timeout") return title+'<p>Local verification timed out. Retry the saved 15-session check before using the comparison.</p>';
   if (report==="review") return title+'<p>Waiting for a complete 15-session history and current regular prices for every ETF.</p>';
   const {byFund, sessions} = report;
   const total = byFund.length*sessions;
@@ -433,11 +434,31 @@ export function renderWsbCoverage(report:Awaited<ReturnType<typeof socialStatus>
     Checked ${text(fmt.format(new Date(report.checkedAt)))} ET. Expires ${text(fmt.format(new Date(report.expiresAt)))} ET.</p>`;
 }
 
+export function renderFundDelivery(report: Awaited<ReturnType<typeof socialStatus>>["bluesky"]) {
+  if (!report) return "";
+  const fmt = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", dateStyle: "medium", timeStyle: "short" });
+  const fields = [["delivered", "Page returned"], ["authors", "10 authors"], ["clear", "10 clear views"]] as const;
+  const headings = fields.map(([, label]) => `<th scope="col">${label}</th>`).join("");
+  const rows = report.rows.map(row => `<tr><th scope="row">${text(row.fund)}</th>${fields.map(([key,label]) => {
+    const state = key === "delivered" ? row.delivered ? "Yes" : "Empty" : !row.delivered ? "Unavailable" : row[key] ? "Yes" : "Below minimum";
+    return `<td><span aria-hidden="true" class="ticker">${label}</span>${state}</td>`;
+  }).join("")}</tr>`).join("");
+  return `<section id="bluesky-delivery" aria-labelledby="bluesky-delivery-title">
+    <h3 id="bluesky-delivery-title">Bluesky · ${report.rows.filter(r=>r.delivered).length} of 5 ETF feeds returned posts</h3>
+    <p>First page of each feed. Only original posts about that ETF from the day ending ${text(fmt.format(new Date(report.endedAt)))} ET count.
+      Each author contributes one view. Empty pages leave the five-fund sample incomplete.</p>
+    <table class="matrix stocktwits" aria-label="Bluesky feed checks by ETF">
+      <thead><tr><th scope="col">ETF</th>${headings}</tr></thead><tbody>${rows}</tbody>
+    </table>
+    <p>Delivery check only. Expires ${text(fmt.format(new Date(report.expiresAt)))} ET.</p>
+  </section>`;
+}
+
 export function renderFixedCoverage(report: Awaited<ReturnType<typeof socialStatus>>["fixed"]) {
   if (!report) return "";
   const fmt = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", dateStyle: "medium", timeStyle: "short" });
   const fields = [["limit", "Boundary"], ["sample", "Authors"], ["tags", "Self-tags"],
-    ["financial", "Texts scored"], ["agreement", "Matches"]] as const;
+    ["financial", "Texts scored"], ["paired", "Paired authors"]] as const;
   const headings = fields.map(([, label]) => `<th scope="col">${label}</th>`).join("");
   const rows = report.rows.map(row => `<tr><th scope="row">${text(row.fund)}</th>${fields.map(([key,label]) =>
     `<td><span aria-hidden="true" class="ticker">${label}</span>${text(row[key])}</td>`).join("")}</tr>`).join("");
@@ -448,9 +469,9 @@ export function renderFixedCoverage(report: Awaited<ReturnType<typeof socialStat
     <table class="matrix stocktwits" aria-label="Recent messages by ETF">
       <thead><tr><th scope="col">ETF</th>${headings}</tr></thead><tbody>${rows}</tbody></table>
     <p>Each column needs ten distinct contributors. Busy feeds may cover just a few hours.
-      The financial dictionary scores positive and negative language. Matches compare those scores with the authors’ own tags.
-      The majority count shows how often choosing the more common tag would match in the same group.</p>
-    <p>Run <code>npm run --silent editorial:digest -- --table</code> from web for current counts in each direction.</p>
+      A paired author supplied a tag and text the financial dictionary could classify.</p>
+    <p>Run <code>npm run --silent editorial:digest -- --table</code> from web to compare language with author tags
+      and the majority baseline while the sample is current.</p>
   </section>`;
 }
 
@@ -882,6 +903,7 @@ export function renderStudyBoard(progress: Progress, replay: Replay, preview?: I
     <tbody>${social.stocktwits.map(row=>`<tr><th scope="row">${text(row.fund)}</th>${stockFields.map(([key,field])=>`<td><span aria-hidden="true" class="ticker">${field}</span>${text(row[key])}</td>`).join("")}</tr>`).join("")}</tbody></table>
     ${renderDiscussionCoverage(social.discussion)}
     ${renderFixedCoverage(social.fixed)}
+    ${renderFundDelivery(social.bluesky)}
     ${social.stocktwitsCheck ? `<p><strong>Text check across funds</strong> · ${text(social.stocktwitsCheck)}. Each person counts once across all five streams. Market directions stay separate.</p>` : ""}
     ${social.stocktwitsMood ? `<p><strong>General mood vs. self-tags</strong> · ${text(social.stocktwitsMood)}. VADER scores the language in each post. The comparison uses the most common self-tag for that same set of posts.</p>` : ""}
     ${social.stocktwitsFinance ? `<p><strong>Financial language vs. self-tags</strong> · ${text(social.stocktwitsFinance)}.
@@ -952,7 +974,8 @@ async function saveStudyBoard(root: string, pin?: CollectionPin, witness?: Openi
   const archive=await privateArchivePriceStatus(root,replay.asOf).catch(()=>"review" as const);
   const settlement=await settlementReview(root).catch(()=>"review" as const);
   const contracts=await compareBankCloses(root,replay.asOf).catch(()=>"review" as const);
-  const extraPrices=await checkTradingCommodity(root).catch(()=>"review" as const);
+  const extraPrices = await checkTradingCommodity(root, false, replay.asOf)
+    .catch(error => error instanceof OfflinePriceReplayTimeout ? "timeout" as const : "review" as const);
   const prices=await privatePriceStatus(root,replay.asOf).catch(()=>"review" as const);
   const international = await privateInternationalStatus(root, replay.asOf).catch(() => "review" as const);
   const prelaunch=await privatePrelaunchStatus(root);
@@ -994,6 +1017,8 @@ async function saveStudyBoard(root: string, pin?: CollectionPin, witness?: Openi
       eligible:rules.eligible,enrolled:rules.enrolled,ready:rules.ready,needsReview:rules.review},
     targetRevisions: revisions && (revisions==="review" ? "review" : { session:revisions.session, enrolled:revisions.enrolled, review:revisions.review }),
     morningHour: morning && (morning==="review" ? "review" : { session:morning.session, enrolled:morning.enrolled, review:morning.review }),
+    dailyDownload: typeof extraPrices === "string" ? { status: extraPrices } :
+      { status: "verified", through: extraPrices.through, funds: extraPrices.byFund.length, sessions: extraPrices.sessions },
     intakeFailures:intakeProblems(receipts), needsReview: rules.review+(revisions==="review"?1:revisions?.review??0)+(morning==="review"?1:morning?.review??0)+progress.rows.filter(r => r.stage === "private_evidence_needs_review").length,
     pendingRules:pending?.status==="checked"?{target:pending.target,verified:pending.verified,
       originalFailed:pending.originalFailed,gained:pending.gained,lost:pending.lost,postRegistration:pending.postRegistration}

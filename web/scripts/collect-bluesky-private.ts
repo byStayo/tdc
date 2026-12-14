@@ -8,6 +8,7 @@ async function operationFrom(args: string[]): Promise<PrivateBlueskyOperation> {
   if (args[0] === "--publish-ranked-day" && args.length === 1) return { kind: "publish-ranked-day" };
   if (args[0] === "--market-day" && args.length === 1) return { kind: "market-day" };
   if (args[0] === "--publish-market-day" && args.length === 1) return { kind: "publish-market-day" };
+  if (args[0] === "--fund-coverage" && args.length === 1) return { kind: "fund-coverage" };
   if (args[0] === "--fund-day" && args.length === 1) return { kind: "fund-day" };
   if (args[0] === "--market-depth" && args.length === 1) return { kind: "market-depth" };
   if (args[0] === "--market-feeds" && args.length === 1) return { kind: "market-feeds" };
@@ -36,7 +37,7 @@ export async function runPrivateBlueskyCommand(root: string, args: string[]): Pr
     const result = await runPrivateBluesky(root, operation);
     const diagnostic = operation.kind==="ranked-day" ? "bluesky-ranked-day" : operation.kind === "market-day" ? "bluesky-market-day" : "bluesky-market-feeds";
     console.log(JSON.stringify(summary ? { diagnostic, status: result.status, published: false } : result));
-    return 0;
+    return operation.kind === "fund-coverage" && result.status !== "sampled" ? 2 : 0;
   } catch (error) {
     console.error(JSON.stringify(blueskyFailureReport(error)));
     return 1;

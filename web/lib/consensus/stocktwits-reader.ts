@@ -153,8 +153,8 @@ export function fixedSampleStatus(saved: SavedFixedSample | null, asOf: string) 
         sample: summary ? String(summary.people) : "Below minimum",
         tags: summary?.tags ? String(summary.tags.upward + summary.tags.downward) : "Below minimum",
         financial: !result.byFund ? "Unchecked" : !scored ? "Below minimum" : String(scored.upward + scored.downward),
-        agreement: !result.byFund ? "Unchecked" : !matches ? "Below minimum" :
-          matches.agree + " of " + matches.paired + " matched · " + matches.majority + " by majority" };
+        // Keep match and majority rates in the expiring terminal reader only.
+        paired: !result.byFund ? "Unchecked" : !matches ? "Below minimum" : String(matches.paired) };
     }),
   };
 }

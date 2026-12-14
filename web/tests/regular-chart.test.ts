@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import {exchangeSessions} from "../lib/consensus/exchange-calendar.ts";
 import {regularChartValues,regularChartSignal,validateRegularCharts,type ChartBar} from "../lib/consensus/regular-chart.ts";
-import {actionCover} from "../lib/consensus/regular-chart-source.ts";
+import {actionCover, readChartEvidence, verifyRegularChartOriginals} from "../lib/consensus/regular-chart-source.ts";
 
 const dates=exchangeSessions("2026-11-12","2026-12-11");
 const bars=():ChartBar[]=>dates.map((session,i)=>({session,open:100+i,close:100+i,
@@ -69,6 +72,21 @@ test("freeze only a continuous action cover, prefer the longest window and rejec
   assert.deepEqual(actionCover(dates,[tail,{...head,end:dates[20]},head]),[{...head,end:dates[20]}]);
   assert.equal(actionCover(dates,[{...tail,start:dates[12]},head,after]),null);
   assert.equal(actionCover(dates,[after]),null);
+});
+
+test("the previous date expires without reading an obsolete file, including an early close", async () => {
+  const root = await mkdtemp(join(tmpdir(), "tdc-chart-expiry-"));
+  try {
+    const dir = join(root, ".consensus/private-market-history/regular-chart-v1");
+    await mkdir(dir, { recursive: true, mode: 0o700 });
+    for (const [session, expiry] of [["2026-12-11", "2026-12-14T21:00:00.000Z"],
+                                    ["2026-12-23", "2026-12-24T18:00:00.000Z"]]) {
+      await writeFile(join(dir, "SPY-" + session + ".json"), "bad receipt", {mode: 0o600});
+      await assert.rejects(readChartEvidence(root, new Date(Date.parse(expiry) - 1).toISOString()));
+      assert.deepEqual(await readChartEvidence(root, expiry), []);
+    }
+    await assert.rejects(verifyRegularChartOriginals(root, [signal()], "2026-12-14T21:00:00.000Z"));
+  } finally { await rm(root, { recursive: true, force: true }); }
 });
 
 test("only bounded, unscored, derived values appear and expire at the next regular close",()=>{

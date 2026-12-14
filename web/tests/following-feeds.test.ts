@@ -233,3 +233,33 @@ test("the weekday reader needs no accounts and filters bad or contradictory arti
   finally { await release(); }
   assert.equal(requests.length,6);
 });
+
+test("the public reading retries only a lost connection, within the same cutoff and before parsing", async t => {
+  const project = await mkdtemp(join(tmpdir(), "consensus-rss-reconnect-"));
+  t.after(() => rm(project, { recursive:true, force:true }));
+  const visits = Array.from(feedHosts, () => 0);
+  const headers: string[] = [];
+  t.mock.method(globalThis, "fetch", async (input: string, config: RequestInit) => {
+    const i = feedHosts.indexOf(new URL(input).hostname);
+    assert.equal(input, "https://" + feedHosts[i] + "/feed");
+    assert.equal(config.redirect, "error");
+    headers.push(...new Headers(config.headers).keys());
+    const attempt = ++visits[i];
+    if (i === 0 && attempt === 1 || i === 1) throw Error("private details");
+    if (i === 2) return new Response("private details", { status:429 });
+    if (i === 3) return new Response("private details", { status:503 });
+    if (i === 4) return new Response("<rss>private details");
+    if (i === 5 && attempt === 1) return new Response(new ReadableStream({
+      start(controller) { controller.error(new Error("private details")); }
+    }));
+    return new Response("<rss><channel/></rss>");
+  });
+  const report = await weekdayNewsletters(project, cutoff);
+  assert.equal(report.cutoff,cutoff);
+  assert.equal(report.status,"partial");
+  assert.deepEqual(visits, [2,2,1,1,1,2]);
+  assert.deepEqual(headers, []);
+  assert.deepEqual(report.newsletters.map(f => f.reason ?? f.status),
+    ["ok","connection","response","response","invalid_feed","ok"]);
+  assert.doesNotMatch(JSON.stringify(report) + await readFile(report.output, "utf8"), /private details/);
+});

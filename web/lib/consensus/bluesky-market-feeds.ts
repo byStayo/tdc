@@ -59,6 +59,55 @@ export async function collectFundFeedDay(exclusions: Exclusions, fetcher: typeof
     ...await collectFeedRows(exclusions, fetcher, etfGenerators, 86_400_000, true, { vocabulary, diagnostic: true }) };
 }
 
+const deliveryFunds = INSTRUMENTS.filter(fund => fund !== "MARKET");
+type DeliveryFund = typeof deliveryFunds[number];
+type DeliveryFeed = { fund: DeliveryFund; originals: Set<string> };
+type Pins = Readonly<Record<string, readonly string[]>>;
+const deliveryLabel = "bluesky-fund-delivery-v1";
+
+/** Check each pinned generator against its own named ETF only. An empty page
+ * can identify the missing connection here, never in a publishable sample. */
+export async function collectFundDelivery(exclusions: Exclusions, fetcher: typeof fetch = fetch, pins: Pins = etfGenerators) {
+  if (Object.keys(pins).length !== deliveryFunds.length ||
+      !deliveryFunds.every(fund => Array.isArray(pins[fund]) && pins[fund].length === 1 && /^[0-9a-f]{64}$/.test(pins[fund][0])))
+    throw new BlueskyFailure("invalid_arguments");
+  const selected = Object.fromEntries(deliveryFunds.map(fund => [fund, pins[fund]]));
+  const sources: DeliveryFeed[] = deliveryFunds.map(fund => ({ fund, originals: new Set() }));
+  const result = await collectFeedRows(exclusions, fetcher, selected, 86_400_000, true, undefined, sources);
+  if (!result.delivery || result.delivery.length !== deliveryFunds.length)
+    throw new BlueskyFailure("stream_schema");
+  // A feed may return records while supplying no usable authors. Keep those
+  // conditions distinct. Never export the readings from this diagnostic.
+  return {
+    method: deliveryLabel, privateOnly: true, published: false, minimum: MINIMUM_PARTICIPANTS,
+    endedAt: result.endedAt, verifiedAt: result.verifiedAt, expiresAt: result.expiresAt,
+    rows: result.delivery,
+  };
+}
+export type FundDelivery = Awaited<ReturnType<typeof collectFundDelivery>>;
+
+export function verifiedFundDelivery(report: FundDelivery, asOf: string) {
+  const when = (s: string) => typeof s === "string" && Number.isFinite(Date.parse(s)) &&
+    new Date(s).toISOString() === s;
+  if (!report || Object.keys(report).sort().join(",") !== "endedAt,expiresAt,method,minimum,privateOnly,published,rows,verifiedAt" ||
+      report.method !== deliveryLabel || report.privateOnly !== true || report.published !== false ||
+      report.minimum !== MINIMUM_PARTICIPANTS || !when(asOf) || !when(report.endedAt) || !when(report.verifiedAt) ||
+      !when(report.expiresAt) || report.verifiedAt > asOf || asOf >= report.expiresAt ||
+      Date.parse(report.expiresAt) - Date.parse(report.endedAt) !== 86_400_000 ||
+      Date.parse(report.verifiedAt) - Date.parse(report.endedAt) < 15_000 ||
+      Date.parse(report.verifiedAt) - Date.parse(report.endedAt) > 105_000 ||
+      !Array.isArray(report.rows) || report.rows.length !== deliveryFunds.length) return null;
+  const rows = deliveryFunds.map((fund, i) => {
+    const r = report.rows[i];
+    if (!r || Object.keys(r).sort().join(",") !== "authors,clear,delivered,fund" ||
+        r.fund !== fund || typeof r.delivered !== "boolean" || typeof r.authors !== "boolean" ||
+        typeof r.clear !== "boolean" || (!r.delivered && r.authors) || (!r.authors && r.clear)) return null;
+    return { fund, delivered: r.delivered, authors: r.authors, clear: r.clear };
+  });
+  if (!rows.every(row => row !== null)) return null;
+  return { endedAt: report.endedAt, verifiedAt: report.verifiedAt, expiresAt: report.expiresAt, rows };
+}
+
 export function publicMarketFeedDay(sample: Awaited<ReturnType<typeof collectMarketFeedDay>>, now = Date.now()): CommunitySample {
   const verified = Date.parse(sample.verifiedAt), lag = verified - Date.parse(sample.endedAt);
   if (sample.method !== MARKET_FEED_DAY || sample.scope !== "current-only" || sample.status !== "sampled" ||
@@ -77,7 +126,7 @@ export function publicMarketFeedDay(sample: Awaited<ReturnType<typeof collectMar
 
 async function collectFeedRows(exclusions: Exclusions, fetcher: typeof fetch,
   pinned: Readonly<Record<string, readonly string[]>>, lookback: 840_000 | 86_400_000, depth = false,
-  language?: { vocabulary: Polarity | null; diagnostic: boolean }) {
+  language?: { vocabulary: Polarity | null; diagnostic: boolean }, sources?: DeliveryFeed[]) {
   const cutoff = Date.now() - 15_000, start = cutoff - lookback;
   const deadline = AbortSignal.timeout(90_000);
   const digest = createHash("sha256");
@@ -122,10 +171,17 @@ async function collectFeedRows(exclusions: Exclusions, fetcher: typeof fetch,
       if (entries.length !== 1 || typeof uri !== "string" || feeds.has(uri) ||
           !/^at:\/\/did:(?:plc:[a-z2-7]{24}|web:[a-z0-9.:%_-]+)\/app\.bsky\.feed\.generator\/[a-zA-Z0-9._~:-]{1,512}$/.test(uri))
         throw new BlueskyFailure("stream_schema");
+      if (sources) {
+        const meta = entries[0], creator = socialObject(meta.creator);
+        const excluded = (v: unknown) => v !== undefined && (!Array.isArray(v) || v.length > 0);
+        if (creator.did !== uri.split("/")[2] || excluded(meta.labels) || excluded(creator.labels) ||
+            exclusions.actors.includes(privateIdentifier(String(creator.did))) || exclusions.records.includes(pin))
+          throw new BlueskyFailure("stream_schema");
+      }
       feeds.add(uri);
     }
   }
-  if (!feeds.size || feeds.size > (pinned === etfGenerators ? 5 : 4)) throw new BlueskyFailure("invalid_arguments");
+  if (!feeds.size || feeds.size > (pinned === etfGenerators || sources ? 5 : 4)) throw new BlueskyFailure("invalid_arguments");
   function inspect(row: Record<string, unknown>) {
     const post = publicBlueskyPost(row);
     if (!post || post.uri.length > 180 || typeof row.cid !== "string" || !/^bafyre[a-z2-7]{53}$/.test(row.cid) ||
@@ -147,7 +203,7 @@ async function collectFeedRows(exclusions: Exclusions, fetcher: typeof fetch,
   type Candidate = NonNullable<ReturnType<typeof inspect>>;
   const candidates = new Map<string, Candidate>();
   const conflicts = new Set<string>();
-  const pageLimit = depth && pinned !== etfGenerators ? 25 : 1;
+  const pageLimit = depth && pinned !== etfGenerators && !sources ? 25 : 1;
   let rows = 0, pages = 0;
   const segments:{pages:number;rows:number;limitReached:boolean}[]=[];
   for (const feed of feeds) {
@@ -158,7 +214,7 @@ async function collectFeedRows(exclusions: Exclusions, fetcher: typeof fetch,
     for (let n = 0; n < pageLimit; n++) {
       const {items,cursor} = await page("feed.getFeed", query, "feed", 100);
       if (!items.length) {
-        if (n === 0 && lookback === 86_400_000) throw new BlueskyFailure("stream_inactive");
+        if (!sources && n === 0 && lookback === 86_400_000) throw new BlueskyFailure("stream_inactive");
         if (cursor) throw new BlueskyFailure("stream_schema");
         break;
       }
@@ -170,6 +226,7 @@ async function collectFeedRows(exclusions: Exclusions, fetcher: typeof fetch,
         if (item.reason || item.reply) continue;
         const candidate = inspect(socialObject(item.post));
         if (!candidate || conflicts.has(candidate.uri)) continue;
+        if (sources) sources[segments.length].originals.add(candidate.uri);
         const prior = candidates.get(candidate.uri);
         if (prior && (prior.cid !== candidate.cid || prior.textHash !== candidate.textHash)) {
           candidates.delete(candidate.uri);
@@ -184,7 +241,7 @@ async function collectFeedRows(exclusions: Exclusions, fetcher: typeof fetch,
     }
     segments.push(segment);
   }
-  if (!rows) throw new BlueskyFailure("stream_inactive");
+  if (!rows && !sources) throw new BlueskyFailure("stream_inactive");
   // Recheck visibility and version at AppView. Missing and changed posts are excluded.
   const keys = [...candidates.keys()], verified: Candidate[] = [];
   for (let i = 0; i < keys.length; i += 25) {
@@ -213,6 +270,20 @@ async function collectFeedRows(exclusions: Exclusions, fetcher: typeof fetch,
   // Keep diagnostics out of the original sample, including copy removal.
   const baseline = language?.diagnostic ? verified.filter(r => r.instruments.length) : verified;
   const readable = withoutCopies(baseline);
+
+  const delivery = sources?.map(({ fund, originals }, i) => {
+    const actors = new Set<string>();
+    let clear = 0;
+    // The rechecked rows are newest-first with cross-account copies removed.
+    // A post from another source cannot qualify an otherwise empty feed.
+    for (const row of readable) {
+      if (!originals.has(row.uri) || !row.instruments.includes(fund) || actors.has(row.actor)) continue;
+      actors.add(row.actor);
+      if (row.cues[fund] === "upward" || row.cues[fund] === "downward") clear++;
+    }
+    return { fund, delivered: segments[i].rows > 0, authors: actors.size >= MINIMUM_PARTICIPANTS,
+      clear: clear >= MINIMUM_PARTICIPANTS };
+  });
   const readings = INSTRUMENTS.map(instrument => {
     const actors = new Set<string>();
     const counts: CueCounts = { upward: 0, downward: 0, mixed: 0, unclassified: 0 };
@@ -239,7 +310,7 @@ async function collectFeedRows(exclusions: Exclusions, fetcher: typeof fetch,
     }
   }
   if (deadline.aborted) throw new BlueskyFailure("cursor_timeout");
-  return { published: false, rawContentSaved: false,
+  return { published: false, rawContentSaved: false, ...(delivery && { delivery }),
     status: readings[0].distribution ? "sampled" : "insufficient_sample", minimumParticipants: MINIMUM_PARTICIPANTS,
     startedAt: new Date(start).toISOString(), endedAt: new Date(cutoff).toISOString(), verifiedAt: new Date().toISOString(),
     expiresAt: new Date(cutoff + 86_400_000).toISOString(), feeds: feeds.size, sampledRows: rows,

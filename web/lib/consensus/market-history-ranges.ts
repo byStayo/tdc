@@ -552,7 +552,7 @@ async function pinReview(root: string, fund: RangeFund, day: string, legs: LegTu
   if (!verified || verified.closeFifth !== value) throw Error("Competing range review disagrees");
   return true;
 }
-function catalogueThrough(text: string, fund: RangeFund, at: string) {
+export function catalogueThrough(text: string, fund: RangeFund, at: string) {
   const c = JSON.parse(text) as Catalogue,
     venue = fund === "TLT" || fund === "QQQ" ? "NASDAQ" : "ARCA";
   const frames = c.bars?.timeframes?.filter(

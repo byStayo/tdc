@@ -1,4 +1,4 @@
-/** Validate the published filing links, figures and per-fund scopes for one reviewed edition. */
+/** Check the published earnings panels and any paired Rule 605 comparison against one exact archive. */
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { chromium } from "playwright-core";
@@ -22,7 +22,8 @@ assert(seen.size, "Choose an edition that contains adjusted EPS");
 const browser = await chromium.launch({ channel: "chrome", headless: true, timeout: 180000 });
 try {
   const page = await browser.newPage({ serviceWorkers: "block", reducedMotion: "reduce" });
-  let errors = 0, external = 0, layouts = 0, rows = 0;
+  const orderMix = data.signals.find(s => s.id === "sec-market-order-size");
+  let errors = 0, external = 0, layouts = 0, rows = 0, orderRows = 0, orderLayouts = 0;
   page.on("pageerror", () => errors++);
   await page.route("**/*", route => {
     const target = new URL(route.request().url());
@@ -51,6 +52,46 @@ try {
     const scope = page.getByRole("group",{name:"Instrument"}).getByRole("button",{name:fund,exact:true});
     await scope.click();
     assert.equal(await scope.getAttribute("aria-pressed"),"true");
+    if (orderMix) {
+      await page.locator("#morning-tab").click();
+      const heading = page.locator("summary").filter({hasText:"ETF flows and trading"});
+      if (!await heading.evaluate(el => el.parentElement?.hasAttribute("open"))) await heading.click();
+      const area = page.locator("#off-exchange");
+      const toggle = area.locator("summary").filter({hasText:"Smaller orders at two firms"});
+      await toggle.waitFor({state:"visible"});
+      await toggle.focus();
+      if (!await toggle.evaluate(el => el.parentElement?.hasAttribute("open"))) await page.keyboard.press("Enter");
+      const orders = area.getByRole("table", {name:"Change in smaller orders by firm"});
+      await orders.waitFor({state:"visible"});
+      const expected = fund === "All markets" ? ["SPY","QQQ","IWM","DIA","TLT"] : [fund];
+      assert.deepEqual(await orders.getByRole("rowheader").allTextContents(),expected);
+      const disclosures = await area.locator("a").evaluateAll(links => links.map(a => a instanceof HTMLAnchorElement ? a.href : null));
+      assert(disclosures.includes(orderMix.source.url) &&
+        disclosures.includes(data.signals.find(s => s.id === "hrtf-market-orders")!.source.url));
+      for (const [i,symbol] of expected.entries()) {
+        const changes: string[] = ["HRTF","JNST"].map((reporter): string => {
+          const value: number = orderMix.metrics.find(m => m.label === reporter + " " + symbol)!.value;
+          return (value > 0 ? "+" : value < 0 ? "−" : "") + Math.abs(value).toFixed(2);
+        });
+        assert.deepEqual(await orders.locator("tbody tr").nth(i).locator("td").allTextContents(),changes);
+        orderRows++;
+      }
+      for (const width of [320,390,768,1280]) {
+        await page.setViewportSize({width,height:850});
+        for (const theme of ["light","dark"]) {
+          await page.evaluate(t=>document.documentElement.setAttribute("data-theme",t),theme);
+          await orders.scrollIntoViewIfNeeded();
+          assert(await orders.evaluate(el=>[el,el.parentElement!,...el.querySelectorAll("th,td,caption")].every(n=>{
+            const r=n.getBoundingClientRect();
+            return r.left>=-0.5 && r.right<=innerWidth+0.5 && n.scrollWidth<=n.clientWidth+1;
+          })),fund+" orders at "+width+"px "+theme);
+          orderLayouts++;
+        }
+      }
+      await toggle.focus();
+      await page.keyboard.press("Space");
+      await orders.waitFor({state:"hidden"});
+    }
     await page.getByRole("tab", {name: "Every signal"}).click();
     await page.getByRole("button", {name:"Inspect Earnings inputs"}).click();
     const dialog = page.getByRole("dialog");
@@ -99,5 +140,5 @@ try {
   }
   assert.equal(external,0);
   assert.equal(errors,0);
-  console.log(JSON.stringify({site,id,rows,funds:[...seen],layouts,otherScopesExcluded:true,errors,external}));
+  console.log(JSON.stringify({site,id,rows,funds:[...seen],layouts,orderRows,orderLayouts,otherScopesExcluded:true,errors,external}));
 } finally { await browser.close(); }

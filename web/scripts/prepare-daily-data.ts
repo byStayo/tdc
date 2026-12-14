@@ -11,6 +11,7 @@ import { prepareTaiwanClose, TaiwanCloseConflict } from "../lib/consensus/taiwan
 import {collectTwInstitutions} from "../lib/consensus/tw-institution-source.ts";
 import {collectRealYields} from "../lib/consensus/treasury-real-yields-source.ts";
 import { prepareReviewedMorningTape } from "../lib/consensus/morning-tape-review.ts";
+import { DocumentReadTimeout } from "../lib/consensus/read-document.ts";
 import { collectFederalTransfers } from "../lib/consensus/federal-transfer-source.ts";
 import {collectEuroEquity} from "../lib/consensus/ecb-private-source.ts";
 import {collectIrishHouseholds} from "../lib/consensus/irish-household-source.ts";
@@ -94,13 +95,13 @@ const realYieldsJob=collectRealYields(PROJECT_ROOT).then(s=>({status:"verified",
   .catch(()=>({status:"treasury_curve_comparison_unavailable"}));
 const federalTransfersJob = collectFederalTransfers(PROJECT_ROOT).then(({ source }) => ({
   status: "verified", observedAt: source.observedAt, directoryUpdated: source.vintageAt, retrievedAt: source.retrievedAt,
-})).catch(() => ({ status: "federal_transfers_unavailable" }));
+})).catch(error => ({ status: error instanceof DocumentReadTimeout ? "federal_transfers_timeout" : "federal_transfers_unavailable" }));
 const euroEquityJob=collectEuroEquity(PROJECT_ROOT).then(({source})=>({
   status:"verified",observedAt:source.observedAt,vintageAt:source.vintageAt,retrievedAt:source.retrievedAt,
 })).catch(()=>({status:"ecb_equity_unavailable"}));
 const irishJob=collectIrishHouseholds(PROJECT_ROOT).then(({source})=>({
   status:"verified",observedAt:source.observedAt,releasedAt:source.releasedAt,retrievedAt:source.retrievedAt,
-})).catch(()=>({status:"irish_households_unavailable"}));
+})).catch(error=>({status:error instanceof DocumentReadTimeout ? "irish_households_timeout" : "irish_households_unavailable"}));
 const danishJob=collectDanishHouseholds(PROJECT_ROOT).then(s=>({status:"verified",observedAt:s.source.observedAt}))
   .catch(()=>({status:"danish_households_unavailable"}));
 const savingsJob=collectSavings(PROJECT_ROOT).catch(()=>({status:"treasury_savings_unavailable"}));
@@ -204,7 +205,7 @@ try {
   const managerFunds = await collectManagerFunds(PROJECT_ROOT)
     .then(row => ({ status:"verified", period:row.source.observedAt, releasedAt:row.source.releasedAt,
       managers:row.managerFunds!.length, receipt:row.source.sha256 }))
-    .catch(() => ({ status:"manager_funds_unavailable" }));
+    .catch(error => ({ status:error instanceof DocumentReadTimeout ? "manager_funds_timeout" : "manager_funds_unavailable" }));
   const {issuerAnalysts, fundComparisons} = await analystJob;
   const morningTape = await morningJob ?? {status:"skipped_public_only"};
   const fundWarning = fundEvidenceWarning(fundComparisons);

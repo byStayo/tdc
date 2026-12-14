@@ -82,6 +82,9 @@ test("the private monitor contains comparison counts and no confidential details
   assert.match(html, /5 of 5 listing/);
   assert.doesNotMatch(html, /\.json|\.csv|110\.00|1{64}|a{64}/);
   assert.match(renderDownloadCheck("review"), /Waiting/);
+  const timedOut = renderDownloadCheck("timeout");
+  assert.match(timedOut, /Local verification timed out/);
+  assert.doesNotMatch(timedOut, /Waiting|<table|\.json|\.csv/);
 });
 
 test("listing proof is bound to all five downloads and consistent exception counts", async () => {

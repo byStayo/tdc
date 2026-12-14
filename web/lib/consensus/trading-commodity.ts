@@ -31,6 +31,8 @@ function sessions(through: string) {
   return days;
 }
 
+export class OfflinePriceReplayTimeout extends Error {}
+
 async function capture(root: string, days: string[], online: boolean) {
   // Standard output carries the price pairs only in this private subprocess.
   // Do not forward a child error, stderr or an unvalidated object into a preparation receipt.
@@ -38,10 +40,16 @@ async function capture(root: string, days: string[], online: boolean) {
     const args = ["-B", "scripts/trading_commodity_source.py", "--private-pipe"];
     if (online) args.push("--collect");
     const child = execFile("python3", args, {
-      cwd: root, timeout: online ? 158000 : 15000, maxBuffer: 64000,
+      // A local replay can wait for CPU on the shared publishing host. The
+      // provider deadline and the 15 exact exchange dates remain unchanged.
+      cwd: root, timeout: online ? 158000 : 120000, maxBuffer: 64000,
       encoding: "utf8", env: { PATH: process.env.PATH, LANG: "en_US.UTF-8", NODE_ENV: "production" }
     }, (error, stdout, stderr) => {
       if (error) {
+        if (!online && error.killed && error.signal === "SIGTERM") {
+          reject(new OfflinePriceReplayTimeout("Offline ETF file check timed out"));
+          return;
+        }
         const detail = ["HTTPError", "FileNotFoundError", "TimeoutError", "ValueError", "URLError"].includes(stderr.trim())
           ? stderr.trim() : "unavailable";
         reject(Error("ETF download table check " + detail));

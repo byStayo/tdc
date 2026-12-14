@@ -62,6 +62,10 @@ const labels=["First hour’s range as a share of the open","Close versus first 
   "Daily volatility over 20 sessions","Prior swing","Retracement band"];
 const signed=(n:number)=>(n>0?"+":"")+n.toFixed(1)+"%";
 
+export function regularChartExpiry(session: string) {
+  return exchangeSession(nextPremarketOpen(session).slice(0,10))!.closeAt;
+}
+
 export function regularChartSignal(fund:RangeFund,session:string,values:number[],
   retrievedAt:string,sha256:string,cutoff:string):Signal{
   const [width,side,change,vol,direction,band]=values;
@@ -71,7 +75,7 @@ export function regularChartSignal(fund:RangeFund,session:string,values:number[]
       !/^[a-f0-9]{64}$/.test(sha256)||values.length!==6||!values.every(v=>Number.isFinite(v)&&v===rounded(v))||
       width<0||![-1,0,1].includes(side)||change<=-100||vol<0||![-1,1].includes(direction)||
       !Number.isInteger(band)||band<0||band>7)throw Error("Invalid regular chart values or source");
-  const expires=exchangeSession(nextPremarketOpen(session).slice(0,10))!.closeAt;
+  const expires=regularChartExpiry(session);
   if(cutoff>=expires)throw Error("Expired regular chart");
   const issuer=fund==="QQQ"?"Invesco":fund==="TLT"||fund==="IWM"?"iShares":"State Street";
   const units=["%","side","%","%","sign","band"];
