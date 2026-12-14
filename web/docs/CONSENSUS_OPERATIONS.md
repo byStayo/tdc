@@ -116,6 +116,8 @@ For SPY, QQQ, IWM, DIA and TLT, the first trade is compared with the prior regul
 
 Only the derived figures enter the reviewed draft. Charts and retry records stay under `.consensus/private-sentisense/morning-tape-v1`. Reopen these originals and the prior daily record at the locked check. The early observations expire at the open, cannot carry forward and cannot settle or vote on forecasts. A draft containing them must be issued before the open.
 
+A failed pair now has an owner-only diagnosis under `report.diagnostics` for a manual check or `morningTape.diagnostics` in preparation. The [reader](../lib/consensus/morning-tape-review.ts) checks the original responses in memory and maps the registered calculation's failure to a fixed reason. For coverage and aggregation failures it reports the number of shared quarter-hours and whether the opening and closing intervals were present. A previous-close disagreement requires a separate look at that prior session. Diagnostic output includes no response text, credential, price, volume or signal. Successful captures still use the original sealed receipts. No extra API call, retry or alternate input occurs.
+
 ### Same-day premarket validation
 
 The [early trading study](../lib/consensus/morning-hour-policy.ts) tests whether the 6 to 7 a.m. move adds information beyond each fund’s first early trade relative to its previous regular close. It reuses the two charts already collected above. Its independent [Python check](../scripts/verify-morning-hour.py) found 164 active five-minute bars across 59 quarter-hours on December 11, 2026. SPY, QQQ, IWM and TLT covered the full test hour. DIA missed one quarter-hour. This was a source check only. No earlier morning counts toward the test.

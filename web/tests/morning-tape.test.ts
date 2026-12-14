@@ -30,6 +30,7 @@ import { exchangeSession } from "../lib/consensus/exchange-calendar.ts";
 import { missingSignals } from "../lib/consensus/registry.ts";
 import { measureMorningBars } from "../lib/consensus/morning-tape-bars.ts";
 import { morningWindow, replaceMorningTape, tapeFund, validateMorningTape, TAPE_PREFIX } from "../lib/consensus/morning-tape.ts";
+import { prepareReviewedMorningTape, diagnoseMorningPair } from "../lib/consensus/morning-tape-review.ts";
 import { prepareMorningTape, readMorningTape, verifyMorningTape } from "../lib/consensus/morning-tape-source.ts";
 import { validateSourceCitation } from "../lib/consensus/source-citation.ts";
 import type { Signal } from "../lib/consensus/types.ts";
@@ -428,4 +429,61 @@ print(json.dumps(verify(sys.argv[2])))
   assert.ok(final.cohorts.every(c => c.stage === "collecting_train" && "train" in c && c.train === 1));
   assert.equal(counts.length, 10);
   assert.equal(final.automaticPromotion, false);
+});
+
+test("a rejected pair reports only counts and its failed check, using the original ten requests", async t => {
+  const { root, receive, pause, counts, packet } = await init(t);
+  const reviewed = await prepareReviewedMorningTape(root, {
+    scheduled: true, pause, receive: async route => {
+      const answer = await receive(route);
+      if (!route.includes("=DIA&")) return answer;
+      const rows = JSON.parse(answer.body.toString());
+      const opening = data().five[0].timestamp;
+      const body = Buffer.from(JSON.stringify(rows.filter((r: {timestamp:number}) =>
+        r.timestamp < opening || r.timestamp >= opening + 15 * minute)));
+      return { ...answer, body, sha256: h(body) };
+    }
+  });
+  assert.equal(reviewed.ready, 4);
+  assert.equal(reviewed.states.DIA, "source_review");
+  assert.ok("diagnostics" in reviewed);
+  assert.deepEqual(reviewed.diagnostics, {
+    DIA: { reason: "time_coverage", shortQuarters: 11, longQuarters: 11, commonQuarters: 11,
+      openingQuarter: false, closingQuarter: true, lastHour: 4 }
+  });
+  assert.equal(counts.length, 10);
+  await assert.rejects(readFile(packet("DIA")), { code: "ENOENT" });
+  const again = await prepareReviewedMorningTape(root, { scheduled: true, receive, pause });
+  assert.equal(again.states.DIA, "retry_later");
+  assert.equal(counts.length, 10);
+  t.mock.timers.tick(15 * minute);
+  const recovered = await prepareReviewedMorningTape(root, { scheduled: true, receive, pause });
+  assert.equal(recovered.ready, 5);
+  assert.equal(counts.length, 12);
+  assert.ok(!("diagnostics" in recovered));
+});
+
+test("a rejected chart identifies price, volume, clock or integrity issues without retaining contents", () => {
+  const q = data();
+  const prior = { ...q.ref, retrievedAt: at };
+  const doc = (items: unknown) => {
+    const body = Buffer.from(JSON.stringify(items));
+    return { body, sha256: h(body), retrievedAt: at };
+  };
+  function reason() {
+    return diagnoseMorningPair({ short: doc(q.five), long: doc([...q.regular, ...q.long]) }, prior, at).reason;
+  }
+  q.long[2].high++;
+  assert.equal(reason(), "quarter_prices");
+  q.long[2].high--;
+  q.long[3].volume += 4;
+  assert.equal(reason(), "quarter_volume");
+  q.long[3].volume -= 4;
+  q.regular.at(-1)!.close++;
+  assert.equal(reason(), "previous_close");
+  const pair = { short: doc(q.five), long: doc(q.long) };
+  pair.short.body = Buffer.from("irrelevant text content");
+  assert.deepEqual(diagnoseMorningPair(pair, prior, at), { reason: "response_integrity" });
+  pair.short.retrievedAt = open;
+  assert.deepEqual(diagnoseMorningPair(pair, prior, at), { reason: "receipt_clock" });
 });

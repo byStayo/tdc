@@ -1,7 +1,8 @@
 import { measuredSentiSense } from "../lib/consensus/sentisense-usage.ts";
 import { fileURLToPath } from "node:url";
 import { acquirePublicationLock, finishPublicationLock } from "../lib/publication-lock.ts";
-import { prepareMorningTape, readMorningTape, verifyMorningTape } from "../lib/consensus/morning-tape-source.ts";
+import { readMorningTape, verifyMorningTape } from "../lib/consensus/morning-tape-source.ts";
+import { prepareReviewedMorningTape } from "../lib/consensus/morning-tape-review.ts";
 import { replaceMorningTape } from "../lib/consensus/morning-tape.ts";
 import { validateSourceCitation } from "../lib/consensus/source-citation.ts";
 
@@ -11,7 +12,7 @@ if (args.length > 1 || (args.length && args[0] !== "--free-only")) throw Error("
 const release = await acquirePublicationLock(root, "morning-tape");
 let failure;
 try {
-  const report = args.length ? await prepareMorningTape(root, { scheduled: false, receive: measuredSentiSense(root).receive }) : null;
+  const report = args.length ? await prepareReviewedMorningTape(root, { scheduled: false, receive: measuredSentiSense(root).receive }) : null;
   const at = new Date().toISOString();
   const { funds, invalid } = await readMorningTape(root, at);
   const signals = replaceMorningTape([], funds, at);

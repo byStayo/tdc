@@ -10,7 +10,7 @@ import { completedListingWindow, reviewListingWindow } from "../lib/consensus/li
 import { prepareTaiwanClose, TaiwanCloseConflict } from "../lib/consensus/taiwan-close-source.ts";
 import {collectTwInstitutions} from "../lib/consensus/tw-institution-source.ts";
 import {collectRealYields} from "../lib/consensus/treasury-real-yields-source.ts";
-import { prepareMorningTape } from "../lib/consensus/morning-tape-source.ts";
+import { prepareReviewedMorningTape } from "../lib/consensus/morning-tape-review.ts";
 import { collectFederalTransfers } from "../lib/consensus/federal-transfer-source.ts";
 import {collectEuroEquity} from "../lib/consensus/ecb-private-source.ts";
 import {collectIrishHouseholds} from "../lib/consensus/irish-household-source.ts";
@@ -109,7 +109,7 @@ const analystJob = prepareAnalystSources(mode,
   () => prepareIssuerAnalysis(PROJECT_ROOT, {scheduled:true, receive}),
   () => collectEtfEvidence(PROJECT_ROOT, {scheduled:true, receive}));
 // Join the independent range checks before issuing a draft or releasing the lock.
-let morningJob: Promise<Awaited<ReturnType<typeof prepareMorningTape>> | {status:string}> | undefined;
+let morningJob: Promise<Awaited<ReturnType<typeof prepareReviewedMorningTape>> | {status:string}> | undefined;
 const rangeJob = prepareMarketHistoryRanges(PROJECT_ROOT, { live: mode.freePriceAccount, signal: rangeAbort.signal })
   .catch((error: Error) => ({ status: "unavailable", reason: error.message }));
 const tltPremarketJob = rangeJob.then(() => prepareTltPremarket(PROJECT_ROOT, { live: mode.freePriceAccount, signal: rangeAbort.signal }))
@@ -153,7 +153,7 @@ try {
   // The morning reader uses the daily receipt above. Serialize its provider
   // requests with the two analyst readers while independent work continues.
   if (mode.freePriceAccount) morningJob = analystJob.then(() =>
-    prepareMorningTape(PROJECT_ROOT, {scheduled:true, receive})).catch(() => ({status:"early_trading_unavailable"}));
+    prepareReviewedMorningTape(PROJECT_ROOT, {scheduled:true, receive})).catch(() => ({status:"early_trading_unavailable"}));
   const internationalEquities = await collectInternationalFunds(PROJECT_ROOT)
     .then(s => ({status: s.status, session: s.series[0].date, funds: s.metrics.length, receipt: s.source.sha256}))
     .catch(() => ({status: "unavailable"}));
