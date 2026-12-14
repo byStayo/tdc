@@ -27,6 +27,9 @@ fi
 if ! "$node_bin" --experimental-strip-types scripts/collect-sentisense-social-private.ts --scheduled >&2; then
   printf '%s\n' 'Private platform check incomplete. Continuing with official collection.' >&2
 fi
+if ! "$node_bin" --experimental-strip-types scripts/check-marketgrep-coverage.ts >&2; then
+  printf '%s\n' 'MarketGrep (marketgrep.com) session check incomplete. Continuing with official collection.' >&2
+fi
 # The original revenue estimates are sealed. This stage only reads matching SEC filings.
 if ! "$node_bin" --experimental-strip-types scripts/review-revenue-releases.ts --scheduled >&2; then
   printf '%s\n' 'Revenue checks need review. Continuing with the other releases.' >&2

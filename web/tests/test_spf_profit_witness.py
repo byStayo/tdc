@@ -259,6 +259,8 @@ class SurveyTests(unittest.TestCase):
                 (scripts / name).write_text("")
             (scripts / "collect-sentisense-social-private.ts").write_text(
                 'if(process.argv[2] !== "--scheduled") process.exit(3); console.log("social fixture pending"); process.exit(2);')
+            (scripts / "check-marketgrep-coverage.ts").write_text(
+                'if(process.argv.length !== 2) process.exit(3); console.log("forum timing pending"); process.exit(2);')
             (scripts / "review-revenue-releases.ts").write_text(
                 'if(process.argv[2] !== "--scheduled") process.exit(3); console.log("filing fixture pending"); process.exit(2);')
             (scripts / "prepare-daily-data.ts").write_text(
@@ -281,6 +283,8 @@ class SurveyTests(unittest.TestCase):
                 self.assertIn("private fixture pending", result.stderr)
                 self.assertIn("share-count fixture pending", result.stderr)
                 self.assertIn("social fixture pending", result.stderr)
+                self.assertEqual(result.stderr.count("forum timing pending"), 1)
+                self.assertIn("MarketGrep (marketgrep.com) session check incomplete", result.stderr)
                 self.assertIn("filing fixture pending", result.stderr)
                 self.assertIn("Revenue checks need review", result.stderr)
                 self.assertIn("Private platform check incomplete", result.stderr)

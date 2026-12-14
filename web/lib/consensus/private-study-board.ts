@@ -1,3 +1,4 @@
+import { wsbHistory, wsbTerms } from "./marketgrep-coverage.ts";
 import {renderVoteProgress,progressStyles} from "./private-rule-progress.ts";
 import { privateFifteenStatus, renderFifteen, fifteenStyles, type PrivateFifteen } from "./private-fifteen-status.ts";
 import { privateFuturesStatus, renderFutures, futuresStyles, type PrivateFutures } from "./private-futures-status.ts";
@@ -265,6 +266,17 @@ export function renderPriceComparison(report:Prices) {
     ${payments.length?`<p>Verified issuer ex-dates include ${text(payments.join(", "))}.</p>`:""}
     <p>${listing} of 32 Nasdaq closing executions matched for QQQ and TLT. Neither November 27 opening auction price is verified here.
     These checks measure agreement between sources. They grant no forecast or training credit.</p>`;
+}
+
+export function renderWsbCoverage(report:Awaited<ReturnType<typeof socialStatus>>["wsbCoverage"]) {
+  if(!report)return "";
+  const fmt=new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",dateStyle:"medium",timeStyle:"short"});
+  return `<h3 id="wsb-coverage">WallStreetBets · Report availability</h3>
+    <p>${report.matched} of 15 trading days through ${text(report.day)} have both a premarket and a post-close report.
+    ${report.complete ? "The latest pair passed the timing checks." : "The latest pair is missing or failed a check."}</p>
+    <p>These reports cover the whole forum. They lack the distinct author count for a fund to qualify. No sentiment or vote is inferred.</p>
+    <p><a href="${wsbHistory}">MarketGrep (marketgrep.com)</a> · <a href="${wsbTerms}">Usage terms</a>.
+    Checked ${text(fmt.format(new Date(report.checkedAt)))} ET. Expires ${text(fmt.format(new Date(report.expiresAt)))} ET.</p>`;
 }
 
 export function renderXToneDelivery(report:Awaited<ReturnType<typeof socialStatus>>["xTone"]){
@@ -614,6 +626,7 @@ export function renderStudyBoard(progress: Progress, replay: Replay, preview?: I
     ${social ? renderPlatformCoverage(social.tradingPlatforms,true) : ""}
     ${social ? renderSocialContinuity(social.continuity) : ""}
     ${social ? renderXToneDelivery(social.xTone) : ""}
+    ${social ? renderWsbCoverage(social.wsbCoverage) : ""}
     ${renderArchivePrices(archive)}
     ${renderPriceComparison(prices)}
     ${renderFifteen(fifteen)}

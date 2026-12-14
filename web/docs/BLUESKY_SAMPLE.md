@@ -2,6 +2,14 @@
 
 The free [Jetstream v2 live tail](https://bsky.network/docs/jetstream/) is a separate community source. It is not X, Instagram, all Bluesky or representative retail positioning. The [developer guidelines](https://bsky.network/docs/developer-guidelines/) require deletion/report handling and an accessible monitored contact. The owner explicitly selected **support@thedailyconsensus.com**. No email was sent and inbox delivery/monitoring has not been tested by Codex.
 
+## WallStreetBets delivery check
+
+The ordinary weekday collection and `npm run consensus:check-marketgrep-coverage` verify one [MarketGrep (marketgrep.com) history response](https://lite.marketgrep.com/api/sentiment-report/history). Only use the numeric API under the [provider’s reuse terms](https://lite.marketgrep.com/license/). Check the four attribution fields, license header, complete response size, per-report clocks and positive activity before counting a pair. The forum reports lack per-fund author counts. This is a delivery check only.
+
+On December 13, 2026 in New York the last 15 completed sessions through December 11 all had a report before the open and another after the close. Exclude November 26 even though the source tagged a report for that day. Use the [November 27 early closing time](https://www.nyse.com/markets/hours-calendars). Exact bell timestamps do not pass either check.
+
+The owner-only `.editorial/marketgrep-current.json` contains dates, expiry, attribution and a checksum. It contains no scores, activity totals, identities, text or posts. Reuse a complete pair until New York midnight. A missing latest pair can be retried after one hour. Exit 2 signals a missing latest pair and exit 1 indicates a failed check. Neither blocks independent preparation. Run `npm run consensus:evaluate-directions -- --board` to refresh `#wsb-coverage` on the private board outside a regular evaluation.
+
 ## Social source availability
 
 The private study board includes a [daily source check](https://sentisense.ai/docs/api/metrics/). Run `npm run consensus:collect-sentisense-social-private` from `web` for an authorized manual check. The weekday harvester uses `--scheduled` with configured access only. The command does not provision credentials. At most one attempt per completed New York calendar day uses the existing following lock, a 145-second deadline and up to 15 reads. A refusal or rate limit stops the run. Official collection proceeds independently.
