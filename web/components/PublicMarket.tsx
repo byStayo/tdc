@@ -3,6 +3,8 @@
 import { Star } from "lucide-react";
 import TradingViewWidget from "./TradingViewWidget";
 import { PanelHeader } from "./ui";
+import { INSTRUMENTS } from "@/lib/consensus/types";
+import { CommunityLinks } from "./CommunityPanel";
 
 export default function PublicMarket({
   symbol,
@@ -17,6 +19,7 @@ export default function PublicMarket({
   isWatched: boolean;
   onWatch: () => void;
 }) {
+  const fund = INSTRUMENTS.find(id => id === symbol);
   return (
     <div className="view-stack">
       <section className="panel public-market-panel">
@@ -34,6 +37,7 @@ export default function PublicMarket({
           </button>
         </PanelHeader>
         <TradingViewWidget kind="chart" symbol={symbol} theme={theme} lazy />
+        {fund && <CommunityLinks instrument={fund} review={false} />}
       </section>
       {!compact && (
         <>

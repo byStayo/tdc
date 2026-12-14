@@ -1,0 +1,47 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
+import PublicationHeader from "@/components/PublicationHeader";
+import PublicationFooter from "@/components/PublicationFooter";
+import CommunityPanel from "@/components/CommunityPanel";
+import { INSTRUMENTS } from "@/lib/consensus/types";
+import layout from "@/components/MorningBoard.module.css";
+import HostedSentiment from "./HostedSentiment";
+import styles from "./community.module.css";
+
+export const metadata: Metadata = {
+  title: "Community | The Daily Consensus",
+  description: "Explore a current sample of market discussion and compare X, Reddit, news and prediction markets for five ETFs.",
+  alternates: { canonical: "/community" },
+};
+
+export default async function CommunityPage({ searchParams }: {
+  searchParams: Promise<{ scope?: string | string[] }>;
+}) {
+  const { scope } = await searchParams;
+  const fund = INSTRUMENTS.find(f => f === scope) ?? "MARKET";
+  return <div className={layout.board}>
+    <a href="#community" className={layout.skip}>Skip to community</a>
+    <PublicationHeader active="desk" />
+    <main className={styles.main} id="community">
+      <div className={styles.kicker}>Research desk · Community</div>
+      <h1>Market conversation</h1>
+      <p className={styles.intro}>Compare attention and sentiment across sources. These readings stay outside the forecast and archive.</p>
+      <nav aria-label="Community coverage" className={styles.funds}>
+        {INSTRUMENTS.map(id => <Link key={id} href={id === "MARKET" ? "/community" : "/community?scope=" + id}
+          aria-current={fund === id ? "page" : undefined} prefetch={false} scroll={false}>
+          {id === "MARKET" ? "Market" : id}
+        </Link>)}
+      </nav>
+      <div className={styles.grid}>
+        <HostedSentiment key={fund} fund={fund} />
+        <CommunityPanel instrument={fund} historical={false} />
+      </div>
+      <div className={styles.outro}>
+        <p>Each source covers different people, material and time periods. A bullish comment can describe something that has already happened.</p>
+        <Link href={`/roadmap?scope=${fund}&horizon=daily`}>Follow signal testing <ArrowRight size={16} aria-hidden="true" /></Link>
+      </div>
+    </main>
+    <PublicationFooter />
+  </div>;
+}

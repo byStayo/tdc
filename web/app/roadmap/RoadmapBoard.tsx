@@ -3,6 +3,7 @@
 import PriceGaps from "./PriceGaps";
 import ModelEvidence from "./ModelEvidence";
 import OutcomeHistory from "./OutcomeHistory";
+import { CommunityLinks } from "@/components/CommunityPanel";
 import DirectionalPanel from "@/components/DirectionalPanel";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
@@ -229,7 +230,7 @@ export default function RoadmapBoard({ data, monitor }: { data: Roadmap; monitor
               {voting.length > 0 ? <p>Contributing inputs include {voting.join(", ")}.</p> :
                 <p>{hasStudy ? `Separate research study for ${new Intl.ListFormat("en-US").format(funds)}.` :
                   f.id === "social" ? "Social stays outside the vote. An aggregate requires at least ten eligible authors." : test ? null : "No eligible score for this instrument and horizon."}</p>}
-              {f.id==="social" && <a href="/community/review">Contribute a Bluesky post for private review <ArrowRight size={14}/></a>}
+              {f.id === "social" && <CommunityLinks instrument={instrument} />}
               {["technicals","premarket"].includes(f.id) && <a href="#connections">Review the separate session checks <ArrowRight size={14}/></a>}
               <ul>{sources.map(input => <li key={input.id}>
                 <span><strong>{input.title}</strong>{input.provider && <small>

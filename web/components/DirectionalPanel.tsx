@@ -5,7 +5,7 @@ import { ArrowUpRight, ChevronDown } from "lucide-react";
 import { panelBalance, type PanelRow } from "@/lib/consensus/directional-panel";
 import type { Instrument } from "@/lib/consensus/types";
 import { includesSentiSense, SentiSenseNotice } from "./SentiSenseNotice";
-import { useCurrentCommunity } from "./CommunityPanel";
+import { CommunityLinks, useCurrentCommunity } from "./CommunityPanel";
 import s from "./DirectionalPanel.module.css";
 
 const date = (value: string) => new Intl.DateTimeFormat("en-US", {
@@ -66,7 +66,7 @@ export default function DirectionalPanel({ rows, instrument, cutoff }: {
               {" "}The sample expires {date(active.expiresAt)}. It contributes no points.</> :
             loading ? "Checking the current sample…" : "No current sample meets the ten-account publication threshold for this view."}</p> :
             <p>{row.reason}</p>}
-          {row.id==="social" && <a href="/community/review">Help check the language classifier <ArrowUpRight size={14}/></a>}
+          {row.id === "social" && <CommunityLinks instrument={instrument} />}
           {row.sources.length > 0 && <details>
             <summary>{row.sources.length === 1 ? "Source" : row.sources.length + " sources"} · {Array.from(new Set(row.sources.map(v => v.observed.slice(0, 10)))).join(", ")}</summary>
             {row.sources.map(source => <div key={source.id} className={s.citation}>

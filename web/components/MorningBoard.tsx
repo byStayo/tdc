@@ -53,7 +53,7 @@ import ResearchSection from "./ResearchSection";
 import { SentiSenseNotice, includesSentiSense } from "./SentiSenseNotice";
 import DirectionalPanel from "./DirectionalPanel";
 import { directionalPanel } from "@/lib/consensus/directional-panel";
-import CommunityPanel from "./CommunityPanel";
+import CommunityPanel, { CommunityLinks } from "./CommunityPanel";
 import ManagerPositions from "./ManagerPositions";
 import { combinedReportUrl } from "@/lib/consensus/option-report-url";
 import FuturesPositions from "./FuturesPositions";
@@ -2432,7 +2432,7 @@ export default function MorningBoard({
                   historical={historical}
                 />
               </ResearchSection>
-              <ResearchSection number="04" title="Community & retail" description={householdEquity ? "US household equity transactions and FX-community positioning" : "FX-community positioning · current hosted context"}>
+              <ResearchSection number="04" title="Community & retail" description={historical ? (householdEquity ? "US household equity transactions" : "Retail sources at publication") : "X, Reddit, Bluesky and retail positioning"}>
                 {householdEquity?.householdEquity && (
                   <details className={styles.olderCapital}>
                     <summary>Household and nonprofit equity transactions · {datedYear(householdEquity.series[0].date)}
@@ -2443,6 +2443,7 @@ export default function MorningBoard({
                     <a href={householdEquity.source.url}>Federal Reserve release, {datedYear(householdEquity.source.releasedAt!)}</a>
                   </details>
                 )}
+                {!historical && <CommunityLinks instrument={instrument} review={false} />}
                 <RetailOutlook historical={historical} />
                 {schwabRetail?.schwabRetailFlows && (
                   <details className={styles.olderCapital}>

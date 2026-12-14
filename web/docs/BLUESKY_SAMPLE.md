@@ -2,6 +2,14 @@
 
 The free [Jetstream v2 live tail](https://bsky.network/docs/jetstream/) is a separate community source. It is not X, Instagram, all Bluesky or representative retail positioning. The [developer guidelines](https://bsky.network/docs/developer-guidelines/) require deletion/report handling and an accessible monitored contact. The owner explicitly selected **support@thedailyconsensus.com**. No email was sent and inbox delivery/monitoring has not been tested by Codex.
 
+## X, Reddit, news and Polymarket on the community page
+
+Open [the market page](https://thedailyconsensus.com/community) or a [fund view](https://thedailyconsensus.com/community?scope=SPY). The optional [Adanos website widgets](https://adanos.com/widgets) provide a market gauge plus four choices for each of five ETFs. The current Bluesky sample keeps its own checks and expiry. Fund selection does not request an outside view. Each provider button loads a single attributed component in an isolated child. A theme change reloads a selected component. Switching funds or closing the panel removes it.
+
+The viewer gives the provider the visitor's IP address and chosen instrument. No provider widget runs in the main page. The dedicated frame has no same-origin permission and the reader receives no referrer. The only accepted message is the current frame’s bounded integer height. A failed script leaves a direct link and a working close button. No account connection, publisher API key, history scrape, storage of readings, model input, forecast or archived output is involved. The separate [Adanos API plans](https://adanos.com/pricing) and [terms](https://adanos.com/terms) do not follow from using the free embed.
+
+Run `npm run consensus:verify-community-browser -- --local` against `npm run dev` on the publisher or `npm run consensus:verify-community-browser -- --live` after the reviewed deployment. The command uses the installed Chrome with a blank isolated context. It checks the 21 views at four widths, provider delivery, focus, hidden views, active fund, headers, frame sizing and refusal of unsupported selections. It reads no third-party analytics, post text, cookies or price fields. The December 13 local check passed all 84 layouts. A separate blocked-script test checked the fallback and focus recovery.
+
 ## WallStreetBets delivery check
 
 The ordinary weekday collection and `npm run consensus:check-marketgrep-coverage` verify one [MarketGrep (marketgrep.com) history response](https://lite.marketgrep.com/api/sentiment-report/history). Only use the numeric API under the [provider’s reuse terms](https://lite.marketgrep.com/license/). Check the four attribution fields, license header, complete response size, per-report clocks and positive activity before counting a pair. The forum reports lack per-fund author counts. This is a delivery check only.

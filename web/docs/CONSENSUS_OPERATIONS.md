@@ -636,6 +636,10 @@ Method references: [scikit-learn chronological evaluation and test-set leakage](
 
 The evaluator archives candidate and active-model artifacts and updates the registry only when gates pass. Prebuild and publication validate active promotion evidence against its durable reservation. Reports distinguish the current candidate's promotion from an already active incumbent. Future snapshots freeze model ID, training time and probability. Historical outcomes retain their original model and price basis. To roll back, select a previously archived compatible active model, record the reason and change the registry under the shared publication lock; do not rewrite old snapshots, outcomes or consumed-test reservations.
 
+## Hosted community views
+
+After the first reviewed deployment that includes [the community page](BLUESKY_SAMPLE.md#x-reddit-news-and-polymarket-on-the-community-page), use `npm run consensus:verify-community-browser -- --live` to verify the 21 provider views in a clean Chrome context. This is a separate browser check. Do not repeat a release if the external widget is unavailable. A delivery result cannot change the forecast or establish access to a social account.
+
 ## Release discipline
 
 Run `npm run consensus:release -- --preflight` from `web` before starting a new issue. This checks the advertised remote, both publisher locks, Vercel project and activity, local publication tree, current archive bytes and complete live index. A previously issued but undelivered edition must be reconciled first. The operator still reviews the collection, confirms material changes, runs the relevant checks, evaluates and pushes a clean commit. Run `sh scripts/build-connection-chart.sh` for the matching local comparison before deployment.

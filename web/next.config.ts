@@ -19,6 +19,9 @@ const config: NextConfig = {
       { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
     ] }, { source: '/widgets/:path*', headers: [
       { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+    ] }, { source: '/widgets/sentiment', headers: [
+      { key: 'Referrer-Policy', value: 'no-referrer' },
+      { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), payment=()' },
     ] }];
   },
 };

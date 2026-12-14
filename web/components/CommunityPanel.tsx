@@ -38,6 +38,15 @@ export function useCurrentCommunity(historical = false) {
   return { active, loading };
 }
 
+export function CommunityLinks({ instrument, review = true }: { instrument: Instrument; review?: boolean }) {
+  return <div className={styles.links}>
+    <a href={instrument === "MARKET" ? "/community" : "/community?scope=" + instrument}>
+      {instrument === "MARKET" ? "Explore X and Reddit sentiment" : "Compare X, Reddit, news and Polymarket for " + instrument}
+    </a>
+    {review && <a href="/community/review">Volunteer a Bluesky post for private review</a>}
+  </div>;
+}
+
 export default function CommunityPanel({ instrument, historical }: { instrument: Instrument; historical: boolean }) {
   const { active, loading } = useCurrentCommunity(historical);
   const ranked = active?.method === RANKED_FEED_DAY || active?.method === RANKED_TONE_DAY;
