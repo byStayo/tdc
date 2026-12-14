@@ -1,3 +1,4 @@
+import { measuredSentiSense, readSentiSenseUsage } from "../lib/consensus/sentisense-usage.ts";
 import { execFile } from "node:child_process";
 import { basename, resolve } from "node:path";
 import { promisify } from "node:util";
@@ -51,6 +52,7 @@ import {
 
 const run = promisify(execFile);
 const mode = editorialPreparationMode(process.argv.slice(2));
+const {receive} = measuredSentiSense(PROJECT_ROOT);
 
 async function collect(script: string, scriptArgs: string[] = [], timeout?: number) {
   const { stdout } = await run(
@@ -96,8 +98,8 @@ const wholesaleJob=collectWholesale(PROJECT_ROOT).catch(()=>({status:"wholesale_
 // A daily run may reuse a retained analyst packet, but only a configured
 // key can initiate a fresh request. Public-only mode reads no account.
 const analystJob = prepareAnalystSources(mode,
-  () => prepareIssuerAnalysis(PROJECT_ROOT, {scheduled:true}),
-  () => collectEtfEvidence(PROJECT_ROOT, {scheduled:true}));
+  () => prepareIssuerAnalysis(PROJECT_ROOT, {scheduled:true, receive}),
+  () => collectEtfEvidence(PROJECT_ROOT, {scheduled:true, receive}));
 // Join the independent range checks before issuing a draft or releasing the lock.
 let morningJob: Promise<Awaited<ReturnType<typeof prepareMorningTape>> | {status:string}> | undefined;
 const rangeJob = prepareMarketHistoryRanges(PROJECT_ROOT, { live: mode.freePriceAccount, signal: rangeAbort.signal })
@@ -143,7 +145,7 @@ try {
   // The morning reader uses the daily receipt above. Serialize its provider
   // requests with the two analyst readers while independent work continues.
   if (mode.freePriceAccount) morningJob = analystJob.then(() =>
-    prepareMorningTape(PROJECT_ROOT, {scheduled:true})).catch(() => ({status:"early_trading_unavailable"}));
+    prepareMorningTape(PROJECT_ROOT, {scheduled:true, receive})).catch(() => ({status:"early_trading_unavailable"}));
   const internationalEquities = await collectInternationalFunds(PROJECT_ROOT)
     .then(s => ({status: s.status, session: s.series[0].date, funds: s.metrics.length, receipt: s.source.sha256}))
     .catch(() => ({status: "unavailable"}));
@@ -224,6 +226,7 @@ try {
     preparedAt: new Date().toISOString(),
     editorial,
     reviewSources,
+    providerRequests: mode.freePriceAccount ? await readSentiSenseUsage(PROJECT_ROOT).catch(() => ({status:"counter_unavailable"})) : undefined,
     studyBoard,
     following,
     consensus,

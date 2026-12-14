@@ -1,3 +1,4 @@
+import { measuredSentiSense } from "../lib/consensus/sentisense-usage.ts";
 import {fileURLToPath} from "node:url";
 import {acquirePublicationLock,finishPublicationLock} from "../lib/publication-lock.ts";
 import {collectEtfEvidence,loadEtfEvidence,verifyEtfOriginals} from "../lib/consensus/etf-evidence-source.ts";
@@ -9,7 +10,7 @@ if(args.length && (args.length!==1 || args[0]!=="--free-only"))throw Error("Expe
 const release=await acquirePublicationLock(root,"etf-evidence");
 let failure;
 try {
-  const checks=args.length ? await collectEtfEvidence(root,{scheduled:false}) : null;
+  const checks=args.length ? await collectEtfEvidence(root,{scheduled:false, receive:measuredSentiSense(root).receive}) : null;
   const at=new Date().toISOString();
   const rows=await loadEtfEvidence(root,at);
   await verifyEtfOriginals(root,rows,at);

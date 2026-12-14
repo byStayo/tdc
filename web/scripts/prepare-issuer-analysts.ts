@@ -1,3 +1,4 @@
+import { measuredSentiSense } from "../lib/consensus/sentisense-usage.ts";
 import {readFile} from "node:fs/promises";
 import {join} from "node:path";
 import {fileURLToPath} from "node:url";
@@ -16,7 +17,7 @@ if (args.length && (args.length !== 1 || args[0] !== "--free-only")) throw Error
 const release = await acquirePublicationLock(root,"issuer-analysis");
 let failure;
 try {
-  const checks = args.length ? await prepareIssuerAnalysis(root,{scheduled:false}) : null;
+  const checks = args.length ? await prepareIssuerAnalysis(root,{scheduled:false, receive:measuredSentiSense(root).receive}) : null;
   const read = async (name:string) => JSON.parse(await readFile(join(root,"lib/consensus",name),"utf8"));
   const [active,review] = await Promise.all([read("current.json"),read("reviewed-developments.json")]);
   const at = new Date().toISOString();

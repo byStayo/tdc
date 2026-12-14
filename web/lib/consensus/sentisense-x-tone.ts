@@ -27,7 +27,7 @@ type Post={id:string;source:string;url:string;published:number;sentiment:Mention
 type Item={who:string;stamp:number;key:string;ref:string;tone:Classification;fund:RangeFund};
 type Counts={attributions:number;positive:number;negative:number;neutral:number;balance:number};
 type Sample={fund:RangeFund;state:"checked"|"limited"|"invalid"|"unavailable"|"skipped";daily:Counts|null;fortnight:Counts|null};
-type Options={receive?:typeof sentisenseResponse;clock?:()=>string;pause?:()=>Promise<void>};
+type Options={receive?:typeof sentisenseResponse;clock?:()=>string;pause?:()=>Promise<void>;maxRequests?:number};
 
 const lookup=new Set<string>(RANGE_FUNDS.map(f=>identities[f][0]));
 const reserved=new Set(["web","i","intent","share","search","home","explore","messages","settings","hashtag"]);
@@ -95,7 +95,9 @@ function checked(totals:Counts|null) {
     n===p+m+a && b===Math.round(1000*(p-m)/n)/10;
 }
 
-export async function requestXTone(key:string,{receive=sentisenseResponse,clock=now,pause=async()=>{await wait(6500);}}:Options={}){
+export async function requestXTone(key:string,{receive=sentisenseResponse,clock=now,pause=async()=>{await wait(6500);},maxRequests=maximum}:Options={}){
+  if(!Number.isSafeInteger(maxRequests)||maxRequests<RANGE_FUNDS.length||maxRequests>maximum)
+    throw Error("Invalid X request allowance");
   const cutoff=clock(),current=coverageWindow(cutoff),band=continuityWindow(cutoff).periods[0];
   const first=Date.parse(day(band.start)),last=Date.parse(day(band.end));
   const deadline=Date.parse(cutoff)+budgetMs;
@@ -105,7 +107,7 @@ export async function requestXTone(key:string,{receive=sentisenseResponse,clock=
   const queue=RANGE_FUNDS.map(fund=>({fund,left:first,right:last}));
   // First give each fund a request. Split capped responses breadth first so
   // active funds cannot monopolize the budget before the other streams run.
-  while(queue.length && !stop && requests<maximum){
+  while(queue.length && !stop && requests<maxRequests){
     const {fund,left,right}=queue.shift()!;
     if(states.has(fund))continue;
     const from=day(left),to=day(right);

@@ -1,3 +1,4 @@
+import { measuredSentiSense } from "../lib/consensus/sentisense-usage.ts";
 import { fileURLToPath } from "node:url";
 import { acquirePublicationLock, finishPublicationLock } from "../lib/publication-lock.ts";
 import { compareRegularSession, readTltMomentum, verifyTltMomentum } from "../lib/consensus/momentum-source.ts";
@@ -16,7 +17,7 @@ if (args.length > 1 || (args.length && args[0] !== "--free-only")) throw Error("
 const release = await acquirePublicationLock(root, "regular-session-comparison");
 let failure;
 try {
-  const access = args.length ? await collectTltControl(root).catch(() => "review") : "offline";
+  const access = args.length ? await collectTltControl(root, measuredSentiSense(root).receive).catch(() => "review") : "offline";
   const cutoff = new Date().toISOString(), session = priorRegularDay(cutoff);
   const charts = await readChartEvidence(root, cutoff);
   const comparisons = [];

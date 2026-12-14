@@ -1,3 +1,4 @@
+import { measuredSentiSense } from "../lib/consensus/sentisense-usage.ts";
 import { lstat, readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -11,7 +12,7 @@ import { kibotIssuerCollectionStart, scorePriceSensitivity } from "../lib/consen
 import {
   ETF_SYMBOLS, MARKETPARQUET_SOURCE, reconcileMarketParquet, type MarketParquetDay, type ReferenceBars,
 } from "../lib/consensus/marketparquet.ts";
-import { sentisenseCredential, sentisenseResponse } from "../lib/consensus/sentisense.ts";
+import { sentisenseCredential } from "../lib/consensus/sentisense.ts";
 import { parseSentiSenseEod, SENTISENSE_EOD_SOURCE } from "../lib/consensus/sentisense-eod.ts";
 import { newYorkDate } from "../lib/consensus/time.ts";
 
@@ -89,7 +90,7 @@ try {
     })[] = [];
     for (const symbol of ETF_SYMBOLS) {
       const path = `stocks/chart?ticker=${symbol}&timeframe=1Y`;
-      const { body, retrievedAt, sha256 } = await sentisenseResponse(path, apiKey);
+      const { body, retrievedAt, sha256 } = await measuredSentiSense(sampleRoot).receive(path, apiKey);
       if (newYorkDate(retrievedAt) !== today) throw new Error("SentiSense capture crossed the New York date boundary");
       responses.push({ symbol, path, retrievedAt, sha256, ...parseSentiSenseEod(JSON.parse(body.toString("utf8")), sessions, today) });
     }

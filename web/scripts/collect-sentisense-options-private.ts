@@ -1,3 +1,4 @@
+import { measuredSentiSense } from "../lib/consensus/sentisense-usage.ts";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { acquirePublicationLock, finishPublicationLock } from "../lib/publication-lock.ts";
@@ -6,12 +7,13 @@ import { OCC_VOLUME_SYMBOLS as funds } from "../lib/consensus/occ-volume.ts";
 import { dailyOptionFile, dailyOptionReport, optionHistoryRoute, optionProfiles, readDailyOptions,
   retainOptionWindow, type OptionDelivery } from "../lib/consensus/option-profile-source.ts";
 import { priorRegularDay } from "../lib/consensus/regular-daily-delivery.ts";
-import { recognizeKeptAccess, sentisenseCredential, sentisenseResponse } from "../lib/consensus/sentisense.ts";
+import { recognizeKeptAccess, sentisenseCredential } from "../lib/consensus/sentisense.ts";
 import { checkRetainedAccess } from "../lib/consensus/sentisense-discovery.ts";
 import { newYorkDate } from "../lib/consensus/time.ts";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const directory=resolve(root,".consensus/private-sentisense");
+const {receive} = measuredSentiSense(root);
 const clock=()=>new Date().toISOString();
 
 async function collect() {
@@ -23,7 +25,7 @@ async function collect() {
   const profiles=await optionProfiles(root,startedAt);
   const info={reportDate,symbols:funds};
   if (profiles.length || args[0]==="--offline" || (saved && args[0]!=="--verify-window")) {
-    const check = args[0]==="--offline" ? undefined : await checkRetainedAccess(directory);
+    const check = args[0]==="--offline" ? undefined : await checkRetainedAccess(directory,{receive});
     return {...info,status:saved?"retained":"missing",capturedAt:saved?.capturedAt ?? null,
       profiles:profiles.length,verifiedAt:profiles[0]?.source.retrievedAt ?? null,
       ...(check ? {discovery:check} : {})};
@@ -44,7 +46,7 @@ async function collect() {
   const reports=[];
   for (const symbol of funds) {
     const route=optionHistoryRoute(symbol);
-    const {body,sha256,retrievedAt,temporary}=await sentisenseResponse(route,apiKey);
+    const {body,sha256,retrievedAt,temporary}=await receive(route,apiKey);
     const doc={route,symbol,sha256,retrievedAt,text:new TextDecoder("utf-8",{fatal:true}).decode(body)};
     reports.push(dailyOptionReport(doc,symbol,reportDate,clock()));
     originals.push(doc);

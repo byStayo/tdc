@@ -118,3 +118,12 @@ test("no replay after expiry, tampering or an attempt for the same local day",as
   await writeFile(file,JSON.stringify(saved));
   assert.equal(await readXTone(root,now),null);
 });
+
+test("a constrained run checks each ETF once before splitting and never reports an incomplete date as checked", async()=>{
+  const receive=provider(f=>group(f,f==="TLT"?10:200));
+  const result=await requestXTone("fixture",{clock,pause,receive,maxRequests:5});
+  assert.equal(result.requests,5);
+  assert.equal(result.rows.filter(r=>r.state==="limited"&&!r.daily&&!r.fortnight).length,4);
+  assert.equal(result.rows.find(r=>r.fund==="TLT")?.state,"checked");
+  for (const maxRequests of [0,4,6.1,21]) await assert.rejects(requestXTone("fixture",{clock,pause,receive,maxRequests}));
+});

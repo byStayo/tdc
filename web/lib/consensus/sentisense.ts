@@ -53,10 +53,10 @@ export async function sentisenseCredential(directory: string) {
   return { access: "credential-unavailable" };
 }
 
-export async function sentisenseResponse(path: string, apiKey: unknown) {
+export async function sentisenseResponse(path: string, apiKey: unknown, fetcher: typeof fetch = fetch) {
   if (typeof apiKey !== "string" || !/^ss_live_[a-zA-Z0-9_-]+$/.test(apiKey))
     throw new Error("Invalid SentiSense API credential format");
-  const response = await sourceResponse(fetch, ORIGIN + path, {
+  const response = await sourceResponse((url, init) => fetcher(url, init), ORIGIN + path, {
     headers: { "X-SentiSense-API-Key": apiKey },
     signal: AbortSignal.timeout(15_000), redirect: "error", cache: "no-store",
   });

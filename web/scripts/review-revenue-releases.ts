@@ -1,3 +1,4 @@
+import { measuredSentiSense } from "../lib/consensus/sentisense-usage.ts";
 import {fileURLToPath} from "node:url";
 import {acquirePublicationLock,finishPublicationLock} from "../lib/publication-lock.ts";
 import {captureReleaseEstimates,collectRevenueResults,revenueReleaseStatus} from "../lib/consensus/revenue-release-source.ts";
@@ -9,7 +10,7 @@ if(args.length>1 || (args.length && !["--free-only","--scheduled"].includes(args
 const lock=await acquirePublicationLock(root,"upcoming-company-results");
 let failure;
 try {
-  const capture=args[0]==="--free-only" ? await captureReleaseEstimates(root,{scheduled:false}):null;
+  const capture=args[0]==="--free-only" ? await captureReleaseEstimates(root,{scheduled:false,receive:measuredSentiSense(root).receive}):null;
   const {rows,verified}=args[0]==="--scheduled"?await collectRevenueResults(root):await revenueReleaseStatus(root);
   console.log(JSON.stringify({privateOnly:true,capture,verified,comparisons:rows.map(({ticker,event,status,filing})=>
     ({ticker,event,status,result:filing.state,...("basis" in filing?{basis:filing.basis}:{})}))}));
