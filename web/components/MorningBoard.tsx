@@ -2462,7 +2462,9 @@ export default function MorningBoard({
                   onKeyDown={event=>{if(event.key==="Enter"&&!event.nativeEvent.isComposing) event.currentTarget.blur()}} value={signalQuery} onChange={e=>setSignalQuery(e.target.value)} aria-label="Filter signals" placeholder="Find a signal or source"/>
               </div>
               {!snapshot && sourceStatus}
-              <p className={layout.signalCount} role="status">{visibleFamilies.length ? "Showing "+visibleFamilies.length+" of "+FAMILIES.length+" groups. Select a group to see its sources." : "No matching groups."}
+              <p className={layout.signalCount} role="status">
+                {visibleFamilies.length ? `Showing ${visibleFamilies.length} of ${FAMILIES.length} groups.` : "No matching groups."}
+                {!!visibleFamilies.length && snapshot && " Select a group to see its sources."}
                 {(filter!=="all"||signalQuery) && <button onClick={()=>{selectView("group","all");setSignalQuery("")}}>Clear filters</button>}</p>
               <div className={styles.signalGrid}>
                 {visibleFamilies.map(({definition, reading, example}) => {
