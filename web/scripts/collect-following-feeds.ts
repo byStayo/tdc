@@ -3,7 +3,7 @@ import { constants } from "node:fs";
 import { open } from "node:fs/promises";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { marketInstruments, marketStances, MINIMUM_PARTICIPANTS, X_STANCE_METHOD, xStanceAnalysis,
+import { BLUESKY_METHOD, marketInstruments, marketStances, MINIMUM_PARTICIPANTS, X_STANCE_METHOD, xStanceAnalysis,
   type LanguageCue, type XAbstentionReason } from "../lib/consensus/bluesky.ts";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
@@ -223,7 +223,7 @@ export async function collectInstagram(input: unknown, cutoff: string, capture?:
   const status=unavailableAccounts===accounts?"unavailable":unavailableAccounts?"partial":"ok";
   const readings=summarize(posts,cutoff);
   // A partial profile list must not silently become a smaller complete panel.
-  return {status,...delivery,readings:status==="ok"?readings:[]};
+  return {status,...delivery,classifier:BLUESKY_METHOD,readings:status==="ok"?readings:[]};
 }
 
 function summarize(posts: Post[], cutoff: string, source?: "x", reasons?: Record<XAbstentionReason, number>) {

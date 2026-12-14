@@ -47,7 +47,7 @@ test("aggregates separate ETF stances without copying a post-wide cue into eithe
   const w = new BlueskyWindow(start);
   for (let n = 0; n < 10; n++) w.ingest(frame(n, "$SPY bullish but $TLT bearish"), now);
   const s = finish(w);
-  assert.equal(s.method, "bluesky-market-stance-v2");
+  assert.equal(s.method, "bluesky-market-stance-v3");
   assert.equal(s.readings[0].distribution?.mixed, 10);
   assert.equal(s.readings[1].distribution?.upward, 10);
   assert.equal(s.readings[5].distribution?.downward, 10);

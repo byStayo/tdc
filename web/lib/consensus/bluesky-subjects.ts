@@ -1,5 +1,6 @@
 import { MINIMUM_PARTICIPANTS } from "./bluesky.ts";
 import { INSTRUMENTS, type Instrument } from "./types.ts";
+import { otherAssetContext } from "./social-asset.ts";
 
 type Fund = Exclude<Instrument, "MARKET">;
 const instruments = INSTRUMENTS.filter((i): i is Fund => i !== "MARKET");
@@ -24,6 +25,7 @@ const after = /^\s+(?:ETF\b|shares\b|puts?\b|calls?\b|options?\b|(?:opened|close
 // Bare, capitalized tickers need a directly attached financial expression.
 // Do not infer TLT from bond yields, duration or Treasury index names.
 export function additionalTopics(text: string): Fund[] {
+  if (otherAssetContext(text)) return [];
   const clean = text.normalize("NFKC").replace(/(?:https?:\/\/|www\.|@)\S+/gi, " ")
     .replace(/[‐‑‒–—−]/g, "-").replace(/\s+/gu, " ");
   const names = new Set(instruments.filter(i => fundNames[i].test(clean) || benchmarks[i]?.test(clean)));

@@ -1,14 +1,15 @@
 import { createHash } from "node:crypto";
 import { BlueskyFailure, type BlueskyFailureReason } from "./bluesky-failure.ts";
 import { INSTRUMENTS, type Instrument } from "./types.ts";
+import { closingDirection, otherAssetContext } from "./social-asset.ts";
 import { xDisplayText } from "./x-post-text.ts";
 
 /** Never persist network frames, post text, account identifiers or record URIs. */
 // Collection filters alone still deliver sync and identity events for the entire network.
 // Keep account events so removals invalidate contributions within the same window.
 export const BLUESKY_STREAM = "wss://jetstream.us-east.bsky.network/xrpc/network.bsky.jetstream.subscribeEvents?collections=app.bsky.feed.post&kinds=commit&kinds=account";
-export const BLUESKY_METHOD = "bluesky-market-stance-v2" as const;
-export const X_STANCE_METHOD = "x-explicit-stances-v4" as const;
+export const BLUESKY_METHOD = "bluesky-market-stance-v3" as const;
+export const X_STANCE_METHOD = "x-explicit-stances-v5" as const;
 export const MINIMUM_PARTICIPANTS = 10;
 export type LanguageCue = "upward" | "downward" | "mixed" | "unclassified";
 export type CueCounts = Record<LanguageCue, number>;
@@ -65,6 +66,7 @@ const equityMarket = /#stockmarket\b|\b(?:stock market|U\.?S\.? (?:stocks|equiti
 const relatedMarket = /\$(?:AAPL|MSFT|NVDA|AMZN|GOOGL|META|TSLA)\b|\b(?:Federal Reserve|Treasury yields)\b/i;
 const stanceSubjects = [...etfAliases, ["MARKET", equityMarket] as const];
 function marketText(text: string, source?: "x") {
+  if (otherAssetContext(text)) return "";
   const cleaned = text.replace(/https?:\/\/\S+/gi, " ");
   return source === "x" ? xDisplayText(cleaned).replace(/\bNasdaq[-‐‑](?=100\b)/gi, "Nasdaq ") : cleaned;
 }
@@ -138,6 +140,7 @@ function analyzeStances(text: string, source?: "x"): {
         if (direction) stance = direction === "higher" ? "bullish" : "bearish";
       }
     }
+    stance ??= closingDirection(before, tail);
     let cue: LanguageCue = "unclassified";
     if (stance) {
       cue = upward.test(stance) ? "upward" : "downward";

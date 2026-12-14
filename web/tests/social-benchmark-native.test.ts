@@ -99,7 +99,7 @@ test("native X replay preserves original text but rejects copies differing only 
   }));
   const { result, template, raw } = verifyNative("x-v2", [{ instrument: "SPY", page }], labels);
   assert.equal(template.items.length, 10);
-  assert.equal(result.classifiers.x, "x-explicit-stances-v4");
+  assert.equal(result.classifiers.x, "x-explicit-stances-v5");
   assert.equal(result.results[0].rows, 10);
   assert.deepEqual(result.results[0].expectedByPredicted, [[0, 0, 0, 0], [0, 9, 0, 0], [0, 0, 0, 0], [0, 0, 0, 1]]);
   const labelled = template.items.find(item => item.text.includes("&#x26;"))!;

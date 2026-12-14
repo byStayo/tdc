@@ -79,6 +79,7 @@ test("Meta setup selects the requested linked professional account, verifies all
   assert.equal((await stat(file)).mode & 0o777, 0o600);
   const data = JSON.parse(raw);
   assert.deepEqual(data.sample, ["SPY", "QQQ"]);
+  assert.equal(data.classifier, "bluesky-market-stance-v3");
   assert.equal(data.readings.find((r: { instrument: string }) => r.instrument === "IWM").counts, null);
   assert.equal((await socialStatus(project, data.cutoff)).instagram, "Read completed");
   assert.equal((await socialStatus(project, data.expiresAt)).instagram, "No current check");

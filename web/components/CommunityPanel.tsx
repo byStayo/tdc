@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { MARKET_FEED_DAY, RANKED_FEED_DAY, RANKED_TONE_DAY, COMMUNITY_CONTACT, COMMUNITY_LABELS, currentCommunity, type CommunitySample } from "@/lib/community";
+import { communityHasTone, communityIsRanked, communityIsDaily, COMMUNITY_CONTACT, COMMUNITY_LABELS, currentCommunity, type CommunitySample } from "@/lib/community";
 import type { Instrument } from "@/lib/consensus/types";
 import styles from "./CommunityPanel.module.css";
 const format = (value: string) => new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/New_York", timeZoneName: "short" }).format(new Date(value));
@@ -56,8 +56,8 @@ export function CommunityLinks({ instrument, review = true }: { instrument: Inst
 
 export default function CommunityPanel({ instrument, historical }: { instrument: Instrument; historical: boolean }) {
   const { active, loading } = useCurrentCommunity(historical);
-  const ranked = active?.method === RANKED_FEED_DAY || active?.method === RANKED_TONE_DAY;
-  const marketDay = ranked || active?.method === MARKET_FEED_DAY;
+  const ranked = communityIsRanked(active?.method);
+  const marketDay = communityIsDaily(active?.method);
   const reading = active?.readings.find((row) => row.instrument === instrument);
   return <section className={styles.panel} aria-label="Bluesky market-discussion sample">
     <div className={styles.heading}><div><span className={styles.eyebrow}>BLUESKY · A SMALL COMMUNITY SAMPLE</span><h3>The language around the market</h3></div><span className={styles.badge}>Context only</span></div>
@@ -87,7 +87,7 @@ export default function CommunityPanel({ instrument, historical }: { instrument:
     </>}
     <details className={styles.method}><summary>How this sample works</summary><div>
       <p>{ranked ? "We check up to 25 pages from each of four ranked Bluesky feeds for posts from the previous 24 hours. We remove text copied across accounts. The sample depends on how each feed ranks posts." : marketDay ? "We check a page from each of four ranked Bluesky feeds for posts from the previous 24 hours. Ranking limits which posts we see." : "We sample a short window of the Bluesky Jetstream."} We look for English-tagged original posts with $SPY/$SPX, $QQQ/$NDX, $IWM/$RUT, $DIA/$DJI, $TLT and the S&P 500, Nasdaq 100, Russell 2000 or Dow Jones names. The market view also includes $AAPL, $MSFT, $NVDA, $AMZN, $GOOGL, $META, $TSLA, #stockmarket and the phrases “stock market,” “US stocks,” “US equities,” “Wall Street,” “Federal Reserve” and “Treasury yields.” URLs, replies, quoted posts, self-labelled content and old timestamps are excluded. Each instrument uses its own matching subset. Counts cannot be added across views.</p>
-      {active?.method === RANKED_TONE_DAY && <p>We check the same accounts for financial language using the <a href="https://github.com/consose/SentiBigNomics" rel="noreferrer" target="_blank">SentiBigNomics dictionary</a> and fixed trading phrases. We show tone only when at least ten accounts have a positive or negative reading. Other posts stay unclear, including posts that mention several tracked funds in an individual fund view. Tone describes the discussion and can refer to other subjects in the post.</p>}
+      {communityHasTone(active?.method) && <p>We check the same accounts for financial language using the <a href="https://github.com/consose/SentiBigNomics" rel="noreferrer" target="_blank">SentiBigNomics dictionary</a> and fixed trading phrases. We show tone only when at least ten accounts have a positive or negative reading. Other posts stay unclear, including posts that mention several tracked funds in an individual fund view. Tone describes the discussion and can refer to other subjects in the post.</p>}
       {active?.method === "bluesky-language-cues-v1" ?
         <p>This sample used post-wide keyword cues. Questions, negation and conditional language remained unclassified.</p> :
         <p>Local English-language rules tie explicit outlooks to the market or ETF named in each clause. A post can express different outlooks on different ETFs. Questions, conditional language, hindsight and unclear subjects remain unclassified. The rules can miss irony or indirect language, and accounts can be automated or coordinated.</p>}
