@@ -128,6 +128,7 @@
     "consensus:research-hedges": "node --experimental-strip-types scripts/research-hedge-positions.ts",
     "consensus:research-futures-accounts": "node --experimental-strip-types scripts/research-futures-accounts.ts",
     "consensus:collect-fifteen-history": "node --experimental-strip-types scripts/collect-fifteen-history.ts",
+    "consensus:research-additions": "node --experimental-strip-types scripts/research-family-additions.ts",
     "consensus:research-fifteen": "node --experimental-strip-types scripts/research-fifteen.ts",
     "consensus:research-confluence": "node --experimental-strip-types scripts/research-confluence.ts",
     "consensus:international-replay": "node --experimental-strip-types scripts/research-international-replay.ts",
