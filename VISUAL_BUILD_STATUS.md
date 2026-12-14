@@ -1,5 +1,13 @@
 # Visual Daily Consensus — active build
 
+## December 14, 8:27 a.m. New York
+
+[Edition 67](https://thedailyconsensus.com/consensus/2026-12-14T13-27-52-107Z.json) records the December 11 overnight funding rate and Monday’s Taiwan session. [Compare the 15 families](https://thedailyconsensus.com/roadmap#compare) across the market and five ETFs. Fourteen have observations. Three vote for the market and equity funds. Rates alone votes for TLT.
+
+The [private research board](web/.consensus/private-research/study-progress.html#vote-progress) confirmed nine new comparisons before Monday’s opening bell. A separate premarket study qualified four funds. DIA missed the minimum number of complete intervals. No Monday outcome was available at issue time.
+
+Commit `af8295cfd36c86f8071b27398bcb70f433b284a8` · deployment `dpl_E7T9EZHwhAaXGGu1DjqbDisUxN2f`. Verified the live archive, public health, 18 published views and the roadmap across 40 layouts.
+
 ## December 13, 8:30 p.m. New York
 
 The [current issue](https://thedailyconsensus.com/consensus/2026-12-14T01-30-27-433Z.json) now compares three investment managers’ filings across SPY, QQQ, IWM, DIA and TLT. Open each fund’s institutional sources to check how traders changed their futures positions. The options tables compare two original weekly reports. The news section now distinguishes the original GDELT batch from the time it was checked.

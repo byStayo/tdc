@@ -87,7 +87,16 @@ async function exercise(page: Page) {
     assert.deepEqual(types.slice(count * 2), ["script", "fetch"]);
     assert.deepEqual(deliveries.slice(count * 2), [200, 200]);
     assert.equal(referrers, 0);
-    await region.getByRole("button", { name: "Close view" }).click();
+    // The final iframe height can move the close button while Chromium
+    // resizes. Re-center it after layout and require a genuine pointer hit.
+    const close = region.getByRole("button", { name: "Close view" });
+    await close.evaluate(button => button.scrollIntoView({ block: "center", behavior: "instant" }));
+    await page.waitForFunction(button => {
+      const box = button.getBoundingClientRect();
+      const target = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+      return target && button.contains(target);
+    }, await close.elementHandle());
+    await close.click();
     await frame.waitFor({ state: "detached" });
     assert(await btn.evaluate(el => el === document.activeElement));
     count++;

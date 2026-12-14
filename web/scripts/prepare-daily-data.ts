@@ -216,6 +216,12 @@ try {
   const reviewSources = await prepareReviewSources(PROJECT_ROOT).catch(() => ({ status: "source_unavailable" }));
   // Weekday evidence runs continue even while publishing is off. Stay inside
   // the original lock and never let an offline audit discard a good collection.
+  // Use the same EDGAR inventory that produced the notices. Compare the
+  // filings privately after the other SEC reads, with no effect on the draft.
+  const reportedSales = form144.status === "collected_private_context" && form144.cutoff
+    ? await collect("compare-sec-sales.ts", [mode.weekday ? "--collect" : "--replay", form144.cutoff], 90_000)
+        .catch(() => ({status:"needs_original_review"}))
+    : {status:"no_notice_receipt"};
   const studyBoard = mode.weekday ? await (async () => {
     try {
       const {refreshStudyBoard} = await import("../lib/consensus/private-study-board.ts");
@@ -243,6 +249,7 @@ try {
     consensus,
     issuerRevenue,
     form144,
+    reportedSales,
     firstRate,
     priorPremarket,
     morningTape,
