@@ -6,6 +6,7 @@ from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 sys.path.insert(0, str(SCRIPTS))
@@ -88,6 +89,92 @@ class IssuerDates(unittest.TestCase):
             path.chmod(0o644)
             with self.assertRaisesRegex(ValueError, "unavailable"):
                 check(end, at)
+
+    def staged_receipt(self, symbol, stage):
+        folder = stage / symbol
+        folder.mkdir(mode=0o700)
+        payload = self.issuer() if symbol == "TLT" else json.dumps(self.nas).encode() if symbol == "QQQ" else json.dumps(self.abc).encode()
+        file = folder / ("issuer-" + symbol)
+        source = review.ISSUERS[symbol]
+        file.with_suffix(".bin").write_bytes(payload)
+        file.with_suffix(".json").write_text(json.dumps({"url": source, "sha256": hashlib.sha256(payload).hexdigest(),
+            "responseUrl": source, "capturedAt": "2026-12-14T21:30:00.000Z"}))
+        for item in folder.iterdir():
+            item.chmod(0o600)
+
+    def date_pair(self):
+        return ("2026-12-14", review.instant("2026-12-14T21:00:00.000Z"),
+                review.instant("2026-12-14T22:00:00.000Z"))
+
+    def test_only_absent_receipts_can_be_fetched_and_updated_native_agreement_is_required(self):
+        day, close, at = self.date_pair()
+        calendar = [["TLT", "2026-12-01", "2026-12-04", False], ["TLT", "2026-11-02", "2026-11-05", False]]
+        with TemporaryDirectory() as tmp, patch.object(review, "ROOT", Path(tmp)/"prices"/"captures"), \
+                patch.object(review, "SECONDARY", Path(tmp)/"checks"), patch.object(review, "SYMBOLS", ("SPY","TLT","QQQ")), \
+                patch.object(review, "capture_issuer", side_effect=self.staged_receipt) as fetch:
+            primary = review.ROOT / day
+            primary.mkdir(parents=True)
+            self.staged_receipt("SPY", primary)
+            for path in (primary/"SPY").iterdir():
+                path.rename(primary/path.name)
+            with self.assertRaises(ValueError):
+                review.read_histories(day, close, at)
+            fetch.assert_not_called()
+            fresh = review.read_histories(day, close, at, calendar)
+            self.assertEqual([r["fund"] for r in fresh], ["SPY", "TLT", "QQQ"])
+            self.assertEqual([args[0][0] for args in fetch.call_args_list], ["TLT", "QQQ"])
+            self.assertEqual(review.read_histories(day, close, at), fresh)
+            self.assertEqual(review.read_histories(day, close, at, calendar), fresh)
+            self.assertEqual(fetch.call_count, 2)
+            self.assertFalse((primary/"issuer-TLT.bin").exists())
+            # A later primary distribution with a different exact amount
+            # cannot silently supersede the independently checked filing.
+            self.columns["totalDistribution"][0] = self.columns["incomeAmount"][0] = "0.325284"
+            self.staged_receipt("TLT", primary)
+            for path in (primary/"TLT").iterdir():
+                path.rename(primary/path.name)
+            with self.assertRaisesRegex(ValueError, "conflicting"):
+                review.read_histories(day, close, at, calendar)
+            self.assertEqual(fetch.call_count, 2)
+
+    def test_failed_delivery_or_payment_mismatch_cannot_pin_an_incomplete_set(self):
+        day, close, at = self.date_pair()
+        with TemporaryDirectory() as tmp, patch.object(review, "ROOT", Path(tmp)/"prices"/"captures"), \
+                patch.object(review, "SECONDARY", Path(tmp)/"checks"), patch.object(review, "SYMBOLS", ("SPY","TLT")), \
+                patch.object(review, "capture_issuer", side_effect=self.staged_receipt) as fetch:
+            with self.assertRaisesRegex(ValueError, "Unconfirmed"):
+                review.read_histories(day, close, at, [["TLT","2026-12-01","2026-12-07",False]])
+            self.assertEqual(list(review.SECONDARY.iterdir()), [])
+            fetch.reset_mock()
+            fetch.side_effect = OSError("unavailable")
+            with self.assertRaises(OSError):
+                review.read_histories(day, close, at, [])
+            self.assertEqual(list(review.SECONDARY.iterdir()), [])
+            fetch.reset_mock()
+            primary = review.ROOT/day
+            primary.mkdir(parents=True)
+            (primary/"issuer-SPY.bin").write_bytes(b"partial")
+            with self.assertRaises(FileNotFoundError):
+                review.read_histories(day, close, at, [])
+            fetch.assert_not_called()
+
+    def test_wrong_issuer_redirect_and_late_evidence_fail_offline(self):
+        day, close, at = self.date_pair()
+        with TemporaryDirectory() as tmp:
+            self.staged_receipt("TLT", Path(tmp))
+            folder = Path(tmp)/"TLT"
+            meta = folder/"issuer-TLT.json"
+            label = json.loads(meta.read_text())
+            self.assertTrue(review.official_response("TLT", "https://www.ishares.com/us/products/239454/fund"))
+            label["responseUrl"] = review.ISSUERS["IWM"]
+            meta.write_text(json.dumps(label))
+            with self.assertRaisesRegex(ValueError,"address"):
+                review.checked_copy(folder, "TLT", day, close, at, True)
+            label["responseUrl"] = review.ISSUERS["TLT"]
+            label["capturedAt"] = "2026-12-14T22:00:00.001Z"
+            meta.write_text(json.dumps(label))
+            with self.assertRaisesRegex(ValueError,"clock"):
+                review.checked_copy(folder, "TLT", day, close, at, True)
 
 
 if __name__ == "__main__":

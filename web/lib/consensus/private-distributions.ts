@@ -70,16 +70,37 @@ export function verifyIssuerDates(rows: NonNullable<Exposure>, through: string, 
   return { through, histories: reports.length, verified: actual.size, events };
 }
 
-export async function latestIssuerDates(root: string, asOf: string, rows: Exposure) {
+async function readIssuerDates(root: string, asOf: string, rows: Exposure, collect: boolean) {
   if (!rows) return null;
+  if (new Date(asOf).toISOString() !== asOf) throw Error("Invalid issuer review time");
   const through = availableExchangeSessions("2026-12-11", "2026-12-31")
     .filter(d => exchangeSession(d)!.closeAt < asOf).at(-1);
   if (!through) throw Error("No completed session for distribution review");
+  // Only foreground preparation under the publisher lock can collect. The
+  // private board and historical comparisons always read local receipts.
+  const flags = collect ? ["--capture-missing", JSON.stringify(quarter.map(e => [e.fund,e.ex,e.pay,e.optional]))] : [];
   const { stdout } = await promisify(execFile)("python3", ["-B", join(root, "scripts", "verify-issuer-distributions.py"),
-    through, exchangeSession(through)!.closeAt, asOf], { cwd: root, timeout: 20_000, maxBuffer: 16_000 });
+    through, exchangeSession(through)!.closeAt, asOf, ...flags],
+    { cwd: root, timeout: collect ? 120_000 : 60_000, maxBuffer: 16_000 });
   const data = JSON.parse(stdout);
   if (data.through !== through) throw Error("Issuer date mismatch");
   return verifyIssuerDates(rows, through, data.reports);
 }
 
+export function latestIssuerDates(root: string, asOf: string, rows: Exposure) {
+  return readIssuerDates(root, asOf, rows, false);
+}
+
 export type IssuerCheck = Awaited<ReturnType<typeof latestIssuerDates>> | "review";
+
+export function issuerSummary(check: IssuerCheck) {
+  if (!check) return { status: "outside_review" as const };
+  if (check === "review") return { status: "review" as const };
+  const { through, verified, histories } = check;
+  return { status: "verified" as const, through, histories, distributions: verified };
+}
+
+export async function reviewIssuerDates(root: string, collect = false) {
+  const at = new Date().toISOString();
+  return issuerSummary(await readIssuerDates(root, at, startDistributionReview(at), collect));
+}

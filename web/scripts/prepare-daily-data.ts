@@ -11,6 +11,7 @@ import { prepareTaiwanClose, TaiwanCloseConflict } from "../lib/consensus/taiwan
 import {collectTwInstitutions} from "../lib/consensus/tw-institution-source.ts";
 import {collectRealYields} from "../lib/consensus/treasury-real-yields-source.ts";
 import { prepareReviewedMorningTape } from "../lib/consensus/morning-tape-review.ts";
+import { reviewIssuerDates } from "../lib/consensus/private-distributions.ts";
 import { DocumentReadTimeout } from "../lib/consensus/read-document.ts";
 import { collectFederalTransfers } from "../lib/consensus/federal-transfer-source.ts";
 import {collectEuroEquity} from "../lib/consensus/ecb-private-source.ts";
@@ -149,6 +150,10 @@ try {
       error: error.killed ? "FirstRate source capture exceeded 105 seconds"
         : error.stderr?.trim().slice(0, 200) || error.message || "FirstRate preparation did not complete",
     }));
+  // Dividend calendars still need a post-close issuer check if every
+  // rolling price archive ends on the prior session.
+  const issuerDates = await reviewIssuerDates(PROJECT_ROOT, true).catch(() => ({status:"review"}));
+  if (issuerDates.status === "review") console.error("Check issuer payments and dates before using any distribution.");
   const firstRateRanges = await prepareFirstRateRanges(PROJECT_ROOT)
     .catch((error: Error) => ({ status: "unavailable", reason: error.message }));
   const priorPremarket = await prepareFirstRatePremarket(PROJECT_ROOT);
@@ -263,6 +268,7 @@ try {
     form144,
     reportedSales,
     firstRate,
+    issuerDates,
     priorPremarket,
     morningTape,
     regularComparisons: consensus.regularComparisons ?? [],

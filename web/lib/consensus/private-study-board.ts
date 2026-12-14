@@ -1,4 +1,4 @@
-import { issuerSchedules, latestIssuerDates, type IssuerCheck } from "./private-distributions.ts";
+import { issuerSchedules, issuerSummary, latestIssuerDates, type IssuerCheck } from "./private-distributions.ts";
 import { readPrivatePriceQueue, type PrivatePriceQueue } from "./private-price-queue.ts";
 import { marketParquetDailyPolicy } from "./marketparquet-daily.ts";
 import { privateAdditionStatus, privateSensitivityStatus, renderAdditions, additionStyles, type PrivateAdditions, type SourceSensitivity } from "./private-addition-status.ts";
@@ -1017,9 +1017,10 @@ async function saveStudyBoard(root: string, pin?: CollectionPin, witness?: Openi
       eligible:rules.eligible,enrolled:rules.enrolled,ready:rules.ready,needsReview:rules.review},
     targetRevisions: revisions && (revisions==="review" ? "review" : { session:revisions.session, enrolled:revisions.enrolled, review:revisions.review }),
     morningHour: morning && (morning==="review" ? "review" : { session:morning.session, enrolled:morning.enrolled, review:morning.review }),
+    issuerDates:issuerSummary(distributions),
     dailyDownload: typeof extraPrices === "string" ? { status: extraPrices } :
       { status: "verified", through: extraPrices.through, funds: extraPrices.byFund.length, sessions: extraPrices.sessions },
-    intakeFailures:intakeProblems(receipts), needsReview: rules.review+(revisions==="review"?1:revisions?.review??0)+(morning==="review"?1:morning?.review??0)+progress.rows.filter(r => r.stage === "private_evidence_needs_review").length,
+    intakeFailures:intakeProblems(receipts), needsReview: (priceQueue==="review" || distributions==="review" ? 1 : 0)+rules.review+(revisions==="review"?1:revisions?.review??0)+(morning==="review"?1:morning?.review??0)+progress.rows.filter(r => r.stage === "private_evidence_needs_review").length,
     pendingRules:pending?.status==="checked"?{target:pending.target,verified:pending.verified,
       originalFailed:pending.originalFailed,gained:pending.gained,lost:pending.lost,postRegistration:pending.postRegistration}
       :pending?.status??null,

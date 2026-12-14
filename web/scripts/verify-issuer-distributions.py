@@ -13,11 +13,17 @@ import os
 from pathlib import Path
 import re
 from stat import S_IMODE
+from tempfile import TemporaryDirectory
+from importlib import import_module
 import sys
 
 from issuer_corporate_actions import ISSUERS, SYMBOLS, issuer_cash
 
 ROOT = Path(__file__).resolve().parents[1] / ".consensus" / "private-firstrate" / "captures"
+SECONDARY = ROOT.parent.parent / "private-issuer-dates"
+downloader = import_module("capture-kibot-issuer")
+official_response = downloader.official_response
+capture_issuer = downloader.capture_issuer
 MIN_DAY = "2026-01-01"
 
 
@@ -125,23 +131,82 @@ def reconcile(events, delivered, through):
     return [{"ex": ex, "pay": native[ex][0]} for ex in sorted(seen) if ex <= through]
 
 
-def review(folder, symbol, through, close, cutoff):
+def checked_copy(folder, symbol, through, close, cutoff, standalone=False):
+    """Return dates and exact past cash totals for a local comparison only."""
+    require(folder.is_dir() and not folder.is_symlink(), "Missing issuer directory")
     file = folder / ("issuer-" + symbol)
     label = json.loads(local(file.with_suffix(".json"), 4000), object_pairs_hook=checked_object)
     raw = local(file.with_suffix(".bin"), 4_000_000)
     require(label["url"] == ISSUERS[symbol] and label["sha256"] == sha256(raw).hexdigest(), "Issuer source changed")
     require(close < instant(label["capturedAt"]) <= cutoff, "Issuer filing clock mismatch")
-    posted = reconcile(rows(symbol, raw), issuer_cash(symbol, raw, MIN_DAY)["cash"], through)
-    return {"fund": symbol, "dates": posted}
+    if standalone or "responseUrl" in label:
+        require(official_response(symbol, label["responseUrl"]), "Unexpected issuer response address")
+    native = list(rows(symbol, raw))
+    posted = reconcile(native, issuer_cash(symbol, raw, MIN_DAY)["cash"], through)
+    return ({"fund": symbol, "dates": posted},
+            {ex: (pay, amount) for ex, _, pay, amount, _ in native if ex <= through})
+
+
+def review(folder, symbol, through, close, cutoff):
+    return checked_copy(folder, symbol, through, close, cutoff)[0]
+
+
+def present(folder, symbol):
+    # Even a single half of a receipt is an existing original that must pass.
+    return any(os.path.lexists(folder / f"issuer-{symbol}.{ext}") for ext in ("bin", "json"))
+
+
+def read_pair(folder, secondary, symbol, through, close, cutoff):
+    result = []
+    if present(folder, symbol):
+        result.append(checked_copy(folder, symbol, through, close, cutoff))
+    if os.path.lexists(secondary / symbol):
+        result.append(checked_copy(secondary / symbol, symbol, through, close, cutoff, True))
+    require(result and all(check == result[0] for check in result), "Missing or conflicting issuer evidence")
+    return result[0][0]
+
+
+def check_schedule(reports, through, calendar):
+    posted = {(r["fund"], d["ex"], d["pay"]) for r in reports for d in r["dates"] if d["ex"] >= "2026-10-01"}
+    due = {(fund, ex, pay) for fund, ex, pay, optional in calendar if ex <= through and not optional}
+    allowed = {(fund, ex, pay) for fund, ex, pay, _ in calendar if ex <= through}
+    require(due <= posted <= allowed, "Unconfirmed ex-date or payment")
+
+
+def read_histories(through, close, cutoff, calendar=None):
+    folder, secondary = ROOT / through, SECONDARY / through
+    require(all(not path.is_symlink() for path in
+                (ROOT.parent.parent, ROOT.parent, ROOT, folder, SECONDARY, secondary)), "Invalid issuer directory")
+    missing = [s for s in SYMBOLS if not present(folder, s)]
+    if calendar is None or not missing or secondary.exists():
+        return [read_pair(folder, secondary, s, through, close, cutoff) for s in SYMBOLS]
+    # This separate capture cannot write to a price source, approval, or
+    # settlement. Validate all existing receipts before any network request.
+    for symbol in SYMBOLS:
+        if symbol not in missing:
+            review(folder, symbol, through, close, cutoff)
+    SECONDARY.mkdir(mode=0o700, parents=True, exist_ok=True)
+    require(SECONDARY.stat().st_uid == os.getuid() and S_IMODE(SECONDARY.stat().st_mode) == 0o700,
+            "Invalid issuer capture directory")
+    with TemporaryDirectory(dir=SECONDARY, prefix=".issuer-") as tmp:
+        stage = Path(tmp)
+        for symbol in missing:
+            capture_issuer(symbol, stage)
+        observed = datetime.now(timezone.utc)
+        reports = [read_pair(folder, stage, s, through, close, observed) for s in SYMBOLS]
+        check_schedule(reports, through, calendar)
+        require(not os.path.lexists(secondary), "Issuer capture changed during collection")
+        stage.rename(secondary)
+    return reports
 
 
 def main(args):
-    through, end, at = args
+    through, end, at, *flags = args
     close, cutoff = instant(end), instant(at)
     require(through == close.date().isoformat() and close < cutoff <= datetime.now(timezone.utc), "Clock mismatch")
-    folder = ROOT / through
-    require(not ROOT.is_symlink() and not folder.is_symlink() and folder.is_dir(), "Missing capture")
-    reports = [review(folder, s, through, close, cutoff) for s in SYMBOLS]
+    require(not flags or (len(flags) == 2 and flags[0] == "--capture-missing"), "Invalid collector arguments")
+    calendar = json.loads(flags[1]) if flags else None
+    reports = read_histories(through, close, cutoff, calendar)
     print(json.dumps({"through": through, "reports": reports}, separators=(",", ":")))
 
 

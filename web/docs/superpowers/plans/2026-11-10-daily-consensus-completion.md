@@ -1,5 +1,11 @@
 # The Daily Consensus completion plan
 
+### December 14 at 5:14 p.m. New York
+
+- [x] Keep the production reader intact when merging the data pipeline. Check exact archive selection, delayed source loading and the research desk.
+- [x] Retrieve and check the five issuer files after the close when prices are still pending. Preserve the independent receipts, verify later agreement and count failures in the board checks.
+- [ ] Review the earliest eligible regular prices, including the November 27 early close. Recheck all five issuers after the December 15 close and match IWM’s ex-date to the new cash file.
+
 ### December 14 at 5:06 p.m. New York
 
 - [x] Compare the same size and lot groups in Jane Street and HRTF disclosures for all five funds. Recalculate from originals, check isolated layouts and replay the publisher.

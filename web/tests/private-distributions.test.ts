@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { calendarReadAt, pendingDistribution, startDistributionReview, verifyIssuerDates } from "../lib/consensus/private-distributions.ts";
+import { calendarReadAt, issuerSummary, pendingDistribution, startDistributionReview, verifyIssuerDates } from "../lib/consensus/private-distributions.ts";
 import { renderDistributions } from "../lib/consensus/private-study-board.ts";
 import { exchangeSessions } from "../lib/consensus/exchange-calendar.ts";
 import { ETF_SYMBOLS } from "../lib/consensus/marketparquet.ts";
@@ -29,6 +29,9 @@ test("the calendar counts cash only across the ex-date and never treats a payout
     ["IWM", "2026-12-15", 0, 1, false]
   ]);
   assert.equal(status.histories, 5);
+  assert.deepEqual(issuerSummary(null), {status:"outside_review"});
+  assert.deepEqual(issuerSummary("review"), {status:"review"});
+  assert.deepEqual(issuerSummary(status), { status:"verified", through, histories:5, distributions:10 });
   const view = renderDistributions(status);
   assert.match(view, /All 5 issuer files/);
   assert.match(view, /Jan 29, 2027/);

@@ -1,3 +1,9 @@
+## December 14 at 5:14 p.m. New York · Dividend checks independent of prices
+
+- Merged the live reader into the publisher at `bea04b7` and kept the archive selector’s exact edition attribute. All 26 targeted tests and 578 scoped TypeScript modules plus dependencies passed.
+- [The closing issuer check](web/docs/CONSENSUS_OPERATIONS.md#fourth-quarter-dividend-calendar) now runs even if all rolling price files are late. New independent originals must agree with the standard price workflow when both arrive. The board and command report failed issuer reviews.
+- Verified all five issuer histories after Monday's close. All 31 distributions matched Friday's dates and totals. December 14 is the payment for DIA’s November 20 ex-date. Check IWM again after December 15 closes. Verified all ten private files were unchanged on offline replay. Seven Python checks, eight TypeScript tests, the 579-module type check and 48 owner-view layouts passed. No new label or change to edition 67.
+
 ## December 14 at 5:06 p.m. New York · Monday close and two execution reports
 
 I verified production deployment `dpl_3YGxRcgsSknSsmLSW52SsRFJyyjF` from reader commit `4a832c1` after its separate build. The health endpoint, all five ETF reports, the [exact archive](https://thedailyconsensus.com/consensus/2026-12-14T13-27-52-107Z.json), index, both outcome files, home and roadmap passed. Edition 67 remains live.
