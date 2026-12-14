@@ -607,6 +607,16 @@ From `web`, `npm run consensus:review-nasdaq-sources` checks the 21-session Dece
 
 Run `npm run consensus:evaluate-directions -- --board` to open the comparison on the [private study board](../.consensus/private-research/study-progress.html#price-checks). The heading gives the fixed interval. An inconsistent receipt withholds the table. Each return window applies only cash events after its entry through its exit using each tape's own preceding close. The daily feeds may have a common source. Agreement supports diagnosis only. Neither closing sizes nor two equal daily opens supply a listing opening execution. This command cannot read a holdout, settle an outcome, train a model or publish a value.
 
+## Weekly ETF holders in Taiwan
+
+The [fixed comparison](TDCC_HOLDERS_STUDY.md) uses weekly government data for four separate Taiwan funds. The December 11 original and the pinned backup matched on every byte. The historical window ends before the first public issue. Nothing in this study can settle forecasts or enter training.
+
+From `web` on the publisher, run `npm run consensus:tdcc-holders -- --inputs` to recheck the weekly files and dates without prices. Run `npm run consensus:tdcc-holders` to replay the complete comparison offline and `node --experimental-strip-types scripts/verify-tdcc-holders.ts` for a second implementation. The [owner board](../.consensus/private-research/study-progress.html#holder-check) shows only the independently reproduced aggregate. The comparison did not qualify for an ongoing download.
+
+Keep `.consensus/private-research/tdcc-weekly-v1/` and the original prelaunch price controls in private storage. Only `--collect` can request a missing CSV. It requires the sealed input receipt, the same source and an exact hash match. Restore an expired official file from the original private backup. Use `--record` for a lost comparison only. It refuses to change an existing report.
+
+This is Taiwan Depository & Clearing Corporation, 2026, [集保戶股權分散表, dataset 1-5](https://data.gov.tw/dataset/11452), catalogue 11452. Users may use the open data under the terms of the [Open Government Data License 1.0](https://data.gov.tw/license). The Daily Consensus calculated the changes and tested their association with US outcomes.
+
 ## Fourth-quarter dividend calendar
 
 After the price check, `npm run consensus:evaluate-directions -- --board` opens the [issuer date review](../.consensus/private-research/study-progress.html#ex-dates) as part of the private board. It reads only the latest completed session’s five owner-only issuer originals. The review starts with December 11, 2026, uses December 31 for the final quarter check, and expires after January 2027. The [calendar](../lib/consensus/private-distributions.ts) counts a forecast only if its first session precedes the ex-date and it includes that trading day. Several ex-dates may overlap one monthly return. Credit a verified event once, using the preceding verified close. Never adjust on the payment date.

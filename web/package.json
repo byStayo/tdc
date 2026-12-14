@@ -21,6 +21,7 @@
     "consensus:review-december-prices": "node --experimental-strip-types scripts/review-december-prices.ts",
     "consensus:check-bar-revisions": "node --experimental-strip-types scripts/check-market-history-corrections.ts",
     "consensus:check-trade-windows": "node --experimental-strip-types scripts/check-trade-windows.ts",
+    "consensus:tdcc-holders": "python3 -B scripts/tdcc_holder_study.py",
     "consensus:sec-settlements": "node --experimental-strip-types scripts/research-sec-settlements.ts",
     "consensus:sec-contract-closes": "node --experimental-strip-types scripts/check-sec-contract-closes.ts",
     "consensus:listing-check": "node --experimental-strip-types scripts/check-listing-executions.ts",

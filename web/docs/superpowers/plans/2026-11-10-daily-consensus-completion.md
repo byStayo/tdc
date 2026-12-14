@@ -1,5 +1,11 @@
 # The Daily Consensus completion plan
 
+### December 14 at 5:59 p.m. New York
+
+- [x] Reconcile the 17 holding tiers and adjustment in each Taiwanese fund. Check the archived source against the depositary, fix the timing rule before joining outcomes and independently replay all 100 historical comparisons.
+- [x] Record the negative screen on the private board and avoid adding a recurring fetch. No production votes earned.
+- [ ] Match the original Monday morning signal and confirmation times to complete regular hours and the independent closing checks on delivery. Recheck the current social window separately.
+
 ### December 14 at 5:40 p.m. New York
 
 - [x] Connect TLT’s rolling and weekly listing checks and pending full-session inputs to the verified direct iShares file. Keep the original timestamp after the price bundle arrives and reject any conflicting known cash amount. Reproduce all 11 2026 TLT payments through December 14.

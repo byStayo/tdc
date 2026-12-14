@@ -1,3 +1,9 @@
+## December 14 at 5:59 p.m. New York · Four local fund comparisons
+
+Protocol `a42924f` fixes a [weekly ownership comparison](web/docs/TDCC_HOLDERS_STUDY.md) before the price join. TDCC’s official December 11 file matched the dated [archive](https://github.com/wirelessr/tdcc-opendata-archive/tree/1a7bf43d886dac3e82f9d32114408333fac4a9c9). The 27 consecutive prelaunch reports supplied 25 entry dates for four matched benchmarks. The November split of Taiwan’s 00662 occurred outside that study. No verified small-cap pair was used.
+
+The Python reader and independent Node calculation agreed on dates, controls, 100 comparisons and all 15 uncertainty checks. No candidate qualified for replication. [Owner-only replay instructions](web/docs/CONSENSUS_OPERATIONS.md#weekly-etf-holders-in-taiwan). Five Python checks, 13 board tests, the scoped 589-module type check and 44 browser layout checks passed. No additional scheduled retrieval or public outcome.
+
 ## December 14 at 5:40 p.m. New York · TLT can use the direct iShares history
 
 The [TLT comparison](web/docs/CONSENSUS_OPERATIONS.md#fourth-quarter-dividend-calendar) now uses the post-close iShares original even when the price ZIP is late. The weekly listing comparison, rolling closing executions and pending boundary proofs use the same reader. Monday’s December 14 capture at 22:13:12.097 UTC reproduced the 11 dated distributions from the Friday receipt. A replay one millisecond before capture correctly failed. The settlement reader still accepts only its prior source types.
