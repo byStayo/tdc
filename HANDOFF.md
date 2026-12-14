@@ -1,3 +1,11 @@
+## December 14 at 6:51 p.m. New York · Independent checks for sparse early trading
+
+The [private delivery table](web/docs/CONSENSUS_OPERATIONS.md#was-an-early-trading-interval-missing) runs with the existing weekday board and is available at `#early-delivery`. It checks every occupied five- and fifteen-minute interval against the complete consolidated minute record. It adds no requests and keeps later comparisons separate from sealed pre-open pairs. For December 11 all five later charts matched. A separate replay of both granularities reproduced 164 shorter and 59 longer intervals. DIA had three of four final quarters.
+
+Thirty-one targeted checks passed, including a shifted interval with an unchanged count, corrupt input isolation, daylight saving time and first-chart selection. The scoped compiler covered 597 modules plus dependencies. The private board regenerated without intake or review errors and passed keyboard and offline layout checks in both themes at eleven widths. The [Marketstack check](web/docs/FREE_FEED_PATH.md#december-14-interval-comparison-and-commercial-pricing-check) found no new short-session settlement evidence.
+
+After Monday’s independent files arrive, check all five minute maps. Compare the four December 14 morning pairs. If a later DIA chart is available, report it separately. The two live charts reported only seven of the twelve quarters, including two in the last hour. Do not infer an execution from a missing minute or supply a retroactive reading.
+
 ## December 14 at 6:40 p.m. New York · Slow mobile starts and partial sessions
 
 On production `08254e4`, the December 14 market dialog failed the four-row archive check. Keep the merged early trading rows, move the open-dialog scroll lock to global CSS for both bundlers, and let the progress indicator expire without discarding a pending reader choice. On two cold starts Chrome discarded 5D at 12 seconds and became ready roughly 0.9 and 0.5 seconds later. The revised [startup check](web/scripts/verify-reader-browser.ts) passed eight cases in each of Chrome and WebKit locally. Ten Chrome layout checks reproduced all four fund readings with DIA missing. Seventeen related tests and the 594-module TypeScript check passed. The two DIA charts both covered seven of the twelve quarter-hours. Eight are required.

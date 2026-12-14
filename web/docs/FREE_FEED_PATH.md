@@ -2,6 +2,14 @@
 
 ## December 14 checks
 
+### December 14 interval comparison and commercial pricing check
+
+The [independent minute check](CONSENSUS_OPERATIONS.md#was-an-early-trading-interval-missing) compares [Market History’s consolidated map](https://getmarkethistory.com/docs/api/reference) and [SentiSense intraday charts](https://sentisense.ai/docs/api/stocks/). The December 11 records cover 900 possible minutes from 4 through 7 a.m. New York time. All 164 active five-minute and 59 active fifteen-minute intervals aligned. DIA recorded 40 active minutes, eleven quarters and three quarters after 6 a.m. These were retrospective charts. No December 11 pre-open reading can be added.
+
+[Marketstack](https://marketstack.com/pricing/) lists Tiingo as its US supplier and describes its free service as noncommercial. Its $9.99 monthly Basic plan advertises commercial use, ten years of end-of-day data, distributions, splits and IEX intraday prices. Neither that description nor the [subscription documents](https://www.ideracorp.com/legal/APILayer) establish the executed Nasdaq opening and closing crosses with their correction history for November 27 or the exact after-cancellation use of validation evidence. No subscription started.
+
+[GoLong](https://golong.si/popular/) identifies ApeWisdom as the source of its social mention counts. A second site reporting the same attention cannot supply independent directional annotations.
+
 ### December 14 follow-up on the two November 27 crosses
 
 [TickHistory’s free sample format](https://tickhistory.com/free-tick-data) has a timestamp, price, share volume and exchange. It lacks the sale conditions and the links to subsequent corrections. Its [FAQ](https://www.tickhistory.com/about/FAQ) identifies the operator as FirstRate Data. [Databento](https://databento.com/blog/cta-utp-sip-pcaps) lists UTP packet history from April 2024 starting at $1,400 per month. Its [access notes](https://databento.com/pcaps) call for venue-specific review. This does not establish permission, an order, or delivery of the November 27 QQQ and TLT files.

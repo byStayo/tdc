@@ -1,4 +1,5 @@
 import { join } from "node:path";
+import { reviewEarlyDelivery, type EarlyDeliveryReview } from "./early-delivery-review.ts";
 import { exchangeSession } from "./exchange-calendar.ts";
 import { hourWindow, morningHourPoints } from "./morning-hour-input.ts";
 import { morningHourStudy } from "./morning-hour-study.ts";
@@ -71,13 +72,47 @@ export async function morningHourBoard(root: string, edition: string, asOf: stri
     } : null;
     return { fund, state, counts };
   }));
+  const delivery = await reviewEarlyDelivery(root, asOf).catch(() => "review" as const);
   return {
-    edition, asOf, session, registered, rows, review: rows.filter(r => r.state === "review").length,
+    edition, asOf, session, registered, rows, delivery, review: rows.filter(r => r.state === "review").length,
     enrolled: rows.filter(r => ["witnessed", "waiting", "admitted", "settling"].includes(r.state)).length
   };
 }
 
 export type MorningReport = Awaited<ReturnType<typeof morningHourBoard>> | "review";
+
+export function renderEarlyDelivery(r: EarlyDeliveryReview | "review") {
+  if (r === "review") return '<p>Early trading · Check the previous session and delivery windows.</p>';
+  const sparse = r.rows.filter(row => row.coverage && row.coverage.quarters < 8).map(row => row.fund);
+  const last = r.rows.filter(row => row.coverage && row.coverage.lastHour < 4).map(row => row.fund);
+  const label = ({ capture, later, coverage }: EarlyDeliveryReview["rows"][number]) => {
+    if (capture === "review" || later === "review") return "Check source records";
+    if (capture === "different") return "Morning charts differ";
+    if (later === "different") return "Later chart differs";
+    if (capture === "matched") return later === "matched" ? "Both checks match" : "Morning pair matches";
+    if (later === "matched") return "Later chart only";
+    return coverage ? "Awaiting charts" : "Awaiting minute map";
+  };
+  return `<details id="early-delivery"><summary>${r.session} · Early trading delivery check${r.review ? " · Review " + r.review : ""}</summary>
+    <p>Market History minute map · ${r.verified} of 5 morning pairs verified · ${r.laterOnly} matched on the later chart alone.</p>
+    <table class="hour-table early-delivery-table">
+      <caption>Intervals with reported trades from 4 to 7 a.m. New York time</caption>
+      <thead><tr><th scope="col">Fund</th><th scope="col">Chart check</th>
+        <th scope="col">Minutes</th><th scope="col">Quarters</th><th scope="col">6–7 a.m.</th></tr></thead>
+      <tbody>${r.rows.map(row => {
+        const c = row.coverage;
+        return `<tr><th scope="row">${row.fund}</th><td>${label(row)}</td>
+          <td>${c ? c.activeMinutes + " / 180" : "—"}</td><td>${c ? c.quarters + " / 12" : "—"}</td>
+          <td>${c ? c.lastHour + " / 4" : "—"}</td></tr>`;
+      }).join("")}</tbody>
+    </table>
+    ${sparse.length ? `<p>Fewer than eight quarter-hours with a reported bar · <strong>${sparse.join(", ")}</strong></p>` : ""}
+    ${last.length ? `<p>Fewer than four reported quarters in the final hour · <strong>${last.join(", ")}</strong></p>` : ""}
+    <p>Each morning pair contains five-minute and fifteen-minute SentiSense charts. We check the exact intervals against the minute map.
+    A later chart covers fifteen-minute intervals and cannot replace a morning reading.
+    An empty interval means the feed showed no bar. Trades elsewhere may still have occurred.</p>
+  </details>`;
+}
 
 export function renderMorningHour(r: MorningReport) {
   if (!r) return "";
@@ -106,5 +141,7 @@ export function renderMorningHour(r: MorningReport) {
     The comparison starts with the gap from the previous close to the first early trade. It tests whether adding the move from 6 to 7 a.m. improves the prediction for the regular session.</p>
     <details><summary>What counts</summary><p>Registered ${registration} ET. All times are New York time.
     Yesterday’s premarket test runs separately. The training, validation and test groups stay in chronological order.
-    Results remain private and add no vote. The study uses the same charts as the published reading.</p></details></section>`;
+    Results remain private and add no vote. The study uses the same charts as the published reading.</p></details>
+    ${renderEarlyDelivery(r.delivery)}
+  </section>`;
 }

@@ -1,9 +1,12 @@
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { collectPriorPremarketEvidence, loadPriorPremarketEvidence } from "../lib/consensus/prior-premarket-evidence.ts";
+import { compareEarlySlots, reviewEarlyDelivery } from "../lib/consensus/early-delivery-review.ts";
+import { renderEarlyDelivery } from "../lib/consensus/morning-hour-board.ts";
+import { collectPriorPremarketEvidence, loadPriorPremarketEvidence, readEarlyMinuteOffsets } from "../lib/consensus/prior-premarket-evidence.ts";
 import { MARKET_HISTORY_ETF_IDS } from "../lib/consensus/market-history-boundaries.ts";
 import type { RangeFund } from "../lib/consensus/regular-session-range.ts";
 
@@ -81,6 +84,9 @@ test("replay owner-only originals without a request and isolate a changed receip
     const rows = await collectPriorPremarketEvidence(root, fixture(winter), fixed);
     const offline = async () => { throw Error("Cannot refetch"); };
     assert.deepEqual(await collectPriorPremarketEvidence(root, offline, fixed), rows);
+    assert.deepEqual(await readEarlyMinuteOffsets(root, "SPY", "2026-12-11", winter),
+      Array.from({length:173}, (_, i) => i + 7));
+    await assert.rejects(readEarlyMinuteOffsets(root, "SPY", "2026-12-11", "2026-12-14T14:30:00.000Z"));
     const file = join(root, ".consensus/private-market-history/prior-premarket-observed-v1/SPY-2026-12-11.json");
     assert.equal((await stat(file)).mode & 0o777, 0o600);
     const damaged = JSON.parse(await readFile(file, "utf8"));
@@ -90,6 +96,10 @@ test("replay owner-only originals without a request and isolate a changed receip
     assert.deepEqual(await loadPriorPremarketEvidence(root, winter), after);
     assert.equal(after[0].status, "unavailable");
     assert.deepEqual(after.slice(1), rows.slice(1));
+    const check = await reviewEarlyDelivery(root, winter);
+    assert.equal(check.review, 1);
+    assert.equal(check.rows[0].coverage, undefined);
+    assert.equal(check.rows[1].coverage?.activeMinutes, 173);
   } finally { await rm(root, { recursive: true, force: true }); }
 });
 
@@ -113,4 +123,60 @@ test("offline replay never requests, creates or replaces evidence and respects t
   assert.equal(after.ino, before.ino);
   assert.equal(after.mtimeMs, before.mtimeMs);
   assert.equal(http.mock.callCount(), 0);
+});
+
+test("retrospective delivery checks compare interval identity even when both totals agree", () => {
+  const c = compareEarlySlots([0, 4, 14, 18, 119, 120, 179], [
+    {step:5, offsets:[0, 10, 15, 115, 120, 175]},
+    {step:15, offsets:[0, 30, 105, 120, 165]},
+  ]);
+  assert.deepEqual(c, { activeMinutes:7, quarters:5, lastHour:2,
+    differences:[{step:5,absent:0,extra:0}, {step:15,absent:1,extra:1}] });
+  for (const times of [[0,0],[179,178],[-1],[180],[5.25]]) assert.throws(() => compareEarlySlots(times,[]));
+  assert.throws(() => compareEarlySlots([0],[{step:15,offsets:[5]}]));
+  assert.equal(compareEarlySlots([], []).quarters, 0);
+});
+
+test("the first eligible later chart only diagnoses delivery and never reconstructs an early reading", async t => {
+  const root = await mkdtemp(join(tmpdir(), "tdc-interval-check-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  await collectPriorPremarketEvidence(root, fixture(winter), fixed);
+  const path = join(root, ".consensus/private-sentisense");
+  await mkdir(path, {mode:0o700});
+  const folder = join(path, "intraday-review");
+  await mkdir(folder, {mode:0o700});
+  const stamp = (num: number) => String(num).padStart(2, "0");
+  const bar = (at: number) => ({
+    timestamp: Date.parse("2026-12-11T05:00:00Z") + at * 60_000,
+    open: 397.05, high: 397.05, low: 397.05, close: 397.05, volume: 1005,
+    date: "Fri " + stamp(Math.floor(at / 60)) + ":" + stamp(at % 60),
+    session: at < 570 ? "pre" : "regular", adjusted:true,
+  });
+  const all = [...Array.from({length:12}, (_, i) => bar(240 + i*15)),
+    ...Array.from({length:26}, (_,i) => bar(570 + i*15))];
+  async function keep(fund:string, at:string, rows: typeof all, corrupt = false) {
+    const body = Buffer.from(JSON.stringify(rows));
+    await writeFile(join(folder, fund + "-5D-" + at.slice(0,10) + ".json"), JSON.stringify({
+      path:"stocks/chart?ticker="+fund+"&timeframe=5D", retrievedAt:at,
+      sha256: corrupt ? "a".repeat(64) : createHash("sha256").update(body).digest("hex"),
+      base64:body.toString("base64"),
+    }), {mode:0o600});
+  }
+  await keep("SPY", winter, all);
+  await keep("QQQ", "2026-12-11T22:00:00.000Z", all.slice(1));
+  await keep("QQQ", winter, all);
+  await keep("IWM", winter, all, true);
+  await keep("DIA", "2026-12-13T10:00:00.000Z", all);
+  const r = await reviewEarlyDelivery(root, winter);
+  assert.deepEqual([r.verified,r.laterOnly,r.review], [0,1,2]);
+  assert.deepEqual(r.rows.map(x=>x.later), ["matched","different","review","waiting","waiting"]);
+  assert.ok(r.rows.every(x=>x.capture==="waiting"));
+  assert.equal(r.rows[1].coverage?.differences[0].absent,1);
+  assert.equal((await reviewEarlyDelivery(root, "2026-12-14T16:30:00.000Z")).cutoff, "2026-12-14T14:29:59.999Z");
+  const html = renderEarlyDelivery(r);
+  assert.match(html, /Later chart only/);
+  assert.match(html, /173 \/ 180/);
+  assert.match(html, /Later chart differs/);
+  assert.doesNotMatch(html + JSON.stringify(r), /397\.05|1005|sha256|base64|\bvolume\b|ticker=/);
+  await assert.rejects(stat(join(path, "morning-tape-v1")), {code:"ENOENT"});
 });

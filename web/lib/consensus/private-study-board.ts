@@ -877,6 +877,7 @@ export function renderStudyBoard(progress: Progress, replay: Replay, preview?: I
       .hour-table tbody :is(td,th){border:0;text-align:left;padding:4px 0}.hour-table td:nth-child(2){grid-column:span 2}
       .hour-table td:nth-child(n+3):before{display:block;color:#becac9}
       .hour-table td:nth-child(3):before{content:"Training"}.hour-table td:nth-child(4):before{content:"Validation"}.hour-table td:nth-child(5):before{content:"Test"}
+      .early-delivery-table td:nth-child(3):before{content:"Minutes"}.early-delivery-table td:nth-child(4):before{content:"Quarters"}.early-delivery-table td:nth-child(5):before{content:"6–7 a.m."}
     }
     .checks summary{padding:12px 0;cursor:pointer}.checks li{margin-bottom:6px}
     @media(max-width:500px){.scope-grid,.matrix tr{grid-template-columns:repeat(2,1fr)}}
@@ -1026,11 +1027,13 @@ async function saveStudyBoard(root: string, pin?: CollectionPin, witness?: Openi
     dailyRules:{target:rules.target,comparisons:rules.comparisons,registered:rules.registered,verified:rules.verified,
       eligible:rules.eligible,enrolled:rules.enrolled,ready:rules.ready,needsReview:rules.review},
     targetRevisions: revisions && (revisions==="review" ? "review" : { session:revisions.session, enrolled:revisions.enrolled, review:revisions.review }),
-    morningHour: morning && (morning==="review" ? "review" : { session:morning.session, enrolled:morning.enrolled, review:morning.review }),
+    morningHour: morning && (morning==="review" ? "review" : { session:morning.session, enrolled:morning.enrolled, review:morning.review,
+      delivery: morning.delivery==="review" ? "review" : {session:morning.delivery.session,verified:morning.delivery.verified,
+        laterOnly:morning.delivery.laterOnly,review:morning.delivery.review} }),
     issuerDates:issuerSummary(distributions),
     dailyDownload: typeof extraPrices === "string" ? { status: extraPrices } :
       { status: "verified", through: extraPrices.through, funds: extraPrices.byFund.length, sessions: extraPrices.sessions },
-    intakeFailures:intakeProblems(receipts), needsReview: (priceQueue==="review" || distributions==="review" ? 1 : 0)+rules.review+(revisions==="review"?1:revisions?.review??0)+(morning==="review"?1:morning?.review??0)+progress.rows.filter(r => r.stage === "private_evidence_needs_review").length,
+    intakeFailures:intakeProblems(receipts), needsReview: (priceQueue==="review" || distributions==="review" ? 1 : 0)+rules.review+(revisions==="review"?1:revisions?.review??0)+(morning==="review"?1:(morning?.review??0)+(morning?.delivery==="review"?1:morning?.delivery.review??0))+progress.rows.filter(r => r.stage === "private_evidence_needs_review").length,
     pendingRules:pending?.status==="checked"?{target:pending.target,verified:pending.verified,
       originalFailed:pending.originalFailed,gained:pending.gained,lost:pending.lost,postRegistration:pending.postRegistration}
       :pending?.status??null,

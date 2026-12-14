@@ -1,5 +1,10 @@
 # The Daily Consensus completion plan
 
+### December 14 at 6:51 p.m. New York
+
+- [x] Validate exact early intervals against independent minute maps. Compare the available December 11 charts across all five funds and expose later-only checks separately in the private progress board.
+- [ ] Replay the December 14 four original pairs against all five minute maps when available. Check DIA’s density independently and preserve the earlier exclusion.
+
 ### December 14 at 6:40 p.m. New York
 
 - [x] Reproduce the public reader omission. Verify the four historical rows, dialog scrolling, a delayed 5D tap and Escape in both mobile browser engines locally.

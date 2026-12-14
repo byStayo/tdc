@@ -136,6 +136,14 @@ Only the derived figures enter the reviewed draft. Charts and retry records stay
 
 A failed pair now has an owner-only diagnosis under `report.diagnostics` for a manual check or `morningTape.diagnostics` in preparation. The [reader](../lib/consensus/morning-tape-review.ts) checks the original responses in memory and maps the registered calculation's failure to a fixed reason. For coverage and aggregation failures it reports the number of shared quarter-hours and whether the opening and closing intervals were present. A previous-close disagreement requires a separate look at that prior session. Diagnostic output includes no response text, credential, price, volume or signal. Successful captures still use the original sealed receipts. No extra API call, retry or alternate input occurs.
 
+### Was an early trading interval missing?
+
+Open the [private progress board](../.consensus/private-research/study-progress.html#early-delivery) and expand the previous session’s delivery check. It runs during the ordinary board refresh in weekday preparation. For an offline check, use `npm run consensus:evaluate-directions -- --board` and inspect `morningHour.delivery`. This adds no network requests. The December 11 replay used all five later charts. No original pre-open receipt was substituted.
+
+The [delivery review](../lib/consensus/early-delivery-review.ts) first replays the [Market History gap map](https://getmarkethistory.com/docs/api/reference) with the complete 330-minute window, both endpoints, the IEX check and the original expiry. It then counts the first 180 minutes and groups the exact active intervals on five- and fifteen-minute boundaries. A gap with a witnessed trade invalidates the map. No record on either feed does not prove there were no trades.
+
+A verified morning pair uses its own prior close and both original [SentiSense charts](https://sentisense.ai/docs/api/stocks/#get-chart). The first eligible later fifteen-minute chart is checked separately. A matching count with a different interval fails. A damaged original stays flagged even when a later chart matches. A later file cannot recreate a failed pair or supply a vote. The table shows last-hour coverage separately and highlights the eight-quarter minimum across the morning and the four required final-hour quarters. No raw bar, label or return enters the table or the public issue.
+
 ### Same-day premarket validation
 
 The [early trading study](../lib/consensus/morning-hour-policy.ts) tests whether the 6 to 7 a.m. move adds information beyond each fund’s first early trade relative to its previous regular close. It reuses the two charts already collected above. Its independent [Python check](../scripts/verify-morning-hour.py) found 164 active five-minute bars across 59 quarter-hours on December 11, 2026. SPY, QQQ, IWM and TLT covered the full test hour. DIA missed one quarter-hour. This was a source check only. No earlier morning counts toward the test.

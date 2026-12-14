@@ -38,7 +38,7 @@ function windowFor(fund: RangeFund, session: string) {
   return { bell, start, zones, paths, expiresAt: nextPremarketOpen(session) };
 }
 
-function recordedMinutes(text: string, fund: RangeFund, start: number, bell: number) {
+function verifiedSlots(text: string, fund: RangeFund, start: number, bell: number) {
   const data = JSON.parse(text);
   if (data.ticker !== fund || data.dataset !== "stocks/us" || data.timeframe !== "1m" ||
       data.feed !== "consolidated" || data.hours !== "extended" || data.reliable !== true || data.witness !== "iex" ||
@@ -60,6 +60,11 @@ function recordedMinutes(text: string, fund: RangeFund, start: number, bell: num
   }
   if (slots.size !== data.present || [...tally].some(([key, n]) => data.missing[key] !== n))
     throw Error("Premarket minute totals disagree");
+  return slots;
+}
+
+function recordedMinutes(text: string, fund: RangeFund, start: number, bell: number) {
+  const slots = verifiedSlots(text, fund, start, bell);
   return { firstMinute: iso(Math.min(...slots)), lastMinute: iso(Math.max(...slots)), activeMinutes: slots.size };
 }
 
@@ -102,6 +107,21 @@ function verify(receipt: Receipt, fund: RangeFund, session: string, cutoff: stri
   return { fund, session, expiresAt, status: "observed", ...minutes,
     changePct: Number((100 * (last / first - 1)).toFixed(1)) || 0,
     retrievedAt: originals.map(r => r.retrievedAt).sort().at(-1)!, sha256: sha(JSON.stringify(receipt)) };
+}
+
+/** Offline control for the 04:00–07:00 charts. Verify the entire prior
+ * delivery, including all 330 minutes and both boundaries, before slicing.
+ * Only minute offsets leave this function. No prices enter the comparison. */
+export async function readEarlyMinuteOffsets(root: string, fund: RangeFund, session: string, cutoff: string) {
+  if (!root.trim() || !RANGE_FUNDS.includes(fund) || !/^\d{4}-\d{2}-\d{2}$/.test(session))
+    throw Error("Invalid earlier session");
+  const { start, bell } = windowFor(fund, session);
+  const receipt = await readResearchReceipt<Receipt>(
+    resolve(root, ".consensus/private-market-history/prior-premarket-observed-v1", fund + "-" + session + ".json"));
+  if (!receipt) return null;
+  verify(receipt, fund, session, cutoff);
+  const slots = verifiedSlots(receipt.originals[2].text, fund, start, bell);
+  return [...slots].map(t => (t - start) / minute).filter(n => n < 180);
 }
 
 /** Dated, nonvoting first-to-last observed premarket trade. A missing first or
