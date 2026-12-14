@@ -688,12 +688,19 @@
   padding-top: 24px;
   margin-top: 26px;
 }
+.cardTop {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 12px;
+  margin-bottom: 12px;
+}
 .sourceItem h3 {
   font-size: 15px;
   font-weight: 550;
   margin: 0;
 }
-.sourceItem > p {
+.sourceItem > p:not(.finePrint) {
   font-size: var(--type-body);
   color: var(--text-secondary);
   line-height: 1.7;
@@ -744,6 +751,19 @@
 }
 .policyTable.marginTable tr :is(th, td) {
   width: 25%;
+}
+.policyTable.adjustedTable tr th:first-child {
+  width: 34%;
+}
+.policyTable.adjustedTable tr > :last-child {
+  width: 16%;
+}
+.policyTable.marginTable.adjustedTable tbody tr > * {
+  font-weight: 500;
+  color: var(--text);
+}
+.adjustedTable td small {
+  white-space: nowrap;
 }
 .policyTable.projectionTable tr :is(th, td) {
   width: 23%;

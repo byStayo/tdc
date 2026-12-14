@@ -13,6 +13,36 @@ node --disable-warning=ExperimentalWarning scripts/research-marketparquet-previe
 python3 -B tests/test_marketparquet_previews.py
 ```
 
+## Free archive check
+
+Use `npm run consensus:compare-marketparquet-samples` first. This offline replay compares the retained November records with both independent as-traded and split-only histories, including the issuer cash controls. The current set has 20 of the 28 sessions. November 24, 25, 27 and 30 and December 1 through 4 are missing.
+
+For a separately registered [free sample](https://marketparquet.com/guides/free-historical-stock-data), `npm run consensus:check-marketparquet-free` uses only the private environment binding `MARKETPARQUET_SAMPLE_API_KEY`. With no binding the check exits 2 with zero requests. With a binding the script first checks the account plan and sample dates. A paid, ambiguous or incomplete entitlement stops the check. Only the 28 specified dates qualify, including the November 27 early close. The comparison runs in memory. No paid fallback, price rows, access keys, signed URLs, provisional outcomes or model updates are saved.
+
+Keep the sample outside the public release. The [licence](https://marketparquet.com/license) for the owner-activated archive controls production use. Check that right separately even if the free sample agrees.
+
+## Keeping the earlier report reproducible
+
+The private sample refresh replaces the working ledger. Before replacement it now preserves its exact contents by SHA-256 in the ignored owner-only `.consensus/private-marketparquet/sample-history/` directory. A changed, missing or unreadable pinned file fails the check. The earlier comparison recognizes the original November ledger and the December 13 capture that added December 7–11. Both must have the same 12 November rows. Later days cannot enter the earlier comparison.
+
+The two commands above reproduced both original reports byte for byte on December 14. The complete comparison still passed 103 of 105 fund-days. The earlier close difference for QQQ and the direction difference for DIA remain visible.
+
+## Longer comparison through December 11
+
+Run `npm run consensus:compare-marketparquet-samples` offline. It checks the November 3–December 11 calendar against both the independently decoded raw and split-only controls from Kibot and Market History. All five reviewed issuer histories and separate corporate-action records must replay. It reads no forecasts. The numbers below measure agreement between sources.
+
+| Fund | Days inside both tolerances with matching direction | Five-session windows meeting all checks |
+| --- | ---: | ---: |
+| SPY | 20/20 | 12/12 |
+| QQQ | 19/20 | 10/12 |
+| IWM | 20/20 | 12/12 |
+| DIA | 19/20 | 11/12 |
+| TLT | 20/20 | 12/12 |
+
+Of the 20 available sessions, November 3 comes from an independently replayed 50-row preview and 19 from full daily sample files. DIA disagreed on direction on November 3 and QQQ’s November 20 close missed the 15-basis-point limit. Both comparisons enforce a three-basis-point opening limit. Two windows include DIA’s November 20 distribution. The November 24, 25, 27 and 30 and December 1–4 samples are absent. The sample therefore cannot test TLT’s December 1 boundary, the early close or a continuous 21-session window. No vote, settlement or model training comes from these files.
+
+## Original inputs
+
 The provider’s yearly ETF catalogue offers a preview button for selected days. Each native page links to a CSV of the same displayed rows. The verifier compares both representations, requires all five funds, preserves the full precision of the input and records hashes. The nine qualification dates were chosen to fill missing regular days, one known ex-distribution boundary and one early close. Existing archive observations are replayed from prior pinned evidence. Each date needs exactly one native input. The first two retained HTML captures have a local reception time but no retained HTTP Date or MIME header. Both dates also have the separate, hashed CSV with its actual response headers. [ETF catalogue](https://marketparquet.com/browse/etf_daily) · [October 30 sample](https://marketparquet.com/preview/etf_daily/2026-10-30) · [November 2 sample](https://marketparquet.com/preview/etf_daily/2026-11-02)
 
 The full replay checks independent controls and both opening and closing prices. For October 30 onward it decodes the four signed Market History raw and split-only hourly grids per fund. It confirms cash against the held issuer originals and separately classified corporate-action records. The original replay uses sealed Kibot guest evaluation records for October 23–29. The optional `--complete-controls` replay also verifies those five dates against 20 authenticated Market History hourly responses and five independent corporate-action responses. The two reports retain their own source clocks and fingerprints. The short-day sample is checked against executed Nasdaq crosses for QQQ and TLT and final primary-listing Arca participant summary records for SPY, IWM and DIA. The extended private report attributes a differing holding-period direction to its entry price, exit price and dividend factor. Final primary-listing records allow a separate check of the closing convention. The script also retests the saved QQQ closing auction and verifies the 5- and 21-session directions without consuming any forecast or reserved outcome. [Provider adjustment method](https://marketparquet.com/data-quality) · [Market History bars](https://getmarkethistory.com/docs/bars/) · [Corporate actions](https://getmarkethistory.com/docs/corporate-actions/) · [CTA historical summary](https://ftp.nyse.com/cts_summary_files/CTA.Summary.EODSUM.20251128.csv) · [Nasdaq historical tape](https://emi.nasdaq.com/ITCH/Nasdaq%20ITCH/S112825-v50.txt.gz)

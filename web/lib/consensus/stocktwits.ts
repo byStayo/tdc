@@ -11,6 +11,10 @@ import { AFFECT_METHOD, fundAffect } from "./fund-affect.ts";
 import { fundTone, FUND_TONE_METHOD, toneCheck } from "./fund-tone.ts";
 import { languageAudit, languageShape } from "./language-audit.ts";
 import { fundOutlook, OUTLOOK_METHOD, outlookGroups, type Outlook } from "./fund-outlook.ts";
+import { addRecent, comparisonSize, comparisonScope, discussionReport, hour, maxLookback, startRecent, summarizeDiscussion, type Recent } from "./stocktwits-discussion.ts";
+import { expressedPosition } from "./expressed-position.ts";
+import { AUTHOR_CHECK, authorLanguageCheck, languageViews, type LanguageTrial } from "./private-author-language.ts";
+import { currentFixedSample } from "./stocktwits-reader.ts";
 import { readResearchReceipt } from "./research-price-capture.ts";
 
 // The provider's public MCP uses /streams/symbol/{symbol}.json with
@@ -24,22 +28,36 @@ const funds=Object.keys(listings) as Fund[];
 const day=86_400_000, limit=30, requestLimit=100;
 const method="stocktwits-native-single-fund-v2";
 type Stance="upward"|"downward";
-type Contribution={ author:number; at:number; id:number; text:string; affect:ReturnType<typeof fundAffect>; tag:Stance|null; cue:LanguageCue; tone:LanguageCue; comparison:LanguageCue; claim:LanguageCue; outlook:Outlook; reason:XAbstentionReason|null };
+type Contribution={ author:number; at:number; id:number; text:string; position:LanguageCue; affect:ReturnType<typeof fundAffect>; tag:Stance|null; cue:LanguageCue; tone:LanguageCue; comparison:LanguageCue; claim:LanguageCue; outlook:Outlook; reason:XAbstentionReason|null };
 type State="window"|"end"|"page_limit"|"timeout"|"transport"|"access"|"rate_limited"|"invalid"|"skipped";
-type Frame={ symbol:Fund; cursor:number|null; received:number; pages:number; inside:number;
-  observations:Contribution[]; state:State|null; lastAt:number };
+type Rejection = "shape"|"listing"|"identity"|"tag"|"sequence"|"duplicate"|"timestamp"|"future"|
+  "reversed_second"|"reversed_time"|"boundary"|"header"|"stale"|"size"|"encoding"|"processing";
+class RejectedPage extends Error {
+  reason:Rejection;
+  constructor(reason:Rejection){super("Invalid Stocktwits page");this.reason=reason;}
+}
+type Frame={ symbol:Fund; normalizedPages?:number; rejected?:Rejection; bounded:boolean; hourSkipped?:boolean; cursor:number|null; received:number; pages:number; inside:number;
+  observations:Contribution[]; state:State|null; lastAt:number; recent:Recent };
 const counts=():CueCounts=>({upward:0,downward:0,mixed:0,unclassified:0});
-const fail=():never=>{throw Error("Invalid Stocktwits page");};
+const fail=(reason:Rejection="shape"):never=>{throw new RejectedPage(reason);};
+function reject(frame:Frame,error:unknown){
+  frame.state="invalid";
+  frame.rejected=error instanceof RejectedPage?error.reason:"processing";
+}
+function diagnostic(frame:Frame){
+  if(frame.state==="invalid" && frame.rejected)return {rejection:{reason:frame.rejected,page:frame.pages+1}};
+  return frame.normalizedPages ? {normalizedPages:frame.normalizedPages} : {};
+}
 function object(x:unknown):Record<string,unknown>{
   return x && typeof x==="object" && !Array.isArray(x) ? x as Record<string,unknown> : fail();
 }
 function id(x:unknown) {
-  return typeof x==="number" && Number.isSafeInteger(x) && x>0 ? x : fail();
+  return typeof x==="number" && Number.isSafeInteger(x) && x>0 ? x : fail("identity");
 }
 function verifyListing(item:unknown, ticker:Fund) {
   const s=object(item), [value,exchange]=listings[ticker];
   if (s.symbol!==ticker || s.id!==value || s.instrument_class!=="ExchangeTradedFund" ||
-      s.exchange!==exchange || s.region!=="US") fail();
+      s.exchange!==exchange || s.region!=="US") fail("listing");
 }
 // Private comparison only. Match the whole statement, not an isolated word.
 // This runs on text before aggregation. It never receives a user, tag, price,
@@ -81,48 +99,94 @@ function original(row:Record<string,unknown>,fund:Fund,post:number,at:number):Co
   const account=id(object(row.user).id);
   const value=object(row.entities).sentiment;
   const tag=value==null ? undefined : object(value).basic;
-  if (tag!==undefined && tag!==null && tag!=="Bullish" && tag!=="Bearish") fail();
+  if (tag!==undefined && tag!==null && tag!=="Bullish" && tag!=="Bearish") fail("tag");
   const normalized=text.toLowerCase().replace(/https?:\/\/\S+/g," ").replace(/\s+/g," ").trim();
   // The text parser never gets the platform's own label.
   const result=xStanceAnalysis(text);
   const cue=result.cues[fund] ?? "unclassified";
   // An explicit market-wide view may coexist with no call on this fund.
   const reason=cue==="unclassified" ? (result.abstentionReason ?? "noAttachedDirection") : null;
-  return { author:account,at,id:post,text:normalized,affect:fundAffect(text),tag:tag==="Bullish"?"upward":tag==="Bearish"?"downward":null,cue,reason,
+  return { author:account,at,id:post,text:normalized,position:expressedPosition(text,fund),affect:fundAffect(text),tag:tag==="Bullish"?"upward":tag==="Bearish"?"downward":null,cue,reason,
     tone:fundTone(text,fund),comparison:explicitCall(text,fund),claim:directFundClaim(text,fund),outlook:fundOutlook(text,fund) };
 }
 
-function accept(frame:Frame,data:unknown,cutoff:number,observedAt:number) {
+function accept(frame:Frame,data:unknown,cutoff:number,observedAt:number,cache:Map<number,Contribution|null>) {
   const payload=object(data), rows=payload.messages, cursor=object(payload.cursor);
   verifyListing(payload.symbol,frame.symbol);
   if (object(payload.response).status!==200 || typeof cursor.more!=="boolean" ||
       !Array.isArray(rows) || rows.length>limit || (!rows.length && cursor.more)) return fail();
-  let previous=frame.cursor, lastAt=frame.lastAt;
+  let previous=frame.cursor, lastAt=frame.lastAt, reorder=false;
   const accepted:Contribution[]=[];
   let inside=0;
   for (const item of rows) {
     const row=object(item), post=id(row.id);
-    if (previous!==null && post>=previous) return fail();
+    if (previous!==null && post>=previous) return fail(post===previous?"duplicate":"sequence");
     previous=post;
     const raw=row.created_at;
-    if (typeof raw!=="string" || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(raw)) return fail();
+    if (typeof raw!=="string" || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(raw)) return fail("timestamp");
     const at=Date.parse(raw);
-    if (!Number.isFinite(at) || new Date(at).toISOString()!==raw.replace("Z",".000Z") ||
-        at>observedAt || at>lastAt) return fail();
-    lastAt=at;
-    if (at>cutoff || at<=cutoff-day) continue;
+    if (!Number.isFinite(at) || new Date(at).toISOString()!==raw.replace("Z",".000Z"))
+      return fail("timestamp");
+    if (at>observedAt) return fail("future");
+    // The provider paginates by descending message ID, with second-resolution
+    // timestamps. Preserve that exact cursor and raw depth. A one-second
+    // inversion cannot change any cutoff or the complete-window decision.
+    // Compare with the oldest time seen, never with a moved wall clock.
+    if (at>lastAt) {
+      if (at-lastAt!==1000) return fail("reversed_time");
+      if ([0,hour,day,maxLookback].some(span=>lastAt<=cutoff-span && at>cutoff-span))
+        return fail("reversed_second");
+      reorder=true;
+    } else lastAt=at;
+    if (at>cutoff) continue;
+    // This cache lasts only for one validated provider page. A post seen
+    // by multiple windows gets one language pass and the same disposition.
+    const read=()=>{
+      if(!cache.has(post))cache.set(post,original(row,frame.symbol,post,at));
+      return cache.get(post) ?? null;
+    };
+    if (frame.bounded) {
+      addRecent(frame.recent,at,cutoff,read);
+      // Count all raw messages toward the same depth before filtering. Check
+      // the rest of the page for clock and cursor continuity, even at the cap.
+      if (at<=cutoff-maxLookback) continue;
+      if (frame.inside+inside>=comparisonSize) {
+        if(at>cutoff-hour)frame.hourSkipped=true;
+        continue;
+      }
+      inside++;
+      const entry=read();
+      if (entry) accepted.push(entry);
+      continue;
+    }
+    if (at<=cutoff-day) {
+      addRecent(frame.recent,at,cutoff,read);
+      continue;
+    }
     inside++;
-    const entry=original(row,frame.symbol,post,at);
+    const entry=read();
     if (entry) accepted.push(entry);
+    addRecent(frame.recent,at,cutoff,()=>entry);
   }
-  if (cursor.more && (!previous || cursor.max!==previous)) return fail();
+  if (cursor.more && (!previous || cursor.max!==previous)) return fail("boundary");
   frame.pages++;
   frame.received+=rows.length;
   frame.inside+=inside;
   frame.cursor=previous;
   frame.lastAt=lastAt;
   frame.observations.push(...accepted);
-  frame.state=lastAt<=cutoff-day ? "window" : !cursor.more ? "end" : null;
+  if (reorder) {
+    // Latest eligible row per author is chronological, even across pages.
+    // Never change which posts consumed the first 120 or 480 raw slots.
+    frame.observations.sort((a,b)=>b.at-a.at || b.id-a.id);
+    // Recent uses the same contributions with a narrower public type. The
+    // stable sort retains descending provider id for equal timestamps.
+    frame.recent.posts.sort((a,b)=>b.at-a.at);
+    frame.normalizedPages=(frame.normalizedPages??0)+1;
+  }
+  if (!cursor.more && !frame.recent.state) frame.recent.state="end";
+  const reached=frame.bounded ? frame.inside===comparisonSize || lastAt<=cutoff-maxLookback : lastAt<=cutoff-day;
+  frame.state=reached ? "window" : !cursor.more ? "end" : null;
 }
 
 // `rows` is already ordered newest first across all funds. Once the
@@ -151,7 +215,7 @@ function earlierTags(rows:Contribution[], byText:Map<string,number>, dictionary:
 // This compares language with an author's own tag across all five streams.
 // Only tag agreement is pooled. Combining fund directions would change the
 // question, especially for TLT. Never pool partial streams or stored counts.
-function pooledAgreement(frames:Frame[],dictionary:Polarity|null) {
+function pooledAgreement(frames:Frame[],dictionary:Polarity|null,trialCutoff?:string) {
   if (frames.some(f=>f.state!=="window" && f.state!=="end")) return null;
   const rows=frames.flatMap(f=>f.observations);
   if (new Set(rows.map(r=>r.id)).size!==rows.length) return null;
@@ -162,13 +226,23 @@ function pooledAgreement(frames:Frame[],dictionary:Polarity|null) {
   }
   const people=new Set<number>();
   const finance=financeComparison();
+  const whole=authorLanguageCheck(), current=authorLanguageCheck();
+  const hourStart=trialCutoff?Date.parse(trialCutoff)-hour:0;
   let tagged=0,covered=0,matched=0,strict=0;
   let affected=0,agree=0,firstTag=0,failed=false;
   for (const r of rows.sort((a,b)=>b.at-a.at || b.id-a.id)) {
     if (byText.get(r.text)!==r.author || people.has(r.author)) continue;
     people.add(r.author);
     const marketLanguage=dictionary?financeLanguage(r.text,dictionary):null;
+    const scores=trialCutoff && marketLanguage && r.affect?languageViews({
+      strict:r.cue,claim:r.claim,outlook:r.outlook.cue,position:r.position,
+      finance:marketLanguage,affect:r.affect,tone:r.tone
+    }):null;
     if (!r.tag) continue;
+    if(scores) {
+      whole.add(scores,r.tag);
+      if(r.at>hourStart)current.add(scores,r.tag);
+    }
     if(marketLanguage)finance.add(marketLanguage,r.affect,r.tag);
     tagged++;
     const mood=r.affect;
@@ -185,7 +259,13 @@ function pooledAgreement(frames:Frame[],dictionary:Polarity|null) {
     }
   }
   if (tagged<MINIMUM_PARTICIPANTS) return null;
+  const all=whole.finish();
+  const language:LanguageTrial|null=trialCutoff&&all&&!failed&&all.tagged===tagged ? {
+    method:AUTHOR_CHECK,cutoff:trialCutoff,all,
+    hour:frames.every(f=>!f.hourSkipped && (f.state==="end" || f.lastAt<=hourStart))?current.finish():null
+  }:null;
   return {method:"stocktwits-latest-author-v1",participants:people.size,tagged,strict,covered,
+    ...(language?{language}:{}),
     matched:covered>=MINIMUM_PARTICIPANTS ? matched : null,
     ...(dictionary?{finance:finance.finish(),earlierTags:earlierTags(rows,byText,dictionary)}:{}),
     affect:failed ? null : {method:AFFECT_METHOD,covered:affected,
@@ -243,7 +323,7 @@ function summarize(frame:Frame) {
     if (r.reason) reasons[r.reason]++;
     if (r.tag) { tagged++;cross[r.tag][r.cue]++;taggedComparison[r.tag][r.comparison]++; }
   }
-  return { instrument:frame.symbol,state,complete,pages:frame.pages,received:frame.received,
+  return { instrument:frame.symbol,state,complete,pages:frame.pages,received:frame.received,...diagnostic(frame),
     withinWindow:usable ? frame.inside : null,originals:usable ? frame.observations.length : null,
     copied:usable ? duplicates : null,participants:usable ? people.size : null,
     text:people.size>=MINIMUM_PARTICIPANTS ? predicted : null,
@@ -274,7 +354,9 @@ function summarize(frame:Frame) {
     tagVsText:tagged>=MINIMUM_PARTICIPANTS ? cross : null };
 }
 
-async function getPage(frame:Frame,cutoff:number,fetcher:typeof fetch,deadline:AbortSignal) {
+async function getPage(frame:Frame,cutoff:number,fetcher:typeof fetch,deadline:AbortSignal,second?:Frame) {
+  if (second && (frame.cursor!==second.cursor || frame.symbol!==second.symbol || frame.lastAt!==second.lastAt))
+    throw Error("Stocktwits cursor mismatch");
   const url="https://api.stocktwits.com/api/2/streams/symbol/"+frame.symbol+".json?limit="+limit+
     (frame.cursor ? "&max="+frame.cursor : "");
   const signal=AbortSignal.any([deadline,AbortSignal.timeout(35_000)]);
@@ -291,58 +373,160 @@ async function getPage(frame:Frame,cutoff:number,fetcher:typeof fetch,deadline:A
   try{
     const served=Date.parse(res.headers.get("date")??"");
     if (signal.aborted || (res.url && res.url!==url) || res.redirected ||
-        !Number.isFinite(served) || served>Date.now()+5_000 || Date.now()-served>300_000 ||
-        res.headers.get("content-type")?.split(";")[0].trim()!=="application/json") return fail();
+        !Number.isFinite(served) || res.headers.get("content-type")?.split(";")[0].trim()!=="application/json")
+      return fail("header");
+    if (served>Date.now()+5_000 || Date.now()-served>300_000) return fail("stale");
     const pieces:Uint8Array[]=[];
     let length=0;
     for(;;){
       const part=await reader.read();
       if(part.done) break;
       length+=part.value.length;
-      if (length>3_000_000 || signal.aborted) return fail();
+      if (length>3_000_000 || signal.aborted) return fail("size");
       pieces.push(part.value);
     }
     if (signal.aborted) return fail();
-    accept(frame,JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(Buffer.concat(pieces))),cutoff,Date.now());
-  }catch { frame.state=signal.aborted?"timeout":"invalid";await reader.cancel().catch(()=>undefined); }
+    let data:unknown;
+    try { data=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(Buffer.concat(pieces))); }
+    catch { return fail("encoding"); }
+    const observedAt=Date.now(), cache=new Map<number,Contribution|null>();
+    accept(frame,data,cutoff,observedAt,cache);
+    if (second) {
+      try { accept(second,data,cutoff,observedAt,cache); }
+      catch(error) { reject(second,error); }
+    }
+  }catch(error) {
+    if(signal.aborted) frame.state="timeout";
+    else reject(frame,error);
+    await reader.cancel().catch(()=>undefined);
+  }
   finally{reader.releaseLock();}
 }
 
 /** Budget all attempts across the five streams. Round-robin so that a busy
  * SPY stream never starves a quieter ETF. No author, message, cursor,
  * user content, profile, price or link goes into the result. */
-export async function collectStocktwits(cutoff:string,fetcher:typeof fetch=fetch,dictionary:Polarity|null=null) {
+async function streamPages(cutoff:string,fetcher:typeof fetch,bounded:boolean,shared=false) {
   const end=Date.parse(cutoff);
   if (!Number.isFinite(end) || new Date(end).toISOString()!==cutoff || end>Date.now() || Date.now()-end>300_000)
     throw Error("A fresh private Stocktwits cutoff is required");
   // A bounded wall clock also covers a slow local machine. Aborting mid-window suppresses that fund.
-  const frames:Frame[]=funds.map(symbol=>({symbol,cursor:null,received:0,pages:0,inside:0,
-    observations:[],state:null,lastAt:Infinity}));
-  const deadline=AbortSignal.timeout(210_000);
-  let stop=false, attempts=0;
-  // Once the quiet streams finish, the others can use the remaining budget.
-  // Count attempts, including network failures. Never reset on a new page.
-  while(frames.some(r=>!r.state)){
-    for(const frame of frames) {
-      if(frame.state) continue;
-      if(stop || deadline.aborted){frame.state=stop?"skipped":"timeout";continue;}
-      if(attempts>=requestLimit){frame.state="page_limit";continue;}
+  const start=(symbol:Fund,fixed:boolean):Frame=>({symbol,bounded:fixed,cursor:null,received:0,pages:0,inside:0,
+    observations:[],state:null,lastAt:Infinity,recent:startRecent()});
+  const frames=funds.map(symbol=>start(symbol,bounded));
+  // In a joint visit each round advances a symbol exactly once. As soon as
+  // either scope is complete it freezes, and only the other scope advances.
+  const matched=shared?funds.map(symbol=>start(symbol,true)):[];
+  const active=()=>frames.some(r=>!r.state)||matched.some(r=>!r.state);
+  const started=Date.now(), deadline=AbortSignal.timeout(210_000);
+  let stop=false, attempts=0, matchedAttempts=0;
+  while(active()){
+    for(const [i,first] of frames.entries()) {
+      const other=matched[i];
+      const pending=[first,other].filter((frame):frame is Frame=>!!frame&&!frame.state);
+      if(!pending.length)continue;
+      if(stop || deadline.aborted || attempts>=requestLimit){
+        for(const frame of pending)frame.state=stop?"skipped":deadline.aborted?"timeout":"page_limit";
+        continue;
+      }
+      const [frame,peer]=pending;
       attempts++;
-      await getPage(frame,end,fetcher,deadline);
+      if(other && !other.state)matchedAttempts++;
+      await getPage(frame,end,fetcher,deadline,peer);
+      // A transport failure never advances the shared cursor. Never retry it
+      // through the second scope. Only completed observations can survive.
+      if(peer && frame.state && frame.state!=="window" && frame.state!=="end"){
+        peer.state=frame.state;
+        if(frame.rejected)peer.rejected=frame.rejected;
+      }
       if(frame.state==="rate_limited" || frame.state==="access") stop=true;
-      if(fetcher===fetch && !stop && attempts<requestLimit && frames.some(f=>!f.state)) await pause(300);
+      if(fetcher===fetch && !stop && attempts<requestLimit && active()) await pause(300);
     }
   }
-  const readings=frames.map(summarize);
+  return {frames,matched,end,started,deadline,stop,attempts,matchedAttempts};
+}
+
+function dailyResult(frames:Frame[],cutoff:string,attempts:number,dictionary:Polarity|null,readings=frames.map(summarize)) {
   const served=readings.filter(r=>r.participants!==null).length;
   const status=readings.every(r=>r.complete)?"ok":served?"partial":"unavailable";
-  return {method,attempts,status,cutoff,expiresAt:new Date(end+day).toISOString(),textMethod:X_STANCE_METHOD,toneMethod:FUND_TONE_METHOD,comparisonMethod,outlookMethod:OUTLOOK_METHOD,claimMethod:CLAIM_METHOD,
+  const end=Date.parse(cutoff);
+  return {method,attempts,status,cutoff,expiresAt:new Date(end+day).toISOString(),discussion:discussionReport(frames,end),
+    textMethod:X_STANCE_METHOD,toneMethod:FUND_TONE_METHOD,comparisonMethod,outlookMethod:OUTLOOK_METHOD,claimMethod:CLAIM_METHOD,
     privateOnly:true,minimum:MINIMUM_PARTICIPANTS,readings,pooledAgreement:pooledAgreement(frames,dictionary)} as const;
 }
 
+export async function collectStocktwits(cutoff:string,fetcher:typeof fetch=fetch,dictionary:Polarity|null=null) {
+  const delivery=await streamPages(cutoff,fetcher,false);
+  const {frames,end,started,deadline,stop}=delivery;
+  let {attempts}=delivery;
+  const readings=frames.map(summarize);
+  const complete=readings.every(r=>r.complete);
+  // The full 24-hour collection always goes first. Quiet funds may use
+  // leftover calls to finish a separate fixed-depth sample. Advance cloned
+  // cursors only. The ordinary delivery state and its authors are frozen.
+  if (complete && !stop) {
+    const tails=frames.filter(f=>f.state==="window" && !f.recent.state)
+      .map(f=>({...f,observations:[] as Contribution[]}));
+    // Four extra pages per quiet ticker at most. Every request, failure
+    // and pause shares the existing global budget and deadline.
+    extra: for(let pass=0;pass<4;pass++) {
+      for (const frame of tails) {
+        if(frame.recent.state)continue;
+        if(attempts>=requestLimit || deadline.aborted || Date.now()-started>=174_000)break extra;
+        if(fetcher===fetch)await pause(300);
+        if(deadline.aborted || Date.now()-started>=175_000)break extra;
+        attempts++;
+        await getPage(frame,end,fetcher,deadline);
+        if(frame.state!=="window" && frame.state!=="end")frame.recent.state="invalid";
+        if(frame.state==="rate_limited" || frame.state==="access")break extra;
+      }
+    }
+  }
+  return dailyResult(frames,cutoff,attempts,dictionary,readings);
+}
+
+// An explicit alternative visit. This never fills a missing daily window.
+// If any stream is partial, no cross-fund comparison is written.
+export async function collectStocktwitsSample(cutoff:string,fetcher:typeof fetch=fetch,dictionary:Polarity|null=null) {
+  const {frames,attempts}=await streamPages(cutoff,fetcher,true);
+  return comparisonResult(frames,cutoff,attempts,dictionary);
+}
+
+function comparisonResult(frames:Frame[],cutoff:string,attempts:number,dictionary:Polarity|null) {
+  const end=Date.parse(cutoff);
+  if (frames.some(f=>f.state!=="window" && f.state!=="end"))
+    return {status:"incomplete",attempts,streams:frames.map(f=>({fund:f.symbol,state:f.state,...diagnostic(f)}))} as const;
+  const rows=frames.map(frame=>({
+    fund:frame.symbol,
+    stop:frame.inside===comparisonSize ? "depth" : frame.state==="end" ? "end" : "week",
+    summary:summarizeDiscussion(frame.observations),
+  }));
+  return {
+    status:"ok",method:comparisonScope,size:comparisonSize,maxAgeDays:maxLookback/day,attempts,
+    cutoff,expiresAt:new Date(end+day).toISOString(),privateOnly:true,minimum:MINIMUM_PARTICIPANTS,
+    textMethod:X_STANCE_METHOD,toneMethod:FUND_TONE_METHOD,claimMethod:CLAIM_METHOD,
+    readings:frames.map(summarize),rows,pooledAgreement:pooledAgreement(frames,dictionary,cutoff),
+  } as const;
+}
+
+/** One real visit, one shared request budget and two independent stopping rules.
+ * Only the first 120 raw posts may enter the small discussion view. A quiet
+ * stream can finish that view after its 24-hour observation has closed. */
+export async function collectStocktwitsVisit(cutoff:string,fetcher:typeof fetch=fetch,dictionary:Polarity|null=null) {
+  const {frames,matched,attempts,matchedAttempts}=await streamPages(cutoff,fetcher,false,true);
+  for(const [i,frame] of frames.entries()) {
+    const recent=matched[i].recent;
+    if (frame.state==="window" && !frame.recent.state && recent.state && recent.state!=="invalid")
+      frame.recent=recent;
+  }
+  const daily=dailyResult(frames,cutoff,attempts,dictionary);
+  const comparison=comparisonResult(matched,cutoff,matchedAttempts,dictionary);
+  return {attempts,daily,comparison};
+}
+
 // Call only with the following-digest lock held. A crashed or aborted visit
-// also consumes the allowance. Never relabel an earlier sample as current.
-export async function privateStocktwits(folder:string,cutoff:string) {
+// also consumes the allowance. Both scopes share one cooldown and request cap.
+async function visit<T>(folder:string,cutoff:string,collect:(dictionary:Polarity|null)=>Promise<T>) {
   const end=Date.parse(cutoff), now=Date.now();
   if (!Number.isFinite(end) || end>now || now-end>300_000) return {status:"outside_current_window"} as const;
   const file=join(folder,"stocktwits-attempt.json");
@@ -352,16 +536,50 @@ export async function privateStocktwits(folder:string,cutoff:string) {
       return {status:"cooldown"} as const;
     await durableJSON(file,{at:now});
     const dictionary=await financialLexicon(folder).catch(()=>null);
-    const sample=await collectStocktwits(cutoff,fetch,dictionary);
-    await durableJSON(join(folder,"stocktwits-current.json"),sample);
-    return sample;
+    return await collect(dictionary);
   } catch { return {status:"unavailable"} as const; }
+}
+
+export function privateStocktwits(folder:string,cutoff:string) {
+  return visit(folder,cutoff,async dictionary=>{
+    const {daily,comparison}=await collectStocktwitsVisit(cutoff,fetch,dictionary);
+    await durableJSON(join(folder,"stocktwits-current.json"),daily);
+    let fixed:"ok"|"incomplete"|"unavailable"="incomplete";
+    if (comparison.status==="ok") {
+      try {
+        if(!currentFixedSample(comparison,new Date().toISOString()))throw Error("Inconsistent private comparison");
+        await durableJSON(join(folder,"stocktwits-sample.json"),comparison);
+        fixed="ok";
+      } catch { fixed="unavailable"; }
+    }
+    return {...daily,fixed};
+  });
+}
+
+export async function privateStocktwitsSample(root:string,fetcher:typeof fetch=fetch) {
+  const release=await acquirePublicationLock(root,"stocktwits-sample","following-digest.lock");
+  let failure:{error:unknown}|undefined;
+  try {
+    const folder=join(root,".editorial");
+    const cutoff=new Date(Date.now()-15_000).toISOString();
+    return await visit(folder,cutoff,async dictionary=>{
+      const sample=await collectStocktwitsSample(cutoff,fetcher,dictionary);
+      if (sample.status==="incomplete")return sample;
+      if(!currentFixedSample(sample,new Date().toISOString())) throw Error("Inconsistent current sample");
+      await durableJSON(join(folder,"stocktwits-sample.json"),sample);
+      return {status:sample.status,cutoff:sample.cutoff,expiresAt:sample.expiresAt,attempts:sample.attempts,
+        funds:sample.rows.map(({fund,stop,summary})=>({fund,stop,discussion:!!summary,tags:!!summary?.tags}))};
+    });
+  } catch (error) {
+    failure={error};
+    throw error;
+  } finally { await finishPublicationLock(release,failure); }
 }
 
 export function stocktwitsDelivery(result: Awaited<ReturnType<typeof privateStocktwits>>) {
   if (!("readings" in result)) return {status:result.status};
-  return {status:result.status,cutoff:result.cutoff,expiresAt:result.expiresAt,
-    streams:result.readings.map(({instrument,state})=>({instrument,state}))};
+  return {status:result.status,cutoff:result.cutoff,expiresAt:result.expiresAt,fixed:result.fixed,
+    streams:result.readings.map(({instrument,state,rejection})=>({instrument,state,...(rejection&&{rejection})}))};
 }
 
 /** The existing weekday harvester omits account-connected following feeds.

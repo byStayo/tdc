@@ -8,11 +8,14 @@ import {MINIMUM_PARTICIPANTS} from "./bluesky.ts";
 import {identities} from "./etf-evidence-reader.ts";
 import {rangeInstant,RANGE_FUNDS,type RangeFund} from "./regular-session-range.ts";
 import {sentisenseResponse} from "./sentisense.ts";
-import {coverageWindow,continuityWindow,readSourceCoverage,readSocialContinuity} from "./sentisense-social.ts";
+import {exchangeSession} from "./exchange-calendar.ts";
+import {coverageWindow,continuityWindow,readSourceCoverage,readSocialContinuity,tradingCoverageWindow} from "./sentisense-social.ts";
 
 // Private sample of ticker-level analytics. No post text, source locations,
 // account names, identifiers or per-post classifications leave the request.
-const method="sentisense-x-etf-breadth-v1";
+const priorMethod="sentisense-x-etf-breadth-v1";
+const sessionMethod="sentisense-x-etf-breadth-v2";
+const method="sentisense-x-etf-breadth-v3";
 const outputs="x-entity-tone-current.json",reservation="x-entity-tone-attempt.json";
 const maximum=20, budgetMs=180_000, dayMs=86_400_000;
 const hash=(obj:unknown)=>createHash("sha256").update(JSON.stringify(obj)).digest("hex");
@@ -24,7 +27,8 @@ const safeTime=(s:unknown):s is string=>typeof s==="string" && rangeInstant(s);
 type Classification="POSITIVE"|"NEUTRAL"|"NEGATIVE";
 type Mention={entityId:string;ticker:string|null;entityType:string|null;sentiment:Classification};
 type Post={id:string;source:string;url:string;published:number;sentiment:Mention[]};
-type Item={who:string;stamp:number;key:string;ref:string;tone:Classification;fund:RangeFund};
+type Item={who:string;stamp:number;key:string;ref:string;tone:Classification;fund:RangeFund;
+  targets?:{fund:RangeFund;tone:Classification}[]};
 type Counts={attributions:number;positive:number;negative:number;neutral:number;balance:number};
 type Sample={fund:RangeFund;state:"checked"|"limited"|"invalid"|"unavailable"|"skipped";daily:Counts|null;fortnight:Counts|null};
 type Options={receive?:typeof sentisenseResponse;clock?:()=>string;pause?:()=>Promise<void>;maxRequests?:number};
@@ -39,6 +43,61 @@ function reference(raw:string){
   if(!link || reserved.has(link[1].toLowerCase()))return null;
   const stamp=Number(BigInt(link[2])>>22n)+1288834974657;
   return {who:link[1].toLowerCase(),stamp,key:link[2]};
+}
+
+// A status about multiple tracked funds is never part of the single-fund result.
+// Each requesting endpoint must supply the same labels for all of its tracked
+// entities, regardless of their order. A document-wide average is never used.
+function multipleMentions(matches:Mention[], requested:RangeFund) {
+  if(matches.length<2 || matches.length>RANGE_FUNDS.length)return null;
+  const labels=new Map<RangeFund,Classification>();
+  for(const m of matches) {
+    const fund=RANGE_FUNDS.find(f=>m.entityId===identities[f][0]);
+    if(!fund || labels.has(fund) || (m.ticker!==null && m.ticker!==fund) ||
+       (m.entityType!==null && m.entityType!=="ETF") ||
+       !["POSITIVE","NEGATIVE","NEUTRAL"].includes(m.sentiment))return null;
+    labels.set(fund,m.sentiment);
+  }
+  const tone=labels.get(requested);
+  if(!tone)return null;
+  return {tone,targets:RANGE_FUNDS.filter(f=>labels.has(f)).map(f=>({fund:f,tone:labels.get(f)!}))};
+}
+
+function partitionByFund(data:Map<RangeFund,Item[]>,states:Map<RangeFund,Sample["state"]>) {
+  const records=new Map<string,Item>(),posts=new Map<string,Item[]>();
+  const single=new Map<RangeFund,Item[]>();
+  const shared=new Map<RangeFund,Item[]>();
+  for(const fund of RANGE_FUNDS){
+    single.set(fund,[]);
+    shared.set(fund,[]);
+  }
+  for(const group of data.values())for(const item of group) {
+    const seen=records.get(item.ref);
+    if(seen && seen.key!==item.key){
+      states.set(seen.fund,"invalid");
+      states.set(item.fund,"invalid");
+    }
+    records.set(item.ref,item);
+    const list=posts.get(item.key)??[];
+    list.push(item);
+    posts.set(item.key,list);
+  }
+  for(const list of posts.values()) {
+    const first=list[0], targets=first.targets;
+    if(list.some(r=>r.ref!==first.ref || r.who!==first.who || r.stamp!==first.stamp ||
+       (targets ? JSON.stringify(targets)!==JSON.stringify(r.targets) :
+        r.targets || r.fund!==first.fund || r.tone!==first.tone))) {
+      for(const r of list)states.set(r.fund,"invalid");
+      continue;
+    }
+    if(!targets)single.get(first.fund)!.push(first);
+    // Count each participating fund once. A missing peer response means the
+    // post is unverified. Do not fill it with another endpoint's assessment.
+    else if(targets.every(t=>list.some(r=>r.fund===t.fund && r.tone===t.tone))) {
+      for(const t of targets)shared.get(t.fund)!.push(list.find(r=>r.fund===t.fund)!);
+    }
+  }
+  return {single,shared};
 }
 
 function parse(body:Buffer,fund:RangeFund,from:string,to:string,received:string){
@@ -62,7 +121,12 @@ function parse(body:Buffer,fund:RangeFund,from:string,to:string,received:string)
     if(Math.floor(post.stamp/1000)!==row.published || post.stamp>Date.parse(received))throw Error("clock");
     if(day(post.stamp)<from || day(post.stamp)>to)continue;
     const matches=row.sentiment.filter(m=>lookup.has(m.entityId)||RANGE_FUNDS.some(f=>m.ticker===f));
-    if(matches.length!==1)continue;
+    if(matches.length>1){
+      const multi=multipleMentions(matches,fund);
+      if(multi)picked.push({...post,ref:row.id,fund,...multi});
+      continue;
+    }
+    if(!matches.length)continue;
     const [entity]=matches;
     if(entity.entityId!==identities[fund][0] || (entity.ticker!==null && entity.ticker!==fund) ||
        (entity.entityType!==null && entity.entityType!=="ETF") ||
@@ -136,37 +200,48 @@ export async function requestXTone(key:string,{receive=sentisenseResponse,clock=
     if(!data.has(fund) || queue.some(q=>q.fund===fund))states.set(fund,stop?"skipped":"limited");
     else states.set(fund,"checked");
   }
-  // Enforce a one-to-one document / status mapping across windows and funds.
-  const ids=new Map<string,Item>();
-  for(const [fund,group] of data){
-    for(const item of group){
-      for(const id of ["record/"+item.ref,"post/"+item.key]){
-        const seen=ids.get(id);
-        if(seen && (seen.fund!==fund || seen.who!==item.who || seen.tone!==item.tone ||
-           seen.key!==item.key || seen.ref!==item.ref)){
-          states.set(fund,"invalid");states.set(seen.fund,"invalid");
-        }
-        ids.set(id,item);
-      }
-    }
-  }
+  const {single,shared}=partitionByFund(data,states);
   const rows:Sample[]=RANGE_FUNDS.map(fund=>{
     const state=states.get(fund)!;
-    const group=state==="checked"?data.get(fund)!:[];
+    const group=state==="checked"?single.get(fund)!:[];
     return {fund,state,daily:breadth(group,current.start,current.end),fortnight:breadth(group,band.start,band.end)};
   });
+  // Same documents, earlier completed trading date when yesterday was a
+  // holiday or weekend. A share can trade for fewer than 390 minutes.
+  const date=tradingCoverageWindow(cutoff);
+  const session=exchangeSession(date.day)!;
+  if (date.start<band.start || date.end>band.end) throw Error("X trading date outside the checked range");
+  const trading={day:date.day,openAt:session.openAt,closeAt:session.closeAt,
+    rows:rows.map(({fund,state})=>{
+      const group=state==="checked"?single.get(fund)!:[];
+      return {fund,allDay:breadth(group,date.start,date.end),
+        regular:breadth(group,Date.parse(session.openAt),Date.parse(session.closeAt)-1)};
+    })};
+  // This is a second cohort, with no pooling across funds or samples.
+  // Remove every handle already attributed to this fund's single-target
+  // window, including those in a suppressed sample.
+  const multiple=rows.every(r=>r.state==="checked") ? RANGE_FUNDS.map(fund=>{
+    const used=new Set(single.get(fund)!.filter(r=>r.stamp>=band.start && r.stamp<=band.end).map(r=>r.who));
+    const group=shared.get(fund)!.filter(r=>!used.has(r.who));
+    return {fund,daily:breadth(group,current.start,current.end),fortnight:breadth(group,band.start,band.end),
+      allDay:breadth(group,date.start,date.end),
+      regular:breadth(group,Date.parse(session.openAt),Date.parse(session.closeAt)-1)};
+  }):null;
   const checkedAt=clock();
   if(!safeTime(checkedAt)||checkedAt<cutoff||Date.parse(checkedAt)>deadline||checkedAt>=current.expiresAt)
     throw Error("Source check exceeded its window");
-  return {method,privateOnly:true,cutoff,day:current.day,expiresAt:current.expiresAt,checkedAt,requests,rows};
+  return {method,privateOnly:true,cutoff,day:current.day,expiresAt:current.expiresAt,checkedAt,requests,rows,trading,multiple};
 }
 
-type Review=Awaited<ReturnType<typeof requestXTone>>;
+type Current=Awaited<ReturnType<typeof requestXTone>>;
+type Review=Omit<Current,"trading"|"multiple"|"method"> & {method:string;trading?: Current["trading"];multiple?:Current["multiple"]};
 export async function readXTone(root:string,at:string){
   const saved=await readResearchReceipt<{data:Review;sha256:string}>(join(root,".editorial",outputs));
   if(!saved || !safeTime(at))return null;
   const v=saved.data;
-  if(!keys(v,"checkedAt,cutoff,day,expiresAt,method,privateOnly,requests,rows")||v.method!==method||v.privateOnly!==true||
+  const base="checkedAt,cutoff,day,expiresAt,method,privateOnly,requests,rows";
+  if(!v || !(v.method===priorMethod && keys(v,base) || v.method===sessionMethod && keys(v,base+",trading") ||
+      v.method===method && keys(v,base.replace("privateOnly","multiple,privateOnly")+",trading")) || v.privateOnly!==true||
      !safeTime(v.cutoff)||!safeTime(v.checkedAt)||v.checkedAt<v.cutoff||v.checkedAt>at||at>=v.expiresAt||
      Date.parse(v.checkedAt)-Date.parse(v.cutoff)>budgetMs||!Number.isInteger(v.requests)||v.requests<1||
      v.requests>maximum||saved.sha256!==hash(v))return null;
@@ -176,6 +251,32 @@ export async function readXTone(root:string,at:string){
        !["checked","limited","invalid","unavailable","skipped"].includes(r.state)||
        (r.state!=="checked"&&(r.daily!==null||r.fortnight!==null))||!checked(r.daily)||!checked(r.fortnight)||
        (r.daily?.attributions??0)>(r.fortnight?.attributions??0)))return null;
+  if(v.method===method || v.method===sessionMethod){
+    const prior=tradingCoverageWindow(v.cutoff);
+    const session=exchangeSession(prior.day)!;
+    const t=v.trading;
+    if(!t || !keys(t,"closeAt,day,openAt,rows")||t.day!==prior.day||t.closeAt!==session.closeAt||
+       t.openAt!==session.openAt||!Array.isArray(t.rows)||t.rows.length!==v.rows.length||
+       t.rows.some((r,i)=>{
+         const base=v.rows[i];
+         return !keys(r,"allDay,fund,regular")||r.fund!==base.fund||!checked(r.allDay)||!checked(r.regular)||
+           (r.regular?.attributions??0)>(r.allDay?.attributions??0)||
+           (r.allDay?.attributions??0)>(base.fortnight?.attributions??0)||
+           (v.day===t.day && hash(r.allDay)!==hash(base.daily));
+       }))return null;
+  }
+  if(v.method===method){
+    const m=v.multiple;
+    if(!v.rows.every(row=>row.state==="checked")) {
+      if(m!==null)return null;
+    } else if(!Array.isArray(m) || m.length!==v.rows.length || m.some((r,i)=>
+      !keys(r,"allDay,daily,fortnight,fund,regular") || r.fund!==v.rows[i].fund ||
+      !checked(r.daily) || !checked(r.fortnight) || !checked(r.allDay) || !checked(r.regular) ||
+      (r.regular?.attributions??0)>(r.allDay?.attributions??0) ||
+      Math.max(r.daily?.attributions??0,r.allDay?.attributions??0)>(r.fortnight?.attributions??0) ||
+      (r.fortnight?.attributions??0)+(v.rows[i].fortnight?.attributions??0)>v.requests*199 ||
+      (v.day===v.trading!.day && hash(r.allDay)!==hash(r.daily))))return null;
+  }
   return v;
 }
 
@@ -208,6 +309,12 @@ export async function xToneDelivery(root:string,asOf:string){
   const result=await readXTone(root,asOf);
   if(!result)return null;
   const period=continuityWindow(result.cutoff);
-  return {method,from:period.recent,through:period.day,checkedAt:result.checkedAt,expiresAt:period.expiresAt,
+  const trading=result.trading;
+  return {method:result.method,from:period.recent,through:period.day,checkedAt:result.checkedAt,expiresAt:period.expiresAt,
+    multiple:result.multiple?.map(({fund,daily,fortnight,allDay,regular})=>({
+      fund,daily:!!daily,fortnight:!!fortnight,allDay:!!allDay,regular:!!regular
+    })),
+    trading:trading && {day:trading.day,openAt:trading.openAt,closeAt:trading.closeAt,
+      rows:trading.rows.map(({fund,allDay,regular})=>({fund,allDay:!!allDay,regular:!!regular}))},
     rows:result.rows.map(({fund,state,daily,fortnight})=>({fund,state,daily:!!daily,fortnight:!!fortnight}))};
 }

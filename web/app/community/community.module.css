@@ -28,12 +28,17 @@
 .sources { display: flex; gap: 8px; margin-top: 22px; flex-wrap: wrap; }
 .sources button { flex: 1 0 auto; padding: 0 12px; border: 1px solid var(--border); border-radius: var(--control-radius); background-color: var(--panel-raised); }
 .sources button[aria-pressed="true"] { color: var(--accent); background: var(--accent-tint); border-color: currentColor; }
-.frame, .failure { position: relative; margin-top: 20px; }
+.frame, .failure { position: relative; margin-top: 12px; }
 .frame iframe { display: block; border: 0; width: 100%; }
 .frame iframe[aria-hidden="true"] { opacity: 0; pointer-events: none; }
 .frame p { position: absolute; inset: 0; display: grid; place-items: center; color: var(--text-muted); }
-.caption { border-top: 1px solid var(--border-subtle); font-size: 13px; }
-.caption button { margin-top: 8px; background: transparent; border: 0; color: var(--accent); padding: 0; }
+.caption {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px;
+  border-bottom: 1px solid var(--border-subtle); padding-block: 12px;
+  font-size: 13px;
+}
+.caption p { flex: 1 1 200px; margin: 0; }
+.caption button { flex: none; background: transparent; border: 0; color: var(--accent); padding: 0; }
 .outro { margin: 28px 0 0; border-top: 1px solid var(--border); padding-top: 14px; display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; align-items: center; }
 .outro p { margin: 0; max-width: 68ch; font-size: 14px; }
 .outro a:hover, .caption button:hover { text-decoration: underline; text-underline-offset: 4px; }

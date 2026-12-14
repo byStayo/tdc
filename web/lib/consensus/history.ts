@@ -65,7 +65,7 @@ import {iwmEarningsId,iwmEarningsDailyInput,iwmEarningsWindow} from "./iwm-earni
 import {DEALER_OUTLOOK,validateDealerOutlook} from "./dealer-auction-outlook.ts";
 import {BUYBACK_ID,validateBuyback} from "./treasury-buybacks.ts";
 import {JGB_ID,validateJapanLongBonds} from "./japan-long-bonds.ts";
-import {MARGIN_ID, validateIssuerMargin} from "./issuer-margin.ts";
+import {hasEarningsComparison, validateIssuerMargin} from "./issuer-margin.ts";
 import {isFundReport,validateFundReports} from "./fund-reports.ts";
 import { etfEvidence, validateEtfEvidence } from "./etf-evidence.ts";
 import { RETAIL_AUCTION_ID, validateRetailAuction } from "./treasury-retail.ts";
@@ -774,7 +774,7 @@ export async function verifyCollectedSources(root: string, snapshot: Snapshot) {
     validateJapanLongBonds(snapshot.signals,snapshot.issuedAt);
     await verifyJapanOriginals(root,snapshot.signals,snapshot.cutoff);
   }
-  if (snapshot.signals.some(s=>s.id===MARGIN_ID)) {
+  if (snapshot.signals.some(hasEarningsComparison)) {
     const {verifyIssuerMargin}=await import("./issuer-margin-source.ts");
     validateIssuerMargin(snapshot.signals,snapshot.issuedAt);
     await verifyIssuerMargin(root,snapshot.signals,snapshot.cutoff);

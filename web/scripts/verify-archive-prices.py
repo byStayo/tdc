@@ -97,7 +97,7 @@ def direction(rows, window, cash):
     return (exit_value > opening) - (exit_value < opening)
 
 
-def checks(fund, proof, preview, chosen):
+def source_tapes(fund, proof, preview, chosen):
     cash = SOURCE["actions"](fund, proof, chosen)
     original = owner_bytes(PRIVATE / f"private-firstrate/captures/{END}/issuer-{fund}.bin")
     assert {e["session"]: D(str(e["amount"])) for e in issuer_cash(fund, original, "2026-01-01")["cash"]
@@ -111,6 +111,11 @@ def checks(fund, proof, preview, chosen):
         a.append({**old_kibot(fund, split), **SOURCE["kibot"](fund, basis, proof[pin], chosen)})
         b.append({**old_daily(fund, preview, split), **SOURCE["daily"](fund, preview, proof, chosen, split)})
     assert all(list(tape) == DATES for tape in a+b)
+    return a, b, cash
+
+
+def checks(fund, proof, preview, chosen):
+    a, b, cash = source_tapes(fund, proof, preview, chosen)
     invalid = set()
     verified = 0
     for i, day in enumerate(DATES):

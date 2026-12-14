@@ -15,6 +15,7 @@ import { exchangeCalendarVersion, exchangeSession, REVIEWED_EXCHANGE_THROUGH, av
 import { verifyPublicationTree } from "../lib/consensus/history.ts";
 import { planCandidate } from "../lib/consensus/learning.ts";
 import { assertCommittedReservations, MINIMUM_TEST_LABELS, PROSPECTIVE_MINIMUM, readReservations } from "../lib/consensus/learning-audit.ts";
+import { preserveMarketParquetSample } from "../lib/consensus/marketparquet-sample-snapshots.ts";
 import { marketParquetHoldouts } from "../lib/consensus/marketparquet-learning.ts";
 import { ETF_SYMBOLS, MARKETPARQUET_SOURCE, marketParquetEvidence, marketParquetIssuerFingerprints, matchesMarketParquetReview, reviewedMarketParquetDays, type MarketParquetDay } from "../lib/consensus/marketparquet.ts";
 import { MARKETPARQUET_AGGREGATE_FILE, validateMarketParquetAggregate } from "../lib/consensus/marketparquet-aggregate.ts";
@@ -199,6 +200,7 @@ try {
     edition: current.id, through: bars.at(-1)!.session, scoringPolicy: policy,
     minimumTestLabels: MINIMUM_TEST_LABELS,
     missingCompletedSessions: missingSessions.length, multiSessionReviewedThrough, cohorts, families };
+  if (!licensed && old) await preserveMarketParquetSample(directory);
   await durableJSON(ledgerPath, { schemaVersion: 1, capturedAt, expectedSessions: licensed ? completed : undefined, bars: captured,
     distributions: incoming.distributions, ...(licensed ? { licensedCapture: incoming.licensedCapture } : {}) } satisfies Ledger);
   const evaluation = { ...report, evaluatedAt, missingSessions, unreviewedEarlyCloses, outcomes, availability, trainingPerformed,

@@ -1,3 +1,4 @@
+import { saveClosingCheck, readClosingCheck } from "../lib/consensus/closing-checks.ts";
 import { seedReleaseBook } from "./publisher-fixture.ts";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
@@ -232,6 +233,25 @@ test("a dated raw-source directory settles with the canonical pre-open receipt a
     const report = await verifiedPrivateSession(root, [savedEdition], target, savedEdition.engineVersion, at);
     const settled = report.funds.filter(fund => fund.status === "resolved");
     assert.deepEqual(settled.map(fund => [fund.instrument, fund.actualDirection, fund.returnPct]), [["QQQ", "up", row.returnPct]]);
+    const archive = await readFile(join(root, "public/consensus", savedEdition.id + ".json"));
+    const check = (bytes = archive, asOf = new Date().toISOString(), observed = result.preopenObservedAt) =>
+      readClosingCheck(root, target, savedEdition.id, observed, bytes, asOf);
+    assert.equal(await check(), undefined);
+    const stamp = await saveClosingCheck(root, target, savedEdition.id);
+    assert.deepEqual(stamp.verified, ["QQQ"]);
+    assert.deepEqual(stamp.eligible, settled[0].inputEligible ? ["QQQ"] : []);
+    assert.deepEqual(await check(), stamp);
+    assert.equal(await check(Buffer.from("wrong issue")), "review");
+    assert.equal(await check(archive, result.preopenObservedAt), "review");
+    assert.equal(await check(archive, stamp.checkedAt, stamp.checkedAt), "review");
+    const receiptFile = join(root, ".consensus/private-research/closing-checks", target + ".json");
+    const receipt = await readFile(receiptFile, "utf8");
+    assert.equal((await stat(receiptFile)).mode & 0o777, 0o600);
+    assert.doesNotMatch(receipt, /returnPct|asIssuedCall|actualDirection|probability|proofDigest|source|openAt/);
+    await writeFile(receiptFile, receipt.replace(/QQQ/g, "TLT"));
+    assert.equal(await check(), "review");
+    await writeFile(receiptFile, receipt);
+    assert.deepEqual(await check(), stamp);
     const counted = summarizePrivateSessions([report, structuredClone(report)], first);
     assert.equal(counted.through, target); assert.equal(counted.selected, 1);
     assert.deepEqual(counted.selections, [{ session: target, edition: savedEdition.id, instrument: "QQQ", inputEligible: settled[0].inputEligible }]);
@@ -251,6 +271,8 @@ test("a dated raw-source directory settles with the canonical pre-open receipt a
     }
     const filename = join(dir, "QQQ.json");
     await durableJSON(filename, { ...row, returnPct: -3 });
+    assert.equal(await check(), "review");
+    await assert.rejects(saveClosingCheck(root, target, savedEdition.id), /reviewed prices/);
     await assert.rejects(verifiedPrivateSession(root, [savedEdition], target, savedEdition.engineVersion, at), /reviewed prices/);
     await durableJSON(filename, { ...row, retrospective: true });
     const historical = await verifiedPrivateSession(root, [savedEdition], target, savedEdition.engineVersion, at);

@@ -34,6 +34,22 @@ The private board keeps each date and its checked source names in a separate tab
 
 The December 13 check matched all five [December 11 source distributions](https://sentisense.ai/docs/api/metrics/). SPY, QQQ and IWM each had X, Reddit and YouTube. DIA had Reddit. TLT had Reddit and YouTube. Only three funds passed the December 12 check. An independent two-day read included a December 11 mention point and no December 12 point for both IWM and TLT. Neither check establishes direct account access or the number of contributors.
 
+### Comparing the same maximum number of messages
+
+The existing weekday collector and `npm run editorial:feeds -- --free-only` now use each provider page for both the ordinary windows and this comparison. Run `npm run consensus:stocktwits-sample -- --collect` only for a separate comparison without an ordinary collection. It visits all five streams in turn. Each stops at 480 messages, the preceding seven-day boundary or the observed end of its history. The date ranges can differ across funds. The ordinary digest keeps its one-hour, 24-hour and 120-message observations. The two windows close independently. Later pages used for the other window never extend a completed sample. On busy days the comparison can finish while a 24-hour window is still incomplete. See the individual window flags before using an aggregate.
+
+Both commands share a 65-minute wait between starts. The 210-second visit allows at most 100 requests across all funds. Any unfinished stream prevents the new comparison. Only a complete visit can replace the private sample, which expires 24 hours after cutoff. No author IDs or text are written. Discussion, self-tags and language comparisons each have their own minimum of ten people. A missing result must stay missing. `npm run consensus:stocktwits-sample` checks the current file without making a request. The [owner board](../.consensus/private-research/study-progress.html#discussion-sample) displays its age and coverage. Author tags cannot stand in for independent interpretation labels.
+
+### Private position and target comparison
+
+The next complete fixed sample also runs `stocktwits-language-comparison-v1`. Inspect it without network traffic using `npm run consensus:stocktwits-sample`. The reference is an author's own tag. A match is neither an independent annotation nor evidence of a correct market forecast.
+
+* Start with one most recent original per author across the five complete feeds. Reject duplicate IDs, remove copied language across authors and use the current tag only after classification. An untagged latest original cannot borrow a tag from another post.
+* Compare the frozen strict parser with the union of explicit claims, outlooks and unambiguous named exposures or stated numerical moves. A price comparison requires both levels in the original. Conflicting evidence suppresses the result. A holding describes exposure and is never itself a prediction.
+* Separately estimate the native tag. Use the direct reading first, then a clear fund tone. If both abstain, accept only unopposed financial or general language. A mixed result ends the search. Compare the broad estimate with financial language on exactly the same authors, including their majority baseline.
+* Report the full sample and, only if all five feeds include the entire most recent hour, that hour's subset of the same people. Overlapping full samples cannot be added together. Every comparison and shared subset requires at least ten participants to display a score. The ordinary daily reading must meet its own coverage rules.
+* Only current private aggregate counters survive. Expire them after 24 hours. No author tags, text, identifiers, market labels, public signals or training data are created by this comparison.
+
 ### Check for repeated coverage
 
 The scheduled run also checks two consecutive, non-overlapping 14-day New York windows ending yesterday. The separate `--continuity` option runs this part alone with the existing access. The reservation limits it to one attempt per completed day, ten reads and 135 seconds. When the daily collection encounters an access or quota refusal the second check stands down. A saved result must pass its digest, window and expiry checks before the board shows it.
@@ -42,7 +58,7 @@ The December 13 check found both windows populated for Reddit on all five funds,
 
 ### Current X assessments by ETF
 
-`npm run consensus:collect-sentisense-social-private -- --x-tone` checks all five ETFs through the [SentiSense Documents API](https://sentisense.ai/docs/api/documents/). The weekday script includes this on configured access. No direct X credential, X credits or model call are involved. Run `npm run consensus:check-x-tone` to read the unexpired owner-only output. The following digest and private study board receive availability flags only. Their direct X and Instagram account states remain independent.
+`npm run consensus:collect-sentisense-social-private -- --x-tone` checks all five ETFs through the [SentiSense Documents API](https://sentisense.ai/docs/api/documents/). The weekday script includes this on configured access. No direct X credential, X credits or model call are involved. Run `npm run consensus:check-x-tone` to read the unexpired owner-only output. The owner’s on-demand digest reads unexpired aggregates. The static study board receives availability flags only. Their direct X and Instagram account states remain independent.
 
 Use the last completed New York calendar day and the 14 calendar days through that date. Fetch UTC date ranges and then select the exact New York boundaries in memory. The reader gives each fund a turn before splitting capped responses into non-overlapping date ranges. A still-capped day, budget exhaustion, transport failure or changed schema suppresses the affected comparison. The collection stops on a provider refusal. Limit each attempt to 20 requests and three minutes with one reservation per completed day.
 
@@ -50,15 +66,50 @@ Check HTTPS attribution to a named X status and compare its [timestamp](https://
 
 Under the [API terms](https://sentisense.ai/agreement/api-terms/) use the source field only to check attribution. Never fetch the referenced post or infer its text. Discard identifiers and individual labels in memory. The owner-only current file is replaced in place and cannot be read through the digest, board or command after the earlier of the next New York midnight and 24 hours from the end of the latest day. No public community aggregate, direct X account, classifier benchmark, training row or vote is created by this check.
 
+### Separate multi-fund X check
+
+The third private X reader uses the [per-entity sentiment entries](https://sentisense.ai/docs/api/documents/) in the existing five deliveries. No extra request is required. For a post naming more than one tracked fund, require that every named fund's document response contains the same X status, timestamp, attribution, document key and set of fund-specific labels. The provider's overall document average is irrelevant. A missing counterpart excludes that post. A conflict, incomplete request or capped stream blocks the multi-fund check.
+
+Count each fund separately. In the multi-fund group, discard handles already seen in the same fund's single-target group during the full fortnight. Apply the ten-handle floor to each remaining period independently. Two small groups cannot qualify in combination. One participant may discuss several funds, so their counts cannot be summed to estimate market participation. The ordinary single-fund sample and its earlier receipts stay separate.
+
+Use `npm run consensus:check-x-tone` or `npm run editorial:digest` while the current results are available. The static study board contains availability only. Older versions have no multi-fund sample. Private use and expiry follow the single-target rule. This cannot promote the social family.
+
+## Independent check of the Community Archive export
+
+Run `npm run consensus:check-community-archive` to verify only the current export metadata. It uses `uv` with Python 3.11 or later and PyArrow 26.0.1. To reuse an existing interpreter on this Mac, set `UV_PYTHON=/opt/homebrew/bin/python3`. The opt-in `-- --measure` argument reads the entire current tweet file, up to 3 GB of traffic. Keep it out of the weekday job. A manifest check is sufficient unless the coverage or population has materially changed.
+
+The [export documentation](https://www.community-archive.org/docs) describes daily opt-out checks. The reader checks eligible authors, current publication status, schema, cutoff, byte ranges, row total and whole-file checksum. It reads the current pointer and consent state again before reporting. A mismatch discards the result. No tweet file is written to disk. The export includes material surrounding donors' messages. Only authors on the current list with their own uploaded originals may contribute.
+
+The private result counts distinct authors after excluding replies, reposts, quotes, ambiguous tickers, multi-fund posts and copied wording. Use the latest matching post per author in each window. The final day and 30 days end at the consent timestamp. Suppress any group below ten independent authors. Explicit calls and index aliases have their own thresholds. A qualifying count only shows sample availability. It does not establish account access, representativeness, independent human labels or permission to publish text or train a model.
+
+On December 14, 2026, the SHA-256 check passed for all 27,754,203 rows. No direct ETF cashtag met the minimum in any window. Only SPY with index aliases reached it over the entire archive. The explicit-direction subgroup stayed below the minimum. This source cannot fill the daily digest. It added no posts to storage, benchmark labels, forecasts or votes.
+
+Carvalho, F. (2024). [Community Archive](https://www.community-archive.org) [Data set]. Accessed December 14, 2026.
+
 ## Stocktwits private coverage
 
 `npm run editorial:feeds -- --free-only` includes a separate Stocktwits source. The normal following digest includes it. The existing weekday harvester checks this public API in parallel with other evidence, without loading the account configuration, using X credits, or overwriting the following digest. Public-only preparation omits private social checks. The [official public MCP](https://github.com/stocktwits/stocktwits-mcp/blob/main/src/index.ts) documents a 30-row limit on the developer API. The [service terms](https://stocktwits.com/terms) govern use. Keep this as a private, current-only text check. Use no login or paid endpoint. No redistribution, training or live call is enabled by this integration.
 
-Each visit checks the five US ETF listings and follows the provider's decreasing page cursor in rounds until it reaches 24 hours, the end of a stream or a shared budget of 100 attempts for 65 minutes. Each active stream gets one request per round. After quieter streams finish, busier streams can use the remaining attempts. A failed request also spends an attempt. Five equally busy streams still get 20 pages each. Each request has 35 seconds and the whole visit has 210 seconds. Access and rate-limit responses stop further requests. A page cap is explicitly partial. A timeout, changed listing or duplicated cursor suppresses that fund.
+Each visit checks the five US ETF listings and follows the provider's decreasing page cursor in rounds until the requested windows are complete, the stream ends, or the shared budget of 100 attempts for 65 minutes is exhausted. For the ordinary feed, a full day ends at 24 hours. The parallel comparison stops at 480 messages or seven days. Each active stream gets one request per round. After quieter streams finish, busier streams can use the remaining attempts. A failed request also spends an attempt. Five equally busy streams still get 20 pages each. Each request has 35 seconds and the whole visit has 210 seconds. Access and rate-limit responses stop further requests. A page cap is explicitly partial. A timeout, changed listing or duplicated cursor suppresses that fund.
+
+The cursor and the raw 120 and 480 message limits follow descending message IDs. The feed can timestamp consecutive IDs a second out of order. The collector accepts that one second only within the same collection, hour, day and week boundaries. It checks against the oldest timestamp seen, so a series of small steps cannot compound. Participants are counted from their latest eligible timestamp, with the higher ID breaking a tie. The private reading reports only the number of affected pages in `normalizedPages`. Larger reversals or crossings suppress the affected reading. A completed sample stays independent of a later failed page.
 
 Exclude reshares, replies, discussions, cross-fund mentions, ambiguous labels and copied bodies. Keep one latest eligible post per author per ETF. Unknown sentiment stays unknown. The text parser runs without seeing the native tag. Ten eligible authors are required to show a text breakdown, and a separate ten tagged authors are required for a tag comparison. Author-applied labels can reveal mistakes but cannot replace independent review.
 
 Only the current private summaries go to `.editorial/stocktwits-current.json` and `.editorial/following-digest.json`. The board drops delivery details at expiry. No post text, identity, symbol-stream prices or links enter the reports. An active sample does not confer access to X or Instagram.
+
+### Reading current discussions across funds
+
+From `web`, run `npm run --silent editorial:digest` on the publisher. The reader takes the existing digest lock and opens current private summaries only. It makes no network calls, reads no credentials and cannot spend X credits. Read the output in Terminal. Do not redirect it to a file, the public site or a job log. Each section keeps its own original cutoff and expiry. When the earliest one expires, reread the report. A more recent weekday collection of newsletter and Stocktwits data can still be current after a previous manual digest expires.
+
+- `accounts` reports the direct X and Meta access checks separately from third-party delivery. `nativeX` and `nativeInstagram` report successful samples with the source caps. Below ten authors a fund has no breakdown. Neither account is required for the free sources.
+- `sentisenseX` uses the independent X entity check. Daily and 14-day results use completed New York dates. These are provider-assigned sentiment and cannot substitute for a direct read.
+- `newsletters` lists how many of the most recent articles fit the four-day RSS window at collection. A zero is a successful read. A missing count means the source could not be checked.
+- `stocktwits` checks each ETF separately. `hour` and `day` end at the same cutoff. `recent` reads up to the first 120 messages in descending ID order and excludes messages seven days old or older. Repeated and excluded messages use slots. The window ends at the depth limit, the age boundary or the provider's confirmed end. It can span different periods for different funds. Never combine the three windows or treat the recent sample as a day's total.
+- A null window was incomplete. A null summary is below ten unique eligible authors. The reader checks the day's participant, text, tone and self-tag totals against the existing daily result. The hourly sample can qualify when a busy feed has a verified hour but hit the shared page limit before reaching the previous day. A broken cursor or bad listing disqualifies the affected stream. A bad continuation past the proven day affects only the recent sample.
+- `explicit` counts explicit stances. `tone` includes descriptions of moves that may already have occurred. `tags` is the split of native author tags and `direct` is the separate direct-claim check. Each of the latter two groups independently requires at least ten authors. Neither independent human labels nor forecast outcomes are inferred.
+
+Both collectors give the original 24-hour pass first priority. Only when all five days finish does the reader use spare requests to reach the fixed depth for quieter funds. At most four additional pages per fund share the original aggregate 100-attempt budget, 210-second deadline and 65-minute reservation. A refusal stops further calls. Original pages, identities, timestamps of individual posts and text stay in memory only. The private study board keeps window availability and expiry, without sentiment counts or directions.
 
 ### Check text against author tags
 

@@ -3,10 +3,13 @@ import { mkdtemp, readFile, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { checkSocialTone, socialStatus } from "../lib/consensus/private-social-status.ts";
+import { currentFixedSample, currentStockDiscussion } from "../lib/consensus/stocktwits-reader.ts";
+import { currentDigest } from "../lib/consensus/current-digest.ts";
+import { renderFixedCoverage } from "../lib/consensus/private-study-board.ts";
+import { checkFixedTone, checkSocialTone, socialStatus } from "../lib/consensus/private-social-status.ts";
 import { acquirePublicationLock } from "../lib/publication-lock.ts";
 import { durableJSON } from "../lib/publication-storage.ts";
-import { collectStocktwits, privateStocktwits, weekdayStocktwits } from "../lib/consensus/stocktwits.ts";
+import { collectStocktwits, collectStocktwitsVisit, collectStocktwitsSample, privateStocktwitsSample, privateStocktwits, weekdayStocktwits } from "../lib/consensus/stocktwits.ts";
 
 const funds=[["SPY",7271,"NYSEArca"],["QQQ",9581,"NASDAQ"],["IWM",5930,"NYSEArca"],
   ["DIA",4979,"NYSEArca"],["TLT",7428,"NASDAQ"]] as const;
@@ -627,4 +630,415 @@ test("weekday newsletters and Stocktwits share one lock, preserve competing runs
   assert.equal(half.stocktwits.status,"ok");
   assert.deepEqual(JSON.parse(await readFile(digest,"utf8")),{unchanged:true});
   assert.ok(JSON.parse(await readFile(lock,"utf8")).releasedAt);
+});
+
+test("fixed depth uses only remaining pages after the complete day and never extends a day backward",async()=>{
+  const requested:string[]=[];
+  const report=await collectStocktwits(cutoff,async url=>{
+    const prior=new URL(String(url)).searchParams.get("max");
+    const i=prior?810001-Number(prior):0;
+    const page=fixture(url,30,i,true);
+    requested.push(page.symbol.symbol);
+    for(const [n,row] of page.messages.entries()){
+      const j=i+n;
+      row.created_at=tick(j<8 ? j : 86400+j);
+      if(j===119)row.discussion={};
+    }
+    return response(page);
+  });
+  assert.equal(report.attempts,20);
+  assert.deepEqual(requested,Array.from({length:4},()=>funds.map(([f])=>f)).flat());
+  assert.equal(report.status,"ok");
+  for(const [i,r] of report.readings.entries()){
+    assert.equal(r.pages,1);
+    assert.equal(r.participants,8);
+    const detail=report.discussion.rows[i];
+    assert.equal(detail.fund,r.instrument);
+    assert.deepEqual(detail.hour,{summary:null});
+    assert.deepEqual(detail.day,{summary:null});
+    assert.equal(detail.recent?.stop,"depth");
+    assert.equal(detail.recent?.summary?.people,119);
+    assert.deepEqual(detail.recent?.summary?.tags,{upward:60,downward:59});
+  }
+  assert.doesNotMatch(JSON.stringify(report.discussion),/private-name|81000|94000|Example|will rise|https?:/);
+});
+
+test("depth cannot qualify with excluded or post-cutoff records and the one-week boundary is exclusive",async()=>{
+  const report=await collectStocktwits(cutoff,async url=>{
+    const d=fixture(url,30,0,true);
+    for (const [j,row] of d.messages.entries())row.created_at=tick(j<3?j-3:j<12?j:7*86400+j-12);
+    return response(d);
+  });
+  assert.equal(report.attempts,5);
+  assert.ok(report.discussion.rows.every(r=>r.recent?.stop==="week" && r.recent.summary===null));
+});
+
+test("a missing or malformed continuation cannot spoil a previously completed day",async()=>{
+  for(const failure of ["rate","bad","cursor","access"]){
+    const result=await collectStocktwits(cutoff,async url=>{
+      const second=new URL(String(url)).searchParams.has("max");
+      if(second && (failure==="access"||failure==="rate"))
+        return new Response(null,{status:failure==="access"?403:429});
+      const d=fixture(url,20,second ? (failure==="cursor"?19:20) : 0,!second);
+      for (const [n,row] of d.messages.entries()){
+        row.created_at=tick(second?100000+n:n<12?n:90000+n);
+        if(second && failure==="bad")row.user.id=-1;
+      }
+      return response(d);
+    });
+    assert.equal(result.status,"ok");
+    assert.equal(result.attempts,["access","rate"].includes(failure)?6:10);
+    assert.ok(result.readings.every(r=>r.complete && r.participants===12 && r.pages===1));
+    assert.ok(result.discussion.rows.every(r=>r.day?.summary?.people===12 && !r.recent));
+  }
+});
+
+test("a busy ticker can cover the last hour while the day stays incomplete",async()=>{
+  const result=await collectStocktwits(cutoff,async url=>{
+    const prior=new URL(String(url)).searchParams.get("max");
+    const i=prior?810001-Number(prior):0;
+    const d=fixture(url,12,i,true);
+    for(const [j,row] of d.messages.entries()){
+      row.created_at=tick((i+j)*60);
+      if(i+j>=9)row.entities.sentiment=null;
+    }
+    return response(d);
+  });
+  assert.equal(result.attempts,100);
+  assert.equal(result.status,"partial");
+  for(const row of result.discussion.rows){
+    assert.equal(row.hour?.summary?.people,60);
+    assert.equal(row.hour?.summary?.tags,null);
+    assert.equal(row.day,null);
+    assert.equal(row.recent?.summary?.people,120);
+  }
+});
+
+test("a malformed page withholds the affected stream even after it reached the short window",async()=>{
+  const result=await collectStocktwits(cutoff,async url=>{
+    const second=new URL(String(url)).searchParams.has("max");
+    const d=fixture(url,12,second?12:0,!second);
+    d.messages[11].created_at=tick(3600);
+    return response(d);
+  });
+  assert.ok(result.discussion.rows.every(r=>!r.day && !r.hour && !r.recent));
+});
+
+test("each fund reaches a separate fixed boundary, counting even copied or excluded messages", async () => {
+  const offsets = new Map<string, number>();
+  const sample = await collectStocktwitsSample(cutoff, async url => {
+    const source = fixture(url, 1).symbol;
+    const index = funds.findIndex(([fund]) => fund === source.symbol);
+    const start = offsets.get(source.symbol) || 0;
+    offsets.set(source.symbol, start + 30);
+    const page = fixture(url, 30, start, index !== 4);
+    for (const [i, r] of page.messages.entries()) {
+      const n = i + start;
+      r.id += 10000 * index;
+      r.user.id += 10000 * index;
+      if (index === 1 && n >= 19) r.created_at = tick(604800 + n - 19);
+      if (index === 2 && n >= 9) r.created_at = tick(604800 + n - 9);
+      if (index === 3 && n >= 20) r.created_at = tick(86400 + n);
+      if (index === 0 && !n) r.created_at = tick(-1);
+      if (n >= 20 && n !== 480 && n !== 481) r.discussion = {};
+    }
+    page.cursor.max = page.messages.at(-1)!.id;
+    return response(page);
+  });
+  assert.equal(sample.status, "ok");
+  assert.equal(sample.attempts, 36);
+  assert.deepEqual(sample.rows.map(r => r.stop), ["depth", "week", "week", "depth", "end"]);
+  assert.deepEqual(sample.readings.map(r => r.withinWindow), [480, 19, 9, 480, 30]);
+  assert.deepEqual(sample.rows.map(r => r.summary?.people), [20, 19, undefined, 20, 20]);
+  assert.ok(currentFixedSample(sample, cutoff));
+  assert.doesNotMatch(JSON.stringify(sample), /private-name|81000|94000|Example|will rise|https?:/);
+  assert.equal(currentFixedSample(sample, sample.expiresAt), null);
+  for (const tamper of [
+    {attempts: 100}, {maxAgeDays: 8}, {privateOnly: false}, {size: 120},
+    {rows: [...sample.rows].reverse()}, {readings: sample.readings.slice(1)},
+  ]) assert.equal(currentFixedSample({...sample, ...tamper}, cutoff), null);
+  for (const mutate of [
+    (s: typeof sample) => { s.rows[0].stop = "end"; },
+    (s: typeof sample) => { s.readings[0].withinWindow = 479; },
+    (s: typeof sample) => { s.rows[0].summary!.people--; },
+    (s: typeof sample) => { s.rows[1].summary!.tags!.upward++; s.rows[1].summary!.tags!.downward--; },
+    (s: typeof sample) => { Object.assign(s.rows[0], {raw: "arbitrary"}); },
+  ]) {
+    const changed: typeof sample = structuredClone(sample);
+    mutate(changed);
+    assert.equal(currentFixedSample(changed, cutoff), null);
+  }
+});
+
+test("independent fixed sample and day share one lock and one cooldown without replacing one another", async t => {
+  const root=await mkdtemp(join(tmpdir(),"tdc-depth-"));
+  t.after(()=>rm(root,{recursive:true,force:true}));
+  const folder=join(root,".editorial");
+  const daily = join(folder, "stocktwits-current.json");
+  await durableJSON(daily, {prior:true});
+  const prior = await readFile(daily);
+  let calls = 0;
+  const loader: typeof fetch = async url => {
+    const i = calls++;
+    const page = fixture(url, 20, 30);
+    for (const r of page.messages) { r.user.id += i * 100; r.id += i * 100; }
+    return response(page);
+  };
+  const release = await acquirePublicationLock(root, "other", "following-digest.lock");
+  try { await assert.rejects(privateStocktwitsSample(root, loader), /busy/); }
+  finally { await release(); }
+  assert.equal(calls, 0);
+  const status = await privateStocktwitsSample(root, loader);
+  assert.equal(status.status, "ok");
+  assert.equal((await privateStocktwits(folder,cutoff)).status, "cooldown");
+  assert.equal((await privateStocktwitsSample(root,loader)).status, "cooldown");
+  assert.equal(calls, 5);
+  assert.deepEqual(await readFile(daily), prior);
+  const sample = join(folder, "stocktwits-sample.json");
+  assert.equal((await stat(sample)).mode & 0o777, 0o600);
+  const tone = await checkFixedTone(root);
+  assert.ok(tone);
+  assert.ok(tone.acrossFunds && typeof tone.acrossFunds !== "string");
+  assert.equal(tone.acrossFunds.tagged, 100);
+  assert.equal(await checkSocialTone(root), null);
+  const active = new Date().toISOString();
+  const digest = await currentDigest(root, active);
+  assert.equal(digest.stocktwits,null);
+  assert.equal(digest.recentSample?.rows.length,5);
+  assert.equal(digest.firstExpiry,tone.expiresAt);
+  const html = renderFixedCoverage((await socialStatus(root,active)).fixed);
+  assert.match(html,/Same message limit/);
+  assert.doesNotMatch(html,/upward|downward|private-name|will rise|\.json|Example/);
+  assert.equal(await checkFixedTone(root,tone.expiresAt),null);
+  assert.equal((await currentDigest(root,tone.expiresAt)).recentSample,null);
+  assert.equal((await socialStatus(root,tone.expiresAt)).fixed,null);
+});
+
+test("an interrupted visit cannot replace the last complete bounded comparison or retry after a rate limit", async t=>{
+  const root=await mkdtemp(join(tmpdir(),"tdc-fixed-limit-"));
+  t.after(()=>rm(root,{recursive:true,force:true}));
+  const path=join(root,".editorial","stocktwits-sample.json");
+  await durableJSON(path,{prior:true});
+  let calls=0;
+  const result=await privateStocktwitsSample(root,async url=>
+    ++calls===3 ? new Response(null,{status:429}) : response(fixture(url,22)));
+  assert.equal(result.status,"incomplete");
+  assert.equal(calls,3);
+  assert.deepEqual(JSON.parse(await readFile(path,"utf8")),{prior:true});
+  assert.equal((await privateStocktwitsSample(root)).status,"cooldown");
+});
+
+function sharedStream(spacing:number[], stopAfter=Infinity) {
+  const offsets=new Map<string,number>();
+  const calls=new Set<string>();
+  const load=async(url:Parameters<typeof fetch>[0])=>{
+    const link=String(url);
+    assert.ok(!calls.has(link),"same provider page fetched twice");
+    calls.add(link);
+    if(calls.size>stopAfter)return new Response(null,{status:429});
+    const ticker=fixture(url,1).symbol.symbol;
+    const index=funds.findIndex(row=>row[0]===ticker);
+    const offset=offsets.get(ticker)??0;
+    const page=fixture(url,30,offset,true);
+    const providerId=810000+10_000*index;
+    const cursor=new URL(link).searchParams.get("max");
+    assert.equal(cursor,offset?String(providerId-offset+1):null);
+    offsets.set(ticker,offset+30);
+    for(const [i,item] of page.messages.entries()){
+      const serial=offset+i;
+      item.id=providerId-serial;
+      item.user.id+=10_000*index;
+      item.created_at=tick(serial*spacing[index]);
+      // Count these excluded rows toward both raw limits.
+      if(serial%30>=12)item.reshare_message=true;
+    }
+    page.cursor.max=page.messages.at(-1)!.id;
+    return response(page);
+  };
+  return {load,calls,offsets};
+}
+
+test("one provider walk freezes each 24-hour or 480-message result at its own boundary",async()=>{
+  const spacing=[130,170,1200,3600,7200];
+  const mixed=sharedStream(spacing);
+  const {comparison,daily,attempts}=await collectStocktwitsVisit(cutoff,mixed.load);
+  assert.equal(comparison.status,"ok");
+  if(comparison.status!=="ok")throw Error("Expected complete comparison");
+  assert.equal(daily.status,"ok");
+  assert.equal(attempts,mixed.calls.size);
+  assert.ok(attempts<100);
+  assert.deepEqual(daily.readings.map(r=>r.withinWindow),[665,509,72,24,12]);
+  assert.deepEqual(comparison.readings.map(r=>r.withinWindow),[480,480,480,168,84]);
+  assert.equal(currentFixedSample(comparison,cutoff)!.rows.length,5);
+  const ordinary=currentStockDiscussion(daily,cutoff)!;
+  assert.equal(ordinary.rows[3].day?.summary?.people,12);
+  assert.equal(ordinary.rows[3].recent?.summary?.people,48);
+  assert.equal(ordinary.rows[4].recent?.stop,"week");
+  assert.equal(ordinary.rows[4].recent?.summary?.people,36);
+  const separate=sharedStream(spacing);
+  assert.deepEqual(comparison,await collectStocktwitsSample(cutoff,separate.load));
+  assert.ok(attempts<separate.calls.size+daily.readings.reduce((sum,r)=>sum+r.pages,0));
+  assert.doesNotMatch(JSON.stringify({comparison,daily}),/Example|user(name)?":|cursor|private-name|body":/);
+});
+
+test("shared budget can finish depth without claiming a full day on high-volume streams",async()=>{
+  const stream=sharedStream([30,30,30,30,30]);
+  const {comparison,daily}=await collectStocktwitsVisit(cutoff,stream.load);
+  assert.equal(stream.calls.size,100);
+  assert.equal(comparison.status,"ok");
+  assert.equal(comparison.attempts,80);
+  assert.equal(daily.status,"partial");
+  assert.ok(daily.readings.every(r=>r.state==="page_limit" && r.pages===20 && !r.complete));
+  assert.ok(currentStockDiscussion(daily,cutoff)!.rows.every(r=>r.hour && !r.day && r.recent));
+});
+
+test("a fixed comparison survives a later failure in the 24-hour visit without another request",async()=>{
+  const stream=sharedStream([30,30,30,30,30],80);
+  const {comparison,daily}=await collectStocktwitsVisit(cutoff,stream.load);
+  assert.equal(stream.calls.size,81);
+  assert.equal(comparison.status,"ok");
+  assert.deepEqual(daily.readings.map(r=>r.state),["rate_limited","skipped","skipped","skipped","skipped"]);
+});
+
+test("an interrupted secondary walk preserves the previous comparison and its own finished day",async t=>{
+  const root=await mkdtemp(join(tmpdir(),"tdc-joint-social-"));
+  t.after(()=>rm(root,{recursive:true,force:true}));
+  const folder=join(root,".editorial"), path=join(folder,"stocktwits-sample.json");
+  await durableJSON(path,{previous:true});
+  const stream=sharedStream([3600,3600,3600,3600,3600],5);
+  t.mock.method(globalThis,"fetch",stream.load);
+  const result=await privateStocktwits(folder,cutoff);
+  assert.deepEqual(JSON.parse(await readFile(path,"utf8")),{previous:true});
+  assert.equal(stream.calls.size,6);
+  assert.equal(result.status,"ok");
+  assert.ok("fixed" in result && result.fixed==="incomplete");
+  assert.ok(currentStockDiscussion(JSON.parse(await readFile(join(folder,"stocktwits-current.json"),"utf8")),cutoff));
+});
+
+test("one untrusted response stops both scopes and cannot leak a previously unselected message",async()=>{
+  const stream=sharedStream([60,60,60,60,60],2);
+  const {comparison,daily}=await collectStocktwitsVisit(cutoff,stream.load);
+  assert.equal(stream.calls.size,3);
+  assert.equal(comparison.status,"incomplete");
+  assert.equal(comparison.attempts,3);
+  assert.equal(daily.readings[2].state,"rate_limited");
+  assert.equal(daily.readings[3].state,"skipped");
+  assert.doesNotMatch(JSON.stringify({comparison,daily}),/cursor|private-name|body"|Example/);
+});
+
+test("one private self-tag comparison uses the latest distinct original and suppresses incomplete hours",async t=>{
+  const root=await mkdtemp(join(tmpdir(),"tdc-hour-language-"));
+  t.after(()=>rm(root,{recursive:true,force:true}));
+  const file=join(root,".editorial","stocktwits-sample.json");
+  const source=(flip:boolean,copy:boolean):typeof fetch=>async url=>{
+    const page=fixture(url,12);
+    const index=funds.findIndex(([fund])=>fund===page.symbol.symbol);
+    for(const [i,r] of page.messages.entries()) {
+      r.id+=index*1000;
+      r.user.id+=index*1000;
+      r.created_at=tick(i===0?0:3598+i);
+      r.body="$"+page.symbol.symbol+" at 100, my target is "+(i%2?95-i:102+i);
+      if(flip)r.entities.sentiment={basic:i%2?"Bullish":"Bearish"};
+    }
+    if(copy && !index) page.messages[0].body=page.messages[2].body;
+    page.cursor.max=page.messages.at(-1)!.id;
+    return response(page);
+  };
+  const probe=async(flip=false,copy=false)=>{
+    const sample=await collectStocktwitsSample(cutoff,source(flip,copy),new Map());
+    assert.equal(sample.status,"ok");
+    assert.doesNotMatch(JSON.stringify(sample),/private-name|my target is|94000/);
+    await durableJSON(file,sample);
+    return {sample,check:(await checkFixedTone(root,cutoff))?.language};
+  };
+  const {sample,check}=await probe();
+  assert.equal(check?.all.tagged,60);
+  assert.equal(check?.lastHour?.tagged,10);
+  assert.equal(check?.lastHour?.explicitOrPosition?.matched,10);
+  assert.equal(check?.all.explicitOrPosition?.matched,60);
+  assert.equal(check?.all.financial,null);
+  assert.equal(await checkFixedTone(root,sample.expiresAt),null);
+  const changed=structuredClone(sample);
+  changed.pooledAgreement!.language!.all.direct.covered--;
+  await durableJSON(file,changed);
+  assert.equal((await checkFixedTone(root,cutoff))?.language,undefined);
+  const opposite=await probe(true);
+  assert.equal(opposite.check?.all.explicitOrPosition?.covered,60);
+  assert.equal(opposite.check?.all.explicitOrPosition?.matched,0);
+  const copied=await probe(false,true);
+  assert.equal(copied.check?.all.tagged,58);
+  assert.equal(copied.check?.lastHour,null);
+});
+
+test("one second of clock skew preserves ID pagination and chooses each author's newest eligible message",async()=>{
+  for (const across of [false,true]){
+    const {daily,comparison}=await collectStocktwitsVisit(cutoff,async url=>{
+      const max=new URL(String(url)).searchParams.get("max");
+      if(max)assert.equal(max,"809990");
+      const data=fixture(url,across?max?13:11:24,max?11:0,across&&!max);
+      for(const m of data.messages){
+        if(m.id===809990)m.created_at=tick(12);
+        if(m.id===809989)m.user.id=94010;
+      }
+      return response(data);
+    });
+    assert.equal(comparison.status,"ok");
+    assert.equal(daily.status,"ok");
+    assert.equal(daily.attempts,across?10:5);
+    for(const r of [...daily.readings,...comparison.readings]){
+      assert.equal(r.normalizedPages,1);
+      assert.equal(r.participants,23);
+      assert.equal(r.text?.upward,11);
+      assert.equal(r.text?.downward,12);
+    }
+    assert.ok(currentFixedSample(comparison,new Date().toISOString()));
+    for(const row of daily.discussion.rows){
+      for(const window of [row.hour,row.day,row.recent])assert.deepEqual(window?.summary?.tags,{upward:11,downward:12});
+    }
+    assert.doesNotMatch(JSON.stringify({daily,comparison}),/private-name|810000|Example|94000/);
+  }
+});
+
+test("a clock inversion cannot cross a time boundary or walk forward in one-second steps",async()=>{
+  for(const boundary of [0,3600,86400,7*86400,null]){
+    const {daily,comparison}=await collectStocktwitsVisit(cutoff,async url=>{
+      const page=fixture(url);
+      const times=boundary===null?[5,4,3]:[boundary,boundary-1];
+      for(const [i,seconds] of times.entries())page.messages[i].created_at=tick(seconds);
+      return response(page);
+    });
+    assert.equal(comparison.status,"incomplete");
+    for(const reading of daily.readings){
+      assert.equal(reading.state,"invalid");
+      assert.equal(reading.rejection?.reason,boundary===null?"reversed_time":"reversed_second");
+      assert.equal(reading.participants,null);
+    }
+  }
+});
+
+test("invalid pages give the operator a safe reason and page number, never a post",async()=>{
+  const scenarios=[
+    ["duplicate",(f:ReturnType<typeof fixture>)=>{f.messages[1].id=f.messages[0].id;}],
+    ["listing",(f:ReturnType<typeof fixture>)=>{Object.assign(f.symbol,{region:"CA"});}],
+    ["reversed_second",(f:ReturnType<typeof fixture>)=>{f.messages[0].created_at=tick(0);f.messages[1].created_at=tick(-1);}],
+    ["reversed_time",(f:ReturnType<typeof fixture>)=>{f.messages[0].created_at=tick(3);f.messages[1].created_at=tick(1);}],
+    ["timestamp",(f:ReturnType<typeof fixture>)=>{f.messages[1].created_at="private-name";}],
+    ["boundary",(f:ReturnType<typeof fixture>)=>{f.cursor.max=111;f.cursor.more=true;}],
+    ["tag",(f:ReturnType<typeof fixture>)=>{f.messages[0].entities.sentiment={basic:"private-name"};}]
+  ] as const;
+  for(const [reason,damage] of scenarios){
+    const {daily,comparison}=await collectStocktwitsVisit(cutoff,async url=>{
+      const f=fixture(url);
+      damage(f);
+      return response(f);
+    });
+    assert.equal(comparison.status,"incomplete");
+    assert.equal(daily.status,"unavailable");
+    for(const r of daily.readings) {
+      assert.equal(r.participants,null);
+      assert.deepEqual(r.rejection,{reason,page:1});
+    }
+    assert.deepEqual(comparison.streams[0].rejection,{reason,page:1});
+    assert.doesNotMatch(JSON.stringify({daily,comparison}),/private-name|810000|Example|94000/);
+  }
 });

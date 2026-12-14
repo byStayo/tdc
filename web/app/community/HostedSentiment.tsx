@@ -82,11 +82,12 @@ export default function HostedSentiment({ fund }: { fund: Instrument }) {
       </button>)}
     </div>
     {view && <>
-      <Display key={hostedQuery(view)} view={view} />
+      {/* Keep the exit control above the resizable, cross-origin content. */}
       <div className={styles.caption}>
         <p>{hostedSources[view.channel].note}</p>
         <button type="button" onClick={close}><X size={14} aria-hidden="true" /> Close view</button>
       </div>
+      <Display key={hostedQuery(view)} view={view} />
     </>}
   </section>;
 }

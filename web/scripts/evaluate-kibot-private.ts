@@ -36,6 +36,10 @@ try {
       collect: flag === "--collect" || tail === "--collect",
     };
     const summary = await evaluatePrivateAfterClose(root, day, input);
+    if (!withSources && !withProof) {
+      const { saveClosingCheck } = await import("../lib/consensus/closing-checks.ts");
+      await saveClosingCheck(root, day, summary.edition);
+    }
     console.log(JSON.stringify(summary));
     if (summary.pending.length) process.exitCode = 2;
   } else await evaluateBulk();

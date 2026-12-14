@@ -31,6 +31,7 @@ import { collectWholesale } from "../lib/consensus/wholesale-source.ts";
 import { collectEtfEvidence } from "../lib/consensus/etf-evidence-source.ts";
 import { prepareIssuerAnalysis } from "../lib/consensus/holding-target-source.ts";
 import { collectInternationalFunds } from "../lib/consensus/international-equity-source.ts";
+import { checkTradingCommodity } from "../lib/consensus/trading-commodity.ts";
 import { collectSessionMonitor } from "../lib/consensus/session-monitor.ts";
 import { prepareKibotPrimary } from "../lib/consensus/kibot-eod-primary.ts";
 import { prepareFirstRateRanges } from "../lib/consensus/firstrate-ranges.ts";
@@ -73,6 +74,10 @@ const freeFeeds = mode.weekday
       mode:"free_sources", status:error instanceof Error && error.message==="Publication lock is busy" ? "busy" : "lock_error",
     }))
   : Promise.resolve({status:"skipped_public_only"});
+// Daily change detection only. Publishing replays the exact reviewed CSVs and SEC filings offline.
+const earningsReleaseJob = run("python3",["-B",resolve(PROJECT_ROOT,"scripts/wmr-results.py"),"--collect"],
+  {cwd:PROJECT_ROOT,timeout:40_000,maxBuffer:8192,encoding:"utf8"})
+  .then(({stdout})=>JSON.parse(stdout)).catch(()=>({status:"earnings_releases_unavailable"}));
 const joltsJob=collectJolts(PROJECT_ROOT)
   .then(s=>({status:"verified",period:s.jolts!.current.period,releasedAt:s.source.releasedAt,nextAt:s.jolts!.nextReleaseAt}))
   .catch(()=>({status:"jolts_unavailable"}));
@@ -170,6 +175,12 @@ try {
         { live: mode.freePriceAccount, dailyCutoff: sessionMonitor.checkedAt, signal: AbortSignal.timeout(55_000) }))
       .catch(() => ({ status: "listing_comparison_unavailable" }))
     : { status: "regular_daily_unavailable" };
+  // Seven public pages at most, read serially once per prior trading day.
+  // Compare in private even if a Nasdaq closing cross is still pending.
+  const tradingCommodity = lastComplete && sessionMonitor.funds.every(f => f.regular?.session === lastComplete)
+    ? await checkTradingCommodity(PROJECT_ROOT, true).then(report => ({ status:"checked", ...report }))
+        .catch(() => ({ status:"source_check_unavailable" }))
+    : { status:"regular_daily_unavailable" };
   // Reuse the Friday listing check. Only a midweek, completed session
   // can initiate the bounded follow-up and it must leave the free reserve.
   const tltAuctionTrend = lastComplete && sessionMonitor.funds.every(f => f.regular?.session === lastComplete)
@@ -216,6 +227,12 @@ try {
   const reviewSources = await prepareReviewSources(PROJECT_ROOT).catch(() => ({ status: "source_unavailable" }));
   // Weekday evidence runs continue even while publishing is off. Stay inside
   // the original lock and never let an offline audit discard a good collection.
+  // Use the same EDGAR inventory that produced the notices. Compare the
+  // filings privately after the other SEC reads, with no effect on the draft.
+  const reportedSales = form144.status === "collected_private_context" && form144.cutoff
+    ? await collect("compare-sec-sales.ts", [mode.weekday ? "--collect" : "--replay", form144.cutoff], 90_000)
+        .catch(() => ({status:"needs_original_review"}))
+    : {status:"no_notice_receipt"};
   const studyBoard = mode.weekday ? await (async () => {
     try {
       const {refreshStudyBoard} = await import("../lib/consensus/private-study-board.ts");
@@ -243,6 +260,7 @@ try {
     consensus,
     issuerRevenue,
     form144,
+    reportedSales,
     firstRate,
     priorPremarket,
     morningTape,
@@ -252,6 +270,7 @@ try {
     managerFunds,
     internationalEquities,
     issuerAnalysts,
+    earningsReleases: await earningsReleaseJob,
     iwmEarnings,
     listedIncome,
     iwmStatements,
@@ -272,6 +291,7 @@ try {
     dealerOutlook,
     wholesaleMarketOrders,
     listingComparison,
+    tradingCommodity,
     tltAuctionTrend,
     tltPremarket,
     tltCoreRange,
@@ -288,6 +308,6 @@ try {
   throw error;
 } finally {
   rangeAbort.abort();
-  await Promise.all([federalTransfersJob, taiwanCloseJob, morningJob, joltsJob, projectionsJob, rangeJob, tltPremarketJob, freeFeeds, analystJob, wholesaleJob, japanLongJob, buybackJob, dealerJob, foreignDurationJob,savingsJob,twInstitutionsJob,euroEquityJob,irishJob,danishJob,realYieldsJob]);
+  await Promise.all([earningsReleaseJob, federalTransfersJob, taiwanCloseJob, morningJob, joltsJob, projectionsJob, rangeJob, tltPremarketJob, freeFeeds, analystJob, wholesaleJob, japanLongJob, buybackJob, dealerJob, foreignDurationJob,savingsJob,twInstitutionsJob,euroEquityJob,irishJob,danishJob,realYieldsJob]);
   await finishPublicationLock(release, failure);
 }

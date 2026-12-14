@@ -50,8 +50,11 @@ class WeekdayReader:
         return data
 
 
-def check_latest(collector, reader):
-    inventories, funds, held = {}, {}, {}
+def check_latest(collector, reader, inventories=None):
+    # A separate annual review can reuse these exact submission lists.
+    if inventories is None:
+        inventories = {}
+    funds, held = {}, {}
     lock = None
     old_umask = os.umask(0o077)
     try:
@@ -82,6 +85,10 @@ if __name__ == "__main__":
     if sys.argv[1:] != ["--collect-latest", "--summary"]:
         sys.exit("Expected --collect-latest --summary")
     sec = load_collector()
-    summary = check_latest(sec, WeekdayReader(sec.SecReader()))
+    inventories = {}
+    summary = check_latest(sec, WeekdayReader(sec.SecReader()), inventories)
+    if summary["status"] == "verified":
+        from sec_authorized_participants import scheduled_check
+        summary["participants"] = scheduled_check(inventories)
     print(json.dumps(summary, sort_keys=True))
     sys.exit(int(summary["status"] != "verified"))

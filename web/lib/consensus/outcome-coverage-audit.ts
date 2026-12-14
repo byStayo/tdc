@@ -16,7 +16,7 @@ function verifyLedgerClock({ asOf, ledgerObservedAt }: LedgerClock) {
   if (ledgerObservedAt > asOf) throw new Error("The supplied ledger was observed after the requested as-of time");
 }
 
-function latestDailyEditions<T extends Pick<HistoryEntry, "issuedAt">>(snapshots: T[], sessions: string[]) {
+export function latestDailyEditions<T extends Pick<HistoryEntry, "issuedAt">>(snapshots: T[], sessions: string[]) {
   const editions = new Map<string, T>();
   for (const snapshot of snapshots) {
     const [session] = outcomeWindowSessions(snapshot.issuedAt, "daily", sessions);

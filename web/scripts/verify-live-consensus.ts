@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 import { asIssuedConsensus } from "../lib/consensus/as-issued.ts";
-import { openingCapture, openingNeedsAttention } from "../lib/consensus/opening-delivery.ts";
+import { assertWitnessedBoard, openingCapture, openingNeedsAttention } from "../lib/consensus/opening-delivery.ts";
 import { PUBLIC_ORIGIN, recordPreopenReceipt, scheduledOpening } from "../lib/consensus/preopen-receipt.ts";
 import { enrollWitnessedStudies } from "../lib/consensus/secondary-studies.ts";
 import { studyIntake } from "../lib/consensus/study-intake-receipt.ts";
@@ -21,7 +21,8 @@ async function live(path: string) {
   return Buffer.from(await response.arrayBuffer());
 }
 
-export async function verify(snapshot: Snapshot, session?: string) {
+type OwnerBoardMode = "save" | "weekday_preparation";
+export async function verify(snapshot: Snapshot, session?: string, mode: OwnerBoardMode = "save") {
   const health = JSON.parse((await live("/api/health")).toString());
   if (health.status !== "ready" || health.consensus?.edition !== snapshot.id || health.research?.status !== "ok" ||
       INSTRUMENTS.some(symbol => symbol !== "MARKET" && health.reports?.[symbol]?.status !== "ok"))
@@ -64,11 +65,16 @@ export async function verify(snapshot: Snapshot, session?: string) {
     opening={needsAttention:true,status:capture,edition:snapshot.id,target:session};
   }else if(capture==="same_day_preopen"){
     try{
-      if(!studies)throw Error("Missing morning intake");
-      const {dailyRuleBoard}=await import("../lib/consensus/daily-rule-board.ts");
-      const board=await dailyRuleBoard(root,snapshot.id,new Date().toISOString());
+      if(!studies || !session)throw Error("Missing morning intake");
+      const witness = {edition:snapshot.id, session, checkedAt:observedAt};
+      // The weekday harvest already saves the full board with the pending
+      // draft. A standalone check has no subsequent preparation to do so.
+      const board = mode === "weekday_preparation"
+        ? await (await import("../lib/consensus/daily-rule-board.ts")).dailyRuleBoard(root,snapshot.id,new Date().toISOString())
+        : await (await import("../lib/consensus/private-study-board.ts")).refreshOpeningBoard(root,witness);
+      assertWitnessedBoard(board,witness);
       const d=board.delivery;
-      if(!d || board.edition!==snapshot.id || board.target!==session || d.target!==session || d.proof!=="confirmed")throw Error("Missing morning delivery proof");
+      if(!d)throw Error("Missing morning delivery proof");
       opening={edition:board.edition,target:d.target,proof:d.proof,expectedByDate:board.eligible,enrolled:board.enrolled,
         needsAttention:openingNeedsAttention(d,studies),review:d.review,missing:d.rows.filter(r=>r.step!=="close")};
     }catch{
@@ -87,8 +93,8 @@ export async function verify(snapshot: Snapshot, session?: string) {
 }
 
 // Callers recording a witness must already own the publication lock.
-export async function verifyBeforeOpening(snapshot:Snapshot, session:string) {
-  try { await verify(snapshot, session); }
+export async function verifyBeforeOpening(snapshot:Snapshot, session:string, mode: OwnerBoardMode = "save") {
+  try { await verify(snapshot, session, mode); }
   catch (error) {
     // Keep the original public verification failure fatal. No retry, receipt
     // substitution or private enrollment is authorized by this diagnostic.
@@ -115,7 +121,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       const scheduled = explicitSession ? undefined : scheduledOpening(snapshot.issuedAt, new Date().toISOString());
       const session = explicitSession ?? scheduled?.session;
       if (session) {
-        await verifyBeforeOpening(snapshot, session);
+        await verifyBeforeOpening(snapshot, session, scheduled ? "weekday_preparation" : "save");
       } else {
         const skipped = { ...scheduled, edition: snapshot.id };
         if (scheduled?.status === "closed") console.log(JSON.stringify(skipped));

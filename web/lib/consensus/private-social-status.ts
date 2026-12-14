@@ -1,4 +1,5 @@
 import { join } from "node:path";
+import { checkedLanguageTrial, type LanguageTrial } from "./private-author-language.ts";
 import { xAccessStatus } from "./x-access.ts";
 import { readWsbCheck } from "./marketgrep-coverage.ts";
 import {xToneDelivery} from "./sentisense-x-tone.ts";
@@ -11,6 +12,7 @@ import { CLAIM_METHOD } from "./direct-fund-claims.ts";
 import { OUTLOOK_METHOD } from "./fund-outlook.ts";
 import { MINIMUM_PARTICIPANTS } from "./bluesky.ts";
 import { INSTRUMENTS } from "./types.ts";
+import { currentFixedSample, discussionStatus, fixedSampleStatus, type SavedDiscussion, type SavedFixedSample } from "./stocktwits-reader.ts";
 
 const dayMs=86_400_000;
 function fresh(d:{cutoff?:string;expiresAt?:string}|null,asOf:string) {
@@ -36,6 +38,7 @@ type Delivery = SavedToneCheck & {instrument:string;
 type Coverage = {method:string;toneMethod?:string;outlookMethod?:string;claimMethod?:string; privateOnly:boolean; cutoff:string;expiresAt:string;minimum:number;
   pooledAgreement?:{method:string;participants:number;tagged:number;strict:number;covered:number;matched:number|null;
     finance?:FinanceResult|null;
+    language?:LanguageTrial|null;
     earlierTags?:EarlierTagResult|null;
     affect?:{method:string;covered:number;matched:number|null;majority:number|null}|null}|null;
   readings:Delivery[]};
@@ -147,7 +150,8 @@ async function instagramStatus(folder: string, asOf: string, digest: Digest | nu
 export async function socialStatus(root:string,asOf:string) {
   const folder=join(root,".editorial");
   const digest=await readResearchReceipt<Digest>(join(folder,"following-digest.json")).catch(()=>null);
-  const stock=await readResearchReceipt<Coverage>(join(folder,"stocktwits-current.json")).catch(()=>null);
+  const fixed=await readResearchReceipt<SavedFixedSample>(join(folder,"stocktwits-sample.json")).catch(()=>null);
+  const stock=await readResearchReceipt<Coverage & SavedDiscussion>(join(folder,"stocktwits-current.json")).catch(()=>null);
   const account=(key:"x"|"instagram")=>digest && fresh(digest,asOf) ?
     connections.get(digest[key]?.status ?? "") ?? "Check delivery" : "No current check";
   const funds=INSTRUMENTS.filter(f=>f!=="MARKET");
@@ -178,7 +182,7 @@ export async function socialStatus(root:string,asOf:string) {
     pooled.finance.paired?"Direct comparison available":"Check available against author tags only";
   return {platforms,tradingPlatforms,continuity,xTone,wsbCoverage,stocktwitsCheck,stocktwitsMood,stocktwitsFinance,
     earlierTags:!!pooled?.earlier,x:account("x"),xAccess:await xAccessStatus(folder,asOf),...await instagramStatus(folder,asOf,digest,account("instagram")),stocktwits:rows,
-    stocktwitsExpiresAt:valid ? stock.expiresAt : null};
+    stocktwitsExpiresAt:valid ? stock.expiresAt : null,discussion:discussionStatus(stock,asOf),fixed:fixedSampleStatus(fixed,asOf)};
 }
 
 /** Read a scoped local result on demand. Never persist agreement rates on a
@@ -189,6 +193,21 @@ export async function checkSocialTone(root:string,asOf=new Date().toISOString())
   if (!d || !fresh(d,asOf) || d.method!=="stocktwits-native-single-fund-v2" || d.privateOnly!==true ||
     d.minimum!==MINIMUM_PARTICIPANTS || !Array.isArray(d.readings) || d.readings.length!==funds.length ||
     !funds.every((f,i)=>d.readings[i]?.instrument===f)) return null;
+  return tagCheck(d);
+}
+
+export async function checkFixedTone(root:string,asOf=new Date().toISOString()) {
+  const saved=await readResearchReceipt<Coverage & SavedFixedSample>(join(root,".editorial","stocktwits-sample.json")).catch(()=>null);
+  if (!saved || !currentFixedSample(saved,asOf))return null;
+  const p=saved.pooledAgreement;
+  const result=tagCheck(saved);
+  const language=p?.finance && result.financialLanguage ?
+    checkedLanguageTrial(p.language,saved.cutoff,p.tagged,p.strict,p.finance):null;
+  return {...result,maxAgeDays:saved.maxAgeDays,size:saved.size,...(language?{language}:{})};
+}
+
+function tagCheck(d: Coverage) {
+  const funds=INSTRUMENTS.filter(f=>f!=="MARKET");
   const check=crossFundCheck(d);
   return {privateOnly:true,cutoff:d.cutoff,expiresAt:d.expiresAt,
     reference:"Author sentiment tags",acrossFunds:check?.tone ?? null,generalMood:check?.affect ?? null,

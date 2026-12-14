@@ -94,7 +94,7 @@ export async function kibotPostCloseIssuerActions(root: string, directory: strin
   throw new Error("Missing retained post-close issuer response");
 }
 
-async function ctaReport(directory: string, day: string, collect: boolean, fetcher: Fetcher) {
+export async function ctaReport(directory: string, day: string, collect: boolean, fetcher: Fetcher) {
   const path = resolve(directory, "cta.json");
   let meta = await readResearchReceipt<{ source: string; capturedAt: string; sha256: string }>(path);
   if (!meta && collect) {

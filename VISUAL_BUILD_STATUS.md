@@ -1,5 +1,39 @@
 # Visual Daily Consensus — active build
 
+## December 14, 11:41 a.m. New York · Owner comparison
+
+The [private source test](web/.consensus/private-research/study-progress.html#price-sensitivity) shows the two matched 15-input runs, endpoint agreement, gain for each input and controls by ETF. Both color preferences and 11 widths passed across 11 board sections or scoped views. Six fund tabs and their details worked by keyboard. The owner file made no network requests. These results stay private.
+
+## December 14, 11:21 a.m. New York · Preparing the next release
+
+Kept the Website Studio release in the publishing branch. The public health check, exact edition 67, public index, outcome records, selections and all 18 roadmap views still agree. The two additional component fixes below are local pending the next reviewed release.
+
+- The market view can now show the four individual early trading readings from edition 67 without inferring a DIA reading or a blended return. `npm run consensus:verify-early-browser -- --local` passed all ten checks after the website merge. It reopens that issue when a newer one is selected.
+- Closing a Community view no longer depends on the widget's changing height. Its exit control stays above the frame. The same local site passed 21 real hosted views at 320, 390, 881 and 1280 pixels, including keyboard activation, pointer stability, single-click closing, focus restoration and network isolation. No referrers, unexpected external requests or script errors. Rerun `npm run consensus:verify-community-browser -- --live` and `npm run consensus:verify-early-browser -- --live` after deployment. Chrome emulation only.
+
+## December 14, 10:21 a.m. New York · Website Studio
+
+[Research Desk](https://thedailyconsensus.com/research-desk) · [Morning view](https://thedailyconsensus.com/) · [Archive](https://thedailyconsensus.com/research) · [Roadmap](https://thedailyconsensus.com/roadmap) · [Methodology](https://thedailyconsensus.com/methodology) · [Community](https://thedailyconsensus.com/community)
+
+Website revision `5a9f6dec7caa37c49b4c2e684eea039b59614cea` is live on the apex and www domains as `dpl_F2EYh5RRDAdznfSpx3kHcPocMqyM`. The prior deployment was `dpl_E7T9EZHwhAaXGGu1DjqbDisUxN2f`. This release kept [edition 67](https://thedailyconsensus.com/consensus/2026-12-14T13-27-52-107Z.json) intact, including its earlier opening evidence. The tracked web bundle was checked against the live issue and deployed once. The Vercel build passed TypeScript and generated 76 static pages. Health was ready, with six reports, five matching public files, all 18 forecast views, the roadmap, connection report and community data verified.
+
+The daily brief, Treasury history and five fund reports support direct links. The reader has section links in 14 articles. All 58 archive records remain accessible under 55 distinct stories. The morning controls retain the fund, period and view across reloads. The roadmap and community link to the matching signals or report.
+
+- All 67 sitemap URLs passed title, canonical, description, share metadata and discovery checks. All 41 permanent redirects and 68 distinct share previews passed. Four missing or invalid links gave 404 responses with recovery links.
+- Signed-out Chrome exercised 113 responsive page and width combinations and 15 automated accessibility scans. A 320-pixel run with scripts disabled opened 77 URLs. All 106 archive figures decoded across 103 original assets. No consent or community submission was made.
+- The first-party bytes for a fresh 390-pixel Chrome visit fell 16.9% on the Desk, 12.3% on Morning, 18.3% on the archive and 20.8% on the sample article. These are individual browser samples. Several shorter documents gained HTML from the additional navigation and metadata. The two shared font files fell from 134,329 to 81,584 transferred bytes in Chrome.
+- Mobile checks used browser emulation. Physical phones, manual screen reader review, field Core Web Vitals and search ranking changes remain unmeasured.
+
+Keep the site changes in subsequent publisher builds. The release used the already issued archive, with no new forecast, capture, witness or collection.
+
+## December 14, 8:27 a.m. New York
+
+[Edition 67](https://thedailyconsensus.com/consensus/2026-12-14T13-27-52-107Z.json) records the December 11 overnight funding rate and Monday’s Taiwan session. [Compare the 15 families](https://thedailyconsensus.com/roadmap#compare) across the market and five ETFs. Fourteen have observations. Three vote for the market and equity funds. Rates alone votes for TLT.
+
+The [private research board](web/.consensus/private-research/study-progress.html#vote-progress) confirmed nine new comparisons before Monday’s opening bell. A separate premarket study qualified four funds. DIA missed the minimum number of complete intervals. No Monday outcome was available at issue time.
+
+Commit `af8295cfd36c86f8071b27398bcb70f433b284a8` · deployment `dpl_E7T9EZHwhAaXGGu1DjqbDisUxN2f`. Verified the live archive, public health, 18 published views and the roadmap across 40 layouts.
+
 ## December 13, 8:30 p.m. New York
 
 The [current issue](https://thedailyconsensus.com/consensus/2026-12-14T01-30-27-433Z.json) now compares three investment managers’ filings across SPY, QQQ, IWM, DIA and TLT. Open each fund’s institutional sources to check how traders changed their futures positions. The options tables compare two original weekly reports. The news section now distinguishes the original GDELT batch from the time it was checked.

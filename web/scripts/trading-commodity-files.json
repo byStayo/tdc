@@ -1,0 +1,14 @@
+{
+  "method": "trading-commodity-files-v1",
+  "scope": "Owner-only verification of original downloads. No forecast reads, label approvals, publication or training.",
+  "provider": "https://trading-commodity.com/",
+  "funds": ["SPY", "QQQ", "IWM", "DIA", "TLT"],
+  "capture": "2026-12-14",
+  "from": "2026-11-03",
+  "through": "2026-12-11",
+  "sessions": 28,
+  "short": "2026-11-27",
+  "daily": "Use all 28 calendar dates, all five funds and every fully observed one-, five- and 21-session window. Compare the 15-day overlap with the web table separately. Use the same raw and split controls, issuer distribution rules and 3/15 basis point limits as the table comparison. Report every discrepancy. Never substitute between CSV, table, intraday or the two controls. Corroborating data do not establish independence, reuse permission or listing auction identity.",
+  "intraday": "Read 30-calendar-day regular files. Study only the 19 complete exchange dates from November 16 including Thanksgiving week. Preserve and count the December 14 partial date outside all comparisons. Check each regular minute and every out-of-hours row. Count missing and empty bars. Compare the 09:30 and final one-minute endpoints with the session controls and 15-day tables. An endpoint is never a substitute for the actual auction or a missing minute. This is diagnostic. Three of five files were inspected before recording this procedure.",
+  "controls": "Use visible download buttons with the standard session settings only. No more than three funds per invocation, no parallelism. Count the page as well as the file. Reuse completed downloads. Do not retry failures or bypass access checks."
+}

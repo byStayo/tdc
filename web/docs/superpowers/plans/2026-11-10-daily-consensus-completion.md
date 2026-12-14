@@ -1,12 +1,40 @@
 # The Daily Consensus completion plan
 
+### December 14 at 1:25 p.m. New York
+
+- [x] Check 148 WMR results and calendar rows, then verify three adjusted EPS comparisons against dated previews, three SEC exhibits and both N-PORT filings. Include the attribution and preserve the exact scope, quarter and vintage.
+- [x] Replay the current edition through the publisher after the opening without changing the draft. Retain the last approved source originals if a collection fails.
+- [ ] Check the two new panels against the exact reviewed release, including the four excluded views. Keep the prospective earnings rule separate.
+- [ ] Resolve 125 elapsed targets across 15 fund dates. Evaluate the December 14 cohorts only when eligible evidence arrives.
+
+### December 14 at 12:48 p.m. New York
+
+- [x] Verify four TLT close dates against five contracts and independent executions. Preserve the separate missing opens and correction history.
+- [x] Check [SEC settlement balances](../../SEC_SETTLEMENT_OPERATIONS.md) against same-session outcomes. Independently rebuild 640 labels, 18 comparisons and 18 uncertainty bounds. No screen passed. Inspect results privately under Settlement.
+- [x] Compare individual ETF positions and numerical price targets with private author tags. Preserve the earlier five-fund view after the second visit rejected SPY. Distinguish the reasons for rejected pages without retaining social posts.
+- [ ] Check the next complete social window, verify entity-specific X agreement on a fresh cohort, and obtain independent human labels before considering any approval. Verify the nine eligible comparisons against completed sessions.
+
+### December 14 at 11:40 a.m. New York
+
+- [x] Reconcile five full daily and five minute files, including early-close boundaries and cash. [Results](../../TRADING_COMMODITY_REVIEW.md) separate the numerical, exchange and rights checks.
+- [x] Independently recompute the training comparison using 15 real inputs and changed daily prices. Check 500 later outcomes, 78 screens, and 234 adjusted bounds. Show all five funds in the owner board. Zero screen passes.
+- [x] Get an owner-only sample with ten or more qualifying Stocktwits authors for every fund. Keep the arrival times, tag availability and 24-hour expiry separate from a forecast. Confirm a complete sample survives failure of a later visit.
+- [ ] Obtain the missing listing and correction records under permitted terms, check Monday outcomes when available and keep measuring the eligible rules. Three missing analyst readings and the independent social benchmark still need evidence.
+
+### December 14 at 8:27 a.m. New York
+
+- [x] Replace the rejected collections with a reviewed draft, verify the six reports separately and ship [edition 67](https://thedailyconsensus.com/consensus/2026-12-14T13-27-52-107Z.json). Reconcile the public archive and keep earlier editions intact.
+- [x] Confirm the morning public receipt and all nine eligible comparisons before the bell. Enroll four premarket funds. Preserve the DIA shortfall.
+- [ ] Check Monday’s completed sessions and compare each eligible result with the original pre-open entry. Separate research outcomes from publishable ones.
+- [ ] Resolve 15 historical fund dates and the independent corporate-action checks. Preserve the 300/100/100 chronological sample for each comparison, the social permission checks and all holdouts. Require all 15 families to pass the actual acceptance test.
+
 ### December 13 at 8:30 p.m. New York
 
 - [x] Restore the missing Treasury, ETFIQ, GDELT and New York Fed inputs. Check the original private sources and refuse partial drafts. The accepted draft had no carried readings or lost comparisons.
 - [x] Check major manager positions, weekly futures groups and weekly options changes for all five ETFs. Review JOLTS, Japan rates, the Bank of Japan accounts and the four newsletter links.
 - [x] Run the [fifteen-family historical comparison](../../FIFTEEN_STUDY.md) with a common nonconstant options input. Reproduce all outcomes, fitted models and confidence bounds independently. No fund passed. Preserve the results and all reserved dates.
 - [x] Re-evaluate and verify [edition 66](https://thedailyconsensus.com/consensus/2026-12-14T01-30-27-433Z.json). All 990 targets accounted for. No changes to existing scores, forecast history or approvals.
-- [ ] Record a new check on Monday before 09:30 New York. Verify Taiwan’s new session and same-day issuer sources. Confirm the final pre-open edition and enroll only qualifying inputs.
+- [x] Record a new check on Monday before 09:30 New York. Verify Taiwan’s new session and same-day issuer sources. Confirm the final pre-open edition and enroll only qualifying inputs.
 - [ ] Obtain the missing execution evidence for 15 fund dates affecting 125 forecasts. Retain the existing November 27 and TLT ex-date checks. Collect sufficient consented social evidence, finish the prospective trials and recheck `--require-complete`.
 
 ### December 13 at 3:29 p.m. New York
