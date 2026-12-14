@@ -1,5 +1,11 @@
 # The Daily Consensus completion plan
 
+### December 14 at 6:18 p.m. New York
+
+- [x] Verify that the production learning path accepts the synthetic positive control in isolation. Reject the high-hit, poorly calibrated example. Keep the 300/100/100 and multiplicity rules.
+- [x] Check [Wikipedia attention](../../PAGE_ATTENTION_STUDY.md) against prior price moves on 1,199 prelaunch dates for the five ETFs. No improvement in probability error and no forward credit.
+- [ ] Reconcile Monday's first-delivered regular prices and as-issued evidence. Prepare the next opening from original overnight releases.
+
 ### December 14 at 5:59 p.m. New York
 
 - [x] Reconcile the 17 holding tiers and adjustment in each Taiwanese fund. Check the archived source against the depositary, fix the timing rule before joining outcomes and independently replay all 100 historical comparisons.

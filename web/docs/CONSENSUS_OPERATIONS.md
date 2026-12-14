@@ -607,6 +607,14 @@ From `web`, `npm run consensus:review-nasdaq-sources` checks the 21-session Dece
 
 Run `npm run consensus:evaluate-directions -- --board` to open the comparison on the [private study board](../.consensus/private-research/study-progress.html#price-checks). The heading gives the fixed interval. An inconsistent receipt withholds the table. Each return window applies only cash events after its entry through its exit using each tape's own preceding close. The daily feeds may have a common source. Agreement supports diagnosis only. Neither closing sizes nor two equal daily opens supply a listing opening execution. This command cannot read a holdout, settle an outcome, train a model or publish a value.
 
+## Information seeking before a trading session
+
+The [protocol](PAGE_ATTENTION_STUDY.md) was recorded in `f58757f` before the first price join. This is an offline test of retail attention. Page views cannot identify individual investors, survey responses or opinions on X or Instagram.
+
+From `web`, replay the saved inputs with `npm run consensus:page-attention`. Use `python3 -B scripts/verify-page-attention.py` for the independent check. The two programs read the existing private prelaunch prices without requesting new bars. The Node program checks both complete Wikimedia responses, the sealed panel and every retained comparison including the block resamples. Python recomputes the trading calendar, both price bases, lag, weekly changes, ten fits, hits and errors. All five signed coefficients and price comparisons failed. No recurring requests, new reserves or votes.
+
+For first setup only, `npm run consensus:page-attention -- --collect` can retrieve the two pinned [CC0 responses](https://doc.wikimedia.org/generated-data-platform/aqs/analytics-api/documentation/access-policy.html). Verify 1,796 daily entries and 59 monthly totals before using `--seal`. Originals, panel, model diagnostics and counts stay under `.consensus/private-research/page-attention-v1`. Original files are never replaced. The [owner view](../.consensus/private-research/study-progress.html#page-attention) requires the three local receipts approved by independent replay. New collection clocks require a new check.
+
 ## Weekly ETF holders in Taiwan
 
 The [fixed comparison](TDCC_HOLDERS_STUDY.md) uses weekly government data for four separate Taiwan funds. The December 11 original and the pinned backup matched on every byte. The historical window ends before the first public issue. Nothing in this study can settle forecasts or enter training.

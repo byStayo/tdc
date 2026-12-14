@@ -1,3 +1,9 @@
+## December 14 at 6:18 p.m. New York · A free attention series and a rejection control
+
+The [Wikimedia screen](web/docs/CONSENSUS_OPERATIONS.md#information-seeking-before-a-trading-session) used 1,796 days and all 59 monthly totals. The protocol in `f58757f` predates the price join. Python independently checked 6,065 raw and split-only price pairs, the calendar, features, ten fits, hit counts and scores for the same 240 test dates per fund. Adding page views worsened probability error on all five funds. No candidate advances. The owner view checks the original files, panel and report before showing the comparison.
+
+The isolated daily-rule rehearsal passed both cases, including the 500-event synthetic lifecycle and retirement. Fourteen targeted tests, 592 scoped TypeScript modules plus dependencies, the owner board and 44 layout checks passed. No changes to the approved price or signal rules, archives, live site, schedules or reservations.
+
 ## December 14 at 5:59 p.m. New York · Four local fund comparisons
 
 Protocol `a42924f` fixes a [weekly ownership comparison](web/docs/TDCC_HOLDERS_STUDY.md) before the price join. TDCC’s official December 11 file matched the dated [archive](https://github.com/wirelessr/tdcc-opendata-archive/tree/1a7bf43d886dac3e82f9d32114408333fac4a9c9). The 27 consecutive prelaunch reports supplied 25 entry dates for four matched benchmarks. The November split of Taiwan’s 00662 occurred outside that study. No verified small-cap pair was used.
