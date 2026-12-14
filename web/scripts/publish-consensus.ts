@@ -31,6 +31,8 @@ import {withRepoUse} from "../lib/consensus/repo-use-source.ts";
 import {savingsId} from "../lib/consensus/treasury-savings-point.ts";
 import {REAL_YIELDS_ID} from "../lib/consensus/treasury-real-yields.ts";
 import {loadRealYields} from "../lib/consensus/treasury-real-yields-source.ts";
+import {IRISH_ID} from "../lib/consensus/irish-households.ts";
+import {loadIrishHouseholds} from "../lib/consensus/irish-household-source.ts";
 import {DANISH_ID} from "../lib/consensus/danish-households.ts";
 import {loadDanishHouseholds} from "../lib/consensus/danish-household-source.ts";
 import {loadSavings} from "../lib/consensus/treasury-savings-source.ts";
@@ -323,6 +325,14 @@ if (!scoped || sessionInputs || snapshot.signals.some(s=>s.id===REAL_YIELDS_ID))
   });
   snapshot={...snapshot,sourcesAttempted:snapshot.sourcesAttempted+1,
     signals:[...snapshot.signals.filter(s=>s.id!==REAL_YIELDS_ID),...(yields?[yields]:[])]};
+}
+if (!scoped || sessionInputs || snapshot.signals.some(s=>s.id===IRISH_ID)) {
+  const row=await loadIrishHouseholds(root,snapshot.cutoff).catch(()=>{
+    console.error("Irish household holdings could not be reconciled with the source tables.");
+    return null;
+  });
+  snapshot={...snapshot,sourcesAttempted:snapshot.sourcesAttempted+1,
+    signals:[...snapshot.signals.filter(s=>s.id!==IRISH_ID),...(row?[row]:[])]};
 }
 if (!scoped || sessionInputs || snapshot.signals.some(s=>s.id===DANISH_ID)) {
   const households=await loadDanishHouseholds(root,snapshot.cutoff).catch(()=>{

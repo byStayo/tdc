@@ -79,7 +79,7 @@ const visibleAttribution = new Set([
   "taiwan-semiconductor-relative",
   "nyfed-sce-stock-outlook", "nyfed-desk-year-end-policy-expectations", "nyfed-dealer-policy-revision", "japan-mof-equity-flows",
   "bls-payroll-revision-news", "nyfed-dealer-long-treasury-positions",
-  "pmp-core-cpi-yoy", "pmp-fed-decision",
+  "pmp-core-cpi-yoy", "pmp-fed-decision", "irish-household-us-listed-share",
 ]);
 const date = (value: string) =>
   new Date(
@@ -733,6 +733,10 @@ function SourceDrawer({
                     {signal.eventOdds.method === "pmp-core-price-v1" ? "Original BLS release" : "Federal Reserve meeting calendar"}
                   </a>
                 </>
+              ) : signal.id === "irish-household-us-listed-share" ? (
+                <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">
+                  Creative Commons Attribution 4.0
+                </a>
               ) : <p>{signal.source.usage}</p>}
               {signal.dealerPolicy && <>
                 <p>First verified {datedYear(signal.dealerPolicy.firstVerifiedAt)} at {time(signal.dealerPolicy.firstVerifiedAt)} ET</p>

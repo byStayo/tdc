@@ -78,6 +78,14 @@ The preparer joins the [Treasury nominal and real curves](https://home.treasury.
 
 The source proof lives in `.consensus/private-treasury-real-yields/v1`. The publisher replays the nominal and real XML, the H.15 nominal series and the daily table. The release lists the number of dates checked against both H.15 curves. This adds long-duration context for TLT with no extra rates vote.
 
+## Irish household holdings of US shares
+
+Weekday collection reads the [Central Bank of Ireland release](https://www.centralbank.ie/statistics/data-and-analysis/securities-statistics/securities-holding-data). It checks the dated highlights, captures the linked workbook once per revision and checks the release again for changes. A date without a publication time first qualifies the following New York day. Keep the page, workbook and receipt times in `.consensus/private-irish-household-v1`. Replay the last eligible revision at the issue cutoff. A changed revision uses a new receipt and never rewrites an earlier issue. Expire the reading 185 days after the end of the quarter.
+
+`scripts/read_irish_holdings.py` reconciles the full quarterly history to the four summary tables and checks the latest household breakdown. For each of the latest four quarters, divide US listed equity by worldwide listed equity held by the household sector, including nonprofits serving households. Both values come from the same workbook, in millions of euros. Keep funds and debt out. Prices, exchange rates, partial custody coverage and revisions affect these holdings. Use this series for market context only. It cannot establish purchases, an ETF position or a direction.
+
+The first checked workbook covered 50 quarters through June 2026, released September 24. The US share rose from 33.98% in Q1 to 36.49% in Q2. Credit the bank and identify the calculation under [the bank’s reuse terms](https://www.centralbank.ie/fns/re-use-of-public-sector-information). Contains Irish Public Sector Information licensed under a [Creative Commons Attribution 4.0 International (CC BY 4.0) licence](https://creativecommons.org/licenses/by/4.0/).
+
 ## Danish household purchases and holdings
 
 The daily preparer checks [Danmarks Nationalbank’s DNPI table](https://www.statbank.dk/DNPI) through the Statistics Denmark API. Each vintage uses two matching table definitions bracketing one CSV request. The publisher checks the three most recent completed months, both holdings and net transactions, 36 cells in all. For each month and measure, listed plus unlisted shares must equal equities and the three asset classes must sum to the portfolio within published rounding. An ambiguous suppressed zero, a missing category or a revised response with the same vintage fails verification.

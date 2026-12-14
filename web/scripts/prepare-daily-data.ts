@@ -8,6 +8,7 @@ import { TREASURY_CURVE_ID } from "../lib/treasury-curve-editorial.ts";
 import { completedListingWindow, reviewListingWindow } from "../lib/consensus/listing-comparison.ts";
 import {collectTwInstitutions} from "../lib/consensus/tw-institution-source.ts";
 import {collectRealYields} from "../lib/consensus/treasury-real-yields-source.ts";
+import {collectIrishHouseholds} from "../lib/consensus/irish-household-source.ts";
 import {collectDanishHouseholds} from "../lib/consensus/danish-household-source.ts";
 import {collectSavings} from "../lib/consensus/treasury-savings-source.ts";
 import {collectForeignDuration} from "../lib/consensus/foreign-duration-source.ts";
@@ -77,6 +78,9 @@ const buybackJob=collectBuybacks(PROJECT_ROOT).catch(()=>({status:"treasury_buyb
 const twInstitutionsJob=collectTwInstitutions(PROJECT_ROOT).catch(()=>({status:"taiwan_institutions_unavailable"}));
 const realYieldsJob=collectRealYields(PROJECT_ROOT).then(s=>({status:"verified",observedAt:s.source.observedAt}))
   .catch(()=>({status:"treasury_curve_comparison_unavailable"}));
+const irishJob=collectIrishHouseholds(PROJECT_ROOT).then(({source})=>({
+  status:"verified",observedAt:source.observedAt,releasedAt:source.releasedAt,retrievedAt:source.retrievedAt,
+})).catch(()=>({status:"irish_households_unavailable"}));
 const danishJob=collectDanishHouseholds(PROJECT_ROOT).then(s=>({status:"verified",observedAt:s.source.observedAt}))
   .catch(()=>({status:"danish_households_unavailable"}));
 const savingsJob=collectSavings(PROJECT_ROOT).catch(()=>({status:"treasury_savings_unavailable"}));
@@ -175,8 +179,8 @@ try {
   if(fundWarning) console.error(fundWarning);
   // The draft fixes its cutoff on entry. Join every independent collector
   // first so a slower source cannot miss its own publication window.
-  const [wholesaleMarketOrders,treasuryBuybacks,japanLongYields,dealerOutlook,germanLongYields,savingsPurchases,twInstitutions,danishHouseholds,realYields,projections,jolts]=await Promise.all(
-    [wholesaleJob,buybackJob,japanLongJob,dealerJob,foreignDurationJob,savingsJob,twInstitutionsJob,danishJob,realYieldsJob,projectionsJob,joltsJob]);
+  const [wholesaleMarketOrders,treasuryBuybacks,japanLongYields,dealerOutlook,germanLongYields,savingsPurchases,twInstitutions,irishHouseholds,danishHouseholds,realYields,projections,jolts]=await Promise.all(
+    [wholesaleJob,buybackJob,japanLongJob,dealerJob,foreignDurationJob,savingsJob,twInstitutionsJob,irishJob,danishJob,realYieldsJob,projectionsJob,joltsJob]);
   const curve = evidence.sources.find(source => source.id === TREASURY_CURVE_ID && source.status === "ok");
   const consensus = await collect("publish-consensus.ts", curve ? ["--prepared-treasury", basename(output), digest(evidence)] : []);
   const issuerRevenue = await collect("research-issuer-revenue.ts", ["--collect-only"], 60_000)
@@ -231,6 +235,7 @@ try {
     realYields,
     projections,
     jolts,
+    irishHouseholds,
     danishHouseholds,
     savingsPurchases,
     twInstitutions,
@@ -253,6 +258,6 @@ try {
   throw error;
 } finally {
   rangeAbort.abort();
-  await Promise.all([joltsJob, projectionsJob, rangeJob, tltPremarketJob, freeFeeds, analystJob, wholesaleJob, japanLongJob, buybackJob, dealerJob, foreignDurationJob,savingsJob,twInstitutionsJob,danishJob,realYieldsJob]);
+  await Promise.all([joltsJob, projectionsJob, rangeJob, tltPremarketJob, freeFeeds, analystJob, wholesaleJob, japanLongJob, buybackJob, dealerJob, foreignDurationJob,savingsJob,twInstitutionsJob,irishJob,danishJob,realYieldsJob]);
   await finishPublicationLock(release, failure);
 }

@@ -1,6 +1,7 @@
 import { publicDate } from "../public-normalization.ts";
 import { combinedReportUrl } from "./option-report-url.ts";
 import { originalReportUrl } from "./cftc-release-clocks.ts";
+import {irishSourceURL} from "./irish-households.ts";
 import {danishSourceURL} from "./danish-households.ts";
 import {savingsAPI} from "./treasury-savings-point.ts";
 import { createHash } from "node:crypto";
@@ -9,6 +10,7 @@ import { sourceChunk, sourceResponse } from "./source-failure.ts";
 export type Fetcher = (url: string, init?: RequestInit) => Promise<Response>;
 
 const HOSTS = new Set([
+  "www.centralbank.ie",
   "api.statbank.dk",
   "fred.stlouisfed.org",
   "publicreporting.cftc.gov",
@@ -59,6 +61,7 @@ export function safeURL(input: string): string {
     url.protocol !== "https:" ||
     !HOSTS.has(url.hostname) ||
     (url.hostname === "www.cftc.gov" && !cftcPrint(input)) ||
+    (url.hostname === "www.centralbank.ie" && !irishSourceURL(input)) ||
     (url.hostname === "api.statbank.dk" && !danishSourceURL(input)) ||
     (url.hostname === "api.fiscaldata.treasury.gov" && !savingsRequest(url) && (!/^\/services\/api\/fiscal_service\/v1\/accounting\/od\/buybacks_(operations|security_details)$/.test(url.pathname) ||
       url.hash || !url.search || url.search.length>360 || [...url.searchParams.keys()].some(k=>!["filter","sort","page[size]"].includes(k)))) ||
