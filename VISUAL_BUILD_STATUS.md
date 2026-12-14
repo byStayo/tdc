@@ -1,5 +1,13 @@
 # Visual Daily Consensus — active build
 
+## December 13, 8:30 p.m. New York
+
+The [current issue](https://thedailyconsensus.com/consensus/2026-12-14T01-30-27-433Z.json) now compares three investment managers’ filings across SPY, QQQ, IWM, DIA and TLT. Open each fund’s institutional sources to check how traders changed their futures positions. The options tables compare two original weekly reports. The news section now distinguishes the original GDELT batch from the time it was checked.
+
+[The research desk](https://thedailyconsensus.com/research-desk) includes the reviewed newsletters. The current Bluesky view separates discussion tone from an explicit prediction. The [roadmap](https://thedailyconsensus.com/roadmap) shows which evidence has reached testing. The private publisher board adds the actual fifteen-input backtest and the weekly trader group comparison. The combined model failed the historical test for all five funds. The three existing market votes are unchanged.
+
+Commit `94a83ffc21f707acc8dbab3135b30c7474a379bd`, deployment `dpl_3HQcymCEUEurx6QZCLZi11a5s2P5`. One pinned Vercel build passed. Both production domains, six reports, four public files, quarterly evidence, the exact archive, 18 consensus views and the connection chart matched. All 15 live Chrome checks passed, including the six scope selectors, the roadmap at 320 through 1280 pixels and the read-only community review form. The four newsletter destinations also returned HTTP 200 with matching titles.
+
 ## December 13, 1:25 p.m. New York
 
 [The new edition](https://thedailyconsensus.com/consensus/2026-12-13T18-22-01-797Z.json) adds the three operating-margin comparisons in the SPY and QQQ earnings sources and the five Fed projection revisions under rates. Both tables and their original-source links passed Chrome in eight widths and two color themes. The private **Revenue checks** section opens the four company notices. The private social comparison now fits at 320 px. Commit `1ac6591a47b3f958665532909008c9ce8e2254e7`, deployment `dpl_211T1GkVViEZd7CpUK1auF7Z1dbF`. The roadmap still shows three market votes. Source comparisons carry no vote without a passing trial.

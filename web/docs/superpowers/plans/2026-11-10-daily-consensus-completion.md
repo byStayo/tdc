@@ -1,5 +1,14 @@
 # The Daily Consensus completion plan
 
+### December 13 at 8:30 p.m. New York
+
+- [x] Restore the missing Treasury, ETFIQ, GDELT and New York Fed inputs. Check the original private sources and refuse partial drafts. The accepted draft had no carried readings or lost comparisons.
+- [x] Check major manager positions, weekly futures groups and weekly options changes for all five ETFs. Review JOLTS, Japan rates, the Bank of Japan accounts and the four newsletter links.
+- [x] Run the [fifteen-family historical comparison](../../FIFTEEN_STUDY.md) with a common nonconstant options input. Reproduce all outcomes, fitted models and confidence bounds independently. No fund passed. Preserve the results and all reserved dates.
+- [x] Re-evaluate and verify [edition 66](https://thedailyconsensus.com/consensus/2026-12-14T01-30-27-433Z.json). All 990 targets accounted for. No changes to existing scores, forecast history or approvals.
+- [ ] Record a new check on Monday before 09:30 New York. Verify Taiwan’s new session and same-day issuer sources. Confirm the final pre-open edition and enroll only qualifying inputs.
+- [ ] Obtain the missing execution evidence for 15 fund dates affecting 125 forecasts. Retain the existing November 27 and TLT ex-date checks. Collect sufficient consented social evidence, finish the prospective trials and recheck `--require-complete`.
+
 ### December 13 at 3:29 p.m. New York
 
 - [x] Ensure the weekday collector reports a failed opening check when preparation still succeeds. Exercise closed days, stale issues, simultaneous errors and overwritten morning editions.
