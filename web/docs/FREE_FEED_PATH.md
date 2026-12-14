@@ -1,5 +1,17 @@
 # Free feed access and alternatives
 
+## Nasdaq correction records reviewed December 13
+
+[AtlasFeed](https://www.options-it.com/products/atlas/atlasfeed/) advertises an archive reaching 2017. The [One API tick documentation](https://weboneapi.activfinancial.com/tutorials/time-series/) lists trades, cancels, corrections, condition strings, exchange and trade identifiers. It describes a limited intraday lookback. [Atlas Horizon](https://www.options-it.com/products/market-data/atlas-normalized-services/) is the historical delivery to check. No licensed archive sample or terms for model validation, retained outputs and published analysis were available on the publisher. Before paying, establish that its Nasdaq UTP history carries both auction and official conditions, original trade links, corrections or cancels beyond the auction windows, accurate exchange timestamps and the November 27 short close. The product pages alone establish none of those details for the requested dates.
+
+The [TradingPhysics native ITCH description](https://tradingphysics.com/Resources/Specifications/HistoricalItch.aspx) expressly excludes broken trades from its 4.0 file. A cross record without the subsequent cancellations cannot complete the independent control.
+
+## December 13 evening regular-session comparison
+
+We rechecked December 11 using [SentiSense fifteen-minute charts](https://sentisense.ai/docs/api/stocks/#get-chart) and [Market History regular trading](https://getmarkethistory.com/docs/bars/). All 130 quarter-hours arrived. The first hour and the whole session each matched on high, low and close across five funds. Absolute opening differences were 0.569 basis points for SPY, 0.079 for QQQ, zero for IWM, 1.630 for DIA and 0.244 for TLT. All displayed daily moves and opening ranges agreed. SPY’s unused first-hour return rounded differently. The issuer checks included DIA on November 20 and [TLT](https://www.ishares.com/us/products/239454/ishares-20-year-treasury-bond-etf) on December 1. The [operating procedure](CONSENSUS_OPERATIONS.md#regular-session-returns-across-all-five-etfs) keeps each source on its own price basis. Only the combined analytical results are published under the terms described below.
+
+The TLT control verifies consolidated trading to the precision needed for the technical panel. It does not identify the individual Nasdaq opening execution or any later corrected or canceled trades. Leave outcome evidence and model reservations untouched.
+
 ## December 13 evening extended-hours check
 
 The [SentiSense chart documentation](https://sentisense.ai/docs/api/stocks/#get-chart) specifies split-adjusted five-minute and fifteen-minute bars for one and five days. The [API terms](https://sentisense.ai/agreement/api-terms/) sections 4.1(d) and 4.2(c) permit our own materially transformed analytics. The [Market History terms](https://getmarkethistory.com/docs/terms/) permit non-reconstructible indicators. Keep every price, size and input record private. The [morning reader](CONSENSUS_OPERATIONS.md#trading-between-4-and-7-am-new-york-time) publishes only calculated changes, range, trading activity and breadth. No authority for sharing historical prices or reproducing inputs is inferred.

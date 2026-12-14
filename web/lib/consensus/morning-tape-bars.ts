@@ -105,3 +105,17 @@ export function measureMorningBars(session: string, five: unknown, fifteen: unkn
   return [dex(prices.open / reference.close - 1), dex(prices.close / prices.open - 1),
   dex((prices.high - prices.low) / prices.open), volumeShare, minutes(short[0]), minutes(short.at(-1)!), short.length];
 }
+
+/** Compare only completed, contiguous full sessions. A current premarket
+ * sample can be missing even when the preceding regular day is intact. */
+export function regularSessionFromChart(chart: unknown, through: string, session: string) {
+  const clock = exchangeSession(session);
+  if (!clock || through < session || Date.parse(clock.closeAt) - Date.parse(clock.openAt) !== 390 * minute)
+    throw Error("A full regular session is required for comparison");
+  const start = Date.parse(clock.openAt);
+  const regular = decode(chart, 15, through)
+    .filter(b => b.timestamp >= start && b.timestamp < Date.parse(clock.closeAt));
+  if (regular.length !== 26 || regular.some((b,i) => b.session !== "regular" || b.timestamp !== start + i * 15 * minute))
+    throw Error("The regular day requires all 26 fifteen-minute bars");
+  return { firstHour: combine(regular.slice(0, 4)), full: combine(regular) };
+}

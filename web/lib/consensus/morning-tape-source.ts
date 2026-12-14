@@ -6,7 +6,9 @@ import { isDeepStrictEqual } from "node:util";
 import { durableDirectory, durableJSON } from "../publication-storage.ts";
 import { collectFreeRegularDaily, readVerifiedPrivateRegularDaily } from "./free-regular-daily.ts";
 import { morningWindow, tapeFund, TAPE_PREFIX, validateMorningTape } from "./morning-tape.ts";
-import { measureMorningBars } from "./morning-tape-bars.ts";
+import { measureMorningBars, regularSessionFromChart } from "./morning-tape-bars.ts";
+import { exchangeSession } from "./exchange-calendar.ts";
+import { priorRegularDay } from "./regular-daily-delivery.ts";
 import { RANGE_FUNDS, rangeInstant, type RangeFund } from "./regular-session-range.ts";
 import { readResearchReceipt } from "./research-price-capture.ts";
 import { sentisenseCredential, sentisenseResponse } from "./sentisense.ts";
@@ -17,6 +19,7 @@ const schema = "sentisense-0400-0700-v1" as const;
 const path = (fund: RangeFund, period: "1D" | "5D") => "stocks/chart?ticker=" + fund + "&timeframe=" + period;
 const account = (root: string) => join(root, ".consensus", "private-sentisense");
 const directory = (root: string) => join(account(root), "morning-tape-v1");
+const controls = (root: string) => join(account(root), "intraday-review");
 const file = (root: string, session: string, fund: RangeFund) => join(directory(root), session + "-" + fund + ".json");
 const hash = (d: string | Buffer) => createHash("sha256").update(d).digest("hex");
 const now = () => new Date().toISOString();
@@ -41,6 +44,13 @@ function decode(doc: Doc, route: string, earliest: string, at: string) {
   return bars;
 }
 
+// The five-day delivery can establish a *previous* regular day even when
+// no current-session chart has arrived. Keep these contracts independent.
+export type ChartDocument = Doc;
+export function decodeFiveDay(doc: ChartDocument, fund: RangeFund, earliest: string, cutoff: string) {
+  return decode(doc, path(fund, "5D"), earliest, cutoff);
+}
+
 export function replayMorningTape(r: Receipt, fund: RangeFund, references: Refs, cutoff: string) {
   const w = morningWindow(cutoff), p = r.packet;
   const reference = references.find(ref => ref.fund === fund);
@@ -58,8 +68,8 @@ export function replayMorningTape(r: Receipt, fund: RangeFund, references: Refs,
   return tapeFund(fund, values, p.fifteen.retrievedAt, r.sha256, cutoff);
 }
 
-async function privateFolder(root: string, create: boolean) {
-  for (const name of [join(root, ".consensus"), account(root), directory(root)]) {
+async function privateFolder(root: string, create: boolean, target = directory(root)) {
+  for (const name of [join(root, ".consensus"), account(root), target]) {
     if (create) await durableDirectory(name, 0o700);
     try {
       const s = await lstat(name);
@@ -170,13 +180,77 @@ export async function prepareMorningTape(root: string, { scheduled, receive = se
       if (at >= w.opensAt) return finish("time");
       const short = decode(five, path(fund, "1D"), w.earliest, at);
       const long = decode(fifteen, path(fund, "5D"), five.retrievedAt, at);
+      // The completed-day comparison is optional and never changes this morning’s status.
+      await keepClosingChart(root, fund, fifteen, at).catch(() => undefined);
       if (![short, long].every(rows => rows.some(r => r?.session === "pre" && r.timestamp >= w.start && r.timestamp < w.end))) {
         states[fund] = "waiting"; continue;
       }
       replayMorningTape(receipt, fund, references, at);
+      if (!inTime()) return finish("time");
       await durableJSON(file(root, session, fund), receipt, true);
       states[fund] = "ready";
     } catch { states[fund] = "source_review"; }
   }
   return stateSummary(session, states);
+}
+
+const controlFile = (root: string, fund: RangeFund, utcDate: string) =>
+  join(controls(root), fund + "-5D-" + utcDate + ".json");
+
+export function closingChart(doc: ChartDocument, fund: RangeFund, cutoff: string) {
+  const session = priorRegularDay(cutoff);
+  const end = exchangeSession(session)!.closeAt;
+  const earliest = new Date(Date.parse(end) + 20 * minute).toISOString();
+  const chart = decodeFiveDay(doc, fund, earliest, cutoff);
+  const result = regularSessionFromChart(chart, newYorkDate(doc.retrievedAt), session);
+  return { session, fund, retrievedAt: doc.retrievedAt, sha256: doc.sha256, ...result };
+}
+
+// Pick by retrieval date before looking at any price. A conflict never
+// triggers a search for a more favorable control. Times in filenames are UTC.
+export async function readClosingChart(root: string, fund: RangeFund, cutoff: string) {
+  if (!await privateFolder(root, false, controls(root))) return null;
+  const session = priorRegularDay(cutoff);
+  const earliest = Date.parse(exchangeSession(session)!.closeAt) + 20 * minute;
+  for (let stamp = Date.parse(session); stamp <= Date.parse(cutoff); stamp += 86_400_000) {
+    const date = new Date(stamp).toISOString().slice(0, 10);
+    const doc = await readResearchReceipt<ChartDocument>(controlFile(root, fund, date));
+    if (!doc) continue;
+    if (!rangeInstant(doc.retrievedAt) || !doc.retrievedAt.startsWith(date + "T"))
+      throw Error("Misdated price control");
+    if (Date.parse(doc.retrievedAt) < earliest || doc.retrievedAt > cutoff) continue;
+    return closingChart(doc, fund, cutoff);
+  }
+  return null;
+}
+
+async function keepClosingChart(root: string, fund: RangeFund, doc: Doc, cutoff: string) {
+  if (await readClosingChart(root, fund, cutoff)) return;
+  closingChart(doc, fund, cutoff);
+  await privateFolder(root, true, controls(root));
+  await durableJSON(controlFile(root, fund, doc.retrievedAt.slice(0, 10)), doc, true);
+}
+
+/** Manual fallback when the regular session is complete but morning
+ * collection did not run. At most one attempt for each completed TLT day. */
+export async function collectTltControl(root: string, receive = sentisenseResponse) {
+  const at = now(), fund = "TLT";
+  const existing = await readClosingChart(root, fund, at);
+  if (existing) return "stored";
+  const session = priorRegularDay(at);
+  const close = exchangeSession(session)!.closeAt;
+  if (Date.parse(close) - Date.parse(exchangeSession(session)!.openAt) !== 390 * minute)
+    return "short_session";
+  const access = await sentisenseCredential(account(root));
+  if (!access.apiKey) return "access";
+  await privateFolder(root, true, controls(root));
+  const attempt = join(controls(root), "TLT-" + session + "-attempt.json");
+  if (await readResearchReceipt(attempt)) return "attempted";
+  await durableJSON(attempt, { session, startedAt: at }, true);
+  const route = path(fund, "5D");
+  const { body, sha256, retrievedAt } = await receive(route, access.apiKey);
+  const cutoff = now();
+  if (retrievedAt < at || priorRegularDay(cutoff) !== session) throw Error("Control crossed a session");
+  await keepClosingChart(root, fund, { path: route, sha256, retrievedAt, base64: body.toString("base64") }, cutoff);
+  return "stored";
 }

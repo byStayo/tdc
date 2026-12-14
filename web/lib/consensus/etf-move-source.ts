@@ -6,7 +6,8 @@ import {verifyOptionOriginals,type OptionEvidence} from "./option-profile-source
 import {CHART_PREFIX} from "./regular-chart-labels.ts";
 import {verifyRegularChartOriginals,type ChartEvidence} from "./regular-chart-source.ts";
 import {priorRegularDay} from "./regular-daily-delivery.ts";
-import type {Signal} from "./types.ts";
+import type {Signal,Snapshot} from "./types.ts";
+import {verifyRegularComparisons,verifyTltMomentum} from "./momentum-source.ts";
 
 export function moveRows(charts:ChartEvidence[],profiles:OptionEvidence[],cutoff:string){
   const day=priorRegularDay(cutoff);
@@ -24,8 +25,11 @@ export function moveRows(charts:ChartEvidence[],profiles:OptionEvidence[],cutoff
 }
 
 /** One offline verification of both legs, including all parent signals. */
-export async function verifyChartAndOptionOriginals(root:string,signals:Signal[],cutoff:string){
+export async function verifyChartAndOptionOriginals(root:string,signals:Signal[],cutoff:string,
+  ranges?:Snapshot["regularSessionRanges"],returns?:Snapshot["regularComparisons"]){
   const charts=await verifyRegularChartOriginals(root,signals,cutoff);
+  await verifyRegularComparisons(root,charts,cutoff,returns);
+  await verifyTltMomentum(root,signals,charts,ranges,cutoff);
   const profiles=await verifyOptionOriginals(root,signals,cutoff);
   const declared=signals.filter(isMove);
   if(!declared.length)return;

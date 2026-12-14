@@ -200,6 +200,8 @@ export interface Snapshot {
   tltCurrencyEffect?: import("./tlt-currency").CurrencyEffect;
   /** Dated daily technical context, separate from the scored family inputs. */
   regularSessionRanges?: import("./regular-session-range").SessionRanges;
+  /** Consolidated returns, outside voting and price settlement. */
+  regularComparisons?: import("./regular-comparison").RegularComparison[];
 }
 export interface HistoryEntry {
   id: string;

@@ -78,6 +78,16 @@ The preparer joins the [Treasury nominal and real curves](https://home.treasury.
 
 The source proof lives in `.consensus/private-treasury-real-yields/v1`. The publisher replays the nominal and real XML, the H.15 nominal series and the daily table. The release lists the number of dates checked against both H.15 curves. This adds long-duration context for TLT with no extra rates vote.
 
+## Regular-session returns across all five ETFs
+
+Run `npm run consensus:compare-regular-session` for an offline check of the latest completed exchange day. It replays the saved Market History regular chart and distribution evidence against the full set of 26 fifteen-minute intervals from the SentiSense five-day chart. An early close, a missing interval, a changed receipt or disagreement keeps that calculation pending. The morning reader retains the previous full session even when the current premarket sample has too few trades. Five-day charts in `.consensus/private-sentisense/intraday-review` are dated by UTC capture day. The first eligible delivery after the close and its 20-minute delay controls the comparison. No new network call is needed for a covered day.
+
+The optional `--free-only` flag requests a missing TLT chart using an existing account. It reserves one attempt per completed day. The script returns 2 for an incomplete five-fund review and 1 for a failed check. A new review cannot replace an archived calculation. Daily preparation reports the matched funds in `regularComparisons`. The draft, preflight and locked publication depend on the saved originals.
+
+The first hour and full day must match exactly on high, low and close. The opening trades must be within three basis points and the moves must have the same sign. Both sources must give identical open-to-close changes and first-hour range percentages after rounding to one decimal. Differences in the unused first-hour return appear separately. Consecutive, issuer-adjusted Market History closes supply the other changes. FirstRate results remain separate where the selected trade or rounded change differs. Never pick the more favorable value across providers.
+
+The TLT technical reading also needs the independently replayed range, all 21 matching as-traded and split-basis sessions, the iShares cash record and the first-hour, volatility, trend and Fibonacci checks. The other funds keep their own status. This comparison supplies no forecast outcomes, no auction marks, no directional votes and no override of the correction or model rules.
+
 ## Trading between 4 and 7 a.m. New York time
 
 The weekday collector runs the reader after the daily close and analyst tasks finish. It uses only an existing confirmed SentiSense account. The manual `npm run consensus:prepare-morning-tape -- --free-only` also accepts an existing temporary key. It never signs up, upgrades or starts a subscription. Run between 7:20 and 9:30 a.m. on an exchange day. Without `--free-only` the command only checks the local receipts. Each run owns the publication lock. A verified pair is immutable and consumes no more chart calls. The two-attempt limit per fund and day survives restarts. Wait 15 minutes after a failed attempt. A second failure leaves that fund pending. A corrupt saved receipt requires review.

@@ -228,6 +228,7 @@ try {
     firstRate,
     priorPremarket,
     morningTape,
+    regularComparisons: consensus.regularComparisons ?? [],
     sessionMonitor,
     barRevisions,
     managerFunds,

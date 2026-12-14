@@ -47,6 +47,7 @@ import styles from "./MorningBoard.module.css";
 import MorningMarket from "./MorningMarket";
 import OptionMovePanel from "./OptionMovePanel";
 import RegularChartTable from "./RegularChartTable";
+import SessionReturns from "./SessionReturns";
 import {CHART_PREFIX} from "@/lib/consensus/regular-chart-labels";
 import PublicationHeader from "./PublicationHeader";
 import ResearchSection from "./ResearchSection";
@@ -741,6 +742,11 @@ function SourceDrawer({
                   Creative Commons Attribution 4.0
                 </a>
               ) : <p>{signal.source.usage}</p>}
+              {signal.id === "tlt-regular-momentum" && (
+                <a href="https://sentisense.ai/docs/api/stocks/#get-chart" target="_blank" rel="noopener noreferrer">
+                  Independent intraday comparison
+                </a>
+              )}
               {signal.id.startsWith("morning-tape-") && (
                 <a href="https://getmarkethistory.com/docs/bars/" target="_blank" rel="noopener noreferrer">
                   Previous closing price methodology
@@ -2423,6 +2429,10 @@ export default function MorningBoard({
                 title="Price chart & technicals"
                 description={chartRows.length ? "First hour, volatility and 20-session returns" : sessionRanges.length ? "Saved regular-session range" : "Current TradingView display · separate from saved consensus"}
               >
+                {chartRows.length > 0 && snapshot.regularComparisons && (
+                  <SessionReturns charts={chartRows} comparisons={snapshot.regularComparisons}
+                    signals={snapshot.signals} session={datedYear(chartRows[0].metrics[0].date)} />
+                )}
                 {chartRows.length>0 && <RegularChartTable rows={chartRows} session={datedYear(chartRows[0].metrics[0].date)}/>}
                 {sessionRanges.length > 0 && (
                   <div className={styles.marketContext}>

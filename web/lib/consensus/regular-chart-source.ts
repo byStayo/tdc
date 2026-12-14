@@ -139,7 +139,7 @@ async function derive(root:string,entry:Entry,path:Path,at:string){
   const values=regularChartValues(raw,bars,issuer.cash.filter(a=>a.session>=from&&a.session<=through),hour.first);
   const proof=digest({method,fund,from,through,daily:entry.receiptSha256,shareBasis:split.sha256,
     issuer:issuer.sha256,hour:hour.sha256,cash,retrievedAt,values});
-  return {values,proof,retrievedAt};
+  return {values,proof,retrievedAt,firstHour:hour.first};
 }
 
 async function replay(root:string,entry:Entry,stored:RecordFile,cutoff:string){
@@ -149,12 +149,13 @@ async function replay(root:string,entry:Entry,stored:RecordFile,cutoff:string){
       !rangeInstant(r.verifiedAt)||r.verifiedAt>cutoff)throw Error("Changed chart review");
   const computed=await derive(root,entry,r.path,r.verifiedAt);
   if(computed.proof!==r.proof)throw Error("Chart differs from its dated originals");
-  return regularChartSignal(r.fund,day,computed.values,computed.retrievedAt,sha256,cutoff);
+  return {signal:regularChartSignal(r.fund,day,computed.values,computed.retrievedAt,sha256,cutoff),firstHour:computed.firstHour};
 }
 
 // Reuse one complete chart replay for the public summary and the private
 // options comparison. Only the signal belongs in the public snapshot.
-export type ChartEvidence={signal:Signal; verifiedAt:string; raw:Entry["raw"]; cash:CashDistribution[]};
+export type ChartEvidence={signal:Signal; verifiedAt:string; raw:Entry["raw"]; cash:CashDistribution[];
+  firstHour:ReturnType<typeof checkedOpeningHour>};
 export async function readChartEvidence(root:string,cutoff:string):Promise<ChartEvidence[]>{
   const day=priorRegularDay(cutoff);
   const stored=await Promise.all(RANGE_FUNDS.map(f=>readResearchReceipt<RecordFile>(file(root,f,day))));
@@ -164,8 +165,8 @@ export async function readChartEvidence(root:string,cutoff:string):Promise<Chart
   for(const [i,record] of stored.entries()){
     if(!record||record.review.verifiedAt>cutoff)continue;
     const entry=inputs[i];
-    const signal=await replay(root,entry,record,cutoff);
-    readings.push({signal,verifiedAt:record.review.verifiedAt,raw:entry.raw,cash:entry.issuer.cash});
+    const {signal,firstHour}=await replay(root,entry,record,cutoff);
+    readings.push({signal,firstHour,verifiedAt:record.review.verifiedAt,raw:entry.raw,cash:entry.issuer.cash});
   }
   return readings;
 }
@@ -199,7 +200,7 @@ export async function prepareRegularCharts(root:string,settings:{live:boolean;si
     try{
       const saved=await readResearchReceipt<RecordFile>(name);
       if(saved){
-        const current=await replay(root,entry,saved,at);
+        const {signal:current}=await replay(root,entry,saved,at);
         status.push({fund,state:"replayed",receipt:current.source.sha256});
         continue;
       }

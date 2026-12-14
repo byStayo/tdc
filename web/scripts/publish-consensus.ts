@@ -16,6 +16,8 @@ import {isMove} from "../lib/consensus/etf-move-check.ts";
 import {moveRows} from "../lib/consensus/etf-move-source.ts";
 import { readChartEvidence, type ChartEvidence } from "../lib/consensus/regular-chart-source.ts";
 import { readMorningTape } from "../lib/consensus/morning-tape-source.ts";
+import { readRegularComparisons, readTltMomentum } from "../lib/consensus/momentum-source.ts";
+import { replaceTltMomentum, TLT_MOMENTUM } from "../lib/consensus/tlt-momentum.ts";
 import { replaceMorningTape, TAPE_PREFIX } from "../lib/consensus/morning-tape.ts";
 import { replaceSessionSignals, sessionSignals } from "../lib/consensus/session-signals.ts";
 import { loadDailySessionRanges } from "../lib/consensus/firstrate-ranges.ts";
@@ -238,6 +240,18 @@ if (updateSessions || snapshot.signals.some(s=>s.id.startsWith(CHART_PREFIX))) {
   snapshot.signals=[...snapshot.signals.filter(s=>!s.id.startsWith(CHART_PREFIX)),...chartProofs.map(x=>x.signal)];
   if(updateSessions)snapshot.sourcesAttempted+=1;
 }
+if (updateSessions || snapshot.regularComparisons || snapshot.signals.some(s => s.id === TLT_MOMENTUM)) {
+  const compared = await readRegularComparisons(root, chartProofs, snapshot.cutoff,
+    fund => console.warn("The consolidated return comparison needs review for " + fund));
+  if (compared.length) snapshot.regularComparisons = compared;
+  else delete snapshot.regularComparisons;
+  const tlt = await readTltMomentum(root, chartProofs, snapshot.regularSessionRanges, snapshot.cutoff).catch(() => {
+    console.warn("TLT comparison needs review. Retaining the incomplete technical input.");
+    return null;
+  });
+  snapshot = replaceTltMomentum(snapshot, tlt);
+  if (compared.length) snapshot.sourcesAttempted++;
+}
 if (!reviewOnly && previous) snapshot = retainLastKnown(snapshot, previous);
 const {withFlowUpdates} = await import("../lib/consensus/etf-flow-peers.ts");
 snapshot = await withFlowUpdates(root,snapshot,previous);
@@ -446,6 +460,7 @@ if (process.argv.includes("--publish")) {
     JSON.stringify({
       draft: ".consensus/last-collection.json",
       ...(treasuryPacket ? { preparedTreasury: treasuryDocuments ? "replayed-original" : "independently-collected" } : {}),
+      regularComparisons: snapshot.regularComparisons?.map(r => r.fund) ?? [],
       regularSessionRanges: snapshot.regularSessionRanges?.rows.map(row => ({
         fund: row.fund, session: row.session, source: row.source ?? "market-history",
       })) ?? [],

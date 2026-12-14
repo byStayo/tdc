@@ -14,6 +14,8 @@ import { KIBOT_RESEARCH_FILE, validateKibotResearch } from "./kibot-research.ts"
 import { publicDate } from "../public-normalization.ts";
 import { CHART_PREFIX, validateRegularCharts } from "./regular-chart.ts";
 import { TAPE_PREFIX, validateMorningTape } from "./morning-tape.ts";
+import { validateTltMomentum } from "./tlt-momentum.ts";
+import { validateRegularComparisons } from "./regular-comparison.ts";
 import { validateSessionSignals, verifySessionOriginals } from "./session-signals.ts";
 import { dailyRuleBook } from "./daily-rule-book.ts";
 import { validateDailyBreadth } from "./daily-rule-breadth.ts";
@@ -228,6 +230,8 @@ export function validateSnapshot(snapshot: Snapshot, mode: "candidate" | "archiv
       throw new Error("Invalid metric");
   }
   validateRegularCharts(snapshot.signals, snapshot.cutoff);
+  validateTltMomentum(snapshot);
+  validateRegularComparisons(snapshot);
   validateSessionSignals(snapshot.signals, snapshot.cutoff);
   validateMorningTape(snapshot.signals, snapshot.cutoff, snapshot.issuedAt);
   validateAuctionTrend(snapshot.signals, snapshot.cutoff);
@@ -507,6 +511,10 @@ export function observationDigest(snapshot: Snapshot): string {
     news: snapshot.news ?? null,
     ...(snapshot.tltCurrencyEffect ? { tltCurrencyEffect: { ...snapshot.tltCurrencyEffect,
       verifiedAt:null, archiveHash:null, auctionHash:null } } : {}),
+    ...(snapshot.regularComparisons ? {
+      regularComparisons: snapshot.regularComparisons.map(({ fund, session, openToClose, oneSession, fiveSessions, firstHourMoveAgrees }) =>
+        ({ fund, session, openToClose, oneSession, fiveSessions, firstHourMoveAgrees })),
+    } : {}),
     ...(snapshot.regularSessionRanges ? {
       regularSessionRanges: snapshot.regularSessionRanges.method === RANGE_POLICY_V2
         ? { method: RANGE_POLICY_V2, rows: snapshot.regularSessionRanges.rows.map(({ fund, session, closeFifth, source }) =>
@@ -666,7 +674,7 @@ export async function verifyCollectedSources(root: string, snapshot: Snapshot) {
   }
   if(snapshot.signals.some(s=>s.id.startsWith(CHART_PREFIX)||hasProfiles(s)||isMove(s))){
     const {verifyChartAndOptionOriginals}=await import("./etf-move-source.ts");
-    await verifyChartAndOptionOriginals(root,snapshot.signals,snapshot.cutoff);
+    await verifyChartAndOptionOriginals(root,snapshot.signals,snapshot.cutoff,snapshot.regularSessionRanges,snapshot.regularComparisons);
   }
   if(snapshot.signals.some(s=>s.id===twEquityId || s.id===twBondId)){
     const {verifyTwInstitutionOriginals}=await import("./tw-institution-source.ts");
