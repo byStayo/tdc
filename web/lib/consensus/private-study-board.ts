@@ -380,6 +380,9 @@ function renderCollection(c: PendingCollection) {
     Compared with the published edition, ${c.advanced} have newer observations, ${c.added} became available and ${c.lost} lost coverage.</p>
     ${c.losses.length ? `<h3>Inputs to check</h3>
       <ul class="lost-inputs">${c.losses.map(row=>`<li>${text(label(row.family))} · <code>${text(row.id)}</code> · ${text(row.state)}</li>`).join("")}</ul>` : ""}
+    ${c.older.length ? `<h3>Older observations</h3>
+      <p>Check these dates before publication. A later download supplied an earlier observation.</p>
+      <ul class="lost-inputs">${c.older.map(row=>`<li>${text(label(row.family))} · <code>${text(row.id)}</code></li>`).join("")}</ul>` : ""}
     ${renderPendingRules(c.rules)}
     <details class="collection"><summary>Compare inputs by family</summary>
       <p>Each input counts once, even when it covers several ETFs. A new download of an unchanged observation earns no update. These counts cannot enroll studies or change the score.</p>
@@ -743,5 +746,6 @@ export async function refreshStudyBoard(root: string, pin?: CollectionPin) {
       originalFailed:pending.originalFailed,gained:pending.gained,lost:pending.lost,postRegistration:pending.postRegistration}
       :pending?.status??null,
     collectionLosses:collection?.status==="pending" ? collection.losses : null,
+    olderObservations:collection?.status==="pending" ? collection.older : null,
     collection:collection?.status ?? "none", inputTarget:preview.session, inputsMatched:preview.matched, approvedFundSessions:replay.approvedFundSessions, file:target };
 }

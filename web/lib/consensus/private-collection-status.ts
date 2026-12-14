@@ -21,6 +21,7 @@ export function collectionCounts(base:Snapshot, draft:Snapshot, pin:CollectionPi
       pin.signals!==draft.signals.length) throw Error("Collection reference changed or expired");
   validateSnapshot(draft);
   const losses: { family: typeof FAMILIES[number]["id"]; id:string; state:string }[] = [];
+  const older: { family: typeof FAMILIES[number]["id"]; id:string }[] = [];
   const rows = FAMILIES.map(({id})=>{
     const inputs=draft.signals.filter(s=>s.family===id);
     const available=inputs.filter(s=>effectiveStatus(s,draft.cutoff)==="available");
@@ -31,6 +32,12 @@ export function collectionCounts(base:Snapshot, draft:Snapshot, pin:CollectionPi
       (s.optionInterestReports&&!current.get(s.id)?.optionInterestReports)||
       (s.optionAccountPairs&&(!current.get(s.id)?.optionAccountPairs ||
         (s.optionAccountPairs.volatilityNetBps&&!current.get(s.id)?.optionAccountPairs?.volatilityNetBps))));
+    for(const s of available) {
+      const issued=previous.get(s.id)?.source.observedAt;
+      const observed=s.source.observedAt;
+      if(issued && (!observed || Date.parse(observed)<Date.parse(issued)))
+        older.push({family:id,id:s.id});
+    }
     for(const s of missing) {
       // Report only the identifier of a previously issued input. Never
       // include provider responses, raw errors or private evidence here.
@@ -52,7 +59,7 @@ export function collectionCounts(base:Snapshot, draft:Snapshot, pin:CollectionPi
   if (pin.available!==sum("available") || sum("total")!==pin.signals ||
       new Set(draft.signals.map(s=>s.id)).size!==pin.signals) throw Error("Collection totals disagree");
   return { status:"pending" as const, cutoff:draft.cutoff, total:pin.signals, available:pin.available,
-    added:sum("added"), advanced:sum("advanced"), lost:sum("lost"), losses, rows };
+    added:sum("added"), advanced:sum("advanced"), lost:sum("lost"), losses, older, rows };
 }
 
 export type PendingCollection = null | {status:"unverified"} |

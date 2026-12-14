@@ -115,7 +115,10 @@ function changeScore(
       )
     : null;
 }
-export async function macro(fetcher: Fetcher, treasuryDocuments?: ReadonlyMap<string, PublicDocument>, archiveRoot?: string): Promise<Signal[]> {
+export async function macro(
+  fetcher: Fetcher, treasuryDocuments?: ReadonlyMap<string, PublicDocument>,
+  archiveRoot?: string, priorSignals?: readonly Signal[],
+): Promise<Signal[]> {
   const now = new Date().toISOString();
   const repoURL=reverseRepoURL(newYorkDate(now));
   const read = async (url: string) => {
@@ -127,7 +130,7 @@ export async function macro(fetcher: Fetcher, treasuryDocuments?: ReadonlyMap<st
     }
     return doc;
   };
-  const providers = { ...fedMarketProviders(read, now), ...federalReserveBoardProviders(read) };
+  const providers = { ...fedMarketProviders(read, now, priorSignals), ...federalReserveBoardProviders(read) };
   return Promise.all(
     MACRO_SERIES.map(async (descriptor) => {
       const provider = providers[descriptor.id];
@@ -884,7 +887,7 @@ export async function collectSnapshot(
     payrollNews,
     inflationAndMoney,
   ] = await collectSources([
-    () => macro(fetcher, treasuryDocuments, archiveRoot),
+    () => macro(fetcher, treasuryDocuments, archiveRoot, previous?.signals),
     () => currencies(fetcher, archiveRoot),
     () => positioning(fetcher, archiveRoot).then(async signals=>{
       if(!archiveRoot)return signals;

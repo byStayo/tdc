@@ -219,14 +219,14 @@ try {
   const studyBoard = mode.weekday ? await (async () => {
     try {
       const {refreshStudyBoard} = await import("../lib/consensus/private-study-board.ts");
-      const { edition, inputTarget, inputsMatched, cohorts, ready, needsReview, intakeFailures, collection, collectionLosses, dailyRules, pendingRules, morningHour, targetRevisions } =
+      const { edition, inputTarget, inputsMatched, cohorts, ready, needsReview, intakeFailures, collection, collectionLosses, olderObservations, dailyRules, pendingRules, morningHour, targetRevisions } =
         await refreshStudyBoard(PROJECT_ROOT,consensus);
       if (intakeFailures) console.error("Private evidence intake needs review on the study board.");
       if(pendingRules==="expired")
         console.error("The morning review window closed. Collect a fresh draft for the next session.");
-      if(collection==="unverified" || collectionLosses?.length || (typeof pendingRules==="object" && (pendingRules?.originalFailed || pendingRules?.lost)))
+      if(collection==="unverified" || collectionLosses?.length || olderObservations?.length || (typeof pendingRules==="object" && (pendingRules?.originalFailed || pendingRules?.lost)))
         console.error("This collection needs an original-source review. Check the draft rows on the private board.");
-      return { status:"refreshed", edition, inputTarget, inputsMatched, cohorts, ready, needsReview, intakeFailures, collection, collectionLosses, dailyRules, pendingRules, morningHour, targetRevisions };
+      return { status:"refreshed", edition, inputTarget, inputsMatched, cohorts, ready, needsReview, intakeFailures, collection, collectionLosses, olderObservations, dailyRules, pendingRules, morningHour, targetRevisions };
     } catch {
       console.error("Private study board could not refresh. Check the saved edition and settlement state.");
       return { status:"unavailable" };

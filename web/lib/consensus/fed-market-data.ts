@@ -2,7 +2,8 @@ import { createHash } from "node:crypto";
 import { publicDate } from "../public-normalization.ts";
 import type { PublicDocument } from "./calendars.ts";
 import { newYorkDate, newYorkTimestamp } from "./time.ts";
-import type { Point, Provenance } from "./types.ts";
+import type { Point, Provenance, Signal } from "./types.ts";
+import { SourceTransportError } from "./source-failure.ts";
 
 type MacroSource = Pick<Provenance, "name" | "url" | "attribution" | "usage">;
 export type PrimaryMacroReading = {
@@ -152,7 +153,9 @@ function referenceRateSource(rate: RefRate): PrimaryMacroProvider["source"] {
   };
 }
 
-export function fedMarketProviders(read: Read, now: string): Record<TreasuryId | RefRate | "RRPONTSYD", PrimaryMacroProvider> {
+export function fedMarketProviders(
+  read: Read, now: string, priorSignals: readonly Signal[] = [],
+): Record<TreasuryId | RefRate | "RRPONTSYD", PrimaryMacroProvider> {
   const today = newYorkDate(now);
   const year = Number(today.slice(0, 4));
   let yields: Promise<{ [Id in TreasuryId]: PrimaryMacroReading }> | undefined;
@@ -189,6 +192,43 @@ export function fedMarketProviders(read: Read, now: string): Record<TreasuryId |
     return { DGS2: reading("DGS2"), DGS10: reading("DGS10"), DGS30: reading("DGS30") };
   }
 
+  // A recent download of an older curve must not roll back the rate change.
+  // Pick one coherent document for all tenors. Only a genuine primary outage
+  // can send an unchanged older backup to the existing last-known path.
+  const tenors = Object.keys(TREASURY_FIELDS) as TreasuryId[];
+  const prior = (id: TreasuryId) => priorSignals.find(s =>
+    s.id === "fred-" + id && s.status === "available" && s.source.observedAt &&
+    (s.source.url === TREASURY_YIELD_CITATION || s.source.url === BOARD_H15));
+  const regresses = (curve: Record<TreasuryId, PrimaryMacroReading>) => tenors.some(id => {
+    const issued = prior(id)?.source.observedAt;
+    return issued && (curve[id].series.at(-1)?.date ?? "") < issued.slice(0, 10);
+  });
+
+  async function selectCurve() {
+    try {
+      const primary = await readYields();
+      if (regresses(primary)) throw new Error("Treasury curve predates the issued observation");
+      return primary;
+    } catch (cause) {
+      const backup = await boardYields().catch(error => {
+        // A network failure at the secondary source cannot undo a validation
+        // failure in the primary document.
+        throw cause instanceof SourceTransportError ? error : cause;
+      });
+      if (!regresses(backup)) return backup;
+      const consistent = tenors.every(id => {
+        const issued = prior(id);
+        if (!issued) return false;
+        const through = issued.source.observedAt!.slice(0, 10);
+        const history = new Map(issued.series.map(p => [p.date, p.value]));
+        const overlap = backup[id].series.filter(p => p.date <= through && p.date >= issued.series[0]?.date);
+        return overlap.length > 0 && overlap.every(p => history.get(p.date) === p.value);
+      });
+      if (consistent && cause instanceof SourceTransportError) throw cause;
+      throw new Error("H.15 curve predates the issued observation and requires review");
+    }
+  }
+
   function treasury(id: TreasuryId): PrimaryMacroProvider {
     return {
       source: {
@@ -197,7 +237,7 @@ export function fedMarketProviders(read: Read, now: string): Record<TreasuryId |
         attribution: "U.S. Department of the Treasury.",
         usage: "Official published Treasury constant-maturity par yields, in percent per annum.",
       },
-      read: async () => (await (yields ??= readYields().catch(() => boardYields())))[id],
+      read: async () => (await (yields ??= selectCurve()))[id],
     };
   }
   function rate(id: RefRate, path: string): PrimaryMacroProvider {
