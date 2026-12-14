@@ -354,7 +354,8 @@ try {
   }
   // Complete previously journaled private admissions under the same lock, including after core crash recovery.
   const {dailyRuleTrials} = await import("../lib/consensus/daily-rule-trials.ts");
-  for (const {name, study} of [...publisherSecondaryStudies,...dailyRuleTrials.map(({rule,study})=>({name:rule,study}))]) {
+  const { morningDiagnostic } = await import("../lib/consensus/secondary-studies.ts");
+  for (const {name, study} of [...publisherSecondaryStudies,morningDiagnostic,...dailyRuleTrials.map(({rule,study})=>({name:rule,study}))]) {
     try {
       const pending = await lstat(resolve(root, study.advanceMarker)).catch((e: NodeJS.ErrnoException) => {
         if (e.code === "ENOENT") return null;

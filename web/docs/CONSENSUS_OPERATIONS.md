@@ -116,6 +116,14 @@ For SPY, QQQ, IWM, DIA and TLT, the first trade is compared with the prior regul
 
 Only the derived figures enter the reviewed draft. Charts and retry records stay under `.consensus/private-sentisense/morning-tape-v1`. Reopen these originals and the prior daily record at the locked check. The early observations expire at the open, cannot carry forward and cannot settle or vote on forecasts. A draft containing them must be issued before the open.
 
+### Same-day premarket validation
+
+The [early trading study](../lib/consensus/morning-hour-policy.ts) tests whether the 6 to 7 a.m. move adds information beyond each fund’s first early trade relative to its previous regular close. It reuses the two charts already collected above. Its independent [Python check](../scripts/verify-morning-hour.py) found 164 active five-minute bars across 59 quarter-hours on December 11, 2026. SPY, QQQ, IWM and TLT covered the full test hour. DIA missed one quarter-hour. This was a source check only. No earlier morning counts toward the test.
+
+Run `npm run consensus:morning-hour-study -- --register` once before the first 6 a.m. observation, then use `--status` for readback. Qualification requires an ordinary session, all four quarter-hours, matching original charts, the previous regular close and public verification before the opening bell. After verification run `python3 -B scripts/verify-morning-hour.py EDITION_ID` to check the original evidence, timestamps, arithmetic and seals independently. Exit 2 identifies an incomplete sample. A changed original stops that check. Preserve the originals and do not fill gaps.
+
+Only the first approved settlement may admit a fund’s record. The [private progress page](../lib/consensus/morning-hour-board.ts) at `#morning-hour` reports each fund separately. Each needs 300 training, 100 validation and 100 prospective test sessions. Results stay private. This comparison cannot advance the prior-session premarket study, the 30 directional rules or a public vote. All existing holdouts remain reserved.
+
 ## Euro-area private equity flows
 
 The weekday [ECB reader](../lib/consensus/ecb-private-source.ts) checks four consecutive quarters in CSV and SDMX JSON. The same ECB release supplies both formats. It verifies the fund sector, counterpart country, maturity, currency, scale, date bounds and publication flags. It matches all 20 observations and checks [gross issuance](https://data.ecb.europa.eu/data/datasets/IVF/IVF.Q.U2.N.TP.L30.A.2.Z5.0000.Z01.E) less [redemptions](https://data.ecb.europa.eu/data/datasets/IVF/IVF.Q.U2.N.TP.L30.A.3.Z5.0000.Z01.E) against [net issuance](https://data.ecb.europa.eu/data/datasets/IVF/IVF.Q.U2.N.TP.L30.A.0.Z5.0000.Z01.E) before rounding. The separate financial transaction code 4 cannot stand in for net issuance code 0. The asset side shows [net purchases of US listed shares](https://data.ecb.europa.eu/data/datasets/IVF/IVF.Q.U2.N.TP.A51.A.4.US.0000.Z01.E), excluding fund units.

@@ -8,6 +8,7 @@ import { optionPressureStudy } from "./option-pressure-study.ts";
 import { inflationOddsStudy } from "./inflation-odds-study.ts";
 import { twseSectorStudy } from "./twse-sector-study.ts";
 import { dealerStudy } from "./dealer-study.ts";
+import { morningHourStudy } from "./morning-hour-study.ts";
 import { premarketStudy } from "./premarket-study.ts";
 import { etfFlowStudy } from "./etf-flow-study.ts";
 import { jointRetailStudy } from "./retail-joint.ts";
@@ -26,6 +27,10 @@ const directStudies = [
   { name: "inflation-odds", study: inflationOddsStudy },
   { name: "option-pressure", study: optionPressureStudy },
 ] as const;
+
+// These are complementary diagnostics for a scope that already has a
+// registered study. Never add them to readiness or the voting denominator.
+export const morningDiagnostic = { name: "morning-hour", study: morningHourStudy } as const;
 
 export const publisherSecondaryStudies = [
   { name: "retail", study: jointRetailStudy },
@@ -77,6 +82,7 @@ export async function enrollWitnessedStudies(root: string, session: string, edit
   secondaryFamilies.earnings = "available" in earningsFeatures
     ? await enroll("earnings", earningsStudy, !earningsFeatures.available) : { status: "failed", enrolled: 0 };
   const priorPremarket = await enroll("premarket", premarketStudy);
+  const sameMorning = await enroll(morningDiagnostic.name, morningDiagnostic.study);
   const fundFlows = await enroll("fund-flows", etfFlowStudy);
   for (const {name, study} of directStudies) secondaryFamilies[name] = await enroll(name, study);
   if ("available" in familyFeatures) {
@@ -99,7 +105,7 @@ export async function enrollWitnessedStudies(root: string, session: string, edit
   });
   const counts = (a: Capture) => "available" in a ? {available: a.available, missing: a.missing.length} : a;
   return { familyFeatures: counts(familyFeatures), retailFeatures: counts(retailFeatures), earningsFeatures: counts(earningsFeatures),
-    jointRetail, priorPremarket, fundFlows, secondaryFamilies, trials,
+    jointRetail, priorPremarket, sameMorning, fundFlows, secondaryFamilies, trials,
     studyIntake: await intake.save(root) };
 }
 
@@ -135,6 +141,7 @@ export async function stageNativeStudyIntake(root: string, transaction: string, 
     }
   }
   for (const {name,study} of publisherSecondaryStudies) await stage(name,study);
+  await stage(morningDiagnostic.name, morningDiagnostic.study);
   const {dailyRuleTrials,withDailyRuleBatch}=await import("./daily-rule-trials.ts");
   await withDailyRuleBatch(async()=>{
     for(const {rule,study} of dailyRuleTrials)await stage(rule,study);

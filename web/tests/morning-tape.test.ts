@@ -2,11 +2,27 @@ import test, { type TestContext } from "node:test";
 import { sentisenseCredential } from "../lib/consensus/sentisense.ts";
 
 import assert from "node:assert/strict";
+import { durableJSON } from "../lib/publication-storage.ts";
+import { digest, validateSnapshot } from "../lib/consensus/history.ts";
+import { freezeConsensus } from "../lib/consensus/as-issued.ts";
+import { applyScoringPolicy, ENGINE_VERSION } from "../lib/consensus/engines/v2.ts";
+import { exchangeCalendarVersion } from "../lib/consensus/exchange-calendar.ts";
+import { FIRST_RATE_SOURCE } from "../lib/consensus/firstrate.ts";
+import { MARKET_HISTORY_SOURCE } from "../lib/consensus/market-history-settlement.ts";
+import { morningHourBoard, renderMorningHour } from "../lib/consensus/morning-hour-board.ts";
+import { morningHourStudy, verifyMorningHourMethod } from "../lib/consensus/morning-hour-study.ts";
+import { hourComparison, hourWindow, morningHourPoints } from "../lib/consensus/morning-hour-input.ts";
+import { COMPLETED_EVALUATIONS, PUBLIC_OUTCOME_INDEX } from "../lib/consensus/outcome-ledger.ts";
+import { recordPreopenReceipt } from "../lib/consensus/preopen-receipt.ts";
+import { OUTCOME_PRICE_BASIS } from "../lib/consensus/price-basis.ts";
+import { enrollWitnessedStudies, nativeStudyIntake, stageNativeStudyIntake } from "../lib/consensus/secondary-studies.ts";
+import type { Outcome } from "../lib/consensus/types.ts";
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { collectFreeRegularDaily } from "../lib/consensus/free-regular-daily.ts";
+import { collectFreeRegularDaily, readVerifiedPrivateRegularDaily } from "../lib/consensus/free-regular-daily.ts";
 import { MARKET_HISTORY_ETF_IDS } from "../lib/consensus/market-history-boundaries.ts";
 import { RANGE_FUNDS, type RangeFund } from "../lib/consensus/regular-session-range.ts";
 import { effectiveStatus } from "../lib/consensus/engine.ts";
@@ -139,8 +155,10 @@ test("the current-session gap closes only for verified funds and separately for 
   }
 });
 
-async function init(t: TestContext, temporary = false) {
-  t.mock.timers.enable({ apis: ["Date"], now: Date.parse(at) });
+async function init(t: TestContext, temporary = false, timing?: { session: string; prior: string; at: string; registered: string }) {
+  const session = timing?.session ?? "2026-11-30", prior = timing?.prior ?? "2026-11-27";
+  const at = timing?.at ?? session + "T12:48:00.000Z";
+  t.mock.timers.enable({ apis: ["Date"], now: Date.parse(timing?.registered ?? at) });
   const root = await mkdtemp(join(tmpdir(), "tdc-early-chart-"));
   t.after(() => rm(root, { recursive: true, force: true }));
   const folder = join(root, ".consensus/private-sentisense");
@@ -150,6 +168,10 @@ async function init(t: TestContext, temporary = false) {
   const previous = process.env.SENTISENSE_API_KEY;
   delete process.env.SENTISENSE_API_KEY;
   t.after(() => { if (previous !== undefined) process.env.SENTISENSE_API_KEY = previous; });
+  if (timing) {
+    await morningHourStudy.register(root);
+    t.mock.timers.setTime(Date.parse(at));
+  }
   await collectFreeRegularDaily(root, async input => {
     const symbol = new URL(String(input)).pathname.split("/").at(-2) as RangeFund;
     return new Response(JSON.stringify({
@@ -159,7 +181,7 @@ async function init(t: TestContext, temporary = false) {
       {
         headers: {
           "content-type": "application/x-ndjson", date: new Date(at).toUTCString(), "x-session": "exchange America/New_York 00:00",
-          "x-hours": "regular", "x-data-through": prior + "T18:00:00Z", "x-feed": "consolidated",
+          "x-hours": "regular", "x-data-through": exchangeSession(prior)!.closeAt.replace(".000Z", "Z"), "x-feed": "consolidated",
           "x-format": "jsonl", "x-row-count": "1", "x-preview-limit": "100"
         }
       });
@@ -167,7 +189,7 @@ async function init(t: TestContext, temporary = false) {
   const counts: string[] = [], pauses: number[] = [];
   const pause = async (ms: number) => { pauses.push(ms); };
   const receive = async (path: string) => {
-    counts.push(path); const { five, long, regular } = data();
+    counts.push(path); const { five, long, regular } = data(session, prior);
     const body = Buffer.from(JSON.stringify(path.endsWith("1D") ? five : [...regular, ...long]));
     return { body, temporary, sha256: h(body), retrievedAt: new Date().toISOString() };
   };
@@ -271,3 +293,139 @@ for (const complete of [true, false]) {
     assert.equal((await sentisenseCredential(folder)).access, complete ? "configured" : "temporary");
   });
 }
+
+
+test("the morning comparison has an earlier registration deadline than the opening bell in both seasons", () => {
+  for (const [day, start, at] of [
+    ["2026-12-14", "11:00", "12:45"], ["2027-07-06", "10:00", "11:45"]
+  ]) {
+    const cutoff = day + "T" + at + ":00.000Z", registered = day + "T" + start + ":00.000Z";
+    const view = { cutoff, issuedAt: cutoff, signals: [] };
+    assert.equal(hourWindow(view, day, registered), null);
+    assert.equal(hourWindow(view, day, new Date(Date.parse(registered) - 1).toISOString())?.start, Date.parse(registered));
+    assert.equal(hourWindow({ ...view, issuedAt: exchangeSession(day)!.openAt }, day, prior + "T20:00:00.000Z"), null);
+  }
+  const stamp = "2027-11-26T12:45:00.000Z";
+  assert.equal(hourWindow({ cutoff: stamp, issuedAt: stamp, signals: [] }, "2027-11-26", at), null);
+});
+
+test("a quiet quarter can still inform the public chart but never enters the one-hour comparison", async t => {
+  const session = "2026-12-14", prior = "2026-12-11", cutoff = session + "T12:48:00.000Z";
+  const registered = session + "T10:25:00.000Z";
+  const { root, pause, receive, packet } = await init(t, false, { session, prior, at: cutoff, registered });
+  const missingQuarter = async (path: string) => {
+    const doc = await receive(path);
+    const bars = JSON.parse(doc.body.toString()) as { timestamp: number }[];
+    const start = Date.parse(session + "T11:15:00.000Z");
+    const body = Buffer.from(JSON.stringify(bars.filter(b => b.timestamp < start || b.timestamp >= start + 15 * minute)));
+    return { ...doc, body, sha256: h(body) };
+  };
+  assert.equal((await prepareMorningTape(root, { scheduled: true, pause, receive: missingQuarter })).ready, 5);
+  const funds = (await readMorningTape(root, cutoff)).funds;
+  const signals = replaceMorningTape([], funds, cutoff);
+  const receipt = JSON.parse(await readFile(packet("IWM"), "utf8"));
+  const refs = await readVerifiedPrivateRegularDaily(root, cutoff);
+  assert.ok(signals.some(s => s.id === TAPE_PREFIX + "IWM"));
+  assert.equal(hourComparison(receipt, refs, { cutoff, issuedAt: cutoff, signals }, "IWM", session, registered), null);
+});
+
+test("five synthetic morning readings enroll on the public witness only, then use their first qualified settlements", async t => {
+  const session = "2026-12-14", prior = "2026-12-11", cutoff = session + "T12:48:00.000Z";
+  const registered = session + "T10:25:00.000Z";
+  const { root, pause, receive, packet, counts } = await init(t, false, { session, prior, at: cutoff, registered });
+  await verifyMorningHourMethod();
+  const { registeredAt } = await morningHourStudy.register(root);
+  assert.equal(registeredAt, registered);
+  assert.equal((await prepareMorningTape(root, { scheduled: true, pause, receive })).ready, 5);
+  const funds = (await readMorningTape(root, cutoff)).funds;
+  const signals = replaceMorningTape([], funds, cutoff);
+  const issuedAt = session + "T13:01:00.000Z", edition = issuedAt.replace(/[:.]/g, "-");
+  const snapshot = freezeConsensus(applyScoringPolicy({
+    schemaVersion: 1, id: edition, issuedAt, cutoff, origin: "prospective", engineVersion: ENGINE_VERSION,
+    signals, catalysts: [], sourcesAttempted: signals.length, collectionErrors: [],
+  }));
+  validateSnapshot(snapshot, "archive");
+  const file = join(root, "public/consensus", edition + ".json");
+  const history = [{ id: edition, issuedAt, engineVersion: ENGINE_VERSION, sha256: digest(snapshot) }];
+  await durableJSON(file, snapshot);
+  await durableJSON(join(root, "public/consensus/index.json"), history);
+  await durableJSON(join(root, PUBLIC_OUTCOME_INDEX), []);
+  t.mock.timers.setTime(Date.parse(session + "T13:06:00.000Z"));
+  const report = () => morningHourBoard(root, edition, new Date().toISOString());
+  await assert.rejects(morningHourStudy.enroll(root, session, edition), /pre-open/);
+  assert.ok((await report())?.rows.every(r => r.state === "verify"));
+  await recordPreopenReceipt(root, session, edition, await readFile(file), Buffer.from(JSON.stringify(history)), session + "T13:05:00.000Z");
+  const points = await morningHourPoints(root, session, edition, undefined, registered);
+  assert.equal(points.length, 5);
+  assert.ok(points.every(p => p.candidate === 99 && p.control === 1 && p.observedThrough === cutoff));
+  assert.deepEqual(await morningHourPoints(root, session, edition, undefined, session + "T11:00:00.000Z"), []);
+  const check = await enrollWitnessedStudies(root, session, edition);
+  assert.equal(check.sameMorning.enrolled, 5);
+  const witnessed = await report();
+  assert.equal(witnessed?.enrolled, 5);
+  assert.ok(witnessed?.rows.every(r => r.state === "witnessed"));
+  const independent = () => JSON.parse(execFileSync("python3", ["-B", "-c", `
+import json, runpy, sys
+from datetime import datetime
+from pathlib import Path
+verify=runpy.run_path("scripts/verify-morning-hour.py")["verify_issue"]
+class Clock(datetime):
+    @classmethod
+    def now(cls,tz=None):
+        return datetime.fromisoformat("2026-12-14T13:06:00+00:00")
+base=Path(sys.argv[1])
+private=base/".consensus"
+verify.__globals__.update(BASE=base, PRIVATE=private, datetime=Clock,
+    CHARTS=private/"private-sentisense", TEST=private/"private-morning-hour-study/v1")
+print(json.dumps(verify(sys.argv[2])))
+`, root, edition], { encoding: "utf8", stdio: "pipe" }));
+  assert.deepEqual(independent(), { edition, verified: RANGE_FUNDS, unavailable: [] });
+  const html = renderMorningHour(witnessed);
+  assert.match(html, /5 of 5 funds recorded/);
+  assert.doesNotMatch(html, /[0-9a-f]{64}|sourceSeal|candidate|private-labels|synthetic/);
+  assert.equal(check.trials.enrolled, 0);
+  const corrupt = packet("IWM");
+  const bytes = await readFile(corrupt);
+  const changed = JSON.parse(bytes.toString());
+  changed.packet.fifteen.sha256 = "0".repeat(64);
+  await durableJSON(corrupt, changed);
+  let failures = 0;
+  assert.equal((await morningHourPoints(root, session, edition, undefined, registered, () => failures++)).length, 4);
+  assert.equal(failures, 1);
+  await assert.rejects(morningHourPoints(root, session, edition, "IWM", registered));
+  assert.throws(independent);
+  const damaged = await report();
+  assert.equal(damaged?.review, 1);
+  assert.equal(damaged?.enrolled, 4);
+  assert.equal(damaged?.rows.find(c => c.fund === "IWM")?.counts, null);
+  await writeFile(corrupt, bytes, { mode: 0o600 });
+  const transaction = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee";
+  const dates = exchangeSession(session)!;
+  const read: string[] = [];
+  const prices: Outcome[] = RANGE_FUNDS.map(instrument => ({
+    instrument, snapshotId: edition, issuedAt, engineVersion: ENGINE_VERSION, horizon: "daily",
+    calendarVersion: exchangeCalendarVersion(session, session), entryAt: dates.openAt, exitAt: dates.closeAt,
+    entry: 100, exit: 101, get returnPct() { read.push(instrument); return 1; },
+    predictedScore: null, predictedProbability: null, abstained: true, directionCorrect: null, adjustment: OUTCOME_PRICE_BASIS,
+    source: instrument === "TLT" ? MARKET_HISTORY_SOURCE : FIRST_RATE_SOURCE,
+  }));
+  const journal = { schemaVersion: 1, id: transaction, synthetic: true };
+  await durableJSON(join(root, ".consensus/evaluation-transaction.json"), journal);
+  const admit = () => stageNativeStudyIntake(root, transaction, nativeStudyIntake(0, history, []), prices);
+  await admit();
+  assert.equal(read.length, 0);
+  t.mock.timers.setTime(Date.parse(session + "T21:05:00.000Z"));
+  assert.ok((await report())?.rows.every(r => r.state === "waiting"));
+  await admit();
+  assert.deepEqual(read, RANGE_FUNDS);
+  await durableJSON(join(root, COMPLETED_EVALUATIONS, transaction + ".json"), journal);
+  await durableJSON(join(root, PUBLIC_OUTCOME_INDEX), RANGE_FUNDS.map(instrument => ({
+    snapshotId: edition, instrument, horizon: "daily", engineVersion: ENGINE_VERSION
+  })));
+  const final = await morningHourStudy.status(root, true);
+  assert.ok((await report())?.rows.every(r => r.state === "admitted" && r.counts?.train === 1));
+  assert.equal(final.cohorts.length, 5);
+  assert.ok(final.cohorts.every(c => c.stage === "collecting_train" && "train" in c && c.train === 1));
+  assert.equal(counts.length, 10);
+  assert.equal(final.automaticPromotion, false);
+});
