@@ -63,7 +63,17 @@ function percent(s: string | null) {
   return Number(s);
 }
 
-function parseBundesbank(c: Capture, w: Window) {
+/** Decode observations in date order. Each response supplies its own column
+ * positions. Long downloads can start on a missing weekend, in which case
+ * OBS_STATUS precedes the change field. The live window still requires both
+ * endpoints and the original date-bounded capture. */
+export function readGermanYieldSeries(c: Pick<Capture,"raw"|"retrievedAt"|"serverDate">,
+  w: Pick<Window,"from"|"through">) {
+  requireData(rangeInstant(c.retrievedAt) && Number.isFinite(Date.parse(c.serverDate)) &&
+    /^\d{4}-\d\d-\d\d$/.test(w.from) && /^\d{4}-\d\d-\d\d$/.test(w.through) &&
+    new Date(w.from).toISOString().slice(0,10) === w.from &&
+    new Date(w.through).toISOString().slice(0,10) === w.through && w.from < w.through &&
+    Date.parse(w.through) - Date.parse(w.from) < 2000 * 86_400_000);
   const packet = JSON.parse(c.raw) as Payload;
   const { meta, data } = packet;
   const [set] = data.dataSets;
@@ -94,10 +104,12 @@ function parseBundesbank(c: Capture, w: Window) {
   });
   requireData(Object.keys(set.series).length === 2 && isDeepStrictEqual(a.series.map(v => v.id),
     ["TIME_FORMAT", "BBK_DECIMALS", "BBK_ID", "BBK_UNIT", "BBK_UNIT_MULT", "BBK_TITLE_ENG", "WEB_CATEGORY"]));
-  const [difference, status] = a.observation;
-  requireData(difference.id === "BBK_DIFF_A" && (a.observation.length === 1 ||
-    (a.observation.length === 2 && status.id === "OBS_STATUS")));
-  function yields(years: 20 | 30): [number, number] {
+  const fields = a.observation.map(x => x.id);
+  const changeColumn = fields.indexOf("BBK_DIFF_A"), statusColumn = fields.indexOf("OBS_STATUS");
+  requireData(changeColumn >= 0 && (fields.length === 1 ||
+    (fields.length === 2 && statusColumn >= 0)));
+  const difference = a.observation[changeColumn], status = a.observation[statusColumn];
+  function yields(years: 20 | 30) {
     const code = "R" + years + "XX";
     const index = d.series.map(dim => dim.id === "BBK_SEIS_MATURITY" ?
       dim.values.findIndex(v => v.id === code) : 0).join(":");
@@ -109,26 +121,43 @@ function parseBundesbank(c: Capture, w: Window) {
       "PROZENT", "0", "Yields, derived from the term structure of interest rates, on listed Federal securities with annual coupon payments / residual maturity of " +
       years + ".0 years / daily data", "ZRZS"]));
     requireData(!Array.isArray(row.observations) && Object.keys(row.observations).length === dates.length);
-    const values: number[] = [];
+    const values: (number | null)[] = [];
+    let previous: number | null = null;
     for (let i = 0; i < dates.length; i++) {
       const point = row.observations[i];
-      requireData(Array.isArray(point) && point.length === a.observation.length + 1);
-      const [value, diff, flag] = point;
+      requireData(Array.isArray(point));
+      const [value, ...indices] = point;
+      const diff = indices[changeColumn], flag = indices[statusColumn];
+      // The SDMX JSON representation can omit the trailing empty difference
+      // before the first observation. A missing status is never inferred.
       if (value === null) {
-        // Germany can be closed between two US sessions. Never carry a
-        // missing endpoint or treat a missing observation as no change.
-        requireData(i > 0 && i < dates.length - 1 && diff === 0 && status && flag && name(status, flag) === "K");
+        requireData(status && flag && name(status, flag) === "K" &&
+          ((indices.length === 2 && diff === 0) ||
+            (previous === null && statusColumn === 0 && indices.length === 1)));
+        values.push(null);
         continue;
       }
-      requireData(!status || (flag === 0 && status.values[0] === null));
+      requireData(indices.length === a.observation.length && diff !== undefined &&
+        (!status || (flag === 0 && status.values[0] === null)));
       const level = percent(value), change = percent(name(difference, diff));
-      if (values.length)
-        requireData(Math.round(level * 100) - Math.round(values.at(-1)! * 100) === Math.round(change * 100));
+      if (previous !== null)
+        requireData(Math.round(level * 100) - Math.round(previous * 100) === Math.round(change * 100));
+      previous = level;
       values.push(level);
     }
-    return [values[0], values.at(-1)!];
+    return values;
   }
-  return { pair: { twenty: yields(20), thirty: yields(30) }, vintageAt: meta.prepared };
+  return { dates, twenty: yields(20), thirty: yields(30), vintageAt: meta.prepared };
+}
+
+function parseBundesbank(c: Capture, w: Window) {
+  const { twenty, thirty, vintageAt } = readGermanYieldSeries(c, w);
+  const ends = (row: (number | null)[]): [number, number] => {
+    const left = row[0], right = row.at(-1);
+    requireData(left !== null && right != null);
+    return [left, right];
+  };
+  return { pair: { twenty: ends(twenty), thirty: ends(thirty) }, vintageAt };
 }
 
 function replay(receipt: Receipt, cutoff: string): Signal {

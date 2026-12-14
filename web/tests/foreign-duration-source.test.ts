@@ -4,7 +4,7 @@ import { chmod, mkdtemp, readFile, rename, rm, stat, symlink, writeFile } from "
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test, { type TestContext } from "node:test";
-import { collectForeignDuration, loadForeignDuration, verifyForeignDurationOriginals } from "../lib/consensus/foreign-duration-source.ts";
+import { readGermanYieldSeries, collectForeignDuration, loadForeignDuration, verifyForeignDurationOriginals } from "../lib/consensus/foreign-duration-source.ts";
 import { foreignDurationSignal } from "../lib/consensus/foreign-duration-point.ts";
 import type { Fetcher } from "../lib/consensus/public-source.ts";
 
@@ -206,4 +206,30 @@ test("replay checks the digest, path window, raw observations and owner-only fil
   await rename(path, path + ".old");
   await symlink(path + ".old", path);
   await assert.rejects(loadForeignDuration(root, now));
+});
+
+test("the German archive names status before change and can start during a closure", () => {
+  const packet = fixture(true);
+  const swapped = packet.data.structure.attributes.observation.reverse();
+  const set = packet.data.dataSets[0].series;
+  const window = { from: "2026-12-11", through: "2026-12-14" };
+  const read = () => readGermanYieldSeries({
+    raw: JSON.stringify(packet), retrievedAt: issued, serverDate: new Date(issued).toUTCString()
+  }, window);
+  for (const r of Object.values(set))
+    for (const p of Object.values(r.observations)) [p[1], p[2]] = [p[2], p[1]];
+  assert.deepEqual(read().twenty, [2.93, null, null, 2.91]);
+  const a = set[twenty].observations;
+  a[1] = [null, 1];
+  assert.throws(read);
+  a[0] = [null, 1];
+  assert.deepEqual(read().twenty, [null, null, null, 2.91]);
+  a[2] = [null, 0, 1];
+  assert.throws(read);
+  a[2] = [null, 1, 0];
+  a[3][1] = 1;
+  assert.throws(read);
+  a[3][1] = 0;
+  swapped[0].id = swapped[1].id;
+  assert.throws(read);
 });

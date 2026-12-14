@@ -126,6 +126,7 @@
     "consensus:collect-fifteen-history": "node --experimental-strip-types scripts/collect-fifteen-history.ts",
     "consensus:research-fifteen": "node --experimental-strip-types scripts/research-fifteen.ts",
     "consensus:research-confluence": "node --experimental-strip-types scripts/research-confluence.ts",
+    "consensus:international-replay": "node --experimental-strip-types scripts/research-international-replay.ts",
     "consensus:research-fund-delta": "node --experimental-strip-types scripts/research-fund-option-delta.ts",
     "consensus:research-jolts-iwm": "node --experimental-strip-types scripts/research-jolts-iwm.ts",
     "consensus:research-fomc-eve": "node --experimental-strip-types scripts/research-fomc-eve.ts",
