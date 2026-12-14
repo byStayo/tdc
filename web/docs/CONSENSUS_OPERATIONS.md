@@ -250,7 +250,7 @@ Begin with the [family map](PROSPECTIVE_FAMILY_COVERAGE.md#december-13-daily-qua
 
 Run `npm test` to include the real dispatcher with a simulated first decision in a child process. The test checks a pre-decision issue and all 18 market and ETF views of a post-decision fixture. Only the approved fund and horizon may gain a vote. The November engine still has its own fixed result. Legacy publisher tests that create an empty synthetic checkout use a test-only module preload to supply the corresponding empty version file in that process. New decisions never enter these fixtures. Normal commands and tests of the current engine read the real release book.
 
-`npm run consensus:rehearse-daily-rule` is an isolated, deliberately slow software test with artificial releases and outcomes in a disposable directory. It exercises the initial empty release book. A passing rehearsal provides no market observations, permissions, approvals or accuracy evidence. Use `npm run consensus:audit -- --require-complete` for the actual product acceptance test.
+`npm run consensus:rehearse-daily-rule` is an isolated, deliberately slow software test with artificial releases and outcomes in a disposable directory. It exercises the initial empty release book and the later withdrawal. A separate rejection control wins 60 of 100 synthetic directions but misses the probability benchmarks. Both cases must pass. A passing rehearsal provides no market observations, permissions, approvals or accuracy evidence. Use `npm run consensus:audit -- --require-complete` for the actual product acceptance test.
 
 ### Daily source records
 

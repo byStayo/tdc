@@ -12,6 +12,8 @@ import {freezeConsensus} from "../../lib/consensus/as-issued.ts";
 import {dailyRuleBook,nextRuleVersion,readRuleBook} from "../../lib/consensus/daily-rule-book.ts";
 import {dailyPoint} from "../../lib/consensus/daily-rule-features.ts";
 import {matchingTrialReview,recordRuleDecision} from "../../lib/consensus/daily-rule-review.ts";
+import {dailyTrialPolicy} from "../../lib/consensus/daily-rule-protocol.ts";
+import {fitSecondary,scoreSecondary,secondaryForecast} from "../../lib/consensus/secondary-study-model.ts";
 import {dailyRuleTrials} from "../../lib/consensus/daily-rule-trials.ts";
 import {adjacent,dailyRuleWindow} from "../../lib/consensus/daily-rule-window.ts";
 import {applyScoringPolicy,ENGINE_VERSION} from "../../lib/consensus/engines/v2.ts";
@@ -66,6 +68,34 @@ async function fixture(root:string,session:string,n:number) {
   assert.equal(dailyPoint(snapshot,rule,fund,session)?.candidate,n%2?1:-1,session);
   return snapshot;
 }
+
+test("a strong fit that loses calibration on unseen sessions fails despite a majority of correct signs",()=>{
+  const policy=dailyTrialPolicy(rule);
+  const sessions=availableExchangeSessions("2026-12-14","2028-12-31").filter(d=>dailyRuleWindow(d));
+  const candidate=(i:number)=>i%2?1:-1;
+  const rows=sessions.slice(0,400).map((day,i)=>({
+    id:"synthetic-"+day, engineVersion:policy.method, issuedAt:stamp(day,"12:02"),
+    labelKnownAt:stamp(day,"21:15"), features:[0,candidate(i)], up:(i%2?1:0) as 0|1,
+  }));
+  const fit=fitSecondary(rows.slice(0,300),rows.slice(300),policy);
+  assert.ok(fit.candidate.weights[1]>0);
+  const forecasts=sessions.slice(400,500).map((day,i)=>({
+    id:"synthetic-"+day,prediction:secondaryForecast(fit,0,candidate(i)),
+  }));
+  // Both classes are balanced. Each group of ten contains six matches.
+  const held=forecasts.map((f,i)=>({...f,up:i%10<6?i%2:1-i%2}));
+  assert.equal(held.filter(({up,prediction})=>Number(prediction.signal>0.5)===up).length,60);
+  const result=scoreSecondary(fund,policy,digest(policy),fit,held);
+  assert.equal(result.testCount,100);
+  assert.ok(result.testBrier>0.25);
+  assert.deepEqual(result.comparators.map(c=>c.name),["control","base","coin"]);
+  for (const c of result.comparators) {
+    assert.ok(c.meanImprovement<0);
+    assert.ok(c.pValue>policy.alpha);
+  }
+  assert.equal(result.passes,false);
+  assert.equal(result.promoted,false);
+});
 
 test("synthetic daily rule traverses 300 + 100 + 100 distinct, witnessed and sealed decisions",async t=>{
   const root=await mkdtemp(join(tmpdir(),"daily-consensus-synthetic-"));
