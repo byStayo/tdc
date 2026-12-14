@@ -1,5 +1,6 @@
 "use client";
 
+import FamilyComparison from "./FamilyComparison";
 import PriceGaps from "./PriceGaps";
 import TradingChecks from "./TradingChecks";
 import ModelEvidence from "./ModelEvidence";
@@ -7,9 +8,9 @@ import OutcomeHistory from "./OutcomeHistory";
 import { CommunityLinks } from "@/components/CommunityPanel";
 import DirectionalPanel from "@/components/DirectionalPanel";
 import { useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ChevronDown, ArrowUpRight, ArrowRight } from "lucide-react";
-import { INSTRUMENTS, HORIZONS, type Family } from "@/lib/consensus/types";
+import { INSTRUMENTS, HORIZONS, type Family, type Instrument } from "@/lib/consensus/types";
 import type { SessionMonitor } from "@/lib/consensus/session-monitor";
 import type { Roadmap } from "@/scripts/product-roadmap";
 import s from "./roadmap.module.css";
@@ -138,9 +139,29 @@ export default function RoadmapBoard({ data, monitor }: { data: Roadmap; monitor
     return filter==="all" || (filter==="changed" ? change(f) : f.stage===filter);
   }).sort(stageOrder);
   const inputs = data.inputs.filter(i => i.instruments.includes(instrument));
-  function select(key: string, value: string) {
+  const pending = useRef<{ scope: Instrument; family: Family } | null>(null);
+  function revealSources(family: Family) {
+    const row = document.getElementById("sources-" + family) as HTMLDetailsElement | null;
+    if (!row) return;
+    row.open = true;
+    row.querySelector("summary")?.focus({ preventScroll: true });
+    row.scrollIntoView({ block: "start" });
+  }
+  useEffect(() => {
+    if (pending.current?.scope === instrument && filter === "all") {
+      revealSources(pending.current.family);
+      pending.current = null;
+    }
+  }, [instrument, filter]);
+  function inspect(scope: Instrument, family: Family) {
+    if (instrument === scope && filter === "all") revealSources(family);
+    else pending.current = { scope, family };
+    select("scope", scope, "#families");
+  }
+  function select(key: string, value: string, fragment?: string) {
     const url = new URL(window.location.href);
     url.searchParams.set(key, value);
+    if (fragment) url.hash = fragment;
     window.history.replaceState(null, "", url);
     setFilter("all");
   }
@@ -179,8 +200,10 @@ export default function RoadmapBoard({ data, monitor }: { data: Roadmap; monitor
       </div>
     </section>
     <nav className={s.jump} aria-label="On this roadmap">
+      <a href="#compare" onClick={() => document.getElementById("compare")?.setAttribute("open", "")}>Compare ETFs</a>
       <a href="#families">Signal families</a><a href="#connections">Feed checks</a><a href="#validation">Model validation</a><a href="#outcomes">Outcomes</a>
     </nav>
+    <FamilyComparison data={data} horizon={horizon} inspect={inspect} />
     <section id="families" className={s.section}>
       <div className={s.heading}><div><span className={s.kicker}>Progress by family</span>
         <h2>What still needs work</h2></div>
@@ -214,7 +237,7 @@ export default function RoadmapBoard({ data, monitor }: { data: Roadmap; monitor
             ? instrument === "SPY" ? "Test the gap between short and long volatility against the VIX rank."
               : "Test whether option trading relative to open interest adds information beyond the put premium."
             : steps[f.id];
-          return <details className={s.row} key={f.id}>
+          return <details id={"sources-" + f.id} className={s.row} key={f.id}>
             <summary>
               <strong>{f.label}</strong>
               <span className={s.status}><i className={s[f.stage]}/>{labels[f.stage]}</span>

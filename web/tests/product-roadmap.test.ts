@@ -6,6 +6,8 @@ import { effectiveStatus, signalScore } from "../lib/consensus/engines/v2.ts";
 import { verifyPublicationTree } from "../lib/consensus/history.ts";
 import type { Snapshot } from "../lib/consensus/types.ts";
 import { connectionProductStatus } from "../scripts/connection-product-status.ts";
+import { compareFamilies } from "../lib/consensus/family-comparison.ts";
+import { HORIZONS, INSTRUMENTS } from "../lib/consensus/types.ts";
 import { editionDays, familyStage, productRoadmap, issuedSessionCheck } from "../scripts/product-roadmap.ts";
 
 test("a neutral vote counts, an observation alone does not, and missing inputs cannot vote", () => {
@@ -41,6 +43,33 @@ test("the roadmap reconciles every view to the published votes and evaluated out
   })) }));
   const roadmap = await productRoadmap(root, current, snapshots, inputs, views, product);
   assert.equal(roadmap.views.length, 18);
+  for (const horizon of HORIZONS) {
+    const { scopes, rows } = compareFamilies({
+      views: roadmap.views.toReversed().map(v => ({ ...v, families: v.instrument === "TLT" ? v.families.toReversed() : v.families })),
+      dailyRules: roadmap.dailyRules.toReversed(),
+    }, horizon);
+    assert.deepEqual(scopes.map(s => s.instrument), INSTRUMENTS);
+    assert.equal(rows.length, 15);
+    for (const [column, scope] of scopes.entries()) {
+      const cells = rows.map(r => r.cells[column]);
+      assert.ok(cells.every((c, index) => c.instrument === scope.instrument && c.reading.id === rows[index].id));
+      assert.equal(cells.filter(c => c.reading.stage === "voting").length, scope.view.voting);
+      assert.equal(cells.filter(c => c.readiness === "dated").length, scope.dated);
+      assert.equal(cells.filter(c => c.readiness !== "unused").length, scope.tests.length);
+      for (const c of cells) {
+        assert.equal(c.reading, roadmap.views.find(v => v.instrument === c.instrument &&
+          v.horizon === horizon)!.families.find(f => f.id === c.reading.id));
+        assert.equal(c.test, horizon === "daily" ? roadmap.dailyRules.find(r =>
+          r.family === c.reading.id && r.scope === c.instrument && !["voting", "retired"].includes(r.state)) : undefined);
+      }
+    }
+  }
+  const closed = compareFamilies({
+    views: roadmap.views,
+    dailyRules: roadmap.dailyRules.map((r, i) => ({ ...r, state: i % 2 ? "voting" : "retired" })),
+  }, "daily");
+  assert.ok(closed.scopes.every(s => !s.tests.length && !s.dated));
+  assert.ok(closed.rows.every(r => r.cells.every(c => c.readiness === "unused")));
   assert.equal(roadmap.models.length, 15);
   const days=roadmap.sessions.filter(r=>r.horizon==="daily");
   const five=days.filter(r=>r.funds.every(f=>f.state==="eligible" && f.selected===r.finalEdition));

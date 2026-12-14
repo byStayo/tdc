@@ -221,6 +221,10 @@ The free following digest includes a [private Stocktwits check](BLUESKY_SAMPLE.m
 
 ## Product roadmap and daily session checks
 
+[Compare ETFs](https://thedailyconsensus.com/roadmap#compare) aligns all 15 families by ID across the market and five ETFs for the selected horizon. The daily test switch counts proposed rules with dated inputs. The denominator excludes retired and voting rules. Selecting an input count opens that fund’s actual provider list and clears the family filter. The chart reads the current issue only. Private training counts and expiring social samples stay separate.
+
+After a change to the comparison, run `npm run consensus:verify-roadmap-browser -- --live` on the checked deployment. Use `--local` for the development server on port 3107. The read-only check compares the rendered cells to the separately served roadmap, tests both themes at mobile and desktop widths and follows a source link for every scope.
+
 The [roadmap](https://thedailyconsensus.com/roadmap) and its [JSON](https://thedailyconsensus.com/research/roadmap.json) are generated with the connection chart. The build reconciles 18 as-issued views to their signals and the public outcome ledger. Each history strip uses the final issue on each of up to 14 New York publication dates with the same rule version. The model table uses eligible samples per fund and horizon. A family score of zero counts as a vote. A null score never votes.
 
 From `web`, `npm run consensus:session-monitor` checks the preceding regular and premarket sessions for SPY, QQQ, IWM, DIA and TLT without credentials. Normal daily preparation already runs this collection under its lock. All native replies stay private. The normal and `--technicals-only` draft paths read those receipts offline and the publication transaction verifies them again. A reviewed issue automatically updates the roadmap. For older issues without the new indicators, `npm run consensus:session-monitor -- --stage` stages a dated fallback only after all ten checks succeed. It cannot issue a forecast.

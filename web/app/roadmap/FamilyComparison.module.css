@@ -1,0 +1,98 @@
+.compare {
+  container-type: inline-size;
+  border-bottom: 1px solid var(--border);
+  scroll-margin-top: 20px;
+}
+.compare > summary, .compare > summary span:last-child, .tools, .switcher, .legend, .legend span,
+.name, .mark { display: flex; align-items: center; }
+.compare > summary { gap: 12px; justify-content: space-between; padding: 18px 0; font-size: 16px; font-weight: 650; }
+.compare > summary span:last-child { gap: 10px; font-size: 13px; color: var(--text-secondary); }
+.compare[open] > summary svg, .row[aria-expanded=true] svg { transform: rotate(180deg); }
+.body { padding-bottom: 22px; }
+.tools { flex-wrap: wrap; gap: 14px 24px; }
+.switcher { border-radius: 9px; border: 1px solid var(--border); padding: 3px; background: var(--panel); }
+.switcher button { min-height: 38px; padding: 0 13px; border-radius: 6px; }
+.switcher button[aria-pressed=true] { color: var(--accent); background: var(--panel-hover); }
+.legend { flex-wrap: wrap; gap: 8px 18px; font-size: 13px; color: var(--text-secondary); }
+.legend span { gap: 7px; }
+.compare p { margin: 14px 0 16px; line-height: 1.6; max-width: 85ch; }
+.totals, .row {
+  display: grid;
+  grid-template-columns: minmax(210px, 28%) repeat(6, minmax(0, 1fr));
+  align-items: center;
+  text-align: center;
+}
+.totals {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--bg);
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+.totals strong { text-align: left; font-weight: 600; }
+.totals b { display: block; font-weight: 650; color: var(--text); margin-top: 2px; }
+.line { border-bottom: 1px solid var(--border-subtle); }
+.line:last-child { border-bottom: 0; }
+.compare .row {
+  width: 100%;
+  min-height: 44px;
+  padding: 7px 0;
+  color: var(--text);
+  font-size: 14px;
+  scroll-margin-top: 96px;
+}
+.row:hover, .row[aria-expanded=true] { background: var(--accent-tint); }
+.name { text-align: left; justify-content: space-between; gap: 6px; }
+.name svg { color: var(--accent); flex: none; }
+.mark { justify-content: center; min-height: 20px; }
+.hidden { position: absolute; height: 1px; width: 1px; clip-path: inset(50%); overflow: hidden; white-space: nowrap; }
+.voting, .context, .missing, .dated, .waiting, .unused { display: block; width: 13px; height: 13px; }
+.voting { background: var(--positive); border-radius: 50%; }
+.context { border: 2px solid var(--warning); border-radius: 50%; }
+.missing, .unused { background: var(--text-muted); height: 2px; }
+.dated { border-radius: 2px; background: var(--accent); }
+.waiting { border-radius: 2px; border: 2px solid var(--warning); }
+.inspect { list-style: none; padding: 0 16px; margin: 0; background: var(--panel); }
+.inspect li {
+  display: grid;
+  grid-template-columns: 68px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 16px;
+  font-size: 13px;
+  line-height: 1.65;
+  padding: 6px 0;
+  border-top: 1px solid var(--border-subtle);
+}
+.inspect strong { color: var(--text); }
+.inspect b { font-weight: 650; }
+.inspect button {
+  min-height: 42px;
+  padding: 0 4px;
+  color: var(--accent);
+  white-space: nowrap;
+  scroll-margin-top: 96px;
+}
+.inspect button:hover { text-decoration: underline; text-underline-offset: 3px; }
+@container (max-width: 605px) {
+  .totals, .row { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .totals strong { grid-column: 1/-1; text-align: left; margin-bottom: 6px; font-size: 12px; }
+  .name { grid-column: 1/-1; margin: 0 0 5px; }
+  .compare .row { padding: 10px 0 8px; }
+  .inspect li { grid-template-columns: 1fr auto; padding: 3px 0 12px; gap: 0 6px; }
+  .inspect li > span { grid-row: 2; grid-column: 1/-1; }
+  .inspect { padding: 0 12px; }
+  .legend { gap: 6px 14px; font-size: 12px; }
+  .compare p { font-size: 13px; }
+}
+@container (max-width: 370px) {
+  .compare > summary { font-size: 15px; }
+  .switcher button { padding: 0 10px; font-size: 12px; }
+  .totals { font-size: 12px; }
+  .legend { gap: 6px 10px; }
+  .legend span { gap: 5px; }
+  .legend i { width: 11px; }
+  .legend :is(.context,.voting,.dated,.waiting) { height: 11px; }
+}
