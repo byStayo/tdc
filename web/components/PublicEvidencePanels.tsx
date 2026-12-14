@@ -1,12 +1,13 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
-import { ChevronRight, FileText, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import type { Envelope, Filing, Positioning } from "@/lib/contracts";
 import { INSTRUMENT_REPORTS } from "@/lib/instrument-reports";
-import { contractsForSymbol, EDITORIAL_ISSUERS, hasRelatedContract } from "@/lib/public-normalization";
+import { contractsForSymbol, hasRelatedContract } from "@/lib/public-normalization";
 import newsletterReading from "@/lib/published-newsletter-reading.json";
+import { FilingsPanel, type FilingFilter } from "./FilingsPanel";
 import TradingViewWidget, { usesBroadMarketNews } from "./TradingViewWidget";
 import {
   dateLabel,
@@ -19,146 +20,12 @@ import {
   StatusBadge,
 } from "./ui";
 
-const issuerNames: Record<string, string> = { "320193": "Apple Inc.", "789019": "Microsoft Corp.", "2488": "Advanced Micro Devices, Inc.", "1045810": "NVIDIA Corp." };
-const issuerName = (item: Filing) => issuerNames[String(Number(item.cik))] ?? item.company;
-const issuerSymbol = (item: Filing) => EDITORIAL_ISSUERS.find(issuer => issuer.cik === item.cik)?.ticker;
 function positioningCategories(item: Positioning) {
   return [
     { name: "Asset managers", long: item.assetManagerLong, short: item.assetManagerShort },
     { name: "Leveraged funds", long: item.leveragedLong, short: item.leveragedShort },
     { name: "Dealers / intermediaries", long: item.dealerLong, short: item.dealerShort },
   ].map(category => ({ ...category, net: category.long !== null && category.short !== null ? category.long - category.short : null }));
-}
-
-export function FilingsPanel({
-  filings,
-  loading,
-  compact = false,
-  onViewAll,
-}: {
-  filings?: Envelope<Filing[]>;
-  loading: boolean;
-  compact?: boolean;
-  onViewAll?: () => void;
-}) {
-  const [query, setQuery] = useState("");
-  const [form, setForm] = useState("all");
-  const needle = query.trim().replace(/^\$/, "").toLowerCase();
-  const forms = [
-    ...new Set(filings?.data.map((item) => item.form) ?? []),
-  ].sort();
-  const entries = useMemo(
-    () =>
-      (filings?.data ?? []).filter(
-        (item) =>
-          (form === "all" || item.form === form) &&
-          [issuerName(item), issuerSymbol(item), item.company, item.form, item.description].join(" ")
-            .toLowerCase()
-            .includes(needle),
-      ),
-    [filings, needle, form],
-  );
-  const shown = compact ? entries.slice(0, 3) : entries;
-  return (
-    <section className="panel filings-panel">
-      <PanelHeader eyebrow="PRIMARY SOURCES" title="From the official record">
-        {compact && onViewAll ? (
-          <button className="text-button" onClick={onViewAll}>
-            All filings
-            <ChevronRight size={14} />
-          </button>
-        ) : (
-          <StatusBadge status={filings?.status} label={filings?.status==="ok" ? "Published" : undefined} />
-        )}
-      </PanelHeader>
-      <p className="panel-intro">
-        Company disclosures, directly from SEC EDGAR. Read the original document
-        alongside the reporting period.
-      </p>
-      {!compact && (
-        <div className="panel-toolbar">
-          <label className="field-search">
-            <Search size={15} />
-            <span className="sr-only">Filter SEC filings</span>
-            <input type="search" enterKeyHint="done" autoCorrect="off" autoComplete="off"
-              onKeyDown={event=>{if(event.key==="Enter"&&!event.nativeEvent.isComposing) event.currentTarget.blur()}}
-              placeholder="Company, ticker or filing"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-            />
-          </label>
-          <label className="select-field">
-            <span className="sr-only">Filing form</span>
-            <select
-              value={form}
-              onChange={(event) => setForm(event.target.value)}
-            >
-              <option value="all">All forms</option>
-              {forms.map((value) => (
-                <option key={value} value={value}>
-                  {value}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-      )}
-      {!compact && (needle || form!=="all") && <div className="contract-matches" role="status">
-        {shown.length} {shown.length===1 ? "filing" : "filings"}
-        <button type="button" onClick={()=>{setQuery("");setForm("all")}}>Clear filters</button>
-      </div>}
-      {shown.length ? (
-        <div className="filings-list">
-          {shown.map((filing) => (
-            <article className="filing-item" key={filing.id}>
-              <span className="filing-form">
-                <FileText size={15} />
-                {filing.form}
-              </span>
-              <div className="filing-body">
-                <h3>
-                  <ExternalLink href={filing.url} title={filing.company}>
-                    {issuerName(filing)}
-                  </ExternalLink>
-                </h3>
-                <p>{filing.description || `${filing.form} filing`}</p>
-                <div className="filing-dates">
-                  <span>Filed {dateLabel(filing.filedAt)}</span>
-                  {filing.reportDate && (
-                    <span>Reporting period {dateLabel(filing.reportDate)}</span>
-                  )}
-                </div>
-              </div>
-            </article>
-          ))}
-        </div>
-      ) : (
-        <EmptyState
-          title={
-            loading
-              ? "Loading official filings"
-              : query || form !== "all"
-                ? "No matching filings"
-                : "No filings available"
-          }
-          loading={loading}
-        >
-          {query || form !== "all"
-            ? "Try another company, form or keyword."
-            : (filings?.message ??
-              "No verified filing documents have been returned for this view.")}
-        </EmptyState>
-      )}
-      <SourceNote envelope={filings} />
-      {!compact && (
-        <Notice>
-          Filing dates and reporting periods are different. Holdings disclosures
-          describe reported historical positions; they do not reveal a manager’s
-          current portfolio or trading intent.
-        </Notice>
-      )}
-    </section>
-  );
 }
 
 export function PositioningPanel({
@@ -321,13 +188,16 @@ export function PublicNews({
   theme,
   filings,
   loading,
+  tickerSearch,
 }: {
   symbol: string;
   theme: "dark" | "light";
   filings?: Envelope<Filing[]>;
   loading: boolean;
+  tickerSearch: ReactNode;
 }) {
   const broadNews = usesBroadMarketNews(symbol);
+  const [filter, setFilter] = useState<FilingFilter>({ query: broadNews ? "" : symbol, form: "all" });
   const requested = useSearchParams().get("panel");
   const panels = [
     ...(newsletterReading.length ? [["reading","Reading"]] : []),
@@ -346,6 +216,7 @@ export function PublicNews({
         {panels.map(([id,label])=><button key={id} type="button" aria-pressed={active===id}
           onClick={()=>showPanel(id)}>{label}</button>)}
       </div>
+      {active!=="filings" && tickerSearch}
       {active==="reading" && (
         <section className="panel news-panel" aria-label="Newsletter reading">
           <PanelHeader eyebrow="BROAD MARKET" title="Newsletter reading" />
@@ -366,7 +237,7 @@ export function PublicNews({
           </div>
         </section>
       )}
-      {active==="filings" && <FilingsPanel filings={filings} loading={loading} />}
+      {active==="filings" && <FilingsPanel filings={filings} loading={loading} filter={filter} onFilter={setFilter} />}
       {active==="headlines" && <section className="panel">
         <PanelHeader
           eyebrow="HOSTED BY TRADINGVIEW"

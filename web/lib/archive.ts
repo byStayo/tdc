@@ -48,6 +48,31 @@ export function archiveArticle(id: string): ArchiveArticle | undefined {
   return byId.get(id);
 }
 
+// Two recovered posts contain raw addresses rather than linked text. Keep
+// these verbatim with the attribution, including the original query strings.
+export function archiveReadingCopy({ id, blocks }: ArchiveArticle): { blocks: ArchiveBlock[]; references: string[] } {
+  const first = blocks[0];
+  if (id === "wordpress-478" && first?.type === "paragraph") {
+    const [photo, newline, ...body] = first.children;
+    if (photo?.type === "text" && /^https:\/\/unsplash\.com\/photos\/[\w-]+\/download\?\S+$/.test(photo.text)
+        && newline?.type === "break" && body.length) {
+      return { blocks: [{ ...first, children: body }, ...blocks.slice(1)], references: [photo.text] };
+    }
+  }
+  const last = blocks.at(-1);
+  if (id === "wordpress-461" && last?.type === "paragraph") {
+    const [label, ...nodes] = last.children;
+    const references = nodes.flatMap(node =>
+      node.type === "text" && node.text.startsWith(" – https://") && safeArchiveUrl(node.text.slice(3))
+        ? [node.text.slice(3)] : []);
+    if (label?.type === "text" && label.text === "Sources:" && references.length === 3 &&
+        nodes.length === 6 && nodes.every((node, i) => i % 2 === 1 || node.type === "break")) {
+      return { blocks: blocks.slice(0, -1), references };
+    }
+  }
+  return { blocks, references: [] };
+}
+
 export function archivePath(id: string): string {
   return `/research/${encodeURIComponent(id)}`;
 }

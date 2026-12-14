@@ -105,6 +105,15 @@ test("repeated WordPress entries keep every URL and share the earliest identical
   assert.equal(archiveEditions([article, { ...article, author: "Other" }, { ...article, blocks: [] }]).length, 3);
 });
 
+test("only the three identified WordPress import fragments are omitted in article previews", async () => {
+  const { archiveDisplayExcerpt } = await import("../lib/archive-title.ts");
+  const saved = JSON.parse(readFileSync("lib/archive-content.json", "utf8")) as import("../lib/archive.ts").ArchiveArticle[];
+  const changed = saved.filter(a => archiveDisplayExcerpt(a) !== a.excerpt);
+  assert.deepEqual(changed.map(a => a.id).sort(), ["wordpress-478", "wordpress-480", "wordpress-483"]);
+  assert.ok(changed.every(a => /^[A-Z]/.test(archiveDisplayExcerpt(a)) && a.excerpt.endsWith(archiveDisplayExcerpt(a))));
+  assert.equal(archiveDisplayExcerpt({ id:"wordpress-480", excerpt:"A new article" }),"A new article");
+});
+
 test("social previews are tied to a publication and ignore custom text", async () => {
   const { shareKey, publicationCard } = await import("../lib/share.ts");
   assert.equal(shareKey("/"), "morning");

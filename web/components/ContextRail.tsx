@@ -11,7 +11,7 @@ import MacroPanel from "./MacroPanel";
 import { number, StatusBadge } from "./ui";
 interface Props {
   publicMode?: boolean;
-  workspace: Workspace | null;
+  workspace: Pick<Workspace, "sources" | "macro"> | null;
   quotes: Quote[];
   watchlist: string[];
   symbol: string;

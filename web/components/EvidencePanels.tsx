@@ -1,6 +1,6 @@
 "use client";
 
-import { archiveDisplayTitle } from "@/lib/archive-title";
+import { archiveDisplayExcerpt, archiveDisplayTitle } from "@/lib/archive-title";
 import { useMemo, useState } from "react";
 import {
   ArrowRight,
@@ -331,7 +331,7 @@ export function ArchivePanel({
 }) {
   const [query, setQuery] = useState("");
   const filtered = (archive ?? []).filter((item) =>
-    `${item.title} ${item.excerpt} ${item.author}`
+    `${archiveDisplayTitle(item)} ${archiveDisplayExcerpt(item)} ${item.author}`
       .toLowerCase()
       .includes(query.toLowerCase()),
   );
@@ -382,7 +382,7 @@ export function ArchivePanel({
               <h3>
                 <ExternalLink href={item.url}>{archiveDisplayTitle(item)}</ExternalLink>
               </h3>
-              <p>{item.excerpt}</p>
+              <p>{archiveDisplayExcerpt(item)}</p>
               <div className="archive-author">
                 <span className="author-avatar" aria-hidden="true">
                   {item.author.slice(0, 1)}

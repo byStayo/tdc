@@ -13,6 +13,15 @@ export function archiveDisplayTitle(article: { id: string; title: string }): str
     : article.title;
 }
 
+// The same three import fragments start the saved excerpts, including a
+// closing quote in one of them. Leave the underlying WordPress text intact.
+export function archiveDisplayExcerpt(article: { id: string; excerpt: string }): string {
+  const fragment = article.id === "wordpress-480" ? "precedent.” " : fragments[article.id];
+  return fragment && article.excerpt.startsWith(fragment) && article.excerpt.length > fragment.length
+    ? article.excerpt.slice(fragment.length)
+    : article.excerpt;
+}
+
 // The recovered WordPress export contains several repeated posts. Only group
 // exact copies. A correction, extra figure or change of author gets its own URL.
 export function archiveEditions<T extends { title: string; author: string; publisher: string; blocks: unknown[]; publishedAt: string }>(items: readonly T[]): T[][] {

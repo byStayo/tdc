@@ -4,6 +4,7 @@ import { getPublishedBrief } from "@/lib/published-brief";
 import { getPublishedInstrumentBrief } from "@/lib/published-instrument-reports";
 import { publishedSnapshot } from "@/lib/consensus/published-snapshot";
 import { deskSelection, deskUrl, treasuryContext } from "@/lib/desk";
+import { usesBroadMarketNews } from "@/lib/tradingview-config";
 import { pageMetadata } from "@/lib/metadata";
 import currentReview from "@/lib/consensus/reviewed-developments.json";
 import type { ReviewedSource } from "@/lib/consensus/reviewed";
@@ -38,23 +39,42 @@ export default async function Page({ searchParams }: Props) {
   // The positioning tool filters locally across the full saved CFTC set.
   // A linked ETF selects an initial result without discarding the other contracts.
   const workspace = await getPublicWorkspace(view === "positioning" ? "MARKET" : symbol);
-  // Send only the rows this view can display. The full collections stay available
-  // on their own links and through the existing public API.
-  if (view !== "archive") workspace.archive = workspace.archive.slice(0, view === "brief" ? 2 : 0);
-  if (workspace.filings && view !== "news") workspace.filings.data = workspace.filings.data.slice(0, view === "brief" ? 3 : 0);
-  if (view === "brief" || view === "reports") {
-    workspace.sources = [];
-    delete workspace.macro;
-    if (view === "brief") delete workspace.positioning;
-    else {
-      delete workspace.filings;
-      if (workspace.positioning) workspace.positioning.data = workspace.positioning.data
-        .filter(row => row.contractCode === selection.fund?.contractCode);
+  if (view === "news") {
+    // The news ticker sets the initial filter. Keep the full published SEC
+    // collection searchable without changing the selected chart or headlines.
+    if (!usesBroadMarketNews(symbol)) {
+      workspace.filings = (await getPublicWorkspace("SPY")).filings;
+    }
+    if (workspace.filings) {
+      const count = new Set(workspace.filings.data.map(f => f.cik)).size;
+      workspace.filings.coverage = count + (count === 1 ? " issuer" : " issuers") + " in this publication.";
+      const sec = workspace.sources.find(source => source.id === "sec");
+      if (sec) {
+        sec.status = workspace.filings.status;
+        sec.asOf = workspace.filings.asOf;
+        sec.description = workspace.filings.coverage;
+      }
     }
   }
-  if (workspace.macro) workspace.macro.data = workspace.macro.data.map(series => ({
-    ...series, observations: series.observations.slice(-6),
-  }));
+  // Project only the rows and fields used by this view. API responses and
+  // saved evidence retain the complete collections.
+  const rail = view !== "brief" && view !== "reports" && view !== "watchlist";
+  const { archive, filings, positioning, macro } = workspace;
+  const desk = {
+    symbol,
+    fetchedAt: workspace.fetchedAt,
+    quotes: rail || view === "watchlist" ? workspace.quotes.data : [],
+    sources: rail ? workspace.sources : [],
+    archive: view === "archive" ? archive : view === "brief" ? archive.slice(0, 2) : [],
+    filings: view === "news" ? filings : view === "brief" && filings
+      ? { ...filings, data: filings.data.slice(0, 3) } : undefined,
+    positioning: view === "positioning" ? positioning : view === "reports" && positioning
+      ? { ...positioning, data: positioning.data.filter(row => row.contractCode === selection.fund?.contractCode) }
+      : undefined,
+    macro: rail && macro ? { ...macro, data: macro.data.map(series => ({
+      ...series, observations: series.observations.slice(-6),
+    })) } : undefined,
+  };
   const brief = view === "brief" ? getPublishedBrief()
     : view === "reports" ? getPublishedInstrumentBrief(symbol) : null;
   const reviewed = currentReview.sources as ReviewedSource[];
@@ -70,7 +90,7 @@ export default async function Page({ searchParams }: Props) {
       publisher: { "@type": "Organization", name: "The Daily Consensus", url: siteUrl },
       citation: brief.sources?.map(source => source.url),
     }}/>}
-    <ResearchDesk clocks={clocks} view={view} workspace={{...workspace, symbol}} brief={brief}
+    <ResearchDesk clocks={clocks} view={view} workspace={desk} brief={brief}
       yields={view === "brief" ? treasuryContext(publishedSnapshot().signals) : []} />
   </>;
 }

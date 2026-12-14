@@ -136,9 +136,11 @@ export default function WatchlistPanel({
       {publicMode && suggestions.length > 0 && watchlist.length < 30 &&
         <div className="watchlist-suggestions">
           <h2>ETFs with reports</h2>
-          {suggestions.map(fund=><button key={fund.symbol} type="button" aria-label={"Add "+fund.symbol+" to watchlist"}
+          {suggestions.map(fund=><button key={fund.symbol} type="button"
             onClick={()=>{setRemoved(null);onInput("");onToggle(fund.symbol)}}>
-            <strong>{fund.symbol}</strong><span>{fund.name}</span><Plus size={18} aria-hidden="true"/>
+            <span className="sr-only">Add </span>
+            <strong>{fund.symbol}</strong>{" "}<span>{fund.name}</span>
+            <span className="sr-only"> to watchlist</span><Plus size={18} aria-hidden="true"/>
           </button>)}
         </div>}
       {!publicMode && <p className="local-storage-note">

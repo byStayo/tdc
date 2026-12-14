@@ -1,6 +1,6 @@
 import { pageMetadata } from "@/lib/metadata";
 import PublicationFooter from "@/components/PublicationFooter";
-import { archiveDisplayTitle } from "@/lib/archive-title";
+import { archiveDisplayExcerpt, archiveDisplayTitle } from "@/lib/archive-title";
 import { BookOpen } from 'lucide-react';
 import { archiveGroups, archiveDate, archivePath } from '@/lib/archive';
 import styles from './archive.module.css';
@@ -27,7 +27,7 @@ export default async function ResearchArchivePage({ searchParams }: {
       </div>
       <ArchiveFilter initialQuery={query} articles={archiveGroups.map(([article, ...copies]) => ({
         copies: copies.map(copy => ({ href: archivePath(copy.id), time: copy.publishedAt })),
-        href: archivePath(article.id), title: archiveDisplayTitle(article), excerpt: article.excerpt,
+        href: archivePath(article.id), title: archiveDisplayTitle(article), excerpt: archiveDisplayExcerpt(article),
         date: archiveDate(article.publishedAt), publishedAt: article.publishedAt,
         author: article.author, minutes: article.readingMinutes, publisher: article.publisher,
       }))}/>
