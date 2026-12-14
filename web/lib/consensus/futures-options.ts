@@ -1,26 +1,17 @@
 import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
-import { termNames } from "./futures-accounts.ts";
+import { contractTerms, futuresMarkets as contracts, optionsTableURL } from "./cftc-account-pairs.ts";
 import { replayPublicOriginal, retainPublicOriginal } from "./public-original-receipt.ts";
 import { publicDate } from "../public-normalization.ts";
 import type { PublicDocument } from "./calendars.ts";
 import { sourceFailureKind } from "./source-failure.ts";
 import type { Instrument, Signal } from "./types.ts";
 
-const contracts = [
-  { code: "13874A", symbol: "SPY", label: "S&P 500 E-mini" },
-  { code: "209742", symbol: "QQQ", label: "Nasdaq-100 E-mini" },
-  { code: "239742", symbol: "IWM", label: "Russell 2000 E-mini" },
-  { code: "124603", symbol: "DIA", label: "Dow E-mini" },
-  { code: "020601", symbol: "TLT", label: "Treasury bond" },
-  { code: "043602", symbol: "TLT", label: "10-year Treasury note" },
-] as const;
 
-const url = new URL("https://publicreporting.cftc.gov/resource/udgc-27he.json");
-url.searchParams.set("$where", `cftc_contract_market_code in (${contracts.map(({ code }) => `'${code}'`).join(",")})`);
-url.searchParams.set("$select", "cftc_contract_market_code,report_date_as_yyyy_mm_dd,market_and_exchange_names,contract_units,open_interest_all,futonly_or_combined");
-url.searchParams.set("$order", "report_date_as_yyyy_mm_dd DESC,cftc_contract_market_code,futonly_or_combined");
-url.searchParams.set("$limit", "120");
+// Preserve the exact URL on previously issued deliveries. A current request
+// adds the account fields and VIX contract to this same public table.
+const url = optionsTableURL(true);
+const legacyURL = optionsTableURL(false);
 
 const prefix = "tff-options-";
 const unit = "futures equivalents";
@@ -45,7 +36,7 @@ function baseSignal(contract: Contract, retrievedAt: string): Signal {
     summary: "A matching CFTC futures-only and combined report is unavailable.",
     source: {
       name: "CFTC · Traders in Financial Futures",
-      url: url.href,
+      url,
       retrievedAt,
       observedAt: null,
       releasedAt: null,
@@ -88,8 +79,7 @@ function recentPairs(rows: Record<string, unknown>[], contract: Contract, cutoff
   if (!dates.length) throw Error("Missing CFTC open interest");
   // Holidays or missing weeks never turn a longer change into a weekly one.
   if(dates.length===2 && Date.parse(dates[1])-Date.parse(dates[0])!==week)dates.shift();
-  const [title,basis]=contract.code==="043602"
-    ? ["UST 10Y NOTE - CHICAGO BOARD OF TRADE",termNames.TLT[1]] : termNames[contract.symbol];
+  const [title, basis] = contractTerms(contract.code);
   return dates.map(date=>{
     const selected=normalized.filter(r=>r.date===date);
     const future=selected.find(r=>r.kind==="FutOnly");
@@ -109,16 +99,16 @@ export async function collectFuturesOptions(
   let doc: PublicDocument;
   let rows: Record<string, unknown>[];
   try {
-    doc = await read(url.href);
+    doc = await read(url);
     if (!publicDate(doc.retrievedAt) || new Date(doc.retrievedAt).toISOString() !== doc.retrievedAt ||
         doc.retrievedAt > now() || createHash("sha256").update(doc.text).digest("hex") !== doc.sha256)
       throw new Error("Invalid CFTC provenance");
     const data: unknown = JSON.parse(doc.text);
-    if (!Array.isArray(data) || data.length > 120 ||
+    if (!Array.isArray(data) || data.length > 120 || (archiveRoot && data.length > 56) ||
         data.some(row => !row || typeof row !== "object" || Array.isArray(row)))
       throw new Error("Invalid CFTC response");
     rows = data;
-    if(archiveRoot)await retainPublicOriginal(archiveRoot,"cftc-option-interest",url.href,doc);
+    if(archiveRoot)await retainPublicOriginal(archiveRoot,"cftc-option-interest",url,doc);
   } catch (error) {
     return contracts.map(contract => ({ ...baseSignal(contract, now()), failureKind: sourceFailureKind(error) }));
   }
@@ -148,7 +138,7 @@ export function validateFuturesOptions(signal: Signal): void {
   const { source, series, metrics } = signal;
   if (!contract || signal.family !== "institutions" || signal.instruments.join() !== instruments(contract).join() ||
       signal.directionalInstruments?.length !== 0 || Object.values(signal.scores).some(value => value !== null) ||
-      signal.unit !== unit || signal.staleAfterDays !== 14 || source.url !== url.href ||
+      signal.unit !== unit || signal.staleAfterDays !== 14 || (source.url !== url && source.url !== legacyURL) ||
       source.frequency !== "weekly" || source.attribution !== attribution || source.usage !== usage ||
       source.releasedAt !== null)
     throw new Error("Invalid CFTC futures options scope or provenance");
@@ -182,10 +172,10 @@ export async function verifyOptionInterest(root:string,signals:Signal[],cutoff:s
     validateFuturesOptions(item);
     const {retrievedAt,sha256}=item.source;
     if(!sha256||retrievedAt>cutoff)throw Error("CFTC option evidence arrived after cutoff");
-    const key=retrievedAt+":"+sha256;
+    const key=item.source.url+":"+retrievedAt+":"+sha256;
     let retained=bundles.get(key);
     if(!retained){
-      const text=await replayPublicOriginal(root,"cftc-option-interest",url.href,{receivedAt:retrievedAt,sourceHash:sha256});
+      const text=await replayPublicOriginal(root,"cftc-option-interest",item.source.url,{receivedAt:retrievedAt,sourceHash:sha256});
       retained=await collectFuturesOptions(async()=>({text,retrievedAt,sha256}),()=>cutoff);
       bundles.set(key,retained);
     }

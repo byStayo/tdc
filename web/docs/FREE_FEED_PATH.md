@@ -15,6 +15,12 @@ Use the [15-date procedure](CONSENSUS_OPERATIONS.md#inspecting-all-15-nasdaq-fun
 
 The [UTP technical specification](https://utpplan.com/DOC/UtpBinaryOutputSpec-3.0a.pdf) includes an original trade identifier. Preserve source, security and submarket when matching it. The end-of-day provision in the [UTP policies](https://www.utpplan.com/DOC/Datapolicies.pdf) concerns fees after the applicable delay. The delivery contract still needs to cover access, retention and the intended results. Keep the prior cross-volume controls separate. The [Nasdaq Trader site notice](https://www.nasdaqtrader.com/trader.aspx?id=copydisclaimmain) does not establish permission to build a daily archive from the website.
 
+### Volatility checks
+
+[FinzData’s index catalogue](https://finzdata.com/index-data) offers daily data with a free key. The [commercial tier](https://finzdata.com/pricing) and [terms](https://finzdata.com/terms) must cover the proposed use. The [Gloom curve example](https://gloom.sh/datasets/docs/datasets/futures) distinguishes the December 11 quote from the December 10 settlement. The history route needs a key, and [section 5](https://gloom.sh/terms) distinguishes personal and internal company use from public display. Those examples provide no independent settlement confirmation.
+
+The [CFTC financial futures reports](https://www.cftc.gov/MarketReports/CommitmentsofTraders/index.htm) supply positions in VIX futures as contract 1170E1. The [CFTC website policy](https://www.cftc.gov/WebPolicy/index.htm) supports attribution and reuse of government information. This separate measure of risk exposure cannot settle the missing price or index comparisons.
+
 ### Social inputs
 
 The [Yang network data](https://data.mendeley.com/datasets/yrnm8m5t57/2) end before the target period. [YoloStocks](https://github.com/youyanggu/yolostocks-data) lacks a DIA series for the common window. The [X ranking archive](https://github.com/Adanos-software/x-cashtag-rankings) stopped updating on November 26 at the check. The November 25 list included SPY, QQQ and IWM. No inferred ranks for absent symbols. The [Instagram embed](https://developers.facebook.com/docs/graph-api/reference/instagram-oembed/) displays a chosen post. It supplies neither account discovery nor an annotation licence. Use the [current-only delivery and privacy rules](BLUESKY_SAMPLE.md) for the separate owner checks and the opt-in community page.

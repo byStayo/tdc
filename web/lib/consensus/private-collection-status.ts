@@ -27,7 +27,10 @@ export function collectionCounts(base:Snapshot, draft:Snapshot, pin:CollectionPi
     const prior=base.signals.filter(s=>s.family===id && effectiveStatus(s,base.cutoff)==="available");
     const current=new Map(available.map(s=>[s.id,s]));
     const previous=new Map(prior.map(s=>[s.id,s]));
-    const missing=prior.filter(s=>!current.has(s.id)||(s.futuresAccounts&&!current.get(s.id)?.futuresAccounts));
+    const missing=prior.filter(s=>!current.has(s.id)||(s.futuresAccounts&&!current.get(s.id)?.futuresAccounts)||
+      (s.optionInterestReports&&!current.get(s.id)?.optionInterestReports)||
+      (s.optionAccountPairs&&(!current.get(s.id)?.optionAccountPairs ||
+        (s.optionAccountPairs.volatilityNetBps&&!current.get(s.id)?.optionAccountPairs?.volatilityNetBps))));
     for(const s of missing) {
       // Report only the identifier of a previously issued input. Never
       // include provider responses, raw errors or private evidence here.

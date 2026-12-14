@@ -66,3 +66,14 @@ test("losing a verified account comparison counts even if the main series is sti
   assert.equal(r.lost,1);
   assert.deepEqual(r.losses,[{id:row.id,family:row.family,state:"missing account breakdown"}]);
 });
+
+test("a lone current total cannot replace verified weekly interest or net positions",()=>{
+  const prior=structuredClone(base);
+  const row=prior.signals.find(s=>s.id==="tff-options-13874A")!;
+  const expected=[{id:row.id,family:row.family,state:"missing account breakdown"}];
+  row.optionInterestReports=["2026-12-01","2026-12-08"].map((date,i)=>({date,retrievedAt:base.cutoff,sha256:String(i+1).repeat(64)}));
+  assert.deepEqual(collectionCounts(prior,draft,pin,asOf).losses,expected);
+  delete row.optionInterestReports;
+  row.optionAccountPairs={options:{previous:[0,1,-1,0,0],current:[2,-3,0,1,0]}};
+  assert.deepEqual(collectionCounts(prior,draft,pin,asOf).losses,expected);
+});

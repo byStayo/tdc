@@ -281,6 +281,16 @@ The production collector pairs the two most recent adjacent weeks in the [CFTC c
 
 The collector preserves the original tabular delivery in `.consensus/private-cftc-option-interest/v1` and both combined reports in `.consensus/private-cftc-option-print/v1`. A missing companion report withholds the weekly change and retains any independently available current reading. Every two-period result must reproduce the original bytes, dates, units and changes on preflight and publication. Existing single-period archives remain valid. The difference is reported in futures equivalents. It is sensitive to both contract activity and changes in option deltas. No ETF option chain or investor direction is inferred.
 
+### Net positions across trader groups
+
+Under **Futures options positioning**, open **Compare trader groups**. Choose the market to compare signed positions for dealers, asset managers, leveraged funds, other reportable traders and nonreportables. The [CFTC](https://www.cftc.gov/MarketReports/CommitmentsofTraders/ExplanatoryNotes/index.htm) uses futures equivalents in the combined reports. We subtract each group's net futures position from its combined net position. Spreads offset on the two sides. The separate VIX view uses futures-only net positions as a percentage of VIX open interest. Neither measure gives the price or implied volatility of an ETF.
+
+The [expanded request](../lib/consensus/cftc-account-pairs.ts) reads the same public table once. For two dates require agreement with the dated printouts on contract, units, totals, 14 positions and 14 changes per report. Require exact futures balances and exact published values across formats. Check combined totals and the arithmetic of changes within one displayed equivalent. Combined group figures are published as whole equivalents. The differences use the levels as printed. No balancing amount is allocated to a group.
+
+Unverified group figures cannot appear on their own. If only group checks fail, the collector keeps any independently verified open interest. A loss of a previously included breakdown is visible in the owner check. A different timestamp or whole-report hash for identical content leaves the observation unchanged. The [historical comparison](HEDGE_POSITIONS.md) has its own cutoffs.
+
+Watch the [CFTC release schedule](https://www.cftc.gov/MarketReports/CommitmentsofTraders/ReleaseSchedule/index.htm) during the [planned shift to two reports per week](https://www.cftc.gov/PressRoom/PressReleases/9316-26). Do not infer a first date from the announcement. The seven-day comparisons remain conditional on two adjacent, verified reports exactly a week apart.
+
 ### CFTC weekly positions
 
 Every full collection reads the existing [CFTC futures-only table](https://publicreporting.cftc.gov/resource/gpe5-46if.json) once and checks the two latest matching dated reports. Require one delivery and one pair of adjacent weeks for the S&P, Nasdaq, Russell, Dow and Treasury bond proxies. The 10-year Treasury contract remains separate. Each of the five asset-manager rows can carry one breakdown. In the site, choose an ETF, Every signal and Institutional positioning. The table shows the net long share of open interest and its change in percentage points. The remaining nonreportable group has no verified trader type.

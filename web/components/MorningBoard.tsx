@@ -55,6 +55,7 @@ import DirectionalPanel from "./DirectionalPanel";
 import { directionalPanel } from "@/lib/consensus/directional-panel";
 import CommunityPanel, { CommunityLinks } from "./CommunityPanel";
 import ManagerPositions from "./ManagerPositions";
+import OptionGroups from "./OptionGroups";
 import { combinedReportUrl } from "@/lib/consensus/option-report-url";
 import FuturesPositions from "./FuturesPositions";
 import RetailOutlook from "./RetailOutlook";
@@ -316,6 +317,7 @@ function FuturesOptions({ signals, reference, onInspect }: { signals: Signal[]; 
         })}
       </dl>
       <p className={styles.finePrint}>CFTC converts options to futures equivalents using exchange delta factors. Changes can reflect both positions and deltas. ETF option chains and implied volatility have separate coverage.</p>
+      <OptionGroups rows={rows} />
       {rows[0].optionInterestReports && <div className={styles.futuresLinks}>
         {rows[0].optionInterestReports.map(r=><a key={r.date} href={combinedReportUrl(r.date)}>
           Combined report · {datedYear(r.date)} <ArrowUpRight size={14} aria-hidden /></a>)}

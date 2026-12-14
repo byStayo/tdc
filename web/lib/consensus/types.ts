@@ -77,6 +77,7 @@ export interface Signal {
   managerFunds?: import("./manager-identity.ts").ManagerFunds;
   /** Two adjacent futures-only reports, in basis points of each week’s open interest. */
   futuresAccounts?: import("./futures-evidence.ts").FuturesAccounts;
+  optionAccountPairs?: import("./cftc-account-pairs.ts").AccountPairs;
   optionInterestReports?: import("./futures-evidence.ts").FuturesPrint[];
   jolts?: import("./jolts-signal.ts").JoltsEvidence;
   /** Consecutive official projection releases for one calendar year. */

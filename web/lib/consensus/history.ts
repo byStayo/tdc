@@ -468,6 +468,9 @@ export function observationDigest(snapshot: Snapshot): string {
           source: { ...signal.eventOdds.anchor.source, retrievedAt:null, sha256:null } },
       } : signal.eventOdds,
       futuresAccounts: accountObservations(signal.futuresAccounts),
+      // Acquisition times and whole-file digests still pin the source on
+      // replay. They can change without changing any covered market.
+      optionInterestReports: signal.optionInterestReports?.map(r => r.date),
       twseMonthStart: signal.twseMonthStart?.method,
       etfFlowUpdate: signal.etfFlowUpdate && {
         date:signal.etfFlowUpdate.date, net:signal.etfFlowUpdate.net, roundTrip:signal.etfFlowUpdate.roundTrip,
