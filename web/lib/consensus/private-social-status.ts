@@ -1,4 +1,5 @@
 import { join } from "node:path";
+import { checkedLanguageTrial, type LanguageTrial } from "./private-author-language.ts";
 import { xAccessStatus } from "./x-access.ts";
 import { readWsbCheck } from "./marketgrep-coverage.ts";
 import {xToneDelivery} from "./sentisense-x-tone.ts";
@@ -37,6 +38,7 @@ type Delivery = SavedToneCheck & {instrument:string;
 type Coverage = {method:string;toneMethod?:string;outlookMethod?:string;claimMethod?:string; privateOnly:boolean; cutoff:string;expiresAt:string;minimum:number;
   pooledAgreement?:{method:string;participants:number;tagged:number;strict:number;covered:number;matched:number|null;
     finance?:FinanceResult|null;
+    language?:LanguageTrial|null;
     earlierTags?:EarlierTagResult|null;
     affect?:{method:string;covered:number;matched:number|null;majority:number|null}|null}|null;
   readings:Delivery[]};
@@ -197,7 +199,11 @@ export async function checkSocialTone(root:string,asOf=new Date().toISOString())
 export async function checkFixedTone(root:string,asOf=new Date().toISOString()) {
   const saved=await readResearchReceipt<Coverage & SavedFixedSample>(join(root,".editorial","stocktwits-sample.json")).catch(()=>null);
   if (!saved || !currentFixedSample(saved,asOf))return null;
-  return {...tagCheck(saved),maxAgeDays:saved.maxAgeDays,size:saved.size};
+  const p=saved.pooledAgreement;
+  const result=tagCheck(saved);
+  const language=p?.finance && result.financialLanguage ?
+    checkedLanguageTrial(p.language,saved.cutoff,p.tagged,p.strict,p.finance):null;
+  return {...result,maxAgeDays:saved.maxAgeDays,size:saved.size,...(language?{language}:{})};
 }
 
 function tagCheck(d: Coverage) {

@@ -925,3 +925,47 @@ test("one untrusted response stops both scopes and cannot leak a previously unse
   assert.equal(daily.readings[3].state,"skipped");
   assert.doesNotMatch(JSON.stringify({comparison,daily}),/cursor|private-name|body"|Example/);
 });
+
+test("one private self-tag comparison uses the latest distinct original and suppresses incomplete hours",async t=>{
+  const root=await mkdtemp(join(tmpdir(),"tdc-hour-language-"));
+  t.after(()=>rm(root,{recursive:true,force:true}));
+  const file=join(root,".editorial","stocktwits-sample.json");
+  const source=(flip:boolean,copy:boolean):typeof fetch=>async url=>{
+    const page=fixture(url,12);
+    const index=funds.findIndex(([fund])=>fund===page.symbol.symbol);
+    for(const [i,r] of page.messages.entries()) {
+      r.id+=index*1000;
+      r.user.id+=index*1000;
+      r.created_at=tick(i===0?0:3598+i);
+      r.body="$"+page.symbol.symbol+" at 100, my target is "+(i%2?95-i:102+i);
+      if(flip)r.entities.sentiment={basic:i%2?"Bullish":"Bearish"};
+    }
+    if(copy && !index) page.messages[0].body=page.messages[2].body;
+    page.cursor.max=page.messages.at(-1)!.id;
+    return response(page);
+  };
+  const probe=async(flip=false,copy=false)=>{
+    const sample=await collectStocktwitsSample(cutoff,source(flip,copy),new Map());
+    assert.equal(sample.status,"ok");
+    assert.doesNotMatch(JSON.stringify(sample),/private-name|my target is|94000/);
+    await durableJSON(file,sample);
+    return {sample,check:(await checkFixedTone(root,cutoff))?.language};
+  };
+  const {sample,check}=await probe();
+  assert.equal(check?.all.tagged,60);
+  assert.equal(check?.lastHour?.tagged,10);
+  assert.equal(check?.lastHour?.explicitOrPosition?.matched,10);
+  assert.equal(check?.all.explicitOrPosition?.matched,60);
+  assert.equal(check?.all.financial,null);
+  assert.equal(await checkFixedTone(root,sample.expiresAt),null);
+  const changed=structuredClone(sample);
+  changed.pooledAgreement!.language!.all.direct.covered--;
+  await durableJSON(file,changed);
+  assert.equal((await checkFixedTone(root,cutoff))?.language,undefined);
+  const opposite=await probe(true);
+  assert.equal(opposite.check?.all.explicitOrPosition?.covered,60);
+  assert.equal(opposite.check?.all.explicitOrPosition?.matched,0);
+  const copied=await probe(false,true);
+  assert.equal(copied.check?.all.tagged,58);
+  assert.equal(copied.check?.lastHour,null);
+});

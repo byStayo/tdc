@@ -40,6 +40,16 @@ The existing weekday collector and `npm run editorial:feeds -- --free-only` now 
 
 Both commands share a 65-minute wait between starts. The 210-second visit allows at most 100 requests across all funds. Any unfinished stream prevents the new comparison. Only a complete visit can replace the private sample, which expires 24 hours after cutoff. No author IDs or text are written. Discussion, self-tags and language comparisons each have their own minimum of ten people. A missing result must stay missing. `npm run consensus:stocktwits-sample` checks the current file without making a request. The [owner board](../.consensus/private-research/study-progress.html#discussion-sample) displays its age and coverage. Author tags cannot stand in for independent interpretation labels.
 
+### Private position and target comparison
+
+The next complete fixed sample also runs `stocktwits-language-comparison-v1`. Inspect it without network traffic using `npm run consensus:stocktwits-sample`. The reference is an author's own tag. A match is neither an independent annotation nor evidence of a correct market forecast.
+
+* Start with one most recent original per author across the five complete feeds. Reject duplicate IDs, remove copied language across authors and use the current tag only after classification. An untagged latest original cannot borrow a tag from another post.
+* Compare the frozen strict parser with the union of explicit claims, outlooks and unambiguous named exposures or stated numerical moves. A price comparison requires both levels in the original. Conflicting evidence suppresses the result. A holding describes exposure and is never itself a prediction.
+* Separately estimate the native tag. Use the direct reading first, then a clear fund tone. If both abstain, accept only unopposed financial or general language. A mixed result ends the search. Compare the broad estimate with financial language on exactly the same authors, including their majority baseline.
+* Report the full sample and, only if all five feeds include the entire most recent hour, that hour's subset of the same people. Overlapping full samples cannot be added together. Every comparison and shared subset requires at least ten participants to display a score. The ordinary daily reading must meet its own coverage rules.
+* Only current private aggregate counters survive. Expire them after 24 hours. No author tags, text, identifiers, market labels, public signals or training data are created by this comparison.
+
 ### Check for repeated coverage
 
 The scheduled run also checks two consecutive, non-overlapping 14-day New York windows ending yesterday. The separate `--continuity` option runs this part alone with the existing access. The reservation limits it to one attempt per completed day, ten reads and 135 seconds. When the daily collection encounters an access or quota refusal the second check stands down. A saved result must pass its digest, window and expiry checks before the board shows it.

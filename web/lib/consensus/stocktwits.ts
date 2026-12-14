@@ -11,7 +11,9 @@ import { AFFECT_METHOD, fundAffect } from "./fund-affect.ts";
 import { fundTone, FUND_TONE_METHOD, toneCheck } from "./fund-tone.ts";
 import { languageAudit, languageShape } from "./language-audit.ts";
 import { fundOutlook, OUTLOOK_METHOD, outlookGroups, type Outlook } from "./fund-outlook.ts";
-import { addRecent, comparisonSize, comparisonScope, discussionReport, maxLookback, startRecent, summarizeDiscussion, type Recent } from "./stocktwits-discussion.ts";
+import { addRecent, comparisonSize, comparisonScope, discussionReport, hour, maxLookback, startRecent, summarizeDiscussion, type Recent } from "./stocktwits-discussion.ts";
+import { expressedPosition } from "./expressed-position.ts";
+import { AUTHOR_CHECK, authorLanguageCheck, languageViews, type LanguageTrial } from "./private-author-language.ts";
 import { currentFixedSample } from "./stocktwits-reader.ts";
 import { readResearchReceipt } from "./research-price-capture.ts";
 
@@ -26,9 +28,9 @@ const funds=Object.keys(listings) as Fund[];
 const day=86_400_000, limit=30, requestLimit=100;
 const method="stocktwits-native-single-fund-v2";
 type Stance="upward"|"downward";
-type Contribution={ author:number; at:number; id:number; text:string; affect:ReturnType<typeof fundAffect>; tag:Stance|null; cue:LanguageCue; tone:LanguageCue; comparison:LanguageCue; claim:LanguageCue; outlook:Outlook; reason:XAbstentionReason|null };
+type Contribution={ author:number; at:number; id:number; text:string; position:LanguageCue; affect:ReturnType<typeof fundAffect>; tag:Stance|null; cue:LanguageCue; tone:LanguageCue; comparison:LanguageCue; claim:LanguageCue; outlook:Outlook; reason:XAbstentionReason|null };
 type State="window"|"end"|"page_limit"|"timeout"|"transport"|"access"|"rate_limited"|"invalid"|"skipped";
-type Frame={ symbol:Fund; bounded:boolean; cursor:number|null; received:number; pages:number; inside:number;
+type Frame={ symbol:Fund; bounded:boolean; hourSkipped?:boolean; cursor:number|null; received:number; pages:number; inside:number;
   observations:Contribution[]; state:State|null; lastAt:number; recent:Recent };
 const counts=():CueCounts=>({upward:0,downward:0,mixed:0,unclassified:0});
 const fail=():never=>{throw Error("Invalid Stocktwits page");};
@@ -90,7 +92,7 @@ function original(row:Record<string,unknown>,fund:Fund,post:number,at:number):Co
   const cue=result.cues[fund] ?? "unclassified";
   // An explicit market-wide view may coexist with no call on this fund.
   const reason=cue==="unclassified" ? (result.abstentionReason ?? "noAttachedDirection") : null;
-  return { author:account,at,id:post,text:normalized,affect:fundAffect(text),tag:tag==="Bullish"?"upward":tag==="Bearish"?"downward":null,cue,reason,
+  return { author:account,at,id:post,text:normalized,position:expressedPosition(text,fund),affect:fundAffect(text),tag:tag==="Bullish"?"upward":tag==="Bearish"?"downward":null,cue,reason,
     tone:fundTone(text,fund),comparison:explicitCall(text,fund),claim:directFundClaim(text,fund),outlook:fundOutlook(text,fund) };
 }
 
@@ -123,7 +125,11 @@ function accept(frame:Frame,data:unknown,cutoff:number,observedAt:number,cache:M
       addRecent(frame.recent,at,cutoff,read);
       // Count all raw messages toward the same depth before filtering. Check
       // the rest of the page for clock and cursor continuity, even at the cap.
-      if (at<=cutoff-maxLookback || frame.inside+inside>=comparisonSize) continue;
+      if (at<=cutoff-maxLookback) continue;
+      if (frame.inside+inside>=comparisonSize) {
+        if(at>cutoff-hour)frame.hourSkipped=true;
+        continue;
+      }
       inside++;
       const entry=read();
       if (entry) accepted.push(entry);
@@ -176,7 +182,7 @@ function earlierTags(rows:Contribution[], byText:Map<string,number>, dictionary:
 // This compares language with an author's own tag across all five streams.
 // Only tag agreement is pooled. Combining fund directions would change the
 // question, especially for TLT. Never pool partial streams or stored counts.
-function pooledAgreement(frames:Frame[],dictionary:Polarity|null) {
+function pooledAgreement(frames:Frame[],dictionary:Polarity|null,trialCutoff?:string) {
   if (frames.some(f=>f.state!=="window" && f.state!=="end")) return null;
   const rows=frames.flatMap(f=>f.observations);
   if (new Set(rows.map(r=>r.id)).size!==rows.length) return null;
@@ -187,13 +193,23 @@ function pooledAgreement(frames:Frame[],dictionary:Polarity|null) {
   }
   const people=new Set<number>();
   const finance=financeComparison();
+  const whole=authorLanguageCheck(), current=authorLanguageCheck();
+  const hourStart=trialCutoff?Date.parse(trialCutoff)-hour:0;
   let tagged=0,covered=0,matched=0,strict=0;
   let affected=0,agree=0,firstTag=0,failed=false;
   for (const r of rows.sort((a,b)=>b.at-a.at || b.id-a.id)) {
     if (byText.get(r.text)!==r.author || people.has(r.author)) continue;
     people.add(r.author);
     const marketLanguage=dictionary?financeLanguage(r.text,dictionary):null;
+    const scores=trialCutoff && marketLanguage && r.affect?languageViews({
+      strict:r.cue,claim:r.claim,outlook:r.outlook.cue,position:r.position,
+      finance:marketLanguage,affect:r.affect,tone:r.tone
+    }):null;
     if (!r.tag) continue;
+    if(scores) {
+      whole.add(scores,r.tag);
+      if(r.at>hourStart)current.add(scores,r.tag);
+    }
     if(marketLanguage)finance.add(marketLanguage,r.affect,r.tag);
     tagged++;
     const mood=r.affect;
@@ -210,7 +226,13 @@ function pooledAgreement(frames:Frame[],dictionary:Polarity|null) {
     }
   }
   if (tagged<MINIMUM_PARTICIPANTS) return null;
+  const all=whole.finish();
+  const language:LanguageTrial|null=trialCutoff&&all&&!failed&&all.tagged===tagged ? {
+    method:AUTHOR_CHECK,cutoff:trialCutoff,all,
+    hour:frames.every(f=>!f.hourSkipped && (f.state==="end" || f.lastAt<=hourStart))?current.finish():null
+  }:null;
   return {method:"stocktwits-latest-author-v1",participants:people.size,tagged,strict,covered,
+    ...(language?{language}:{}),
     matched:covered>=MINIMUM_PARTICIPANTS ? matched : null,
     ...(dictionary?{finance:finance.finish(),earlierTags:earlierTags(rows,byText,dictionary)}:{}),
     affect:failed ? null : {method:AFFECT_METHOD,covered:affected,
@@ -440,7 +462,7 @@ function comparisonResult(frames:Frame[],cutoff:string,attempts:number,dictionar
     status:"ok",method:comparisonScope,size:comparisonSize,maxAgeDays:maxLookback/day,attempts,
     cutoff,expiresAt:new Date(end+day).toISOString(),privateOnly:true,minimum:MINIMUM_PARTICIPANTS,
     textMethod:X_STANCE_METHOD,toneMethod:FUND_TONE_METHOD,claimMethod:CLAIM_METHOD,
-    readings:frames.map(summarize),rows,pooledAgreement:pooledAgreement(frames,dictionary),
+    readings:frames.map(summarize),rows,pooledAgreement:pooledAgreement(frames,dictionary,cutoff),
   } as const;
 }
 
