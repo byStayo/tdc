@@ -109,6 +109,38 @@ function directStatus(r:Delivery|null,method?:string) {
     "Matched with tags" : "Withheld";
 }
 
+type InstagramCurrent = {
+  schemaVersion: number; privateOnly: boolean; minimum: number; cutoff: string; expiresAt: string;
+  accounts: number; unavailableAccounts: number; status: string; issue?: string;
+};
+const instagramIssue = new Map([
+  ["authorization", "Renew the Meta grant"], ["permissions", "Review Meta permissions"],
+  ["profile", "Check professional profiles"], ["transport", "Delivery failed"],
+  ["rate_limit", "Rate limit"], ["timeout", "Timed out"], ["invalid", "Source check failed"],
+  ["configuration", "Review setup"],
+]);
+async function instagramStatus(folder: string, asOf: string, digest: Digest | null, fallback: string) {
+  const switchFile = await readResearchReceipt<{schemaVersion:number;registration:string}>(
+    join(folder,"instagram-weekday.json")).catch(() => undefined);
+  const weekdayInstagram = switchFile === null ? "Off" :
+    switchFile?.schemaVersion === 1 && typeof switchFile.registration === "string" &&
+      /^[a-f0-9]{32}$/.test(switchFile.registration) ? "Opted in" : "Review setup";
+  const current = await readResearchReceipt<InstagramCurrent>(join(folder,"instagram-current.json")).catch(() => undefined);
+  let instagram = fallback;
+  if (current === undefined) instagram = "Check delivery";
+  else if (current && fresh(current,asOf) && (!digest || !fresh(digest,asOf) || current.cutoff>=digest.cutoff)) {
+    const missing = current.unavailableAccounts;
+    const consistent = current.schemaVersion === 1 && current.privateOnly === true &&
+      current.minimum === MINIMUM_PARTICIPANTS && Date.parse(current.expiresAt)-Date.parse(current.cutoff)===dayMs &&
+      Number.isInteger(current.accounts) && current.accounts >= 1 && current.accounts <= 20 &&
+      Number.isInteger(missing) && missing>=0 && missing<=current.accounts &&
+      current.status === (missing === current.accounts ? "unavailable" : missing ? "partial" : "ok");
+    instagram = !consistent ? "Check delivery" : missing ? instagramIssue.get(current.issue??"")??"Check delivery" :
+      current.issue === undefined ? "Read completed" : "Check delivery";
+  }
+  return {instagram,weekdayInstagram};
+}
+
 /** Private operational states only. Never copy counts, account details,
  * arbitrary provider messages, directions or individual annotations. */
 export async function socialStatus(root:string,asOf:string) {
@@ -144,7 +176,7 @@ export async function socialStatus(root:string,asOf:string) {
   const stocktwitsFinance=!pooled?.finance?null:typeof pooled.finance==="string"?"Fewer than ten paired texts":
     pooled.finance.paired?"Direct comparison available":"Check available against author tags only";
   return {platforms,tradingPlatforms,continuity,xTone,wsbCoverage,stocktwitsCheck,stocktwitsMood,stocktwitsFinance,
-    earlierTags:!!pooled?.earlier,x:account("x"),instagram:account("instagram"),stocktwits:rows,
+    earlierTags:!!pooled?.earlier,x:account("x"),...await instagramStatus(folder,asOf,digest,account("instagram")),stocktwits:rows,
     stocktwitsExpiresAt:valid ? stock.expiresAt : null};
 }
 

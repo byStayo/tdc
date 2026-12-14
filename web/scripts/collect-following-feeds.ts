@@ -8,7 +8,7 @@ import { marketInstruments, marketStances, MINIMUM_PARTICIPANTS, X_STANCE_METHOD
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { nativeAnnotationFolder, startNativeAnnotationCapture, type NativeAnnotationCapture } from "../lib/consensus/social-annotation-capture.ts";
-import { instagramCaptionText } from "../lib/consensus/instagram-post-text.ts";
+import { discoverInstagram, instagramProfiles, metaIssue, metaVersion } from "../lib/consensus/instagram-reader.ts";
 import {xToneDelivery} from "../lib/consensus/sentisense-x-tone.ts";
 import { privateStocktwits, stocktwitsDelivery } from "../lib/consensus/stocktwits.ts";
 import { sourceChunk, sourceResponse } from "../lib/consensus/source-failure.ts";
@@ -19,7 +19,6 @@ import { acquirePublicationLock, finishPublicationLock } from "../lib/publicatio
 import { durableJSON } from "../lib/publication-storage.ts";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
-const directory = resolve(root, ".editorial");
 const starterFeeds = [
   ["TKer", "www.tker.co"],
   ["Apricitas Economics", "www.apricitas.io"],
@@ -41,7 +40,6 @@ const xSearchPagesPerInstrument = 2;
 
 type Post = { author: string; at: number; text: string };
 type XAccount = { userId: string; apiKey: string; apiSecret: string; accessToken: string; accessSecret: string };
-type InstagramAccount = { graphVersion: string; accountId: string; token: string; handles: string[] };
 
 function object(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Unexpected object shape");
@@ -74,8 +72,8 @@ async function privateText(path: string, byteLimit: number) {
   }
 }
 
-export async function localConfig() {
-  const text = await privateText(resolve(directory, "following-config.json"), 8192);
+export async function localConfig(project = root) {
+  const text = await privateText(resolve(project, ".editorial", "following-config.json"), 8192);
   return text === null ? {} : object(JSON.parse(text));
 }
 
@@ -219,40 +217,13 @@ export async function collectXPublic(input: unknown, cutoff: string, observe?: N
 }
 
 export async function collectInstagram(input: unknown, cutoff: string, capture?: NativeAnnotationCapture) {
-  const config = object(input);
-  if (!isId(config.accountId) || !isCredential(config.token) || typeof config.graphVersion !== "string" ||
-      !/^v\d{1,2}\.0$/.test(config.graphVersion) || !Array.isArray(config.handles) ||
-      !config.handles.length || config.handles.length > 20 ||
-      !config.handles.every(handle => typeof handle === "string" && /^[a-z0-9._]{1,30}$/.test(handle)) ||
-      new Set(config.handles).size !== config.handles.length)
-    throw new Error("Invalid Instagram Business Discovery configuration");
-  const account = config as InstagramAccount;
-  const posts: Post[] = [];
-  let unavailableAccounts = 0;
-  let truncated = false;
-  for (const handle of account.handles) {
-    try {
-      const url = new URL("https://graph.facebook.com/" + account.graphVersion + "/" + account.accountId);
-      const annotate = capture?.acceptsInstagramHandle?.(handle) ? capture.observe : undefined;
-      const fields = annotate ? "id,caption,timestamp" : "caption,timestamp";
-      url.searchParams.set("fields", "business_discovery.username(" + handle + "){id,username,media.limit(10){" + fields + "}}");
-      const body = object(JSON.parse(await fetchText(url, { Authorization: "Bearer " + account.token })));
-      const profile = object(body.business_discovery);
-      if (!isId(profile.id) || profile.username !== handle) throw new Error("Unexpected Instagram account");
-      const media = object(profile.media);
-      if (!Array.isArray(media.data) || media.data.length > 10) throw new Error("Invalid Instagram media page");
-      annotate?.(null, { requestedUsername: handle, business_discovery: profile });
-      truncated ||= media.paging !== undefined && typeof object(media.paging).next === "string";
-      for (const row of media.data.map(object)) {
-        const text = instagramCaptionText(row.caption);
-        if (text !== null && typeof row.timestamp === "string") {
-          posts.push({ author: profile.id, at: Date.parse(row.timestamp), text });
-        }
-      }
-    } catch { unavailableAccounts++; }
-  }
-  return { status: unavailableAccounts === account.handles.length ? "unavailable" : unavailableAccounts ? "partial" : "ok",
-    accounts: account.handles.length, unavailableAccounts, truncated, readings: summarize(posts, cutoff) };
+  if (new Date(cutoff).toISOString() !== cutoff) throw Error("Invalid Instagram cutoff");
+  const {posts,...delivery}=await instagramProfiles(input,capture);
+  const {accounts,unavailableAccounts}=delivery;
+  const status=unavailableAccounts===accounts?"unavailable":unavailableAccounts?"partial":"ok";
+  const readings=summarize(posts,cutoff);
+  // A partial profile list must not silently become a smaller complete panel.
+  return {status,...delivery,readings:status==="ok"?readings:[]};
 }
 
 function summarize(posts: Post[], cutoff: string, source?: "x", reasons?: Record<XAbstentionReason, number>) {
@@ -398,20 +369,97 @@ export function weekdayNewsletters(project:string, cutoff = new Date(Date.now() 
   return withWeekdayLock(project,"weekday-newsletters",()=>saveWeekdayNewsletters(project,cutoff));
 }
 
+// Verified activation has its own owner-only switch. The normal weekday
+// path never opens account credentials without a matching opt-in.
+async function activeInstagram(project:string){
+  const raw=await privateText(resolve(project,".editorial","instagram-weekday.json"),512);
+  if(raw===null)return null;
+  const switchFile=object(JSON.parse(raw));
+  if(switchFile.schemaVersion!==1 || typeof switchFile.registration!=="string" ||
+      !/^[0-9a-f]{32}$/.test(switchFile.registration))throw Error("Review Instagram activation");
+  const ig=object((await localConfig(project)).instagram);
+  if(ig.registration!==switchFile.registration || ig.graphVersion!==metaVersion)
+    throw Error("Instagram setup changed after activation");
+  return ig;
+}
+
+type InstagramReport=Awaited<ReturnType<typeof collectInstagram>>;
+async function currentInstagram(project:string,cutoff:string,result:InstagramReport){
+  const {readings,...delivery}=result;
+  const expiresAt=new Date(Date.parse(cutoff)+dayMs).toISOString();
+  const sample=readings.filter(r=>r.instrument!=="MARKET" && r.counts!==null).map(r=>r.instrument);
+  // The private file expires after 24 hours. The preparation receipt gets
+  // transport status only. Neither gets any source text or account ID.
+  const current={schemaVersion:1,privateOnly:true,cutoff,expiresAt,minimum:MINIMUM_PARTICIPANTS,...delivery,sample,readings};
+  await durableJSON(resolve(project,".editorial","instagram-current.json"),current);
+  return {status:delivery.status,cutoff,expiresAt,...(delivery.issue && {issue:delivery.issue})};
+}
+
+async function weekdayInstagram(project:string,cutoff:string){
+  let settings;
+  try{settings=await activeInstagram(project);}
+  catch{return {status:"unavailable",issue:"configuration"};}
+  if(!settings)return {status:"off"};
+  try{
+    const result=await collectInstagram(settings,cutoff);
+    const current=await activeInstagram(project);
+    if(!current || current.registration!==settings.registration)return {status:"unavailable",issue:"configuration"};
+    return await currentInstagram(project,cutoff,result);
+  }catch{return {status:"unavailable",issue:"configuration"};}
+}
+
+export function instagramOnly(project:string){
+  return withWeekdayLock(project,"instagram-current",()=>weekdayInstagram(project,new Date(Date.now()-15_000).toISOString()));
+}
+
+// Invoked from the interactive owner helper. The access grant arrives over
+// stdin. Only the verified numeric profile ID returns to the parent pipe.
+export async function checkInstagramSetup(project:string,settings:unknown){
+  return withWeekdayLock(project,"instagram-setup",async()=>{
+    const account=await discoverInstagram(settings);
+    const cutoff=new Date(Date.now()-15_000).toISOString();
+    const delivery=await collectInstagram(account,cutoff);
+    if(delivery.status!=="ok")return {status:"unavailable",issue:delivery.issue??"profile"};
+    await currentInstagram(project,cutoff,delivery);
+    return {status:"verified",accountId:account.accountId,graphVersion:account.graphVersion,
+      funds:delivery.readings.filter(x=>x.instrument!=="MARKET" && x.counts).length};
+  });
+}
+
+async function verifyInstagramPipe(){
+  if(process.stdin.isTTY||process.stdout.isTTY||process.stderr.isTTY)throw Error("Use the interactive setup helper.");
+  const chunks:Buffer[]=[];
+  let bytes=0;
+  for await(const chunk of process.stdin){
+    bytes+=chunk.length;
+    if(bytes>8192)throw Error("Invalid setup data");
+    chunks.push(chunk);
+  }
+  try{
+    const proof=await checkInstagramSetup(root,JSON.parse(Buffer.concat(chunks).toString("utf8")));
+    process.stdout.write(JSON.stringify(proof));
+  }catch(error){
+    const issue=error instanceof Error && error.message==="Publication lock is busy"?"busy":metaIssue(error);
+    process.stdout.write(JSON.stringify({status:"unavailable",issue}));
+  }
+}
+
 // Neither public source reads account configuration. Start both after one
 // lock acquisition and wait for both to settle, even on a partial delivery.
-export function weekdayFreeFeeds(project:string) {
+export function weekdayFreeFeeds(project:string, withOptIn=false) {
   return withWeekdayLock(project,"weekday-free-feeds",async()=>{
     const cutoff = new Date(Date.now()-15_000).toISOString();
-    const [reading, stocktwits] = await Promise.all([
+    const [reading, stocktwits, instagram] = await Promise.all([
       saveWeekdayNewsletters(project,cutoff).catch(()=>({status:"unavailable" as const})),
       privateStocktwits(resolve(project,".editorial"),cutoff)
         .then(stocktwitsDelivery).catch(()=>({status:"unavailable" as const})),
+      withOptIn?weekdayInstagram(project,cutoff):null,
     ]);
-    const states = [reading.status,stocktwits.status];
+    const active=instagram && instagram.status!=="off"?instagram:null;
+    const states = [reading.status,stocktwits.status,...(active?[active.status]:[])];
     const status = states.every(s=>s==="ok") ? "ok" :
       states.some(s=>s==="ok" || s==="partial") ? "partial" : "unavailable";
-    return {mode:"free_sources",status,reading,stocktwits};
+    return {mode:"free_sources",status,reading,stocktwits,...(active && {instagram:active})};
   });
 }
 
@@ -462,6 +510,13 @@ export async function collectFollowingDigest(project: string, config: Record<str
 
 async function main() {
   const args = process.argv.slice(2);
+  if (args.length===1 && args[0]==="--verify-instagram-pipe")return verifyInstagramPipe();
+  if (args.length===1 && args[0]==="--instagram-only"){
+    const report=await instagramOnly(root);
+    console.log(JSON.stringify(report));
+    if(report.status!=="ok")process.exitCode=2;
+    return;
+  }
   if (args.length === 1 && args[0] === "--weekday-feeds") {
     const report=await weekdayFreeFeeds(root);
     console.log(JSON.stringify(report));

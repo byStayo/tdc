@@ -401,7 +401,7 @@ export function renderUpcomingReleases(result?:RevenueProgress){
       ${"basis" in row.filing?`<small>${row.filing.basis==="exact"?"Exact filing match":"Overlapping rounding intervals"}</small>`:""}</section>`).join("")}</div>`;
 }
 
-function renderMonitor(progress: Progress, replay: Replay, intake: Intake, collection: PendingCollection, prices: Prices, international: International, filings: Filings, japan: Japan, archive: ArchivePrices, rules?:DailyRuleBoard, releases?:RevenueProgress, prelaunch?:Prelaunch, delta:Delta=null, confluence:PrivateConfluence=null, futures:PrivateFutures=null, fifteen:PrivateFifteen=null, hedges:PrivateHedges=null, hasProvider=false, hasOverseas=false) {
+function renderMonitor(progress: Progress, replay: Replay, intake: Intake, collection: PendingCollection, prices: Prices, international: International, filings: Filings, japan: Japan, archive: ArchivePrices, rules?:DailyRuleBoard, releases?:RevenueProgress, prelaunch?:Prelaunch, delta:Delta=null, confluence:PrivateConfluence=null, futures:PrivateFutures=null, fifteen:PrivateFifteen=null, hedges:PrivateHedges=null, hasProvider=false, hasOverseas=false, hasSocial=false) {
   const clearing = { before_cutoff:"All five reports arrived before this edition’s cutoff.",
     after_cutoff:"All five reports arrived after the cutoff. They need a later edition to qualify by time.",
     missing:"No complete report is saved.", review:"Check the private receipt." };
@@ -427,7 +427,7 @@ function renderMonitor(progress: Progress, replay: Replay, intake: Intake, colle
   return `<h1>${market.voting} of ${rows.length} daily market votes</h1>
     <p>Published ${text(issued)} ET · ${market.measured} families have a market reading, including the ${market.voting} voting rules.
     Open a family to see its next requirement. Each ETF has its own inputs and eligible outcomes.</p>
-    <nav>${rules?'<a href="#vote-progress">Vote progress</a>':""}<a href="#family-grid">All families</a>${fifteen?'<a href="#fifteen">15-input test</a>':""}${confluence?'<a href="#confluence">12-input test</a>':""}${futures?'<a href="#futures-test">CFTC test</a>':""}${hedges?'<a href="#hedge-test">Volatility test</a>':""}${rules?.delivery?'<a href="#delivery">Opening checks</a>':""}${rules?'<a href="#qualification">Daily voting rules</a>':""}${archive?'<a href="#archive-checks">Pending outcomes</a>':""}${prices?'<a href="#price-checks">Price checks</a>':""}${international?'<a href="#international-test">International test</a>':""}${filings?'<a href="#filing-test">News test</a>':""}${delta?'<a href="#option-delta">Options test</a>':""}${japan?'<a href="#japan-test">TLT test</a>':""}${releases?'<a href="#next-earnings">Revenue checks</a>':""}${prelaunch?.some(r=>r.status!=="missing")?'<a href="#prelaunch-results">Historical tests</a>':""}${hasProvider?'<a href="#provider-usage">SentiSense usage</a>':""}${hasOverseas?'<a href="#overseas">Overseas comparison</a>':""}<a href="#scores">Daily replay</a><a href="#family-impact">Family impact</a><a href="#studies">Next open</a></nav>
+    <nav>${rules?'<a href="#vote-progress">Vote progress</a>':""}<a href="#family-grid">All families</a>${fifteen?'<a href="#fifteen">15-input test</a>':""}${confluence?'<a href="#confluence">12-input test</a>':""}${futures?'<a href="#futures-test">CFTC test</a>':""}${hedges?'<a href="#hedge-test">Volatility test</a>':""}${rules?.delivery?'<a href="#delivery">Opening checks</a>':""}${rules?'<a href="#qualification">Daily voting rules</a>':""}${archive?'<a href="#archive-checks">Pending outcomes</a>':""}${prices?'<a href="#price-checks">Price checks</a>':""}${international?'<a href="#international-test">International test</a>':""}${filings?'<a href="#filing-test">News test</a>':""}${delta?'<a href="#option-delta">Options test</a>':""}${japan?'<a href="#japan-test">TLT test</a>':""}${releases?'<a href="#next-earnings">Revenue checks</a>':""}${prelaunch?.some(r=>r.status!=="missing")?'<a href="#prelaunch-results">Historical tests</a>':""}${hasProvider?'<a href="#provider-usage">SentiSense usage</a>':""}${hasOverseas?'<a href="#overseas">Overseas comparison</a>':""}${hasSocial?'<a href="#social-connections">Social connections</a>':""}<a href="#scores">Daily replay</a><a href="#family-impact">Family impact</a><a href="#studies">Next open</a></nav>
     <div class="scope-grid">${scopes.map(({ instrument, voting, measured }) =>
       `<div><b>${text(instrument)}</b><strong>${voting}/${rows.length} votes</strong>${measured} readings</div>`).join("")}</div>
     ${rules?renderVoteProgress(replay.monitor,rules):""}
@@ -604,6 +604,7 @@ export function renderStudyBoard(progress: Progress, replay: Replay, preview?: I
     ${fifteenStyles}
     ${futuresStyles}
     ${progressStyles}
+    #instagram code{overflow-wrap:anywhere}
     ${providerStyles}
     ${overseasStyles}
     .checks section{background:#141d20;overflow-wrap:anywhere;padding:18px}.checks h3{margin:7px 0}
@@ -611,13 +612,22 @@ export function renderStudyBoard(progress: Progress, replay: Replay, preview?: I
     @media(max-width:500px){.scope-grid,.matrix tr{grid-template-columns:repeat(2,1fr)}}
     @media(max-width:720px){.study{grid-template-columns:1fr;gap:6px}table{font-size:12px}}
     </style><main><small>THE DAILY CONSENSUS · PRIVATE · CHECKED ${text(when)} ET</small>
-    ${renderMonitor(progress, replay, intake, collection, prices, international, filings, japan, archive,rules,releases,prelaunch,delta,confluence,futures,fifteen,hedges,!!provider,!!overseas)}
+    ${renderMonitor(progress, replay, intake, collection, prices, international, filings, japan, archive,rules,releases,prelaunch,delta,confluence,futures,fifteen,hedges,!!provider,!!overseas,!!social)}
     ${renderRuleProgress(rules)}
     ${receipts?renderIntakeReceipts(receipts):""}
     ${provider ? renderProviderUsage(provider) : ""}
     ${social ? `<h2 id="social-connections">Social connections</h2>
-    <p>X · ${text(social.x)} &nbsp; Instagram · ${text(social.instagram)}.
-    The first text check looks for short, explicit views. The second also reads calls with reasons and needs ten distinct authors with clear views in a complete sample. A match requires ten such authors who also supplied their own tags. The tone check includes descriptions of current moves. Run <code>npm run consensus:check-social-tone</code> for coverage and agreement with authors’ tags on at least ten pairs. None of these measures establish forecast accuracy.</p>
+    <p>Direct X · ${text(social.x)} &nbsp; Instagram · ${text(social.instagram)}.</p>
+    <details id="instagram"><summary>Instagram weekday access · ${text(social.weekdayInstagram)}</summary>
+    <p>Connect an Instagram professional account linked to a Facebook Page. Use
+    <a href="https://developers.facebook.com/tools/explorer/" rel="noreferrer">Meta’s Graph API Explorer</a>
+    for your own app. The publisher checks the selected profiles before it saves the connection.</p>
+    <p>From the web directory, run <code>npm run editorial:connect-instagram</code> in Terminal.
+    Enter the access token only at the hidden prompt. Run <code>npm run editorial:pause-instagram</code> to stop weekday reads.</p>
+    <p>Business Discovery reads up to ten recent items per selected professional profile.
+    A completed read may contain no investment calls. A private count needs ten distinct authors per subject.
+    No captions or accounts appear on this page.</p></details>
+    <p>The first text check looks for short, explicit views. The second also reads calls with reasons and needs ten distinct authors with clear views in a complete sample. A match requires ten such authors who also supplied their own tags. The tone check includes descriptions of current moves. Run <code>npm run consensus:check-social-tone</code> for coverage and agreement with authors’ tags on at least ten pairs. None of these measures establish forecast accuracy.</p>
     <table class="matrix stocktwits" aria-label="Private Stocktwits delivery"><thead><tr><th scope="col">ETF</th>${stockFields.map(([,field])=>`<th scope="col">${field}</th>`).join("")}</tr></thead>
     <tbody>${social.stocktwits.map(row=>`<tr><th scope="row">${text(row.fund)}</th>${stockFields.map(([key,field])=>`<td><span aria-hidden="true" class="ticker">${field}</span>${text(row[key])}</td>`).join("")}</tr>`).join("")}</tbody></table>
     ${social.stocktwitsCheck ? `<p><strong>Text check across funds</strong> · ${text(social.stocktwitsCheck)}. Each person counts once across all five streams. Market directions stay separate.</p>` : ""}

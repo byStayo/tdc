@@ -67,7 +67,7 @@ const release = await acquirePublicationLock(PROJECT_ROOT, "daily-data-preparati
 let failure: { error: unknown } | undefined;
 const rangeAbort = new AbortController();
 const freeFeeds = mode.weekday
-  ? weekdayFreeFeeds(PROJECT_ROOT).catch(error=>({
+  ? weekdayFreeFeeds(PROJECT_ROOT,true).catch(error=>({
       mode:"free_sources", status:error instanceof Error && error.message==="Publication lock is busy" ? "busy" : "lock_error",
     }))
   : Promise.resolve({status:"skipped_public_only"});
