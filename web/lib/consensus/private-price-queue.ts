@@ -1,4 +1,5 @@
 import { readFile } from "node:fs/promises";
+import { pendingDistribution, startDistributionReview } from "./private-distributions.ts";
 import { join } from "node:path";
 import { EXCHANGE_CALENDAR, REVIEWED_EXCHANGE_THROUGH, availableExchangeSessions, exchangeSession } from "./exchange-calendar.ts";
 import { outcomeWindowSessions } from "./evaluation.ts";
@@ -52,13 +53,16 @@ export function planPrivatePrices(
   const dates = availableExchangeSessions(EXCHANGE_CALENDAR.from, REVIEWED_EXCHANGE_THROUGH);
   const summary = ETF_SYMBOLS.map(symbol => ({ symbol, short: 0, longer: 0, subscriber: 0, prior: 0, archive: 0 }));
   const jobs = new Map<string, Job>();
+  const distributions = startDistributionReview(asOf);
   let future = 0, calendar = 0, due = 0;
   for (const item of performance.pending) {
     const { entry, fund, horizon } = issued(item.snapshotId, item.instrument, item.horizon);
     const days = outcomeWindowSessions(entry.issuedAt, horizon, dates);
     if (!days.length) { calendar++; continue; }
     const sessions = days.map(day => exchangeSession(day)!);
-    if (sessions.at(-1)!.closeAt >= asOf) { future++; continue; }
+    const elapsed = sessions.at(-1)!.closeAt < asOf;
+    pendingDistribution(distributions, fund, days, elapsed);
+    if (!elapsed) { future++; continue; }
     const row = summary.find(r => r.symbol === fund)!;
     due++;
     if (sessions.some(s => !isFullKibotSession(s.openAt, s.closeAt))) { row.short++; continue; }
@@ -79,7 +83,7 @@ export function planPrivatePrices(
     throw Error("Unaccounted price comparison");
   return {
     edition: current.id, asOf, evaluatedAt: performance.generatedAt, registeredAt, targets: seen.size,
-    settled: settled.length, due, future, calendar, counts, summary, jobs: ready
+    settled: settled.length, due, future, calendar, counts, summary, jobs: ready, distributions
   };
 }
 

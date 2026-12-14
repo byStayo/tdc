@@ -1,3 +1,4 @@
+import { issuerSchedules, latestIssuerDates, type IssuerCheck } from "./private-distributions.ts";
 import { readPrivatePriceQueue, type PrivatePriceQueue } from "./private-price-queue.ts";
 import { marketParquetDailyPolicy } from "./marketparquet-daily.ts";
 import { privateAdditionStatus, renderAdditions, additionStyles, type PrivateAdditions } from "./private-addition-status.ts";
@@ -235,6 +236,29 @@ export function renderInternationalTest(rows: International) {
 }
 
 type ArchivePrices=Awaited<ReturnType<typeof privateArchivePriceStatus>>|"review";
+export function renderDistributions(review: IssuerCheck) {
+  if (!review) return "";
+  const title = "<h3>Dividend checks for the fourth quarter of 2026</h3>";
+  if (review === "review") return title + "<p>Verify all five post-close issuer files, ex-dates and cash totals against the distribution calendars.</p>";
+  const { histories, verified, events } = review;
+  const links = Object.entries(issuerSchedules).map(([name, url]) =>
+    `<a href="${text(url)}" target="_blank" rel="noopener noreferrer">${text(name)}</a>`).join(" · ");
+  const day = (s: string) => text(new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric",
+    ...(s.startsWith("2027") ? { year: "numeric" as const } : {}) }).format(new Date(s + "T00:00:00Z")));
+  return `<section id="ex-dates">${title}
+    <p>All ${histories} issuer files through ${text(review.through)} · ${verified} distributions checked in 2026.
+    A forecast earns a distribution only when it starts before the ex-date and covers that session.
+    The pay date does not earn a second payment.</p>
+    <table class="delta" aria-label="Issuer ex-dates and unresolved forecasts crossing each date">
+    <thead><tr><th scope="col">Fund</th><th scope="col">Ex-date</th>
+    <th scope="col">Pay date</th><th scope="col">Overdue</th><th scope="col">Open</th></tr></thead>
+    <tbody>${events.map(e => `<tr><th scope="row">${text(e.fund)}<small>${e.posted ? "Reported" : e.optional ? "Possible" : "Planned"}</small></th>
+      <td>${day(e.ex)}</td><td>${day(e.pay)}</td><td>${e.overdue}</td><td>${e.open}</td></tr>`).join("")}</tbody></table>
+    <p>One forecast can cross several dates. Planned or possible dates only flag upcoming checks.
+    Settlement requires an issuer amount, independent action evidence and complete prices.</p>
+    <p>${links}</p></section>`;
+}
+
 type PriceQueue = PrivatePriceQueue | "review" | null;
 
 export function renderPriceQueue(queue: PriceQueue) {
@@ -557,7 +581,7 @@ export function renderOmission(report:Replay["omission"]){
 const stockFields=[["delivery","Stocktwits"],["outlook","Short views"],["claims","Calls with reasons"],
   ["tags","Self-tags"],["tone","Tone vs. tags"]] as const;
 export function renderStudyBoard(progress: Progress, replay: Replay, preview?: InputPreview, intake: Intake = null,
-  social?: Awaited<ReturnType<typeof socialStatus>>, collection: PendingCollection = null, prices:Prices = null, international:International = null, filings:Filings = null, japan:Japan = null, archive:ArchivePrices = null, receipts?:Receipts, prelaunch?:Prelaunch, rules?:DailyRuleBoard, releases?:RevenueProgress, delta:Delta=null, confluence:PrivateConfluence=null, futures:PrivateFutures=null, fifteen:PrivateFifteen=null, hedges:PrivateHedges=null, provider?:ProviderUsage, overseas:PrivateOverseas=null, additions:PrivateAdditions=null, morning:MorningReport=null, revisions:RevisionReport=null, turnover:TurnoverBoard=null, priceQueue:PriceQueue=null) {
+  social?: Awaited<ReturnType<typeof socialStatus>>, collection: PendingCollection = null, prices:Prices = null, international:International = null, filings:Filings = null, japan:Japan = null, archive:ArchivePrices = null, receipts?:Receipts, prelaunch?:Prelaunch, rules?:DailyRuleBoard, releases?:RevenueProgress, delta:Delta=null, confluence:PrivateConfluence=null, futures:PrivateFutures=null, fifteen:PrivateFifteen=null, hedges:PrivateHedges=null, provider?:ProviderUsage, overseas:PrivateOverseas=null, additions:PrivateAdditions=null, morning:MorningReport=null, revisions:RevisionReport=null, turnover:TurnoverBoard=null, priceQueue:PriceQueue=null, distributions:IssuerCheck=null) {
   if (priceQueue && priceQueue !== "review" && (priceQueue.edition !== replay.edition || priceQueue.asOf !== replay.asOf))
     throw Error("Price queue belongs to another edition");
   if (revisions && revisions !== "review" && (revisions.edition !== replay.edition || revisions.asOf !== replay.asOf))
@@ -646,6 +670,9 @@ export function renderStudyBoard(progress: Progress, replay: Replay, preview?: I
     #qualification .study{overflow-wrap:anywhere}
     .checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr));gap:12px}
     #turnover caption{color:#e2d8bc;text-align:left;padding:0 0 10px;font-size:14px}
+    #ex-dates small{display:block;font-weight:500;color:#b6c5c3}
+    #ex-dates td,#ex-dates th{vertical-align:top}
+    @media(max-width:460px){#ex-dates table{font-size:12px}#ex-dates th,#ex-dates td{padding:8px 2px}}
     #turnover .delta{margin-bottom:16px}
     #turnover .delta th{line-height:1.25;vertical-align:bottom}
     #turnover .delta td{white-space:nowrap}
@@ -715,6 +742,7 @@ export function renderStudyBoard(progress: Progress, replay: Replay, preview?: I
     ${social ? renderXToneDelivery(social.xTone) : ""}
     ${social ? renderWsbCoverage(social.wsbCoverage) : ""}
     ${renderPriceQueue(priceQueue)}
+    ${renderDistributions(distributions)}
     ${renderArchivePrices(archive)}
     ${renderPriceComparison(prices)}
     ${renderFifteen(fifteen)}
@@ -771,13 +799,16 @@ export async function refreshStudyBoard(root: string, pin?: CollectionPin) {
   const priceQueue = await marketParquetDailyPolicy(root)
     .then(p => readPrivatePriceQueue(root, replay.asOf, p?.registeredAt ?? null, replay.edition))
     .catch(() => "review" as const);
+  const distributions = priceQueue && priceQueue !== "review"
+    ? await latestIssuerDates(root, replay.asOf, priceQueue.distributions).catch(() => "review" as const)
+    : null;
   const collection = await privateCollectionStatus(root,replay.edition,replay.asOf,pin,rules);
   const intake = await privateOptionIntake(root,preview.session,replay.monitor.cutoff,replay.asOf);
-  await durableJSON(resolve(directory, "study-readiness.json"), { asOf: replay.asOf, ...progress, preview, optionIntake:intake, receipts, rules, morning, revisions, priceQueue });
+  await durableJSON(resolve(directory, "study-readiness.json"), { asOf: replay.asOf, ...progress, preview, optionIntake:intake, receipts, rules, morning, revisions, priceQueue, distributions });
   await durableJSON(resolve(directory, "directional-panel.json"), replay);
   const target = resolve(directory, "study-progress.html");
   const tmp = target + "." + randomUUID() + ".tmp";
-  await writeFile(tmp, renderStudyBoard(progress,replay,preview,intake,social,collection,prices,international,filings,japan,archive,receipts,prelaunch,rules,releases,delta,confluence,futures,fifteen,hedges,provider,overseas,additions,morning,revisions,turnover,priceQueue), { flag:"wx", mode:0o600 });
+  await writeFile(tmp, renderStudyBoard(progress,replay,preview,intake,social,collection,prices,international,filings,japan,archive,receipts,prelaunch,rules,releases,delta,confluence,futures,fifteen,hedges,provider,overseas,additions,morning,revisions,turnover,priceQueue,distributions), { flag:"wx", mode:0o600 });
   try { await rename(tmp,target); await syncDirectory(directory); }
   finally { await unlink(tmp).catch((e: NodeJS.ErrnoException) => { if (e.code !== "ENOENT") throw e; }); }
   const pending=collection?.status==="pending"?collection.rules:null;
