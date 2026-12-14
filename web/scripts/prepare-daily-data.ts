@@ -74,6 +74,10 @@ const freeFeeds = mode.weekday
       mode:"free_sources", status:error instanceof Error && error.message==="Publication lock is busy" ? "busy" : "lock_error",
     }))
   : Promise.resolve({status:"skipped_public_only"});
+// Daily change detection only. Publishing replays the exact reviewed CSVs and SEC filings offline.
+const earningsReleaseJob = run("python3",["-B",resolve(PROJECT_ROOT,"scripts/wmr-results.py"),"--collect"],
+  {cwd:PROJECT_ROOT,timeout:40_000,maxBuffer:8192,encoding:"utf8"})
+  .then(({stdout})=>JSON.parse(stdout)).catch(()=>({status:"earnings_releases_unavailable"}));
 const joltsJob=collectJolts(PROJECT_ROOT)
   .then(s=>({status:"verified",period:s.jolts!.current.period,releasedAt:s.source.releasedAt,nextAt:s.jolts!.nextReleaseAt}))
   .catch(()=>({status:"jolts_unavailable"}));
@@ -266,6 +270,7 @@ try {
     managerFunds,
     internationalEquities,
     issuerAnalysts,
+    earningsReleases: await earningsReleaseJob,
     iwmEarnings,
     listedIncome,
     iwmStatements,
@@ -303,6 +308,6 @@ try {
   throw error;
 } finally {
   rangeAbort.abort();
-  await Promise.all([federalTransfersJob, taiwanCloseJob, morningJob, joltsJob, projectionsJob, rangeJob, tltPremarketJob, freeFeeds, analystJob, wholesaleJob, japanLongJob, buybackJob, dealerJob, foreignDurationJob,savingsJob,twInstitutionsJob,euroEquityJob,irishJob,danishJob,realYieldsJob]);
+  await Promise.all([earningsReleaseJob, federalTransfersJob, taiwanCloseJob, morningJob, joltsJob, projectionsJob, rangeJob, tltPremarketJob, freeFeeds, analystJob, wholesaleJob, japanLongJob, buybackJob, dealerJob, foreignDurationJob,savingsJob,twInstitutionsJob,euroEquityJob,irishJob,danishJob,realYieldsJob]);
   await finishPublicationLock(release, failure);
 }

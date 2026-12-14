@@ -1,5 +1,12 @@
 # The Daily Consensus completion plan
 
+### December 14 at 1:25 p.m. New York
+
+- [x] Check 148 WMR results and calendar rows, then verify three adjusted EPS comparisons against dated previews, three SEC exhibits and both N-PORT filings. Include the attribution and preserve the exact scope, quarter and vintage.
+- [x] Replay the current edition through the publisher after the opening without changing the draft. Retain the last approved source originals if a collection fails.
+- [ ] Check the two new panels against the exact reviewed release, including the four excluded views. Keep the prospective earnings rule separate.
+- [ ] Resolve 125 elapsed targets across 15 fund dates. Evaluate the December 14 cohorts only when eligible evidence arrives.
+
 ### December 14 at 12:48 p.m. New York
 
 - [x] Verify four TLT close dates against five contracts and independent executions. Preserve the separate missing opens and correction history.

@@ -62,8 +62,8 @@ import {JOLTS_ID,replaceJolts} from "../lib/consensus/jolts-signal.ts";
 import {loadJolts} from "../lib/consensus/jolts-source.ts";
 import {FED_PROJECTIONS,replaceProjections} from "../lib/consensus/fed-projections.ts";
 import {loadProjections} from "../lib/consensus/fed-projections-source.ts";
-import {MARGIN_ID,replaceIssuerMargin} from "../lib/consensus/issuer-margin.ts";
-import {loadIssuerMargin} from "../lib/consensus/issuer-margin-source.ts";
+import {hasEarningsComparison,replaceIssuerMargin} from "../lib/consensus/issuer-margin.ts";
+import {loadIssuerMargin,loadAdjustedPanel} from "../lib/consensus/issuer-margin-source.ts";
 import {isFundReport,replaceFundReports} from "../lib/consensus/fund-reports.ts";
 import {loadFundReports} from "../lib/consensus/fund-report-source.ts";
 import { etfEvidence,replaceEtfEvidence } from "../lib/consensus/etf-evidence.ts";
@@ -83,7 +83,7 @@ import { TLT_AUCTION_TREND } from "../lib/consensus/tlt-auction-trend.ts";
 import { pendingSettledTltInputs, TLT_CLOSE_ID } from "../lib/consensus/tlt-close-signal.ts";
 import { verifyTaiwanClose } from "../lib/consensus/taiwan-close-source.ts";
 import { refreshTaiwan } from "../lib/consensus/taiwan.ts";
-import { digest, publishCollectedSnapshot } from "../lib/consensus/history.ts";
+import { digest, publishCollectedSnapshot, validateSnapshot, verifyCollectedSources } from "../lib/consensus/history.ts";
 import { forecastSnapshot, permitsModelInputs } from "../lib/consensus/model.ts";
 import { freezeConsensus } from "../lib/consensus/as-issued.ts";
 import { effectiveStatus } from "../lib/consensus/engine.ts";
@@ -98,6 +98,9 @@ import type { Snapshot } from "../lib/consensus/types.ts";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const draftPath = resolve(root, ".consensus/last-collection.json");
+const checkCurrent = process.argv.includes("--check-current");
+if (checkCurrent && process.argv.length !== 3)
+  throw Error("Run --check-current alone. It never stages or publishes a draft.");
 if (process.argv[2] === "--publish-collected") {
   const [hash, base] = process.argv.slice(3);
   if (process.argv.length !== 5 || !/^[a-f0-9]{64}$/.test(hash) || !/^(?:none|[0-9TZ-]{20,30})$/.test(base))
@@ -115,7 +118,7 @@ try {
 } catch (error) {
   if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
 }
-const reviewOnly = process.argv.includes("--review-only"),
+const reviewOnly = checkCurrent || process.argv.includes("--review-only"),
   privateCreditOnly = process.argv.includes("--private-credit-only"),
   analystOnly = process.argv.includes("--analysts-only"),
   inflationAndMoneyOnly = process.argv.includes("--inflation-and-money-only"),
@@ -270,12 +273,15 @@ if (!scoped || sessionInputs || analystOnly || hadIssuerPanel) {
   if (daily.length || hadIssuerPanel || snapshot.signals.some(s=>s.id===DEALER_POLICY))
     snapshot = replaceAnalystPanel(snapshot,daily);
 }
-if (!scoped || sessionInputs || analystOnly || snapshot.signals.some(s=>s.id===MARGIN_ID)) {
+if (!scoped || sessionInputs || analystOnly || snapshot.signals.some(hasEarningsComparison)) {
   const row=await loadIssuerMargin(root,snapshot.cutoff).catch(()=>{
     console.error("The quarterly expectations and filings could not be reconciled. Withholding Tesla margins.");
     return null;
   });
-  if (row || snapshot.signals.some(s=>s.id===MARGIN_ID)) snapshot=replaceIssuerMargin(snapshot,row);
+  const adjusted=await loadAdjustedPanel(root,snapshot.cutoff,
+    fund=>console.warn("Withholding adjusted earnings for "+fund+" pending source review."));
+  if (row || adjusted.length || snapshot.signals.some(hasEarningsComparison))
+    snapshot=replaceIssuerMargin(snapshot,row,adjusted);
 }
 if (!scoped || sessionInputs || snapshot.signals.some(s=>s.id===MANAGER_FUNDS_ID)) {
   const row = await loadManagerFunds(root, snapshot.cutoff).catch(() => {
@@ -466,8 +472,14 @@ for (const model of registry.models) await validateActiveModelTree(root, model, 
 snapshot.forecasts = forecastSnapshot(snapshot, registry.models.filter(model =>
   permitsModelInputs(snapshot, model.instrument, model.horizon)));
 const taiwanCloseCheck = await verifyTaiwanClose(root, snapshot.signals, snapshot.cutoff);
-await durableJSON(draftPath, snapshot);
 const available = snapshot.signals.filter(signal => effectiveStatus(signal, snapshot.cutoff) === "available").length;
+if (checkCurrent) {
+  validateSnapshot(snapshot);
+  await verifyCollectedSources(root,snapshot);
+  console.log(JSON.stringify({mode:"current_replay",baseEdition:previous!.id,cutoff:snapshot.cutoff,
+    signals:snapshot.signals.length,available,earnings:snapshot.signals.filter(hasEarningsComparison).map(s=>s.id),
+    removed:previous!.signals.filter(s=>!snapshot.signals.some(other=>s.id===other.id)).map(s=>s.id)}));
+} else await durableJSON(draftPath, snapshot);
 if (process.argv.includes("--publish")) {
   const result = await publishCollectedSnapshot(root, snapshot, digest(snapshot), previous?.id ?? null);
   console.log(
@@ -477,7 +489,7 @@ if (process.argv.includes("--publish")) {
       unavailable: snapshot.signals.length - available,
     }),
   );
-} else
+} else if (!checkCurrent)
   console.log(
     JSON.stringify({
       draft: ".consensus/last-collection.json",

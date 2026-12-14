@@ -1,3 +1,9 @@
+## December 14 at 1:25 p.m. New York · Issuer estimates
+
+- Edition 67 remains live. [Adjusted EPS](web/docs/CONSENSUS_OPERATIONS.md#adjusted-earnings-per-share) now enters review automatically. Daily preparation checks World Money Roadmap’s CC BY 4.0 earnings and release CSVs. The originals remain private. Verified three comparisons from the two files, all 12 SEC documents and both N-PORT reports. SPY gets Visa, Medtronic and Kroger. DIA gets Visa. No extra fund-wide vote or historical label.
+- A fresh collection matched the same digests. The seven analyst and earnings records replayed. Ten TypeScript tests, nine Python tests including mutated originals, 535 type-checked modules plus dependencies, and 28 isolated EPS table layouts passed. A new `npm run consensus:check-current` replay at 13:20:34 ET verified the 198 time-adjusted signals, 178 then available, with the draft, preparation, archive index and issued file intact. Run `npm run consensus:verify-adjusted-browser -- --live EDITION_ID` on the next reviewed edition.
+- The strict audit still reports 615 resolved targets, 125 overdue and 265 future exits. The [Kibot calculator](https://www.kibot.com/custom-order.html) quoted $19 for TLT daily November 23–December 11 and $39 for the five daily files October 30–December 11. The existing $14 subscriber route applies to future sessions after a documented choice. These quotes confer no data rights, resolve no earlier auction corrections and triggered no order.
+
 ## December 14 at 12:48 p.m. New York · Private comparisons
 
 Edition 67 remains the issued reference. No archive, training, reservation or live-vote change in this pass.

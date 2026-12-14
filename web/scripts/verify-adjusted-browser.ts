@@ -1,0 +1,103 @@
+/** Validate the published filing links, figures and per-fund scopes for one reviewed edition. */
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { chromium } from "playwright-core";
+import { isAdjusted, validateAdjusted } from "../lib/consensus/issuer-adjusted.ts";
+import type { Snapshot } from "../lib/consensus/types.ts";
+
+const [mode, id, ...extra] = process.argv.slice(2);
+assert(["--local", "--live"].includes(mode) && !extra.length && /^20\d\d-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z$/.test(id),
+  "Specify --local or --live and a reviewed edition ID");
+const site = mode === "--live" ? "https://thedailyconsensus.com" : "http://127.0.0.1:3107";
+const path = "/consensus/" + id + ".json";
+const response = await fetch(site + path);
+assert.equal(response.status, 200);
+const bytes = await readFile("public" + path);
+assert(bytes.equals(Buffer.from(await response.arrayBuffer())), "Archive differs from checkout");
+const data: Snapshot = JSON.parse(bytes.toString("utf8"));
+assert.equal(data.id, id);
+const seen = validateAdjusted(data.signals, data.cutoff);
+assert(seen.size, "Choose an edition that contains adjusted EPS");
+
+const browser = await chromium.launch({ channel: "chrome", headless: true, timeout: 180000 });
+try {
+  const page = await browser.newPage({ serviceWorkers: "block", reducedMotion: "reduce" });
+  let errors = 0, external = 0, layouts = 0, rows = 0;
+  page.on("pageerror", () => errors++);
+  await page.route("**/*", route => {
+    const target = new URL(route.request().url());
+    if (target.origin === site || ["data:", "blob:", "about:"].includes(target.protocol)) return route.continue();
+    external++;
+    return route.abort();
+  });
+  page.setDefaultTimeout(45000);
+  const entry = await page.goto(site + "/", {waitUntil: "domcontentloaded", timeout: 180000});
+  assert.equal(entry?.status(), 200);
+  await page.waitForFunction(() => {
+    const button = document.querySelector("#history-tab");
+    return button && Object.keys(button).some(k => k.startsWith("__react"));
+  });
+  const current: Snapshot = JSON.parse(await readFile("lib/consensus/current.json", "utf8"));
+  if (id !== current.id) {
+    await page.getByRole("tab", {name: "History & learning"}).click();
+    const more = page.getByRole("button", {name: /Show all \d+ editions/});
+    if (await more.isVisible()) await more.click();
+    await page.locator('button[data-edition="' + id + '"]').click();
+    await page.locator('#morning-tab[aria-selected="true"]').waitFor();
+  }
+  const money = (v:number) => "$" + (v / 100).toFixed(2);
+  await page.evaluate(() => document.fonts.ready);
+  for (const fund of ["SPY","DIA","QQQ","IWM","TLT","All markets"]) {
+    const scope = page.getByRole("group",{name:"Instrument"}).getByRole("button",{name:fund,exact:true});
+    await scope.click();
+    assert.equal(await scope.getAttribute("aria-pressed"),"true");
+    await page.getByRole("tab", {name: "Every signal"}).click();
+    await page.getByRole("button", {name:"Inspect Earnings inputs"}).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.waitFor();
+    const match = data.signals.find(s => isAdjusted(s) && s.issuerAdjusted?.fund === fund)?.issuerAdjusted;
+    const table = dialog.getByRole("table",{name:/weights on/});
+    if (!match) {
+      assert.equal(await table.count(),0,fund);
+    } else {
+      await table.waitFor();
+      assert.equal(await table.count(),1,fund);
+      assert.match(await dialog.innerText(), /World Money Roadmap.*CC BY 4\.0/);
+      const holdings = await table.locator("caption a").getAttribute("href");
+      assert(holdings?.endsWith(match.accession+"-index.htm"));
+      assert.equal(await table.locator("tbody tr").count(),match.results.length);
+      for (const r of match.results) {
+        const row = table.locator("tbody tr").filter({hasText:r.name});
+        assert.equal(await row.count(),1);
+        assert.equal(await row.locator("th small").innerText(),(r.weightBp / 100).toFixed(2)+"%");
+        const links = row.getByRole("link");
+        assert.equal(await links.nth(0).getAttribute("href"),r.preview);
+        assert.equal(await links.nth(1).getAttribute("href"),r.release);
+        assert((await links.nth(0).innerText()).startsWith(money(r.estimateCents)));
+        assert((await links.nth(1).innerText()).startsWith(money(r.adjustedCents)));
+        const gap=r.adjustedCents-r.estimateCents;
+        assert.equal(await row.locator("td").last().innerText(), (gap > 0 ? "+" : "") + gap + "¢");
+        assert((await dialog.innerText()).includes(money(r.gaapCents)));
+        rows++;
+      }
+      for (const width of [320,375,390,768,1280]) {
+        await page.setViewportSize({width,height:850});
+        for (const theme of ["dark","light"]) {
+          await page.evaluate(t=>document.documentElement.setAttribute("data-theme",t),theme);
+          await table.scrollIntoViewIfNeeded();
+          assert(await table.evaluate(el=>{
+            const rect=el.getBoundingClientRect();
+            return rect.left>=0 && rect.right<=innerWidth && [el,el.parentElement!,el.closest("dialog")!,
+              ...el.querySelectorAll("th,td,a")].every(n=>n.scrollWidth<=n.clientWidth+1);
+          }),fund+" "+width+"px "+theme);
+          layouts++;
+        }
+      }
+    }
+    await page.keyboard.press("Escape");
+    await dialog.waitFor({state:"hidden"});
+  }
+  assert.equal(external,0);
+  assert.equal(errors,0);
+  console.log(JSON.stringify({site,id,rows,funds:[...seen],layouts,otherScopesExcluded:true,errors,external}));
+} finally { await browser.close(); }

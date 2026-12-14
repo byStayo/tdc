@@ -58,6 +58,24 @@ For each fund, recompute all three one-standard-deviation moves on each of 61 da
 
 The market comparison uses the dated four-equity relative put trading breadth when no term observation is available. Require the exact breadth signal, the same four verified profiles, complete session dates and the next eligible opening. Read the same turnover rule as the registered experiment. The comparison remains descriptive. The SPY volatility control still requires 61 exact original pairs.
 
+## Adjusted earnings per share
+
+`npm run consensus:earnings-releases -- --collect` checks the [World Money Roadmap data directory](https://www.worldmoneyroadmap.com/en/data/) and two downloadable CSVs. The same read runs during daily preparation. See `earningsReleases` in the private report. Unchanged files retain their first capture time. A changed file has a separate digest and requires review. A collection failure cannot replace the approved observations. Without `--collect` the command reads the reviewed version offline.
+
+World Money Roadmap licenses the compilation under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The Daily Consensus selected adjusted EPS comparisons, converted dollars to cents and matched them to company filings and dated fund weights. The first review found one adjusted pair in 85 rows of `earnings-results.csv` and two in 63 rows of `econ-results.csv`. The selection excludes blank estimates, the revenue line from the joint Medtronic event, other company results and price fields.
+
+| Company | Quarter end | Preview | Adjusted in the release | GAAP | Difference |
+| --- | --- | --- | --- | --- | --- |
+| Visa | Sep 30 | [$3.44 on Oct 27](https://www.investing.com/news/stock-market-news/visa-fiscal-earnings-preview-guidance-and-vas-growth-in-focus-93CH-4976651) | [$3.48 on Oct 27](https://www.sec.gov/Archives/edgar/data/1403161/000140316126000126/q42026earningsrelease.htm) | $3.19 | +4¢ |
+| Medtronic | Oct 30 | [$1.33 on Nov 23](https://www.investing.com/news/earnings/medtronic-earnings-in-focus-as-robotic-surgery-ambitions-meet-reality-93CH-5045926) | [$1.34 on Nov 24](https://www.sec.gov/Archives/edgar/data/1613103/000162828026075604/exhibit991-fy27q2earningsr.htm) | $2.20 | +1¢ |
+| Kroger | Nov 7 | [$1.16 on Dec 2](https://www.investing.com/news/earnings/kroger-earnings-on-deck-can-new-ceo-restore-grocery-momentum-93CH-5061903) | [$1.23 on Dec 3](https://www.sec.gov/Archives/edgar/data/56873/000110465926134087/tm2630942d1_ex99-1.htm) | $1.11 | +7¢ |
+
+All dates in the table are in 2026. Each preview was checked manually. The previews corroborate the WMR fields. Other surveys can differ. Visa’s preview appeared on its announcement day before the after-close filing. The calendar’s Korean schedule is separate from SEC acceptance. All three comparisons were verified after the announcements. No earlier forecast, return label or family score can use them.
+
+`npm run consensus:prepare-issuer-analysts` replays both scopes, independently of Tesla. The [SEC checker](../scripts/verify-issuer-adjusted.py) verifies each submissions record, accession index, Form 8-K, Exhibit 99.1 and the complete [SPY](https://www.sec.gov/Archives/edgar/data/884394/000141036826123764/0001410368-26-123764-index.htm) or [DIA](https://www.sec.gov/Archives/edgar/data/1041130/000141036826095867/0001410368-26-095867-index.htm) N-PORT record. Match the diluted quarterly columns against the GAAP reconciliation. Require the exact share class. Medtronic uses an Irish ISIN and a placeholder CUSIP. Never match a holding by the placeholder. Keep the result only while each quarter is within 150 days and the position date is within 155 days. Recheck the original digests and timestamps at issue.
+
+`npm run consensus:check-current` exercises the publisher’s current-time review against retained sources. It refreshes applicable clocks, reports removed inputs and validates the candidate and originals without staging an issue or replacing an existing draft. Use `npm run consensus:verify-adjusted-browser -- --live EDITION_ID` to check all six scopes including those without a match.
+
 ## Quarterly operating margin and analyst expectations
 
 Run `npm run consensus:prepare-issuer-analysts` to check today's analyst data and this comparison. Daily preparation reopens the approved package. A missing or changed holding, filing or estimate leaves that observation out and keeps both funds pending. A discrepancy between preparation and publication stops the release.

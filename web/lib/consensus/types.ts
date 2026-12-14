@@ -73,6 +73,7 @@ export interface Signal {
   unit: string;
   /** Retrospective, dated analyst expectations and same-quarter SEC filings. */
   issuerMargin?: typeof import("./issuer-margin-review.ts").MARGIN_FACTS;
+  issuerAdjusted?: import("./issuer-adjusted.ts").AdjustedEvidence;
   /** Same three SEC filing groups, five fund identities and both reported quarters. */
   managerFunds?: import("./manager-identity.ts").ManagerFunds;
   /** Two adjacent futures-only reports, in basis points of each week’s open interest. */

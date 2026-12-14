@@ -82,6 +82,7 @@ const pct = (value: number | null) =>
 const number = (value: number, decimals = 2) =>
   value.toLocaleString("en-US", { maximumFractionDigits: decimals });
 const visibleAttribution = new Set([
+  "holding-adjusted-eps-spy", "holding-adjusted-eps-dia",
   "taiwan-semiconductor-relative",
   "nyfed-sce-stock-outlook", "nyfed-desk-year-end-policy-expectations", "nyfed-dealer-policy-revision", "japan-mof-equity-flows",
   "bls-payroll-revision-news", "nyfed-dealer-long-treasury-positions",
@@ -470,6 +471,45 @@ function Divergence({
     </div>
   );
 }
+function AdjustedEarningsTable({ evidence }: { evidence: NonNullable<Signal["issuerAdjusted"]> }) {
+  const dollars = (cents: number) => "$" + (cents / 100).toFixed(2);
+  const cik = evidence.fund === "SPY" ? "884394" : "1041130";
+  const id = evidence.accession;
+  const holdings = `https://www.sec.gov/Archives/edgar/data/${cik}/${id.replaceAll("-", "")}/${id}-index.htm`;
+  return (
+    <>
+      <table className={`${styles.policyTable} ${styles.marginTable} ${styles.adjustedTable}`}>
+        <caption>
+          <a href={holdings} target="_blank" rel="noreferrer">
+            {evidence.fund} weights on {datedYear(evidence.holdingsDate)}
+          </a>
+        </caption>
+        <thead><tr>
+          <th scope="col">Holding</th><th scope="col">Estimate</th><th scope="col">Adjusted</th><th scope="col">Gap</th>
+        </tr></thead>
+        <tbody>{evidence.results.map(row => {
+          const difference = row.adjustedCents - row.estimateCents;
+          return (
+            <tr key={row.symbol}>
+              <th scope="row">{row.name}<small>{(row.weightBp / 100).toFixed(2)}%</small></th>
+              <td><a href={row.preview} target="_blank" rel="noreferrer"
+                aria-label={`${row.name} ${row.quarter} estimate ${dollars(row.estimateCents)}, preview on ${datedYear(row.previewDate)}`}>
+                {dollars(row.estimateCents)}<small>{date(row.previewDate)}</small></a></td>
+              <td><a href={row.release} target="_blank" rel="noreferrer"
+                aria-label={`${row.name} adjusted EPS ${dollars(row.adjustedCents)} for the quarter ended ${datedYear(row.periodEnd)}, filed ${datedYear(row.filed)}`}>
+                {dollars(row.adjustedCents)}<small>{date(row.filed)}</small></a></td>
+              <td>{difference > 0 ? "+" : ""}{difference}¢</td>
+            </tr>
+          );
+        })}</tbody>
+      </table>
+      <p className={styles.finePrint}>GAAP earnings per share were{" "}
+        {new Intl.ListFormat("en-US").format(evidence.results.map(r => dollars(r.gaapCents) + " for " + r.name))}.
+        {" "}The gaps use adjusted earnings.</p>
+    </>
+  );
+}
+
 function EarningsMarginTable({ evidence }: { evidence: NonNullable<Signal["issuerMargin"]> }) {
   const quarter = ["first", "second", "third"];
   const percent = (tenths: number) => (tenths / 10).toFixed(1) + "%";
@@ -665,7 +705,7 @@ function SourceDrawer({
             {signal.collectionNote && (
               <p className={styles.finePrint}>{signal.collectionNote}</p>
             )}
-            {signal.series.length > 1 && !signal.issuerMargin && (
+            {signal.series.length > 1 && !signal.issuerMargin && !signal.issuerAdjusted && (
               <Sparkline
                 series={signal.series}
                 label={signal.title}
@@ -677,6 +717,7 @@ function SourceDrawer({
               <EarlyTrading panel={earlyTradingRows(snapshot.signals, signal.metrics[0].date)} date={signal.metrics[0].date} /> :
              signal.futuresAccounts ? <FuturesPositions panel={signal.futuresAccounts} market={signal.title.split(" · ")[0]} /> :
              signal.managerFunds ? <ManagerPositions panel={signal.managerFunds} instrument={instrument} /> :
+             signal.issuerAdjusted ? <AdjustedEarningsTable evidence={signal.issuerAdjusted} /> :
              signal.issuerMargin ? <EarningsMarginTable evidence={signal.issuerMargin} /> :
              signal.fedProjections ? <FedProjectionTable evidence={signal.fedProjections}
                dealer={snapshot.signals.find(s => s.dealerPolicy && s.instruments.includes(instrument) && effectiveStatus(s,now)==="available")} /> :
@@ -695,7 +736,7 @@ function SourceDrawer({
             )}
             <dl className={styles.sourceFacts}>
               <div>
-                <dt>Observed</dt>
+                <dt>{signal.issuerAdjusted ? "Latest quarter end" : "Observed"}</dt>
                 <dd>
                   {signal.source.observedAt
                     ? datedYear(signal.source.observedAt) + (signal.eventOdds?.method === "pmp-core-price-v1"
@@ -715,7 +756,7 @@ function SourceDrawer({
                 </dd>
               </div>
               <div>
-                <dt>{signal.source.releasedAt && isCftcPosition(signal.id) ? "CFTC table row created" : "Released"}</dt>
+                <dt>{signal.issuerAdjusted ? "Latest filing" : signal.source.releasedAt && isCftcPosition(signal.id) ? "CFTC table row created" : "Released"}</dt>
                 <dd>
                   {signal.source.releasedAt
                     ? signal.source.releasedAt.length === 10
@@ -753,6 +794,9 @@ function SourceDrawer({
               <summary>Calculation & limitations</summary>
               <p>{signal.methodology}</p>
               <p>{signal.limitation}</p>
+              {signal.issuerAdjusted && <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">
+                Creative Commons Attribution 4.0
+              </a>}
               {(signal.status !== "available" || !visibleAttribution.has(signal.id)) && <p>{signal.source.attribution}</p>}
               {signal.eventOdds ? (
                 <>

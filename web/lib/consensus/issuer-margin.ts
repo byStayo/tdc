@@ -1,7 +1,8 @@
 import { isDeepStrictEqual } from "node:util";
 import { MARGIN_FACTS, MARGIN_REVIEWED } from "./issuer-margin-review.ts";
 import { rangeInstant } from "./regular-session-range.ts";
-import type { Signal, Snapshot } from "./types.ts";
+import { INSTRUMENTS, type Instrument, type Signal, type Snapshot } from "./types.ts";
+import { isAdjusted, validateAdjusted } from "./issuer-adjusted.ts";
 
 export const MARGIN_ID = "tesla-operating-margin";
 const pending = "earnings-expectations";
@@ -43,30 +44,47 @@ export function issuerMargin(cutoff:string):Signal|null {
   };
 }
 
+function uncovered(margin:boolean, adjusted:Signal[]) {
+  const covered = new Set<Instrument>(adjusted.flatMap(row => row.instruments));
+  if (margin) {
+    covered.add("SPY");
+    covered.add("QQQ");
+  }
+  return INSTRUMENTS.filter(fund=>!covered.has(fund));
+}
+
+export function hasEarningsComparison(signal: Signal) {
+  return signal.id === MARGIN_ID || isAdjusted(signal);
+}
+
 export function validateIssuerMargin(signals:Signal[],cutoff:string) {
   const rows=signals.filter(s=>s.id===MARGIN_ID || s.issuerMargin!==undefined);
+  const adjusted=signals.filter(isAdjusted);
   const gaps=signals.filter(s=>s.id===pending);
-  if (!rows.length) {
-    if (cutoff >= MARGIN_REVIEWED && gaps.some(g=>!g.instruments.includes("SPY") || !g.instruments.includes("QQQ")))
+  if (!rows.length && !adjusted.length) {
+    if (cutoff >= MARGIN_REVIEWED && gaps.some(g=>!isDeepStrictEqual(g.instruments,INSTRUMENTS)))
       throw Error("Missing evidence for reported earnings");
     return;
   }
-  if (rows.length!==1 || !isDeepStrictEqual(rows[0],issuerMargin(cutoff)) || gaps.length!==1 ||
-      gaps[0].status!=="unavailable" || !isDeepStrictEqual(gaps[0].instruments,["MARKET","IWM","DIA","TLT"]))
+  validateAdjusted(signals,cutoff);
+  if (rows.length>1 || (rows.length && !isDeepStrictEqual(rows[0],issuerMargin(cutoff))) || gaps.length!==1 ||
+      gaps[0].status!=="unavailable" || !isDeepStrictEqual(gaps[0].instruments,uncovered(!!rows.length,adjusted)))
     throw Error("Invalid issuer margin, scope or earnings coverage");
 }
 
-/** Apply after assembling the daily analyst panel, which restores the original gap. */
-export function replaceIssuerMargin(snapshot:Snapshot, row:Signal|null) {
-  const raw=snapshot.signals.filter(s=>s.id!==MARGIN_ID);
+/** Rebuild coverage after the daily panel restores the gap. Failed sources drop independently. */
+export function replaceIssuerMargin(snapshot:Snapshot, row:Signal|null, adjusted:Signal[] = []) {
+  const raw=snapshot.signals.filter(s=>!hasEarningsComparison(s));
   const gap=raw.find(s=>s.id===pending);
-  if (!gap || gap.status!=="unavailable" || (row && row.id!==MARGIN_ID))
+  if (!gap || gap.status!=="unavailable" || (row && row.id!==MARGIN_ID) || !adjusted.every(isAdjusted))
     throw Error("Expected the pending earnings comparison");
-  const instruments:Signal["instruments"] = row ? ["MARKET","IWM","DIA","TLT"] : ["MARKET","SPY","QQQ","IWM","DIA","TLT"];
+  const instruments=uncovered(!!row,adjusted);
   const signals = raw.map(s=>s.id===pending ? {...s,instruments} : s);
   if (row) signals.push(row);
+  signals.push(...adjusted);
   validateIssuerMargin(signals,snapshot.cutoff);
-  const collectionErrors=snapshot.collectionErrors.filter(s=>!s.startsWith(pending+":") && !s.startsWith(MARGIN_ID+":"));
+  const collectionErrors=snapshot.collectionErrors.filter(s=>!s.startsWith(pending+":") && !s.startsWith(MARGIN_ID+":")
+    && !s.startsWith("holding-adjusted-eps-"));
   collectionErrors.push(pending+": "+instruments.join(", ")+". "+gap.summary);
-  return {...snapshot,signals,collectionErrors,sourcesAttempted:snapshot.sourcesAttempted+1};
+  return {...snapshot,signals,collectionErrors,sourcesAttempted:snapshot.sourcesAttempted+1+adjusted.length};
 }
