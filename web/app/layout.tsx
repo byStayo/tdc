@@ -19,6 +19,39 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
 };
 const themeInit = `try{var t=localStorage.getItem('tdc-theme');document.documentElement.dataset.theme=t==='light'||(t!=='dark'&&!matchMedia('(prefers-color-scheme: dark)').matches)?'light':'dark'}catch{}`;
+// A reader can tap server-rendered controls before React is listening. Keep
+// one choice until that exact button is ready. Never replay a form action.
+const firstChoice = `(()=>{
+  const root=document.documentElement;
+  let pending,timer;
+  function clear(){
+    if(!pending)return;
+    pending.disconnect();
+    clearTimeout(timer);
+    pending=null;
+    root.removeAttribute("data-reader-wait");
+  }
+  addEventListener("pagehide",clear);
+  addEventListener("keydown",e=>{if(e.key==="Escape")clear()},true);
+  addEventListener("click",e=>{
+    if(!e.isTrusted)return;
+    clear();
+    const button=e.target.closest?.("button[data-reader-choice]:enabled");
+    if(!button||button.form||e.defaultPrevented)return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    const url=location.href;
+    const observer=new MutationObserver(()=>{
+      if(pending!==observer)return;
+      clear();
+      if(button.isConnected&&!button.form&&url===location.href)button.click();
+    });
+    observer.observe(button,{attributeFilter:["data-reader-choice"]});
+    timer=setTimeout(clear,12000);
+    pending=observer;
+    root.setAttribute("data-reader-wait","");
+  },true);
+})();`;
 export default async function RootLayout({
   children,
 }: {
@@ -32,7 +65,7 @@ export default async function RootLayout({
       suppressHydrationWarning
     >
       <head>
-        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: themeInit }} />
+        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: themeInit + firstChoice }} />
       </head>
       <body><ReaderProvider articles={articles}>{children}</ReaderProvider></body>
     </html>

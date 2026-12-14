@@ -184,7 +184,7 @@ export function ReadingActions({href}: {href:string}) {
       onClick={()=>toggle(href)} title={selected?"Remove from saved":"Save for later"}>
       <Bookmark size={18} fill={selected?"currentColor":"none"}/><span>{selected?"Saved":"Save"}</span>
     </button>
-    <button type="button" title="Copy link" aria-label={result==="copied"?"Link copied":"Copy link"} onClick={async()=>{
+    <button type="button" disabled={!ready} title="Copy link" aria-label={result==="copied"?"Link copied":"Copy link"} onClick={async()=>{
       try {await navigator.clipboard.writeText(url);setResult("copied");} catch {setResult("manual");}
     }}>{result==="copied"?<Check size={18}/>:<Link2 size={18}/>}<span>{result==="copied"?"Copied":"Copy link"}</span></button>
     <span role="status" className="sr-only">{result==="copied"?"Link copied":""}</span>

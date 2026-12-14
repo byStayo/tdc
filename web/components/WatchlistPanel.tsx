@@ -1,5 +1,6 @@
 "use client";
 import { useState, type FormEvent } from "react";
+import ReaderInput from "./ReaderInput";
 import { ChevronRight, Plus, ShieldCheck, Trash2 } from "lucide-react";
 import type { Quote } from "@/lib/contracts";
 import { INSTRUMENT_REPORTS, instrumentReport } from "@/lib/instrument-reports";
@@ -7,6 +8,7 @@ import { EmptyState, Notice, number, PanelHeader, QuoteChange } from "./ui";
 
 interface Props {
   publicMode?: boolean;
+  storageReady: boolean;
   watchlist: string[];
   symbol: string;
   quotes: Quote[];
@@ -20,6 +22,7 @@ interface Props {
 }
 export default function WatchlistPanel({
   publicMode = false,
+  storageReady,
   watchlist,
   symbol,
   quotes,
@@ -49,11 +52,9 @@ export default function WatchlistPanel({
         <label className="field-search">
           <Plus size={16} />
           <span className="sr-only">Symbol to add to watchlist</span>
-          <input
+          <ReaderInput
             value={watchlistInput}
-            onChange={(event) => {
-              onInput(event.target.value);
-            }}
+            onValue={onInput}
             placeholder={publicMode ? "Ticker, e.g. QQQ" : "Symbol"}
             autoCapitalize="characters"
             autoComplete="off"
@@ -65,7 +66,7 @@ export default function WatchlistPanel({
             aria-describedby={watchlistError ? "watchlist-error" : undefined}
           />
         </label>
-        <button className="button button-primary" type="submit" aria-label={publicMode ? "Add symbol" : undefined}>
+        <button className="button button-primary" type="submit" disabled={!storageReady} aria-label={publicMode ? "Add symbol" : undefined}>
           {publicMode ? "Add" : "Add symbol"}
         </button>
       </form>
@@ -136,7 +137,7 @@ export default function WatchlistPanel({
       {publicMode && suggestions.length > 0 && watchlist.length < 30 &&
         <div className="watchlist-suggestions">
           <h2>ETFs with reports</h2>
-          {suggestions.map(fund=><button key={fund.symbol} type="button"
+          {suggestions.map(fund=><button key={fund.symbol} type="button" disabled={!storageReady}
             onClick={()=>{setRemoved(null);onInput("");onToggle(fund.symbol)}}>
             <span className="sr-only">Add </span>
             <strong>{fund.symbol}</strong>{" "}<span>{fund.name}</span>

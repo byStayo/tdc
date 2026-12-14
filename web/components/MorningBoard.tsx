@@ -1,6 +1,8 @@
 "use client";
 import { RANGE_POLICY, sessionRangeSource, visibleSessionRanges } from "@/lib/consensus/regular-session-range";
 import ClosingMoves from "./ClosingMoves";
+import ReaderChoice from "./ReaderChoice";
+import ReaderInput, { ReaderSelect } from "./ReaderInput";
 import PublicationFooter from "@/components/PublicationFooter";
 import { isCftcPosition } from "@/lib/consensus/cftc-provenance";
 
@@ -9,7 +11,7 @@ import type { briefingPerformance, briefingSummary, DisplayEdition } from "@/lib
 import { closingMoves } from "@/lib/market-moves";
 import { easternTime as time } from "@/lib/date-format";
 import { useEdition } from "./useEdition";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowDownRight,
   ArrowRight,
@@ -1656,6 +1658,10 @@ export default function MorningBoard({
   communityEnabled?: boolean;
 }) {
   const { snapshot, loadSources, failed, loading, historyError, chooseIssue } = useEdition(initial.id, history, details);
+  // A native disclosure can already be open when React wires up onToggle.
+  const readOpenSources = useCallback((section: HTMLDetailsElement | null) => {
+    if (section?.open) void loadSources();
+  }, [loadSources]);
   const edition = snapshot ?? initial;
   const signals = snapshot?.signals ?? [];
   const moves = useMemo(() => snapshot ? closingMoves(snapshot) : initial.moves, [snapshot, initial.moves]);
@@ -1823,8 +1829,8 @@ export default function MorningBoard({
     return [{definition, reading, example, rank:group==="voting"?0:group==="context"?1:2}];
   }).sort((a,b)=>a.rank-b.rank);
   const periods = <div className={layout.horizons} role="group" aria-label="Context window">
-    {HORIZONS.map(value=><button key={value} aria-pressed={horizon===value}
-      onClick={()=>selectView("horizon",value)}>{value}</button>)}
+    {HORIZONS.map(value=><ReaderChoice key={value} aria-pressed={horizon===value}
+      onClick={()=>selectView("horizon",value)}>{value}</ReaderChoice>)}
   </div>;
   function revealSources(event: React.ToggleEvent<HTMLDetailsElement>) {
     if (event.currentTarget.open) void loadSources();
@@ -1840,9 +1846,9 @@ export default function MorningBoard({
           <p>{votingFamilies} of {consensus.families.length} signal groups could vote.
             {consensus.abstain ? " The evidence didn’t meet all the rules for a forecast." : " Each eligible group has one vote."}</p>
         </div>
-        {tab==="morning" && <button onClick={()=>showSignals(votingFamilies ? "voting" : "all")}>{votingFamilies ? "See what counted" : "Explore signals"} <ArrowRight size={17} aria-hidden="true"/></button>}
+        {tab==="morning" && <ReaderChoice onClick={()=>showSignals(votingFamilies ? "voting" : "all")}>{votingFamilies ? "See what counted" : "Explore signals"} <ArrowRight size={17} aria-hidden="true"/></ReaderChoice>}
       </div>
-      <details className={layout.consensusDetails} onToggle={revealSources}>
+      <details suppressHydrationWarning ref={readOpenSources} className={layout.consensusDetails} onToggle={revealSources}>
         <summary>
           {consensus.abstain
             ? "Why there’s no forecast"
@@ -1909,14 +1915,14 @@ export default function MorningBoard({
       <main id="morning-main" className={layout.main}>
         <div className={layout.topline}>
           <h1 ref={headingRef} tabIndex={-1}>{historical?"Saved edition":"Market briefing"}</h1>
-          <details className={layout.stamp} key={edition.id} onToggle={revealSources}>
+          <details suppressHydrationWarning ref={readOpenSources} className={layout.stamp} key={edition.id} onToggle={revealSources}>
             <summary><time dateTime={edition.issuedAt}>{historical?datedYear(edition.issuedAt):date(edition.issuedAt)} · {time(edition.issuedAt)} ET</time><ChevronRight size={14}/></summary>
             <div>
               <strong>Issued {datedYear(edition.issuedAt)}</strong>
               <span>{timing.methodologyReissue?"Methodology reissue · ":""}{timing.ruleLabel}</span>
               {timing.latestSourceCheck && <span>Last source check {date(timing.latestSourceCheck)} · {time(timing.latestSourceCheck)} ET</span>}
               {snapshot ? <span>{available.length} current inputs · {current.length} tracked for this view</span> : sourceStatus}
-              <button onClick={event=>{event.currentTarget.closest("details")?.removeAttribute("open");setTab("history");document.getElementById("history-tab")?.focus()}}>Browse editions →</button>
+              <ReaderChoice onClick={event=>{event.currentTarget.closest("details")?.removeAttribute("open");setTab("history");document.getElementById("history-tab")?.focus()}}>Browse editions →</ReaderChoice>
             </div>
           </details>
         <div
@@ -1931,7 +1937,7 @@ export default function MorningBoard({
               { id: "history", name: "History", icon: History },
             ] as const
           ).map((item) => (
-            <button
+            <ReaderChoice
               key={item.id}
               role="tab"
               aria-label={item.id==="history"?"History & learning":item.name}
@@ -1962,7 +1968,7 @@ export default function MorningBoard({
             >
               <item.icon size={15} />
               {item.name}
-            </button>
+            </ReaderChoice>
           ))}
         </div>
         </div>
@@ -1980,14 +1986,14 @@ export default function MorningBoard({
             aria-label="Instrument"
           >
             {INSTRUMENTS.map((symbol) => (
-              <button
+              <ReaderChoice
                 key={symbol}
                 aria-pressed={instrument === symbol}
                 onClick={() => selectView("scope", symbol)}
               >
                 {symbol === "MARKET" ? <Globe2 size={14} /> : null}
                 {symbol === "MARKET" ? "All markets" : symbol}
-              </button>
+              </ReaderChoice>
             ))}
           </div>
           {tab==="history" && periods}
@@ -2522,14 +2528,14 @@ export default function MorningBoard({
           {tab === "signals" && (
             <>
               <div className={layout.filterBar}>
-                <select aria-label="Signal group status" value={filter} onChange={e=>selectView("group",e.currentTarget.value)}>
+                <ReaderSelect aria-label="Signal group status" value={filter} onValue={value=>selectView("group",value)}>
                   {groups.map(([id,label,n])=><option key={id} value={id}>{label==="All"?"All signals":label} ({n})</option>)}
-                </select>
-                <select aria-label="Context window" value={horizon} onChange={e=>selectView("horizon",e.target.value)}>
+                </ReaderSelect>
+                <ReaderSelect aria-label="Context window" value={horizon} onValue={value=>selectView("horizon",value)}>
                   {HORIZONS.map(value=><option key={value} value={value}>{value[0].toUpperCase()+value.slice(1)}</option>)}
-                </select>
-                <input type="search" enterKeyHint="done" autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false}
-                  onKeyDown={event=>{if(event.key==="Enter"&&!event.nativeEvent.isComposing) event.currentTarget.blur()}} value={signalQuery} onChange={e=>setSignalQuery(e.target.value)} aria-label="Filter signals" placeholder="Find a signal or source"/>
+                </ReaderSelect>
+                <ReaderInput type="search" enterKeyHint="done" autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false}
+                  onKeyDown={event=>{if(event.key==="Enter"&&!event.nativeEvent.isComposing) event.currentTarget.blur()}} value={signalQuery} onValue={setSignalQuery} aria-label="Filter signals" placeholder="Find a signal or source"/>
               </div>
               {!snapshot && sourceStatus}
               <p className={layout.signalCount} role="status">
@@ -2582,17 +2588,17 @@ export default function MorningBoard({
                 </div>
                 <label className={styles.issueSelect}>
                   Saved edition
-                  <select
+                  <ReaderSelect
                     value={edition.id}
                     disabled={loading}
-                    onChange={(event) => void chooseIssue(event.target.value)}
+                    onValue={value => void chooseIssue(value)}
                   >
                     {[...history].reverse().map((entry) => (
                       <option value={entry.id} key={entry.id}>
                         {date(entry.issuedAt)} · {time(entry.issuedAt)} ET
                       </option>
                     ))}
-                  </select>
+                  </ReaderSelect>
                 </label>
               </div>
               {loading && <p role="status">Loading edition…</p>}
@@ -2674,7 +2680,7 @@ export default function MorningBoard({
                       .reverse()
                       .slice(0, showAllEditions ? history.length : 5)
                       .map((entry) => (
-                        <button
+                        <ReaderChoice
                           key={entry.id}
                           data-edition={entry.id}
                           aria-current={entry.id === edition.id ? "true" : undefined}
@@ -2692,10 +2698,10 @@ export default function MorningBoard({
                             <small>{entry.engineVersion}{entry.id === initial.id ? " · Latest" : ""}{entry.id === edition.id ? " · Viewing" : ""}</small>
                           </span>
                           <ChevronRight size={17} />
-                        </button>
+                        </ReaderChoice>
                       ))}
                   </div>
-                  {history.length > 5 && <button className={styles.historyToggle} aria-expanded={showAllEditions} onClick={() => setShowAllEditions(value => !value)}>{showAllEditions ? "Show latest 5 editions" : `Show all ${history.length} editions`}</button>}
+                  {history.length > 5 && <ReaderChoice className={styles.historyToggle} aria-expanded={showAllEditions} onClick={() => setShowAllEditions(value => !value)}>{showAllEditions ? "Show latest 5 editions" : `Show all ${history.length} editions`}</ReaderChoice>}
                 </section>
                 <section className={styles.panel}>
                   <h3>How improvement earns its place</h3>

@@ -1,11 +1,11 @@
 "use client";
 
 import { archiveDisplayExcerpt, archiveDisplayTitle } from "@/lib/archive-title";
+import Link from "./PublicationLink";
 import { useMemo, useState } from "react";
 import {
   ArrowRight,
   ArrowUpRight,
-  BookOpen,
   ChevronRight,
   FileText,
   Filter,
@@ -318,97 +318,36 @@ export function OptionsPanel({
   );
 }
 
-export function ArchivePanel({
-  archive,
-  loading,
-  compact = false,
-  onViewAll,
-}: {
-  archive?: ResearchItem[];
-  loading: boolean;
-  compact?: boolean;
-  onViewAll?: () => void;
-}) {
-  const [query, setQuery] = useState("");
-  const filtered = (archive ?? []).filter((item) =>
-    `${archiveDisplayTitle(item)} ${archiveDisplayExcerpt(item)} ${item.author}`
-      .toLowerCase()
-      .includes(query.toLowerCase()),
-  );
-  const shown = compact ? filtered.slice(0, 2) : filtered;
+export function ArchivePanel({ archive }: { archive: ResearchItem[] }) {
+  if (!archive.length) return null;
   return (
     <section className="panel archive-panel">
-      <PanelHeader
-        eyebrow="THE DAILY CONSENSUS"
-        title={
-          compact ? "From the research archive" : "Original research archive"
-        }
-      >
-        {compact && onViewAll ? (
-          <button className="text-button" onClick={onViewAll}>
-            Explore <ChevronRight size={15} />
-          </button>
-        ) : (
-          <BookOpen size={20} className="muted" />
-        )}
+      <PanelHeader eyebrow="THE DAILY CONSENSUS" title="From the research archive">
+        <Link className="text-button" href="/research" aria-label="Explore the archive">
+          Explore <ChevronRight size={15} />
+        </Link>
       </PanelHeader>
-      {!compact && (
-        <>
-          <p className="panel-intro">
-            The original publication, with author attribution and publication
-            dates. Historical views retain their original context.
-          </p>
-          <div className="panel-toolbar">
-            <label className="field-search">
-              <Search size={16} />
-              <span className="sr-only">Search research archive</span>
-              <input
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder="Search the research archive"
-              />
-            </label>
-          </div>
-        </>
-      )}
-      {shown.length ? (
-        <div className={`archive-grid ${compact ? "is-compact" : ""}`}>
-          {shown.map((item) => (
-            <article key={item.id} className="archive-card">
-              <div className="archive-card-top">
-                <FileText size={18} strokeWidth={1.5} />
-                <span>{dateLabel(item.publishedAt)}</span>
-              </div>
-              <h3>
-                <ExternalLink href={item.url}>{archiveDisplayTitle(item)}</ExternalLink>
-              </h3>
-              <p>{archiveDisplayExcerpt(item)}</p>
-              <div className="archive-author">
-                <span className="author-avatar" aria-hidden="true">
-                  {item.author.slice(0, 1)}
-                </span>
-                <span>{item.author}</span>
-                <ArrowRight size={15} className="muted" />
-              </div>
-            </article>
-          ))}
-        </div>
-      ) : (
-        <EmptyState
-          title={
-            loading
-              ? "Loading original research"
-              : query
-                ? "No matching research"
-                : "The archive is not available"
-          }
-          loading={loading}
-        >
-          {query
-            ? "Try another title, topic or author."
-            : "Original articles will appear with their publication dates and source links when the archive is connected."}
-        </EmptyState>
-      )}
+      <div className="archive-grid is-compact">
+        {archive.map((item) => (
+          <article key={item.id} className="archive-card">
+            <div className="archive-card-top">
+              <FileText size={18} strokeWidth={1.5} />
+              <span>{dateLabel(item.publishedAt)}</span>
+            </div>
+            <h3>
+              <Link href={item.url}>{archiveDisplayTitle(item)}</Link>
+            </h3>
+            <p>{archiveDisplayExcerpt(item)}</p>
+            <div className="archive-author">
+              <span className="author-avatar" aria-hidden="true">
+                {item.author.slice(0, 1)}
+              </span>
+              <span>{item.author}</span>
+              <ArrowRight size={15} className="muted" />
+            </div>
+          </article>
+        ))}
+      </div>
     </section>
   );
 }

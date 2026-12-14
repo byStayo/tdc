@@ -10,12 +10,14 @@ export default function PublicMarket({
   symbol,
   theme,
   compact = false,
+  storageReady,
   isWatched,
   onWatch,
 }: {
   symbol: string;
   theme: "dark" | "light";
   compact?: boolean;
+  storageReady: boolean;
   isWatched: boolean;
   onWatch: () => void;
 }) {
@@ -30,6 +32,7 @@ export default function PublicMarket({
           <button
             className={`button button-secondary ${isWatched ? "is-saved" : ""}`}
             onClick={onWatch}
+            disabled={!storageReady}
             aria-pressed={isWatched}
             aria-label={`${isWatched ? "Watching. Remove" : "Watch. Add"} ${symbol} ${isWatched ? "from" : "to"} watchlist`}
           >

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useReader } from "@/components/ReaderTools";
 import { ArrowUpRight, X } from "lucide-react";
 import type { Instrument } from "@/lib/consensus/types";
 import { fundChannels, hostedQuery, hostedSize, hostedSources, sentimentSandbox, type Channel, type HostedView } from "@/lib/hosted-sentiment";
@@ -47,6 +48,7 @@ function Display({ view }: { view: HostedView }) {
 }
 
 export default function HostedSentiment({ fund }: { fund: Instrument }) {
+  const {ready}=useReader();
   const [chosen, choose] = useState<Channel | null>(null);
   const [theme, setTheme] = useState<HostedView["theme"]>("dark");
   const controls = useRef<HTMLDivElement>(null);
@@ -76,7 +78,7 @@ export default function HostedSentiment({ fund }: { fund: Instrument }) {
       : "Buzz measures attention. The bullish share describes sentiment."}</p>
     <p className={styles.privacy} id="provider-notice">Choosing a view shares your selection and IP address with <a href="https://adanos.com/privacy" target="_blank" rel="noopener noreferrer">Adanos</a>.</p>
     <div ref={controls} className={styles.sources} role="group" aria-label="Choose a hosted view" aria-describedby="provider-notice">
-      {choices.map(id => <button key={id} type="button" aria-pressed={view?.channel === id}
+      {choices.map(id => <button key={id} type="button" disabled={!ready} aria-pressed={view?.channel === id}
         onClick={() => choose(previous => previous === id ? null : id)}>
         {market ? "View market gauge" : hostedSources[id].label}
       </button>)}

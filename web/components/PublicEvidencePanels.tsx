@@ -2,6 +2,8 @@
 
 import { useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
+import ReaderInput from "./ReaderInput";
+import ReaderChoice from "./ReaderChoice";
 import { Search } from "lucide-react";
 import type { Envelope, Filing, Positioning } from "@/lib/contracts";
 import { INSTRUMENT_REPORTS } from "@/lib/instrument-reports";
@@ -60,18 +62,18 @@ export function PositioningPanel({
         <label className="field-search">
           <Search size={15} />
           <span className="sr-only">Filter futures markets</span>
-          <input
+          <ReaderInput
             type="search" placeholder="ETF, market or contract code"
             enterKeyHint="done" autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete="off"
             onKeyDown={event=>{if(event.key==="Enter"&&!event.nativeEvent.isComposing) event.currentTarget.blur()}}
             value={query}
-            onChange={(event) => setQuery(event.target.value)}
+            onValue={setQuery}
           />
         </label>
       </div>
       {needle && <div className="contract-matches" role="status">
         {rows.length} {rows.length===1?"contract":"contracts"}
-        <button type="button" onClick={()=>setQuery("")}>Show all</button>
+        <ReaderChoice onClick={()=>setQuery("")}>Show all</ReaderChoice>
       </div>}
       {rows.length ? (
         <div className="positioning-list">
@@ -213,8 +215,8 @@ export function PublicNews({
   return (
     <div className="view-stack">
       <div className="news-switch" role="group" aria-label="News and filings">
-        {panels.map(([id,label])=><button key={id} type="button" aria-pressed={active===id}
-          onClick={()=>showPanel(id)}>{label}</button>)}
+        {panels.map(([id,label])=><ReaderChoice key={id} aria-pressed={active===id}
+          onClick={()=>showPanel(id)}>{label}</ReaderChoice>)}
       </div>
       {active!=="filings" && tickerSearch}
       {active==="reading" && (
