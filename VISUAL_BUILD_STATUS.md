@@ -1,5 +1,15 @@
 # Visual Daily Consensus — active build
 
+## December 14, 5:47 p.m. New York · Mobile reading
+
+[Today](https://thedailyconsensus.com/) now opens with a smaller briefing and checks the edition before displaying its source details. The [Research Desk](https://thedailyconsensus.com/research-desk) gives ticker search a full row, keeps Treasury comparisons on the selected date, and lets readers search all four companies in the published filings. [Older archive bookmarks](https://thedailyconsensus.com/research-desk?section=archive&q=Tensions+Rising) carry the search to the Archive. Article URLs stay clean and Back to results restores the search.
+
+Website commit `08254e4de8c7b14e699eef4123899ad612a05dc6` · Vercel `dpl_Gkub6Et2jfSkdFMNjrRukr331Q2A`. The production build passed TypeScript and verified 67 editions, 218 signals and 615 outcomes. The six reports, five published files and 18 views matched the original [December 14 edition](https://thedailyconsensus.com/consensus/2026-12-14T13-27-52-107Z.json). This website release left the edition unchanged.
+
+WebKit and Chrome used touch emulation. No physical iPhone was used. Checks covered 87 WebKit pages and states, 104 responsive layouts, 39 dark appearance checks, 18 automated accessibility scans and 64 interactions with scripts delayed. All four first taps worked on a simulated 1.6 Mbit/s connection with 150 ms latency. TradingView logged a resize warning during one recovery test. Retry restored the chart and scrolling, and the repeat and eight resizes were clear. All 67 sitemap pages and 68 share images passed.
+
+On one fresh mobile Chrome visit per version, Today transferred 23.1% fewer first-party bytes and Research Desk 1.9% fewer. Seven other sampled pages transferred 0.3% to 5.5% more. These measurements exclude external widgets. From `web/`, run `node --experimental-strip-types scripts/verify-reader-browser.ts --live webkit` or replace `webkit` with `chrome` to retest startup and archive navigation.
+
 ## December 14, 2:21 p.m. New York · Reader redesign
 
 [Today](https://thedailyconsensus.com/) leads with the most recent published close. The comparison covers 1, 5 and 20 trading days with no substitute values for older editions. Choose a fund for its outlook and report. The signal list shows voting groups first and links directly to their sources.
