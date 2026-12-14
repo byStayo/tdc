@@ -1,7 +1,6 @@
-import type { Signal } from "@/lib/consensus/types";
+import type { earlyTradingRows } from "@/lib/consensus/early-trading-rows";
 import styles from "./EarlyTrading.module.css";
 
-const funds = ["SPY", "QQQ", "IWM", "DIA", "TLT"];
 const pct = new Intl.NumberFormat("en-US", {
   style: "percent",
   signDisplay: "exceptZero",
@@ -9,19 +8,19 @@ const pct = new Intl.NumberFormat("en-US", {
   maximumFractionDigits: 1,
 });
 
-/** All values come from the five archived source rows. No request on the client. */
-export default function EarlyTrading({ signals, date }: {signals: Signal[]; date: string}) {
-  const rows = funds.flatMap(fund => {
-    const s = signals.find(r => r.id === "morning-tape-" + fund && r.status === "available" &&
-      r.metrics.length === 7 && r.metrics[0].date === date);
-    if (!s) return [];
-    const [gap, move, width, share] = s.metrics.map(m => m.value);
-    return [{ fund, gap, move, width, share }];
+/** Only as-issued metrics. No new quote or early-session aggregate is calculated here. */
+export default function EarlyTrading({ panel, date }: {
+  panel: ReturnType<typeof earlyTradingRows>;
+  date: string;
+}) {
+  const { rows, missing } = panel;
+  if (!rows.length) return null;
+  const day = new Date(date + "T12:00:00Z").toLocaleDateString("en-US", {
+    timeZone: "America/New_York", month: "short", day: "numeric", year: "numeric",
   });
-  if (rows.length < 4) return null;
   return <div className={styles.wrap}>
     <table className={styles.table}>
-      <caption>Early trading · 4 to 7 a.m. ET</caption>
+      <caption>Early trading · {day} · 4 to 7 a.m. ET</caption>
       <thead>
         <tr>
           <th scope="col">ETF</th>
@@ -43,6 +42,7 @@ export default function EarlyTrading({ signals, date }: {signals: Signal[]; date
         )}
       </tbody>
     </table>
-    <p>The gap compares the first trade with the previous close. Move and range use the first trade as their base. The last column shows the share of reported volume in the final hour.{rows.length === 5 && " TLT is shown separately from equity breadth."}</p>
+    {missing.length > 0 && <p>Missing from the equity comparison · {missing.join(", ")}. All four equity ETFs must qualify before a market total is available.</p>}
+    <p>The gap compares the first trade with the previous close. Move and range use the first trade as their base. The last column shows the share of reported volume in the final hour.{rows.some(row => row.fund === "TLT") && " TLT is shown separately from equity breadth."}</p>
   </div>;
 }

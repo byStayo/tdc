@@ -127,3 +127,64 @@ test("a constrained run checks each ETF once before splitting and never reports 
   assert.equal(result.rows.find(r=>r.fund==="TLT")?.state,"checked");
   for (const maxRequests of [0,4,6.1,21]) await assert.rejects(requestXTone("fixture",{clock,pause,receive,maxRequests}));
 });
+
+test("weekend data never replaces the prior trading date and the closing bell is exclusive", async () => {
+  const close=Date.parse("2026-12-11T21:00:00Z");
+  const open=Date.parse("2026-12-11T14:30:00Z");
+  const result=await collect(provider(f=>[
+    ...Array.from({length:10},(_,i)=>post(f,i,open+i*1000)),
+    post(f,14,open-1),post(f,15,close-1),post(f,16,close),
+    ...group(f,8)
+  ]));
+  assert.equal(result.requests,5);
+  assert.equal(result.trading.day,"2026-12-11");
+  for(const [i,row] of result.trading.rows.entries()){
+    assert.equal(result.rows[i].daily,null);
+    assert.equal(row.regular?.attributions,11);
+    assert.equal(row.allDay?.attributions,13);
+    assert.deepEqual(result.rows[i].fortnight,row.allDay);
+  }
+});
+
+test("a shortened trading day never treats a 1 pm print as an intraday author",async()=>{
+  const at="2026-11-28T15:30:00.000Z",close=Date.parse("2026-11-27T18:00:00Z");
+  const receive=provider(f=>Array.from({length:10},(_,i)=>post(f,i,close-i*1000)),Date.parse(at)-Date.parse(now));
+  const data=await requestXTone("synthetic",{clock:()=>at,pause,receive});
+  assert.equal(data.trading.day,data.day);
+  assert.equal(data.trading.closeAt,new Date(close).toISOString());
+  assert.equal(data.trading.rows[0].regular,null);
+  assert.equal(data.trading.rows[0].allDay?.attributions,10);
+});
+
+test("an older current receipt cannot imply a trading-date capture, and an impossible subset is suppressed", async t=>{
+  const root=await mkdtemp(join(tmpdir(),"tdc-trading-window-"));
+  t.after(()=>rm(root,{recursive:true,force:true}));
+  const at=Date.parse("2026-12-11T16:00:00Z");
+  const opt={clock,pause,receive:provider(f=>Array.from({length:10},(_,i)=>post(f,i,at+i*1000)))};
+  assert.equal((await captureXTone(root,"synthetic",opt)).status,"checked");
+  const file=join(root,".editorial","x-entity-tone-current.json");
+  const saved=JSON.parse(await readFile(file,"utf8"));
+  const show=async()=>{
+    saved.sha256=hash(JSON.stringify(saved.data));
+    await writeFile(file,JSON.stringify(saved));
+    return xToneDelivery(root,now);
+  };
+  const output=await show();
+  assert.ok(output?.trading?.rows.every(r=>r.regular&&r.allDay));
+  const html=renderXToneDelivery(output);
+  assert.match(html,/2026-12-11/);
+  assert.doesNotMatch(html,/account_|attributions|positive|negative|balance/);
+  const trading=saved.data.trading;
+  saved.data.trading={...trading,day:"2026-12-12"};
+  assert.equal(await show(),null);
+  saved.data.trading=structuredClone(trading);
+  saved.data.trading.rows[1].allDay=null;
+  assert.equal(await show(),null);
+  delete saved.data.trading;
+  assert.equal(await show(),null);
+  saved.data.method="sentisense-x-etf-breadth-v1";
+  const legacy=await show();
+  assert.ok(legacy?.rows.every(r=>r.fortnight));
+  assert.equal(legacy?.trading,undefined);
+  assert.doesNotMatch(renderXToneDelivery(legacy),/Regular hours/);
+});

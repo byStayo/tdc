@@ -1,7 +1,7 @@
 import { issuerSchedules, latestIssuerDates, type IssuerCheck } from "./private-distributions.ts";
 import { readPrivatePriceQueue, type PrivatePriceQueue } from "./private-price-queue.ts";
 import { marketParquetDailyPolicy } from "./marketparquet-daily.ts";
-import { privateAdditionStatus, renderAdditions, additionStyles, type PrivateAdditions } from "./private-addition-status.ts";
+import { privateAdditionStatus, privateSensitivityStatus, renderAdditions, additionStyles, type PrivateAdditions, type SourceSensitivity } from "./private-addition-status.ts";
 import { privateOverseasStatus, renderOverseas, overseasStyles, type PrivateOverseas } from "./private-overseas-status.ts";
 import { privateProviderUsage, renderProviderUsage, providerStyles, type ProviderUsage } from "./private-provider-usage.ts";
 import { wsbHistory, wsbTerms } from "./marketgrep-coverage.ts";
@@ -15,6 +15,8 @@ import { resolve } from "node:path";
 import { durableDirectory, durableJSON, syncDirectory } from "../publication-storage.ts";
 import type {PendingRuleCheck} from "./pending-rule-check.ts";
 import {assertWitnessedBoard, deliverySteps, type OpeningDelivery, type OpeningWitness} from "./opening-delivery.ts";
+import { allFunds } from "./daily-rule-protocol.ts";
+import { recentOpenings, type OpeningHistory, type TrackedRules } from "./opening-history.ts";
 import {dailyRuleBoard,type DailyRuleBoard} from "./daily-rule-board.ts";
 import { privatePrelaunchStatus, privateDeltaStatus } from "./private-prelaunch-status.ts";
 import { filingLabels } from "./revenue-filing.ts";
@@ -24,6 +26,7 @@ import { privateJapanStatus } from "./private-japan-status.ts";
 import { privateFilingStatus } from "./private-filing-status.ts";
 import { privateInternationalStatus } from "./private-international-status.ts";
 import { privateArchivePriceStatus } from "./private-archive-price-status.ts";
+import { checkTradingCommodity } from "./trading-commodity.ts";
 import { privatePriceStatus } from "./private-price-status.ts";
 import { privateOptionIntake } from "./family-monitor.ts";
 import { FAMILIES } from "./registry.ts";
@@ -80,6 +83,38 @@ const proofNames:Record<OpeningDelivery["proof"],string>={
 const shortClock=(value:string)=>new Intl.DateTimeFormat("en-US",{
   timeZone:"America/New_York",hour:"numeric",minute:"2-digit"
 }).format(new Date(value));
+
+export function renderOpeningHistory(records?: OpeningHistory) {
+  if (!records || !records.length) return "";
+  const title = '<h2 id="opening-history">Recent openings</h2>';
+  if (records === "review") return title + "<p>Check the registration records and the last completed evaluation.</p>";
+  const ledger = records.map(row => {
+    const date = text(row.session);
+    if (row.proof === "review") return `<tr><th scope="row">${date}</th><td colspan="5">Verify the opening records.</td></tr>`;
+    const proof = row.proof === "no_issue" ? "No pre-open issue" : proofNames[row.proof];
+    const cells = row.funds.map(f => {
+      const title = !row.edition ? "No issue" : row.phase === "trading" ? "In session" :
+        f.settled ? "Price verified" : "Price pending";
+      const count = f.enrolled ? `${f.admitted} of ${f.enrolled} admitted` : "No entries";
+      const detail = !f.enrolled ? "" : `<details><summary>${text(count)}</summary>
+        ${row.entries.filter(e => e.fund === f.fund).map(e => {
+          const action = e.status === "admitted" ? "Admitted" : e.status === "settling" ? "In review" :
+            row.phase === "trading" ? "Awaiting close" : !f.settled ? "Awaiting price" : "Check eligibility";
+          return `<p>${text(label(e.family))} · ${e.scope === "MARKET" ? "Market" : text(e.fund)}<br>${action}</p>`;
+        }).join("")}</details>`;
+      const tone = !row.edition ? "absent" : f.settled ? "vote" : row.phase === "closed" ? "input" : "comparison";
+      return `<td class="${tone}"><span class="ticker" aria-hidden="true">${text(f.fund)}</span>
+        <strong>${title}</strong>${detail || "<span>" + text(count) + "</span>"}</td>`;
+    }).join("");
+    return `<tr data-opening="${date}"><th scope="row">${date}<br><small>${text(proof)}
+      ${row.observedAt ? " · " + text(shortClock(row.observedAt)) + " ET" : ""}</small></th>${cells}</tr>`;
+  }).join("");
+  return title + `<p>The last issue before each opening stays here when a new issue arrives. Open a count to see which tests used the outcome.
+    A verified price can settle several comparisons for one ETF. Each test keeps its own eligibility rules.</p>
+    <table class="matrix openings" aria-label="Price and admission records by opening">
+      <thead><tr><th scope="col">New York</th>${allFunds.map(f => `<th scope="col">${f}</th>`).join("")}</tr></thead>
+      <tbody>${ledger}</tbody></table>`;
+}
 
 export function renderOpeningDelivery(board?:DailyRuleBoard){
   const d=board?.delivery;
@@ -313,6 +348,35 @@ function renderArchivePrices(report:ArchivePrices) {
     This private comparison creates no outcomes or training data.</p>`;
 }
 
+type DownloadCheck = Awaited<ReturnType<typeof checkTradingCommodity>> | "review" | null;
+export function renderDownloadCheck(report: DownloadCheck) {
+  if (!report) return "";
+  const title = '<h2 id="etf-history">Daily ETF cross-check</h2>';
+  if (report==="review") return title+'<p>Waiting for a complete 15-session history and current regular prices for every ETF.</p>';
+  const {byFund, sessions} = report;
+  const total = byFund.length*sessions;
+  const same = byFund.reduce((n,r) => n+r.sameDirection,0);
+  const exceptions = byFund.flatMap(r => r.exceptions.map(e => r.fund+" "+e.day));
+  const short = byFund.filter(r=>r.shortenedCloseEqual!==null);
+  const arca = byFund.flatMap(r=>r.arca?[r.arca]:[]);
+  const listed = byFund.map(r=>r.arca??r);
+  const closes = listed.reduce((n,r)=>n+r.listingMatches,0);
+  const checked = listed.reduce((n,r)=>n+r.listingChecked,0);
+  const missed = arca.flatMap(r=>r.opensMissed.map(d=>r.fund+" "+d));
+  const badCloses = listed.flatMap(r=>r.listingDifferences.map(d=>r.fund+" "+d));
+  return title+`<p>${text(report.from)} to ${text(report.through)} · Trading-Commodity.com and Market History agreed on ${same} of ${total} daily directions.
+    Exact opening prices can differ when one source starts with the first trade across venues and another uses the listing auction.</p>
+    <table aria-label="Daily ETF source agreement"><thead><tr><th scope="col">ETF</th><th scope="col">Same open</th><th scope="col">Same close</th><th scope="col">Within limits</th></tr></thead>
+    <tbody>${byFund.map(r=>`<tr><th scope="row">${text(r.fund)}</th><td>${ratio(r.opensEqual,sessions)}</td><td>${ratio(r.closesEqual,sessions)}</td><td>${ratio(r.regularWithinLimits,sessions)}</td></tr>`).join("")}</tbody></table>
+    <p>Limits allow 3 basis points at the open and 15 at the close, with the same direction. ${exceptions.length?"Review "+text(exceptions.join(", "))+".":""}
+    ${short.length?`November 27 early close matched ${short.filter(r=>r.shortenedCloseEqual).length} of ${short.length} listing checks.`:""}
+    </p>
+    ${checked?`<p>Listing markets · ${closes} of ${checked} checked closes matched exactly. ${badCloses.length?"Check "+text(badCloses.join(", "))+".":""}
+      ${arca.length?`${arca.length*sessions-missed.length} of ${arca.length*sessions} Arca opens fell within the limit. ${missed.length?"Review "+text(missed.join(", "))+".":""}`:""}
+      Nasdaq opening executions and the vendor’s source definitions still need verification.</p>`:""}
+    <p>No outcomes or votes were added.</p>`;
+}
+
 type Prices = Awaited<ReturnType<typeof privatePriceStatus>>|"review";
 export function renderPriceComparison(report:Prices) {
   if (!report) return "";
@@ -344,19 +408,62 @@ export function renderWsbCoverage(report:Awaited<ReturnType<typeof socialStatus>
     Checked ${text(fmt.format(new Date(report.checkedAt)))} ET. Expires ${text(fmt.format(new Date(report.expiresAt)))} ET.</p>`;
 }
 
+export function renderFixedCoverage(report: Awaited<ReturnType<typeof socialStatus>>["fixed"]) {
+  if (!report) return "";
+  const fmt = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", dateStyle: "medium", timeStyle: "short" });
+  const fields = [["limit", "Boundary"], ["sample", "Text"], ["tags", "Author labels"]] as const;
+  const headings = fields.map(([, label]) => `<th scope="col">${label}</th>`).join("");
+  const rows = report.rows.map(row => `<tr><th scope="row">${text(row.fund)}</th>${fields.map(([key,label]) =>
+    `<td><span aria-hidden="true" class="ticker">${label}</span>${text(row[key])}</td>`).join("")}</tr>`).join("");
+  return `<section id="discussion-sample" aria-labelledby="discussion-sample-title">
+    <h3 id="discussion-sample-title">Same message limit for each ETF</h3>
+    <p>Checked ${text(fmt.format(new Date(report.cutoff)))} ET. Expires ${text(fmt.format(new Date(report.expiresAt)))} ET.
+      Each feed stops at 480 messages, seven days or the end of the feed, whichever comes first.</p>
+    <table class="matrix stocktwits" aria-label="Recent messages by ETF">
+      <thead><tr><th scope="col">ETF</th>${headings}</tr></thead><tbody>${rows}</tbody></table>
+    <p>Text and author labels each need ten distinct contributors. Busy feeds may cover just a few hours.
+      Run <code>npm run consensus:stocktwits-sample</code> from web to check how often the language agrees with author labels.</p>
+  </section>`;
+}
+
+export function renderDiscussionCoverage(report: Awaited<ReturnType<typeof socialStatus>>["discussion"]) {
+  if (!report) return "";
+  const fmt = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", dateStyle: "medium", timeStyle: "short" });
+  const fields = [["hour", "1 hour"], ["day", "24 hours"], ["recent", "Recent posts"]] as const;
+  const headings = fields.map(([, label]) => `<th scope="col">${label}</th>`).join("");
+  const rows = report.rows.map(row => `<tr><th scope="row">${text(row.fund)}</th>${fields.map(([key,label]) =>
+    `<td><span aria-hidden="true" class="ticker">${label}</span>${text(row[key])}</td>`).join("")}</tr>`).join("");
+  return `<section id="discussion-windows" aria-labelledby="discussion-title">
+    <h3 id="discussion-title">Stocktwits sample coverage</h3>
+    <p>Windows end ${text(fmt.format(new Date(report.cutoff)))} ET. The private readings expire
+      ${text(fmt.format(new Date(report.expiresAt)))} ET.</p>
+    <table class="matrix stocktwits" aria-label="Discussion coverage by window">
+      <thead><tr><th scope="col">ETF</th>${headings}</tr></thead><tbody>${rows}</tbody></table>
+    <p>The recent sample covers up to 120 messages per fund over seven days. Each window needs ten distinct authors.
+      Tags require ten authors who chose a label. Incomplete means the stream stopped before the boundary could be verified.</p>
+    <p>Run <code>npm run editorial:digest</code> from web to read the unexpired private results.
+      A discussion can describe a move that already happened. These readings carry no vote.</p>
+  </section>`;
+}
+
 export function renderXToneDelivery(report:Awaited<ReturnType<typeof socialStatus>>["xTone"]){
   if(!report)return "";
-  const {from,through,rows}=report;
+  const {from,through,rows,trading}=report;
+  const hour=new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",hour:"numeric",minute:"2-digit"});
+  const label=(state:string,ready:boolean)=>state==="checked" ? (ready?"Sample available":"Below minimum") :
+    state==="limited"?"Capped":state==="invalid"?"Failed verification":"Unavailable";
   const fmt=new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",dateStyle:"medium",timeStyle:"short"});
   return `<h3 id="x-tone">X · ETF sentiment via SentiSense</h3>
     <p>${rows.filter(s=>s.daily).length} of 5 funds on ${text(through)}. ${rows.filter(s=>s.fortnight).length} of 5
     from ${text(from)} through ${text(through)}. Both windows use New York dates.</p>
     <table aria-label="X sentiment availability"><thead><tr><th>ETF</th><th>Daily</th><th>14 days</th></tr></thead>
-    <tbody>${rows.map(r=>{
-      const label=(ready:boolean)=>r.state==="checked" ? (ready?"Sample available":"Below minimum") :
-        r.state==="limited"?"Capped":r.state==="invalid"?"Failed verification":"Unavailable";
-      return `<tr><th scope="row">${text(r.fund)}</th><td>${label(r.daily)}</td><td>${label(r.fortnight)}</td></tr>`;
-    }).join("")}</tbody></table>
+    <tbody>${rows.map(r=>`<tr><th scope="row">${text(r.fund)}</th><td>${label(r.state,r.daily)}</td><td>${label(r.state,r.fortnight)}</td></tr>`).join("")}</tbody></table>
+    ${trading ? `<section id="x-trading-date" aria-label="Last trading date on X">
+    <p>Last complete trading date · ${text(trading.day)}. Regular hours ran from ${text(hour.format(new Date(trading.openAt)))}
+    to ${text(hour.format(new Date(trading.closeAt)))} ET. Each column applies the contributor minimum separately.</p>
+    <table aria-label="X samples on the last trading date"><thead><tr><th>ETF</th><th>Full date</th><th>Regular hours</th></tr></thead>
+    <tbody>${trading.rows.map((r,i)=>`<tr><th scope="row">${text(r.fund)}</th><td>${label(rows[i].state,r.allDay)}</td><td>${label(rows[i].state,r.regular)}</td></tr>`).join("")}</tbody>
+    </table></section>` : ""}
     <p>One latest assessment per attributed handle. At least ten handles are required for each sample. Handles can change.
     This source supplies fund sentiment labels. It cannot verify authors, reproduce post text or establish a forecast.
     Run <code>npm run consensus:check-x-tone</code> for unexpired readings.</p>
@@ -467,7 +574,7 @@ export function renderUpcomingReleases(result?:RevenueProgress){
       ${"basis" in row.filing?`<small>${row.filing.basis==="exact"?"Exact filing match":"Overlapping rounding intervals"}</small>`:""}</section>`).join("")}</div>`;
 }
 
-function renderMonitor(progress: Progress, replay: Replay, intake: Intake, collection: PendingCollection, prices: Prices, international: International, filings: Filings, japan: Japan, archive: ArchivePrices, rules?:DailyRuleBoard, releases?:RevenueProgress, prelaunch?:Prelaunch, delta:Delta=null, confluence:PrivateConfluence=null, futures:PrivateFutures=null, fifteen:PrivateFifteen=null, hedges:PrivateHedges=null, hasProvider=false, hasOverseas=false, hasSocial=false, hasAdditions=false, morning:MorningReport=null, revisions:RevisionReport=null, hasTurnover=false, hasPriceQueue=false, hasFlows=false) {
+function renderMonitor(progress: Progress, replay: Replay, intake: Intake, collection: PendingCollection, prices: Prices, international: International, filings: Filings, japan: Japan, archive: ArchivePrices, rules?:TrackedRules, releases?:RevenueProgress, prelaunch?:Prelaunch, delta:Delta=null, confluence:PrivateConfluence=null, futures:PrivateFutures=null, fifteen:PrivateFifteen=null, hedges:PrivateHedges=null, hasProvider=false, hasOverseas=false, hasSocial=false, hasAdditions=false, morning:MorningReport=null, revisions:RevisionReport=null, hasTurnover=false, hasPriceQueue=false, hasFlows=false, hasSensitivity=false) {
   const clearing = { before_cutoff:"All five reports arrived before this edition’s cutoff.",
     after_cutoff:"All five reports arrived after the cutoff. They need a later edition to qualify by time.",
     missing:"No complete report is saved.", review:"Check the private receipt." };
@@ -493,11 +600,12 @@ function renderMonitor(progress: Progress, replay: Replay, intake: Intake, colle
   return `<h1>${market.voting} of ${rows.length} daily market votes</h1>
     <p>Published ${text(issued)} ET · ${market.measured} families have a market reading, including the ${market.voting} voting rules.
     Open a family to see its next requirement. Each ETF has its own inputs and eligible outcomes.</p>
-    <nav>${rules?'<a href="#vote-progress">Vote progress</a>':""}<a href="#family-grid">All families</a>${morning?'<a href="#morning-hour">Early trading</a>':""}${revisions?'<a href="#target-revisions">Analyst targets</a>':""}${fifteen?'<a href="#fifteen">15-input test</a>':""}${hasAdditions?'<a href="#family-additions">Added inputs</a>':""}${confluence?'<a href="#confluence">12-input test</a>':""}${futures?'<a href="#futures-test">CFTC test</a>':""}${hedges?'<a href="#hedge-test">Volatility test</a>':""}${rules?.delivery?'<a href="#delivery">Opening checks</a>':""}${rules?'<a href="#qualification">Daily voting rules</a>':""}${hasPriceQueue?'<a href="#price-queue">Price queue</a>':""}${hasFlows?'<a href="#sec-flows">ETF flows</a>':""}${archive?'<a href="#archive-checks">Pending outcomes</a>':""}${prices?'<a href="#price-checks">Price checks</a>':""}${international?'<a href="#international-test">International test</a>':""}${filings?'<a href="#filing-test">News test</a>':""}${hasTurnover?'<a href="#turnover">Put trading</a>':""}${delta?'<a href="#option-delta">Option delta</a>':""}${japan?'<a href="#japan-test">TLT test</a>':""}${releases?'<a href="#next-earnings">Revenue checks</a>':""}${prelaunch?.some(r=>r.status!=="missing")?'<a href="#prelaunch-results">Historical tests</a>':""}${hasProvider?'<a href="#provider-usage">SentiSense usage</a>':""}${hasOverseas?'<a href="#overseas">Overseas comparison</a>':""}${hasSocial?'<a href="#social-connections">Social connections</a>':""}<a href="#scores">Daily replay</a><a href="#family-impact">Family impact</a><a href="#studies">Next open</a></nav>
+    <nav>${rules?'<a href="#vote-progress">Vote progress</a>':""}<a href="#family-grid">All families</a>${morning?'<a href="#morning-hour">Early trading</a>':""}${revisions?'<a href="#target-revisions">Analyst targets</a>':""}${fifteen?'<a href="#fifteen">15-input test</a>':""}${hasAdditions?'<a href="#family-additions">Added inputs</a>':""}${hasSensitivity?'<a href="#price-sensitivity">Price source test</a>':""}${confluence?'<a href="#confluence">12-input test</a>':""}${futures?'<a href="#futures-test">CFTC test</a>':""}${hedges?'<a href="#hedge-test">Volatility test</a>':""}${rules?.delivery?'<a href="#delivery">Opening checks</a>':""}${rules?.recentOpenings?.length?'<a href="#opening-history">Recent openings</a>':""}${rules?'<a href="#qualification">Daily voting rules</a>':""}${hasPriceQueue?'<a href="#price-queue">Price queue</a>':""}${hasFlows?'<a href="#sec-flows">ETF flows</a>':""}${archive?'<a href="#archive-checks">Pending outcomes</a>':""}${prices?'<a href="#price-checks">Price checks</a>':""}${international?'<a href="#international-test">International test</a>':""}${filings?'<a href="#filing-test">News test</a>':""}${hasTurnover?'<a href="#turnover">Put trading</a>':""}${delta?'<a href="#option-delta">Option delta</a>':""}${japan?'<a href="#japan-test">TLT test</a>':""}${releases?'<a href="#next-earnings">Revenue checks</a>':""}${prelaunch?.some(r=>r.status!=="missing")?'<a href="#prelaunch-results">Historical tests</a>':""}${hasProvider?'<a href="#provider-usage">SentiSense usage</a>':""}${hasOverseas?'<a href="#overseas">Overseas comparison</a>':""}${hasSocial?'<a href="#social-connections">Social connections</a>':""}<a href="#scores">Daily replay</a><a href="#family-impact">Family impact</a><a href="#studies">Next open</a></nav>
     <div class="scope-grid">${scopes.map(({ instrument, voting, measured }) =>
       `<div><b>${text(instrument)}</b><strong>${voting}/${rows.length} votes</strong>${measured} readings</div>`).join("")}</div>
     ${rules?renderVoteProgress(replay.monitor,rules):""}
     ${renderOpeningDelivery(rules)}
+    ${renderOpeningHistory(rules?.recentOpenings)}
     ${renderMorningHour(morning)}
     ${renderRevisions(revisions)}
     ${renderCollection(collection)}
@@ -582,7 +690,7 @@ export function renderOmission(report:Replay["omission"]){
 const stockFields=[["delivery","Stocktwits"],["outlook","Short views"],["claims","Calls with reasons"],
   ["tags","Self-tags"],["tone","Tone vs. tags"]] as const;
 export function renderStudyBoard(progress: Progress, replay: Replay, preview?: InputPreview, intake: Intake = null,
-  social?: Awaited<ReturnType<typeof socialStatus>>, collection: PendingCollection = null, prices:Prices = null, international:International = null, filings:Filings = null, japan:Japan = null, archive:ArchivePrices = null, receipts?:Receipts, prelaunch?:Prelaunch, rules?:DailyRuleBoard, releases?:RevenueProgress, delta:Delta=null, confluence:PrivateConfluence=null, futures:PrivateFutures=null, fifteen:PrivateFifteen=null, hedges:PrivateHedges=null, provider?:ProviderUsage, overseas:PrivateOverseas=null, additions:PrivateAdditions=null, morning:MorningReport=null, revisions:RevisionReport=null, turnover:TurnoverBoard=null, priceQueue:PriceQueue=null, distributions:IssuerCheck=null, flows:PrivateFlowReview=null) {
+  social?: Awaited<ReturnType<typeof socialStatus>>, collection: PendingCollection = null, prices:Prices = null, international:International = null, filings:Filings = null, japan:Japan = null, archive:ArchivePrices = null, receipts?:Receipts, prelaunch?:Prelaunch, rules?:TrackedRules, releases?:RevenueProgress, delta:Delta=null, confluence:PrivateConfluence=null, futures:PrivateFutures=null, fifteen:PrivateFifteen=null, hedges:PrivateHedges=null, provider?:ProviderUsage, overseas:PrivateOverseas=null, additions:PrivateAdditions=null, morning:MorningReport=null, revisions:RevisionReport=null, turnover:TurnoverBoard=null, priceQueue:PriceQueue=null, distributions:IssuerCheck=null, flows:PrivateFlowReview=null, extraPrices:DownloadCheck=null, sensitivity:SourceSensitivity=null) {
   if (priceQueue && priceQueue !== "review" && (priceQueue.edition !== replay.edition || priceQueue.asOf !== replay.asOf))
     throw Error("Price queue belongs to another edition");
   if (revisions && revisions !== "review" && (revisions.edition !== replay.edition || revisions.asOf !== replay.asOf))
@@ -656,6 +764,10 @@ export function renderStudyBoard(progress: Progress, replay: Replay, preview?: I
     }
     .matrix{table-layout:fixed}.matrix th:first-child{width:18%}.matrix th,.matrix td{text-align:left;vertical-align:top;overflow-wrap:anywhere}
     .matrix td{font-size:13px;color:#becac9}.matrix span{display:block}.matrix .ticker{display:none}
+    .openings details{border:0}.openings summary{font-size:13px;color:#c6d9dc;padding:8px 0;line-height:1.4}
+    .openings summary:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+    .openings details p{font-size:13px;margin:5px 0 10px;line-height:1.45}
+    .openings tbody th{font-variant-numeric:tabular-nums}.openings small{color:#becac9;font-weight:400}
     .stocktwits th:first-child{width:10%}
     .comparison strong{color:#aecff3}.matrix .input strong,.current-only strong{color:#e2d8bc}.absent strong{color:#f3bd85}
     :target{scroll-margin-top:16px}:target summary,p:target{background:#1d302a}
@@ -707,7 +819,7 @@ export function renderStudyBoard(progress: Progress, replay: Replay, preview?: I
     @media(max-width:500px){.scope-grid,.matrix tr{grid-template-columns:repeat(2,1fr)}}
     @media(max-width:720px){.study{grid-template-columns:1fr;gap:6px}table{font-size:12px}}
     </style><main><small>THE DAILY CONSENSUS · PRIVATE · CHECKED ${text(when)} ET</small>
-    ${renderMonitor(progress, replay, intake, collection, prices, international, filings, japan, archive,rules,releases,prelaunch,delta,confluence,futures,fifteen,hedges,!!provider,!!overseas,!!social,!!additions,morning,revisions,!!turnover,!!priceQueue,!!flows)}
+    ${renderMonitor(progress, replay, intake, collection, prices, international, filings, japan, archive,rules,releases,prelaunch,delta,confluence,futures,fifteen,hedges,!!provider,!!overseas,!!social,!!additions,morning,revisions,!!turnover,!!priceQueue,!!flows,!!sensitivity && !!additions && additions!=="review")}
     ${renderRuleProgress(rules)}
     ${receipts?renderIntakeReceipts(receipts):""}
     ${provider ? renderProviderUsage(provider) : ""}
@@ -732,6 +844,8 @@ export function renderStudyBoard(progress: Progress, replay: Replay, preview?: I
     <p>The first text check looks for short, explicit views. The second also reads calls with reasons and needs ten distinct authors with clear views in a complete sample. A match requires ten such authors who also supplied their own tags. The tone check includes descriptions of current moves. Run <code>npm run consensus:check-social-tone</code> for coverage and agreement with authors’ tags on at least ten pairs. None of these measures establish forecast accuracy.</p>
     <table class="matrix stocktwits" aria-label="Private Stocktwits delivery"><thead><tr><th scope="col">ETF</th>${stockFields.map(([,field])=>`<th scope="col">${field}</th>`).join("")}</tr></thead>
     <tbody>${social.stocktwits.map(row=>`<tr><th scope="row">${text(row.fund)}</th>${stockFields.map(([key,field])=>`<td><span aria-hidden="true" class="ticker">${field}</span>${text(row[key])}</td>`).join("")}</tr>`).join("")}</tbody></table>
+    ${renderDiscussionCoverage(social.discussion)}
+    ${renderFixedCoverage(social.fixed)}
     ${social.stocktwitsCheck ? `<p><strong>Text check across funds</strong> · ${text(social.stocktwitsCheck)}. Each person counts once across all five streams. Market directions stay separate.</p>` : ""}
     ${social.stocktwitsMood ? `<p><strong>General mood vs. self-tags</strong> · ${text(social.stocktwitsMood)}. VADER scores the language in each post. The comparison uses the most common self-tag for that same set of posts.</p>` : ""}
     ${social.stocktwitsFinance ? `<p><strong>Financial language vs. self-tags</strong> · ${text(social.stocktwitsFinance)}.
@@ -749,8 +863,9 @@ export function renderStudyBoard(progress: Progress, replay: Replay, preview?: I
     ${renderFlowReview(flows)}
     ${renderArchivePrices(archive)}
     ${renderPriceComparison(prices)}
+    ${renderDownloadCheck(extraPrices)}
     ${renderFifteen(fifteen)}
-    ${renderAdditions(additions)}
+    ${renderAdditions(additions,sensitivity)}
     ${renderOverseas(overseas)}
     ${renderConfluence(confluence)}
     ${renderFutures(futures)}
@@ -790,11 +905,14 @@ async function saveStudyBoard(root: string, pin?: CollectionPin, witness?: Openi
   const replay = await auditDirectionalPanel(root);
   const preview = await previewStudyInputs(root, progress, replay.edition, replay.asOf);
   const receipts=await readStudyIntakeReceipts(root);
-  const rules=await dailyRuleBoard(root,replay.edition,replay.asOf);
-  if (witness) assertWitnessedBoard(rules, witness);
+  const currentRules=await dailyRuleBoard(root,replay.edition,replay.asOf);
+  if (witness) assertWitnessedBoard(currentRules, witness);
+  const rules:TrackedRules={...currentRules,
+    recentOpenings:await recentOpenings(root,currentRules).catch(()=>"review" as const)};
   const revisions=await targetRevisionBoard(root,replay.edition,replay.asOf).catch(()=>"review" as const);
   const morning=await morningHourBoard(root,replay.edition,replay.asOf).catch(()=>"review" as const);
   const archive=await privateArchivePriceStatus(root,replay.asOf).catch(()=>"review" as const);
+  const extraPrices=await checkTradingCommodity(root).catch(()=>"review" as const);
   const prices=await privatePriceStatus(root,replay.asOf).catch(()=>"review" as const);
   const international = await privateInternationalStatus(root, replay.asOf).catch(() => "review" as const);
   const prelaunch=await privatePrelaunchStatus(root);
@@ -807,6 +925,7 @@ async function saveStudyBoard(root: string, pin?: CollectionPin, witness?: Openi
   const fifteen=await privateFifteenStatus(root);
   const overseas=await privateOverseasStatus(root);
   const additions=await privateAdditionStatus(root);
+  const sensitivity=await privateSensitivityStatus(root);
   const japan=await privateJapanStatus(root).catch(()=>"review" as const);
   const filings=await privateFilingStatus(root).catch(()=>"review" as const);
   const releases=await revenueReleaseStatus(root,replay.asOf).catch(()=>"review" as const);
@@ -824,7 +943,7 @@ async function saveStudyBoard(root: string, pin?: CollectionPin, witness?: Openi
   await durableJSON(resolve(directory, "directional-panel.json"), replay);
   const target = resolve(directory, "study-progress.html");
   const tmp = target + "." + randomUUID() + ".tmp";
-  await writeFile(tmp, renderStudyBoard(progress,replay,preview,intake,social,collection,prices,international,filings,japan,archive,receipts,prelaunch,rules,releases,delta,confluence,futures,fifteen,hedges,provider,overseas,additions,morning,revisions,turnover,priceQueue,distributions,flows), { flag:"wx", mode:0o600 });
+  await writeFile(tmp, renderStudyBoard(progress,replay,preview,intake,social,collection,prices,international,filings,japan,archive,receipts,prelaunch,rules,releases,delta,confluence,futures,fifteen,hedges,provider,overseas,additions,morning,revisions,turnover,priceQueue,distributions,flows,extraPrices,sensitivity), { flag:"wx", mode:0o600 });
   try { await rename(tmp,target); await syncDirectory(directory); }
   finally { await unlink(tmp).catch((e: NodeJS.ErrnoException) => { if (e.code !== "ENOENT") throw e; }); }
   const pending=collection?.status==="pending"?collection.rules:null;

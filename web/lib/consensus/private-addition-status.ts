@@ -1,4 +1,5 @@
 import { join } from "node:path";
+import type { SensitivityStudy } from "./price-sensitivity.ts";
 import type { FamilyAdditions } from "./family-additions.ts";
 import { featureNames } from "./private-confluence-status.ts";
 import { privateStudyPacket } from "./private-study-packet.ts";
@@ -59,12 +60,70 @@ function row(m: Candidate, view: View, study: FamilyAdditions, extent: number) {
   </details>`;
 }
 
-function chart(view: View, study: FamilyAdditions) {
+export type SourceSensitivity = SensitivityStudy | null | "review";
+export async function privateSensitivityStatus(root: string): Promise<SourceSensitivity> {
+  return privateStudyPacket<SensitivityStudy>(join(root, ".consensus/private-research/price-sensitivity-v1"), {
+    "comparison.json": "21d4b7bf7b8014ec19514067f1541084d0cd4e3c846535d15c9997c5b303cf37"
+  });
+}
+
+function joint(view: View) { return view.models.find(model => model.name === "combined")!; }
+
+function sourceComparison(study: SourceSensitivity) {
+  if (!study) return "";
+  const title = '<h3 id="price-sensitivity">How much does the price source matter?</h3>';
+  if (study === "review") return title + "<p>Check the private price comparison before relying on these results.</p>";
+  const { original, alternate, sources } = study;
+  const initial = original.summary.views[0], second = alternate.summary.views[0];
+  const total = (key: keyof Omit<(typeof sources)[number], "fund">) =>
+    sources.reduce((sum, group) => sum + group[key], 0);
+  const revised = study.predictions.reduce((n, r) => n + r.models.find(m => m.name === "combined")!.changes, 0);
+  return `<div class="source-question">${title}
+    <p>We ran the same test with daily prices from Trading-Commodity. Only the prior session’s return and the open-to-close outcome could change.
+      The 15-input model changed ${revised} of ${second.count} predictions. The outcome changed on ${total("laterChanges")}.</p>
+    <table aria-label="Correct directions on later training dates"><thead><tr>
+      <th scope="col">Correct out of ${second.count}</th><th scope="col">Original</th><th scope="col">New source</th>
+      </tr></thead><tbody>
+      <tr><th scope="row">Three inputs</th><td>${initial.controls.find(c => c.name === "three")!.hits}</td><td>${second.controls.find(c => c.name === "three")!.hits}</td></tr>
+      <tr><th scope="row">All 15 inputs</th><td>${joint(initial).hits}</td><td>${joint(second).hits}</td></tr>
+    </tbody></table>
+    <details class="add-reference"><summary>Price checks across ${total("dates")} fund sessions</summary>
+      <p>Each ETF has ${sources[0].dates} dates. These counts include the initial fit. An open must be within 3 basis points and a close within 15.
+        A basis point is one hundredth of a percentage point.</p>
+      <table aria-label="Historical endpoint agreement"><thead><tr><th scope="col">ETF</th><th scope="col">Opens</th><th scope="col">Closes</th>
+      <th scope="col">Same direction</th></tr></thead><tbody>
+      ${sources.map(s => `<tr><th scope="row">${s.fund}</th><td>${s.withinOpen}</td><td>${s.withinClose}</td><td>${s.dates - s.changes}</td></tr>`).join("")}
+      </tbody></table>
+      <p>${total("exactOpen")} opens and ${total("exactClose")} closes matched exactly.
+        We kept every date in both runs. Historical agreement cannot establish the official exchange opening trade.</p>
+    </details>
+    <small>Source · trading-commodity.com. Private training study only. Choose a fund to compare each input below.</small>
+  </div>`;
+}
+
+function matchedModels(view: View, study: SourceSensitivity) {
+  if (!study || study === "review") return "";
+  const trial = study.alternate.summary.views.find(v => v.scope === view.scope)!;
+  const baseline = trial.controls.find(c => c.name === "three")!;
+  return `<details class="add-reference source-results"><summary>New source · ${label(view)} · ${joint(trial).hits} of ${trial.count} correct with 15 inputs</summary>
+    <p>The three-input model got ${baseline.hits} of ${trial.count} correct with these prices.
+      ${trial.models.filter(m => m.clears).length} of ${trial.models.length} tests passed.
+      The gains below compare each model to the three-input forecast using the same price source. A positive gain means less error.</p>
+    <table aria-label="${label(view)} model sensitivity"><thead>
+    <tr><th scope="col">Input added</th><th scope="col">Original gain</th><th scope="col">New gain</th><th scope="col">New hits</th></tr></thead><tbody>
+    ${trial.models.map((m, i) => `<tr><th scope="row">${family[m.name]}</th>
+      <td class="${tone(delta(view.models[i]))}">${signed(delta(view.models[i]))}</td>
+      <td class="${tone(delta(m))}">${signed(delta(m))}</td><td>${m.hits}</td></tr>`).join("")}
+    </tbody></table></details>`;
+}
+
+function chart(view: View, study: FamilyAdditions, second: SourceSensitivity) {
   const base = view.controls.find(c => c.name === "three")!;
   const extent = Math.max(1, ...view.models.map(m => Math.ceil(Math.abs(delta(m)) * 100))) / 100;
   const separate = view.models.filter(m => m.name !== "combined");
   const improved = separate.filter(m => delta(m) > 0).length;
   return `<div class="add-view" id="add-view-${view.scope}" role="region" aria-label="${label(view)} comparison">
+    ${matchedModels(view, second)}
     <p><b>${label(view)} · ${base.hits} of ${view.count} correct with three inputs.</b>
       ${improved} of ${separate.length} individual additions reduced average probability error.
       ${view.models.filter(m => m.clears).length} of ${view.models.length} comparisons passed.</p>
@@ -86,16 +145,17 @@ function chart(view: View, study: FamilyAdditions) {
   </div>`;
 }
 
-export function renderAdditions(study: PrivateAdditions) {
+export function renderAdditions(study: PrivateAdditions, second: SourceSensitivity = null) {
   if (!study) return "";
   const title = '<h2 id="add-title">Which inputs helped beyond the first three?</h2>';
   if (study === "review") return `<section id="family-additions">${title}<p>Recheck the saved inputs, forecasts and comparisons before using these results.</p></section>`;
   return `<section id="family-additions" aria-labelledby="add-title">${title}
     <p>Each test adds one family to a historical model of rates, liquidity and currencies.
       The final row adds all twelve together. We tested ${study.dates} shared dates per fund in 2024, inside the original training sample.</p>
+    ${sourceComparison(second)}
     <fieldset><legend class="add-sr">Choose a fund for the added input comparison</legend>
       ${study.views.map((v, i) => `<input type="radio" name="add-scope" id="add-${v.scope}" aria-controls="add-view-${v.scope}"${!i ? " checked" : ""}><label for="add-${v.scope}">${label(v)}</label>`).join("")}
-      ${study.views.map(v => chart(v, study)).join("")}
+      ${study.views.map(v => chart(v, study, second)).join("")}
     </fieldset>
     <details class="add-method"><summary>How the comparison works</summary>
       <p>After fitting the first ${study.windows[0].trained} dates, each model predicted the next 20.
@@ -115,6 +175,14 @@ export function renderAdditions(study: PrivateAdditions) {
 const panels = ["all", "SPY", "QQQ", "IWM", "DIA", "TLT"].map(scope =>
   `#add-${scope}:checked ~ #add-view-${scope}`).join(",\n");
 export const additionStyles = `
+.source-question{margin:24px 0;border-block:1px solid #354447;padding:0 0 20px}.source-question>table{max-width:540px}
+.source-question h3{font-size:20px;line-height:1.3;letter-spacing:-.02em;scroll-margin-top:18px}
+.source-results{margin:16px 0}
+#family-additions .source-results table{max-width:670px}
+@media(max-width:540px){
+  #family-additions .source-results td{font-size:11px;font-variant-numeric:tabular-nums}
+  #family-additions .source-results th{font-size:12px;overflow-wrap:anywhere}
+}
 #family-additions{margin:32px 0;padding-bottom:8px}
 #family-additions fieldset{min-width:0;padding:0;border:none;margin:0;display:grid;
   grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}

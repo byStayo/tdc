@@ -8,11 +8,13 @@ import {MINIMUM_PARTICIPANTS} from "./bluesky.ts";
 import {identities} from "./etf-evidence-reader.ts";
 import {rangeInstant,RANGE_FUNDS,type RangeFund} from "./regular-session-range.ts";
 import {sentisenseResponse} from "./sentisense.ts";
-import {coverageWindow,continuityWindow,readSourceCoverage,readSocialContinuity} from "./sentisense-social.ts";
+import {exchangeSession} from "./exchange-calendar.ts";
+import {coverageWindow,continuityWindow,readSourceCoverage,readSocialContinuity,tradingCoverageWindow} from "./sentisense-social.ts";
 
 // Private sample of ticker-level analytics. No post text, source locations,
 // account names, identifiers or per-post classifications leave the request.
-const method="sentisense-x-etf-breadth-v1";
+const priorMethod="sentisense-x-etf-breadth-v1";
+const method="sentisense-x-etf-breadth-v2";
 const outputs="x-entity-tone-current.json",reservation="x-entity-tone-attempt.json";
 const maximum=20, budgetMs=180_000, dayMs=86_400_000;
 const hash=(obj:unknown)=>createHash("sha256").update(JSON.stringify(obj)).digest("hex");
@@ -155,18 +157,31 @@ export async function requestXTone(key:string,{receive=sentisenseResponse,clock=
     const group=state==="checked"?data.get(fund)!:[];
     return {fund,state,daily:breadth(group,current.start,current.end),fortnight:breadth(group,band.start,band.end)};
   });
+  // Same documents, earlier completed trading date when yesterday was a
+  // holiday or weekend. A share can trade for fewer than 390 minutes.
+  const date=tradingCoverageWindow(cutoff);
+  const session=exchangeSession(date.day)!;
+  if (date.start<band.start || date.end>band.end) throw Error("X trading date outside the checked range");
+  const trading={day:date.day,openAt:session.openAt,closeAt:session.closeAt,
+    rows:rows.map(({fund,state})=>{
+      const group=state==="checked"?data.get(fund)!:[];
+      return {fund,allDay:breadth(group,date.start,date.end),
+        regular:breadth(group,Date.parse(session.openAt),Date.parse(session.closeAt)-1)};
+    })};
   const checkedAt=clock();
   if(!safeTime(checkedAt)||checkedAt<cutoff||Date.parse(checkedAt)>deadline||checkedAt>=current.expiresAt)
     throw Error("Source check exceeded its window");
-  return {method,privateOnly:true,cutoff,day:current.day,expiresAt:current.expiresAt,checkedAt,requests,rows};
+  return {method,privateOnly:true,cutoff,day:current.day,expiresAt:current.expiresAt,checkedAt,requests,rows,trading};
 }
 
-type Review=Awaited<ReturnType<typeof requestXTone>>;
+type Current=Awaited<ReturnType<typeof requestXTone>>;
+type Review=Omit<Current,"trading"> & {trading?: Current["trading"]};
 export async function readXTone(root:string,at:string){
   const saved=await readResearchReceipt<{data:Review;sha256:string}>(join(root,".editorial",outputs));
   if(!saved || !safeTime(at))return null;
   const v=saved.data;
-  if(!keys(v,"checkedAt,cutoff,day,expiresAt,method,privateOnly,requests,rows")||v.method!==method||v.privateOnly!==true||
+  const base="checkedAt,cutoff,day,expiresAt,method,privateOnly,requests,rows";
+  if(!v || !(v.method===priorMethod && keys(v,base) || v.method===method && keys(v,base+",trading")) || v.privateOnly!==true||
      !safeTime(v.cutoff)||!safeTime(v.checkedAt)||v.checkedAt<v.cutoff||v.checkedAt>at||at>=v.expiresAt||
      Date.parse(v.checkedAt)-Date.parse(v.cutoff)>budgetMs||!Number.isInteger(v.requests)||v.requests<1||
      v.requests>maximum||saved.sha256!==hash(v))return null;
@@ -176,6 +191,20 @@ export async function readXTone(root:string,at:string){
        !["checked","limited","invalid","unavailable","skipped"].includes(r.state)||
        (r.state!=="checked"&&(r.daily!==null||r.fortnight!==null))||!checked(r.daily)||!checked(r.fortnight)||
        (r.daily?.attributions??0)>(r.fortnight?.attributions??0)))return null;
+  if(v.method===method){
+    const prior=tradingCoverageWindow(v.cutoff);
+    const session=exchangeSession(prior.day)!;
+    const t=v.trading;
+    if(!t || !keys(t,"closeAt,day,openAt,rows")||t.day!==prior.day||t.closeAt!==session.closeAt||
+       t.openAt!==session.openAt||!Array.isArray(t.rows)||t.rows.length!==v.rows.length||
+       t.rows.some((r,i)=>{
+         const base=v.rows[i];
+         return !keys(r,"allDay,fund,regular")||r.fund!==base.fund||!checked(r.allDay)||!checked(r.regular)||
+           (r.regular?.attributions??0)>(r.allDay?.attributions??0)||
+           (r.allDay?.attributions??0)>(base.fortnight?.attributions??0)||
+           (v.day===t.day && hash(r.allDay)!==hash(base.daily));
+       }))return null;
+  }
   return v;
 }
 
@@ -208,6 +237,9 @@ export async function xToneDelivery(root:string,asOf:string){
   const result=await readXTone(root,asOf);
   if(!result)return null;
   const period=continuityWindow(result.cutoff);
-  return {method,from:period.recent,through:period.day,checkedAt:result.checkedAt,expiresAt:period.expiresAt,
+  const trading=result.trading;
+  return {method:result.method,from:period.recent,through:period.day,checkedAt:result.checkedAt,expiresAt:period.expiresAt,
+    trading:trading && {day:trading.day,openAt:trading.openAt,closeAt:trading.closeAt,
+      rows:trading.rows.map(({fund,allDay,regular})=>({fund,allDay:!!allDay,regular:!!regular}))},
     rows:result.rows.map(({fund,state,daily,fortnight})=>({fund,state,daily:!!daily,fortnight:!!fortnight}))};
 }

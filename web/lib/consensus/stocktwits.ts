@@ -11,6 +11,8 @@ import { AFFECT_METHOD, fundAffect } from "./fund-affect.ts";
 import { fundTone, FUND_TONE_METHOD, toneCheck } from "./fund-tone.ts";
 import { languageAudit, languageShape } from "./language-audit.ts";
 import { fundOutlook, OUTLOOK_METHOD, outlookGroups, type Outlook } from "./fund-outlook.ts";
+import { addRecent, comparisonSize, comparisonScope, discussionReport, maxLookback, startRecent, summarizeDiscussion, type Recent } from "./stocktwits-discussion.ts";
+import { currentFixedSample } from "./stocktwits-reader.ts";
 import { readResearchReceipt } from "./research-price-capture.ts";
 
 // The provider's public MCP uses /streams/symbol/{symbol}.json with
@@ -26,8 +28,8 @@ const method="stocktwits-native-single-fund-v2";
 type Stance="upward"|"downward";
 type Contribution={ author:number; at:number; id:number; text:string; affect:ReturnType<typeof fundAffect>; tag:Stance|null; cue:LanguageCue; tone:LanguageCue; comparison:LanguageCue; claim:LanguageCue; outlook:Outlook; reason:XAbstentionReason|null };
 type State="window"|"end"|"page_limit"|"timeout"|"transport"|"access"|"rate_limited"|"invalid"|"skipped";
-type Frame={ symbol:Fund; cursor:number|null; received:number; pages:number; inside:number;
-  observations:Contribution[]; state:State|null; lastAt:number };
+type Frame={ symbol:Fund; bounded:boolean; cursor:number|null; received:number; pages:number; inside:number;
+  observations:Contribution[]; state:State|null; lastAt:number; recent:Recent };
 const counts=():CueCounts=>({upward:0,downward:0,mixed:0,unclassified:0});
 const fail=():never=>{throw Error("Invalid Stocktwits page");};
 function object(x:unknown):Record<string,unknown>{
@@ -110,10 +112,24 @@ function accept(frame:Frame,data:unknown,cutoff:number,observedAt:number) {
     if (!Number.isFinite(at) || new Date(at).toISOString()!==raw.replace("Z",".000Z") ||
         at>observedAt || at>lastAt) return fail();
     lastAt=at;
-    if (at>cutoff || at<=cutoff-day) continue;
+    if (at>cutoff) continue;
+    if (frame.bounded) {
+      // Count all raw messages toward the same depth before filtering. Check
+      // the rest of the page for clock and cursor continuity, even at the cap.
+      if (at<=cutoff-maxLookback || frame.inside+inside>=comparisonSize) continue;
+      inside++;
+      const entry=original(row,frame.symbol,post,at);
+      if (entry) accepted.push(entry);
+      continue;
+    }
+    if (at<=cutoff-day) {
+      addRecent(frame.recent,at,cutoff,()=>original(row,frame.symbol,post,at));
+      continue;
+    }
     inside++;
     const entry=original(row,frame.symbol,post,at);
     if (entry) accepted.push(entry);
+    addRecent(frame.recent,at,cutoff,()=>entry);
   }
   if (cursor.more && (!previous || cursor.max!==previous)) return fail();
   frame.pages++;
@@ -122,7 +138,9 @@ function accept(frame:Frame,data:unknown,cutoff:number,observedAt:number) {
   frame.cursor=previous;
   frame.lastAt=lastAt;
   frame.observations.push(...accepted);
-  frame.state=lastAt<=cutoff-day ? "window" : !cursor.more ? "end" : null;
+  if (!cursor.more && !frame.recent.state) frame.recent.state="end";
+  const reached=frame.bounded ? frame.inside===comparisonSize || lastAt<=cutoff-maxLookback : lastAt<=cutoff-day;
+  frame.state=reached ? "window" : !cursor.more ? "end" : null;
 }
 
 // `rows` is already ordered newest first across all funds. Once the
@@ -311,14 +329,14 @@ async function getPage(frame:Frame,cutoff:number,fetcher:typeof fetch,deadline:A
 /** Budget all attempts across the five streams. Round-robin so that a busy
  * SPY stream never starves a quieter ETF. No author, message, cursor,
  * user content, profile, price or link goes into the result. */
-export async function collectStocktwits(cutoff:string,fetcher:typeof fetch=fetch,dictionary:Polarity|null=null) {
+async function streamPages(cutoff:string,fetcher:typeof fetch,bounded:boolean) {
   const end=Date.parse(cutoff);
   if (!Number.isFinite(end) || new Date(end).toISOString()!==cutoff || end>Date.now() || Date.now()-end>300_000)
     throw Error("A fresh private Stocktwits cutoff is required");
   // A bounded wall clock also covers a slow local machine. Aborting mid-window suppresses that fund.
-  const frames:Frame[]=funds.map(symbol=>({symbol,cursor:null,received:0,pages:0,inside:0,
-    observations:[],state:null,lastAt:Infinity}));
-  const deadline=AbortSignal.timeout(210_000);
+  const frames:Frame[]=funds.map(symbol=>({symbol,bounded,cursor:null,received:0,pages:0,inside:0,
+    observations:[],state:null,lastAt:Infinity,recent:startRecent()}));
+  const started=Date.now(), deadline=AbortSignal.timeout(210_000);
   let stop=false, attempts=0;
   // Once the quiet streams finish, the others can use the remaining budget.
   // Count attempts, including network failures. Never reset on a new page.
@@ -333,16 +351,64 @@ export async function collectStocktwits(cutoff:string,fetcher:typeof fetch=fetch
       if(fetcher===fetch && !stop && attempts<requestLimit && frames.some(f=>!f.state)) await pause(300);
     }
   }
+  return {frames,end,started,deadline,stop,attempts};
+}
+
+export async function collectStocktwits(cutoff:string,fetcher:typeof fetch=fetch,dictionary:Polarity|null=null) {
+  const delivery=await streamPages(cutoff,fetcher,false);
+  const {frames,end,started,deadline,stop}=delivery;
+  let {attempts}=delivery;
   const readings=frames.map(summarize);
   const served=readings.filter(r=>r.participants!==null).length;
   const status=readings.every(r=>r.complete)?"ok":served?"partial":"unavailable";
-  return {method,attempts,status,cutoff,expiresAt:new Date(end+day).toISOString(),textMethod:X_STANCE_METHOD,toneMethod:FUND_TONE_METHOD,comparisonMethod,outlookMethod:OUTLOOK_METHOD,claimMethod:CLAIM_METHOD,
+  // The full 24-hour collection always goes first. Quiet funds may use
+  // leftover calls to finish a separate fixed-depth sample. Advance cloned
+  // cursors only. The ordinary delivery state and its authors are frozen.
+  if (status==="ok" && !stop) {
+    const tails=frames.filter(f=>f.state==="window" && !f.recent.state)
+      .map(f=>({...f,observations:[] as Contribution[]}));
+    // Four extra pages per quiet ticker at most. Every request, failure
+    // and pause shares the existing global budget and deadline.
+    extra: for(let pass=0;pass<4;pass++) {
+      for (const frame of tails) {
+        if(frame.recent.state)continue;
+        if(attempts>=requestLimit || deadline.aborted || Date.now()-started>=174_000)break extra;
+        if(fetcher===fetch)await pause(300);
+        if(deadline.aborted || Date.now()-started>=175_000)break extra;
+        attempts++;
+        await getPage(frame,end,fetcher,deadline);
+        if(frame.state!=="window" && frame.state!=="end")frame.recent.state="invalid";
+        if(frame.state==="rate_limited" || frame.state==="access")break extra;
+      }
+    }
+  }
+  return {method,attempts,status,cutoff,expiresAt:new Date(end+day).toISOString(),discussion:discussionReport(frames,end),
+    textMethod:X_STANCE_METHOD,toneMethod:FUND_TONE_METHOD,comparisonMethod,outlookMethod:OUTLOOK_METHOD,claimMethod:CLAIM_METHOD,
     privateOnly:true,minimum:MINIMUM_PARTICIPANTS,readings,pooledAgreement:pooledAgreement(frames,dictionary)} as const;
 }
 
+// An explicit alternative visit. This never fills a missing daily window.
+// If any stream is partial, no cross-fund comparison is written.
+export async function collectStocktwitsSample(cutoff:string,fetcher:typeof fetch=fetch,dictionary:Polarity|null=null) {
+  const {frames,end,attempts}=await streamPages(cutoff,fetcher,true);
+  if (frames.some(f=>f.state!=="window" && f.state!=="end"))
+    return {status:"incomplete",attempts,streams:frames.map(f=>({fund:f.symbol,state:f.state}))} as const;
+  const rows=frames.map(frame=>({
+    fund:frame.symbol,
+    stop:frame.inside===comparisonSize ? "depth" : frame.state==="end" ? "end" : "week",
+    summary:summarizeDiscussion(frame.observations),
+  }));
+  return {
+    status:"ok",method:comparisonScope,size:comparisonSize,maxAgeDays:maxLookback/day,attempts,
+    cutoff,expiresAt:new Date(end+day).toISOString(),privateOnly:true,minimum:MINIMUM_PARTICIPANTS,
+    textMethod:X_STANCE_METHOD,toneMethod:FUND_TONE_METHOD,claimMethod:CLAIM_METHOD,
+    readings:frames.map(summarize),rows,pooledAgreement:pooledAgreement(frames,dictionary),
+  } as const;
+}
+
 // Call only with the following-digest lock held. A crashed or aborted visit
-// also consumes the allowance. Never relabel an earlier sample as current.
-export async function privateStocktwits(folder:string,cutoff:string) {
+// also consumes the allowance. Both scopes share one cooldown and request cap.
+async function visit<T>(folder:string,cutoff:string,collect:(dictionary:Polarity|null)=>Promise<T>) {
   const end=Date.parse(cutoff), now=Date.now();
   if (!Number.isFinite(end) || end>now || now-end>300_000) return {status:"outside_current_window"} as const;
   const file=join(folder,"stocktwits-attempt.json");
@@ -352,10 +418,36 @@ export async function privateStocktwits(folder:string,cutoff:string) {
       return {status:"cooldown"} as const;
     await durableJSON(file,{at:now});
     const dictionary=await financialLexicon(folder).catch(()=>null);
+    return await collect(dictionary);
+  } catch { return {status:"unavailable"} as const; }
+}
+
+export function privateStocktwits(folder:string,cutoff:string) {
+  return visit(folder,cutoff,async dictionary=>{
     const sample=await collectStocktwits(cutoff,fetch,dictionary);
     await durableJSON(join(folder,"stocktwits-current.json"),sample);
     return sample;
-  } catch { return {status:"unavailable"} as const; }
+  });
+}
+
+export async function privateStocktwitsSample(root:string,fetcher:typeof fetch=fetch) {
+  const release=await acquirePublicationLock(root,"stocktwits-sample","following-digest.lock");
+  let failure:{error:unknown}|undefined;
+  try {
+    const folder=join(root,".editorial");
+    const cutoff=new Date(Date.now()-15_000).toISOString();
+    return await visit(folder,cutoff,async dictionary=>{
+      const sample=await collectStocktwitsSample(cutoff,fetcher,dictionary);
+      if (sample.status==="incomplete")return sample;
+      if(!currentFixedSample(sample,new Date().toISOString())) throw Error("Inconsistent current sample");
+      await durableJSON(join(folder,"stocktwits-sample.json"),sample);
+      return {status:sample.status,cutoff:sample.cutoff,expiresAt:sample.expiresAt,attempts:sample.attempts,
+        funds:sample.rows.map(({fund,stop,summary})=>({fund,stop,discussion:!!summary,tags:!!summary?.tags}))};
+    });
+  } catch (error) {
+    failure={error};
+    throw error;
+  } finally { await finishPublicationLock(release,failure); }
 }
 
 export function stocktwitsDelivery(result: Awaited<ReturnType<typeof privateStocktwits>>) {

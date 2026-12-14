@@ -73,3 +73,23 @@ test("only one chart starts selected and the six fund controls work offline", ()
     assert.ok(additionStyles.includes(`#add-${scope}:checked ~ #add-view-${scope}`));
   }
 });
+
+test("the offline price comparison uses the original three controls and all matched fund scopes", () => {
+  const first = synthetic(), next = synthetic();
+  next.views[0].models[1].hits = 45;
+  const output = renderAdditions(first, {
+    original: { comparison: "a", scores: "b", summary: first }, alternate: { scores: "c", summary: next },
+    sources: [{ fund: "TLT", dates: 165, changes: 6, laterChanges: 3,
+      exactOpen: 89, exactClose: 91, withinOpen: 120, withinClose: 160, technicalChanges: 10 }],
+    predictions: [{ fund: "TLT", controls: [0, 2, 0], models: [{ name: "combined", changes: 7 }] }]
+  });
+  assert.match(output, /changed 7 of 100 predictions/);
+  assert.match(output, /outcome changed on 3/);
+  assert.match(output, /Three inputs<\/th><td>55<\/td><td>55<\/td>/);
+  assert.match(output, /All 15 inputs<\/th><td>55<\/td><td>45<\/td>/);
+  assert.match(output, /New source · TLT · 45 of 100/);
+  assert.match(output, /<td>120<\/td><td>160<\/td><td>159<\/td>/);
+  assert.equal(output.match(/model sensitivity"/g)?.length, 2);
+  assert.doesNotMatch(output, /<script|<iframe|https?:|file:|onclick|inputs\.json|\/Users\//i);
+  assert.doesNotMatch(renderAdditions(first, "review"), /model sensitivity|Trading-Commodity/);
+});

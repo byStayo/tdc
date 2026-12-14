@@ -87,3 +87,18 @@ The three N-PORT quarters from January through September record $708,977,881,933
 ### Replaying the first six months
 
 The [December 31 N-PORT](https://www.sec.gov/Archives/edgar/data/1067839/000106783926000016/primary_doc.xml) and [March 31 N-PORT](https://www.sec.gov/Archives/edgar/data/1067839/000106783926000024/primary_doc.xml) provide the first half of the same fiscal year. Compared with the interim statement, gross sales differed by −$0.10, repurchases by −$0.46 and net sales by +$0.36. Each is inside the $0.50 rounding tolerance for one statement. The April through September difference remains unresolved. `npm run consensus:compare-qqq-flows` checks all four quarters. The weekday SEC comparison with ETFIQ returned 64/64 SPY, 0/64 QQQ, 64/64 IWM, 63/63 DIA and 64/64 TLT. These are matched dates. They do not establish that the amounts agree.
+
+### Which QQQ period needs a closer look?
+
+On the publisher run `npm run consensus:compare-qqq-flows -- --assets`. The first run on a new host can add `--collect` to check the two original schedules against their index entries and SHA-256 digests. The regular comparison and the weekday collector make no additional requests. Use the [December schedule](https://www.sec.gov/Archives/edgar/data/1067839/000106783926000016/edgar.htm), the [March statement](https://www.sec.gov/Archives/edgar/data/1067839/000119312526250483/8deb6f921189c0e.htm), the [June schedule](https://www.sec.gov/Archives/edgar/data/1067839/000106783926000030/edgar.htm) and the [September statement](https://www.sec.gov/Archives/edgar/data/1067839/000119312526488043/8df522241e0b31c.htm).
+
+For each quarter, subtract the net share sales and the two investment gain components from the change in net assets reported in the schedules and statements. Count every [N-PORT B.5.c](https://www.sec.gov/files/formn-port.pdf#page=9) derivative category once after checking all seven instrument subtotals. Add B.5.d for other investments. Income, distributions and differences in accounting can remain in that calculation. At each half year verify the statement's opening assets, net investment income, distributions, gains and net share sales against the ending balance.
+
+| Quarter ending | N-PORT net assets minus schedule or statement | Change remaining after net sales and gains |
+| --- | ---: | ---: |
+| December 2025 | −$0.16 | $212,281,039.20 |
+| March 2026 | $1,385,868,746.08 | −$71,342,550.75 |
+| June 2026 | $4,345,016,922.66 | −$1,611,163,309.13 |
+| September 2026 | −$1,367,925,931.00 | −$98,518,448,583.04 |
+
+Start the next review with the July through September sales records. In April through September the gain difference is −$10,064,267.96 and statement income after distributions is −$7,194,739. Neither accounts for the $100,132,481,421.13 net share-sales discrepancy. The March net assets also disagree despite first-half sales matching. A remaining change alone cannot identify a faulty month, justify a replacement value or recover missing daily observations.

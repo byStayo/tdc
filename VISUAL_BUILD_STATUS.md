@@ -1,5 +1,16 @@
 # Visual Daily Consensus — active build
 
+## December 14, 11:41 a.m. New York · Owner comparison
+
+The [private source test](web/.consensus/private-research/study-progress.html#price-sensitivity) shows the two matched 15-input runs, endpoint agreement, gain for each input and controls by ETF. Both color preferences and 11 widths passed across 11 board sections or scoped views. Six fund tabs and their details worked by keyboard. The owner file made no network requests. These results stay private.
+
+## December 14, 11:21 a.m. New York · Preparing the next release
+
+Kept the Website Studio release in the publishing branch. The public health check, exact edition 67, public index, outcome records, selections and all 18 roadmap views still agree. The two additional component fixes below are local pending the next reviewed release.
+
+- The market view can now show the four individual early trading readings from edition 67 without inferring a DIA reading or a blended return. `npm run consensus:verify-early-browser -- --local` passed all ten checks after the website merge. It reopens that issue when a newer one is selected.
+- Closing a Community view no longer depends on the widget's changing height. Its exit control stays above the frame. The same local site passed 21 real hosted views at 320, 390, 881 and 1280 pixels, including keyboard activation, pointer stability, single-click closing, focus restoration and network isolation. No referrers, unexpected external requests or script errors. Rerun `npm run consensus:verify-community-browser -- --live` and `npm run consensus:verify-early-browser -- --live` after deployment. Chrome emulation only.
+
 ## December 14, 10:21 a.m. New York · Website Studio
 
 [Research Desk](https://thedailyconsensus.com/research-desk) · [Morning view](https://thedailyconsensus.com/) · [Archive](https://thedailyconsensus.com/research) · [Roadmap](https://thedailyconsensus.com/roadmap) · [Methodology](https://thedailyconsensus.com/methodology) · [Community](https://thedailyconsensus.com/community)

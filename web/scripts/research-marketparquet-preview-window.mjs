@@ -17,6 +17,7 @@ import {
   marketParquetFundReference,
   verifyMarketParquetHorizonSigns,
 } from "../lib/consensus/marketparquet-market-history.ts";
+import { readPinnedMarketParquetSample } from "../lib/consensus/marketparquet-sample-snapshots.ts";
 import { ETF_SYMBOLS, reconcileMarketParquet } from "../lib/consensus/marketparquet.ts";
 import { collectResearchPrices } from "../lib/consensus/research-price-capture.ts";
 
@@ -92,10 +93,14 @@ if (completeControls) {
   assert.equal(sha(pins.sort().join("\n")), "de60530dd0376ba2b69bf58358cdc7ca205f2bb5da6211c317c967292a098c56");
 }
 
-const held = await receipt(
-  resolve(host, ".consensus/private-marketparquet/sample.json"),
+// The anonymous collector appended five unrelated December days. Both
+// exact ledgers must reproduce the 12 November rows and the entire old report.
+const { data: held } = await readPinnedMarketParquetSample(resolve(host, ".consensus/private-marketparquet"), [
   "379c3fd2a170f9e572d1721de2d65debc85b5e8f5e97d60d23ff8af921713719",
-);
+  "1a82559b2ee12d8a8184f8f94dc6b9fd652abff4de62b897666d8447244fc5cf",
+]);
+const november = held.bars.filter(row => row.session <= "2026-11-19");
+assert.equal(sha(JSON.stringify(november)), "8dc3edb310d7de5aad8084e3ea2075235ddbe51c8da8d9508ca174d62302f2f5");
 const later = await receipt(
   resolve(earlier, "new-sample-rows.json"),
   "e4cc84aee5808ff3337c64097f7c11153183cbf2020f412cdf9eb232d63409ab",
@@ -110,7 +115,7 @@ const nativeReview = await receipt(
 );
 const asOf = nativeReview.asOf;
 const archive = oldReview.overlap.originalSampleHashes.map(({ session, sha256 }) => {
-  const row = kept([...held.bars, ...later.filter((row) => row.status === 200 && row.bars)], session);
+  const row = kept([...november, ...later.filter((row) => row.status === 200 && row.bars)], session);
   assert.equal(row.sha256, sha256);
   return row;
 });
@@ -494,52 +499,51 @@ const halfGuest = ETF_SYMBOLS.map((symbol) => ({
 }));
 const publicRawBars = 0,
   productionSettlements = 0;
-console.log(
-  JSON.stringify(
-    {
-      scope: "private-evaluation-of-samples",
-      asOfIndependentControls: completeControls ? earlyCheckedAt : asOf,
-      latestPreviewReceiptAt,
-      evaluationPreviewDays: previews.map((row) => row.session),
-      previewSourceSeals: previews.map((row) => row.sha256),
-      existingArchiveDays: archive.length,
-      first,
-      through,
-      ordinarySessions: days.length,
-      ordinaryFundSessions: days.length * ETF_SYMBOLS.length,
-      passes: report.symbols.reduce((n, f) => n + f.matched.length, 0),
-      exceptions,
-      alternateKibotGuestOverlap: {
-        tested: overlaps.length,
-        matches: overlaps.filter((r) => r.pass).length,
-        failures: overlaps.filter((r) => !r.pass),
-      },
-      signedControls: {
-        sessions: completeControls ? days.length : signedDays.length,
-        passes: signedReport.symbols.reduce((n, f) => n + f.matched.length, 0),
-        from: completeControls ? first : from,
-        through,
-        boundaries: signedReport.symbols.flatMap((f) =>
-          f.boundaries.map((boundary) => ({ symbol: f.symbol, ...boundary })),
-        ),
-        actionProofs,
-        ...(completeControls ? { earlierFundProofs: earlyProofs, previouslyDifferentWindows } : {}),
-      },
-      matchedAllFiveDates: days.filter((day) => report.symbols.every((row) => row.matched.includes(day))),
-      nativeHorizonFailure,
-      horizons,
-      tltExDate: { boundary, issuerAndPrimaryAction: true, cash: cash.amount, ...precise.bps },
-      qqq,
-      shortSession: {
-        day: short,
-        guest: halfGuest,
-        nasdaqExecutedCrosses: shortAuctions,
-        arcaClosingParticipant: arcaSummary,
-      },
-      publicRawBars,
-      productionSettlements,
-    },
-    null,
-    2,
-  ),
-);
+const result = {
+  scope: "private-evaluation-of-samples",
+  asOfIndependentControls: completeControls ? earlyCheckedAt : asOf,
+  latestPreviewReceiptAt,
+  evaluationPreviewDays: previews.map((row) => row.session),
+  previewSourceSeals: previews.map((row) => row.sha256),
+  existingArchiveDays: archive.length,
+  first,
+  through,
+  ordinarySessions: days.length,
+  ordinaryFundSessions: days.length * ETF_SYMBOLS.length,
+  passes: report.symbols.reduce((n, f) => n + f.matched.length, 0),
+  exceptions,
+  alternateKibotGuestOverlap: {
+    tested: overlaps.length,
+    matches: overlaps.filter((r) => r.pass).length,
+    failures: overlaps.filter((r) => !r.pass),
+  },
+  signedControls: {
+    sessions: completeControls ? days.length : signedDays.length,
+    passes: signedReport.symbols.reduce((n, f) => n + f.matched.length, 0),
+    from: completeControls ? first : from,
+    through,
+    boundaries: signedReport.symbols.flatMap((f) =>
+      f.boundaries.map((boundary) => ({ symbol: f.symbol, ...boundary })),
+    ),
+    actionProofs,
+    ...(completeControls ? { earlierFundProofs: earlyProofs, previouslyDifferentWindows } : {}),
+  },
+  matchedAllFiveDates: days.filter((day) => report.symbols.every((row) => row.matched.includes(day))),
+  nativeHorizonFailure,
+  horizons,
+  tltExDate: { boundary, issuerAndPrimaryAction: true, cash: cash.amount, ...precise.bps },
+  qqq,
+  shortSession: {
+    day: short,
+    guest: halfGuest,
+    nasdaqExecutedCrosses: shortAuctions,
+    arcaClosingParticipant: arcaSummary,
+  },
+  publicRawBars,
+  productionSettlements,
+};
+assert.equal(sha(JSON.stringify(result)), completeControls
+  ? "eb56cfe0d33efb7650f61f07f536f5aa49ff8af43c4412cb8c4f35d608428fe0"
+  : "d6d2025c0d4f36f83cd07923c410642abd5c6b0733bc0696115e0450f8d04ed4",
+  "The historical result differs from its independent saved replay");
+console.log(JSON.stringify(result, null, 2));

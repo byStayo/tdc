@@ -19,7 +19,8 @@ import {
   Layers3,
   X,
 } from "lucide-react";
-import { eventUpcoming } from "@/lib/consensus/time";
+import { earlyTradingRows, partialEarlyTrading } from "@/lib/consensus/early-trading-rows";
+import { eventUpcoming, newYorkDate } from "@/lib/consensus/time";
 import { BOC_SURVEY_ID } from "@/lib/consensus/boc-survey";
 import { BOC_DECISION_RESEARCH } from "@/lib/consensus/boc-decision-study";
 import { policyReadings } from "@/lib/consensus/policy";
@@ -586,6 +587,8 @@ function SourceDrawer({
     if (!family && dialog.current?.open) dialog.current?.close();
   }, [family]);
   const definition = FAMILIES.find((item) => item.id === family);
+  const tapeDate = newYorkDate(snapshot.cutoff);
+  const partial = family === "premarket" ? partialEarlyTrading(snapshot.signals, tapeDate, instrument) : null;
   return (
     <dialog
       ref={dialog}
@@ -613,8 +616,31 @@ function SourceDrawer({
         {definition?.detail}. Dates refer to the actual observation, not when
         you opened this page.
       </p>
-      {snapshot.signals.some(s => s.family === family && s.instruments.includes(instrument) &&
-        includesSentiSense(s.source)) && <SentiSenseNotice className={styles.panelSubtitle} />}
+      {(partial || snapshot.signals.some(s => s.family === family && s.instruments.includes(instrument) &&
+        includesSentiSense(s.source))) && <SentiSenseNotice className={styles.panelSubtitle} />}
+      {partial && (
+        <article className={styles.sourceItem}>
+          <div className={styles.cardTop}>
+            <h3>Individual ETF readings</h3>
+            <span className={styles.status}>
+              {partial.rows.some(r => effectiveStatus(r.row, now) === "stale") ? "As published" : "Partial"}
+            </span>
+          </div>
+          <EarlyTrading panel={partial} date={tapeDate} />
+          <p className={styles.finePrint}>{partial.rows[0].row.source.attribution}</p>
+          <details>
+            <summary>Sources and timing</summary>
+            <p>Observed {datedYear(tapeDate)}. Each fund uses its own first and last
+              reported five-minute intervals. Trading after 7 a.m. and the opening auction are excluded.</p>
+            <a href="https://sentisense.ai/docs/api/stocks/#get-chart" target="_blank" rel="noopener noreferrer">
+              SentiSense intraday charts <ExternalLink size={13} aria-hidden />
+            </a>
+            <a href="https://getmarkethistory.com/docs/bars/" target="_blank" rel="noopener noreferrer">
+              Previous closing price methodology <ExternalLink size={13} aria-hidden />
+            </a>
+          </details>
+        </article>
+      )}
       {snapshot.signals
         .filter(
           (signal) =>
@@ -648,7 +674,7 @@ function SourceDrawer({
               />
             )}
             {signal.id === "morning-tape-MARKET" ?
-              <EarlyTrading signals={snapshot.signals} date={signal.metrics[0].date} /> :
+              <EarlyTrading panel={earlyTradingRows(snapshot.signals, signal.metrics[0].date)} date={signal.metrics[0].date} /> :
              signal.futuresAccounts ? <FuturesPositions panel={signal.futuresAccounts} market={signal.title.split(" · ")[0]} /> :
              signal.managerFunds ? <ManagerPositions panel={signal.managerFunds} instrument={instrument} /> :
              signal.issuerMargin ? <EarningsMarginTable evidence={signal.issuerMargin} /> :
@@ -2777,6 +2803,7 @@ export default function MorningBoard({
                       .map((entry) => (
                         <button
                           key={entry.id}
+                          data-edition={entry.id}
                           aria-current={entry.id === snapshot.id ? "true" : undefined}
                           onClick={async () => {
                             if (await chooseIssue(entry.id)) setTab("morning");

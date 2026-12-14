@@ -11,7 +11,8 @@ import {dailyRuleBoard} from "../lib/consensus/daily-rule-board.ts";
 import {openingDelivery} from "../lib/consensus/opening-delivery.ts";
 import {inspectPendingRules} from "../lib/consensus/pending-rule-check.ts";
 import {privateCollectionStatus} from "../lib/consensus/private-collection-status.ts";
-import {renderOpeningDelivery,renderPendingRules,renderRuleProgress} from "../lib/consensus/private-study-board.ts";
+import {recentOpenings} from "../lib/consensus/opening-history.ts";
+import {renderOpeningHistory,renderOpeningDelivery,renderPendingRules,renderRuleProgress} from "../lib/consensus/private-study-board.ts";
 import {dailyRuleWindow, dailyPoint, dailyReleaseAfter, nextRuleTarget} from "../lib/consensus/daily-rule-features.ts";
 import {dailyRuleIds, dailyRules, dailyRuleHashes, ruleFunds, ruleInstrument, dailyTrialPolicy} from "../lib/consensus/daily-rule-protocol.ts";
 import {recordRuleDecision, registerDailyTrials, trialReviews} from "../lib/consensus/daily-rule-review.ts";
@@ -21,7 +22,7 @@ import {applyScoringPolicy, ENGINE_VERSION} from "../lib/consensus/engines/v2.ts
 import {exchangeCalendarVersion, exchangeSession} from "../lib/consensus/exchange-calendar.ts";
 import {digest, validateSnapshot} from "../lib/consensus/history.ts";
 import {MARKET_HISTORY_SOURCE} from "../lib/consensus/market-history-settlement.ts";
-import {COMPLETED_EVALUATIONS,PUBLIC_OUTCOME_INDEX} from "../lib/consensus/outcome-ledger.ts";
+import {COMPLETED_EVALUATIONS,EVALUATION_RELEASE_STATE,PUBLIC_OUTCOME_INDEX} from "../lib/consensus/outcome-ledger.ts";
 import {recordPreopenReceipt} from "../lib/consensus/preopen-receipt.ts";
 import {OUTCOME_PRICE_BASIS} from "../lib/consensus/price-basis.ts";
 import type {NewCoreSettlement} from "../lib/consensus/secondary-study.ts";
@@ -354,6 +355,26 @@ test("original CFTC publication through a witnessed opening and first TLT native
   assert.equal(await status(),"collecting_train");
   assert.deepEqual(await delivery(),{proof:"confirmed",step:"accepted",review:false});
   const settled=session+"T21:10:00.000Z";
+  const summary=await board();
+  await durableJSON(join(root,EVALUATION_RELEASE_STATE),{schemaVersion:1,status:"complete",
+    hashes:{[PUBLIC_OUTCOME_INDEX]:digest([outcome])}});
+  const closed=await recentOpenings(root,summary);
+  assert.ok(closed!=="review" && closed[0]?.proof==="confirmed");
+  assert.deepEqual(closed[0].entries,[{family:"institutions",scope:"TLT",fund:"TLT",status:"admitted"}]);
+  assert.deepEqual(closed[0].funds[4],{fund:"TLT",settled:true,enrolled:1,settling:0,admitted:1});
+  assert.doesNotMatch(renderOpeningHistory(closed),/private-labels|direction|labelCommitment|020601F|eventSha/);
+  // A new issue after the bell must keep the original admission visible.
+  const laterAt=session+"T21:04:00.000Z",laterId=laterAt.replace(/[:.]/g,"-");
+  await writeIndex([header,{...header,id:laterId,issuedAt:laterAt}]);
+  assert.deepEqual(await recentOpenings(root,{...summary,edition:laterId,enrolled:0}),closed);
+  await writeIndex([header]);
+  const problem=await recentOpenings(root,{...summary,enrolled:0});
+  assert.ok(problem!=="review" && problem[0].proof==="review");
+  await durableJSON(join(root,PUBLIC_OUTCOME_INDEX),[]);
+  await assert.rejects(recentOpenings(root,summary),/Recheck/);
+  await durableJSON(join(root,PUBLIC_OUTCOME_INDEX),[outcome]);
+  await rm(join(root,EVALUATION_RELEASE_STATE));
+  assert.equal(reads,1,"the history check never asks for a label");
   assert.equal((await inspect(settled))?.rows[0].step,"admission","a recorded identity alone cannot prove study admission");
   await durableJSON(join(root,PUBLIC_OUTCOME_INDEX),[outcome,outcome]);
   assert.equal((await inspect(settled))?.rows[0].step,"check");

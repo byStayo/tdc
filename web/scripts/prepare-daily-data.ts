@@ -31,6 +31,7 @@ import { collectWholesale } from "../lib/consensus/wholesale-source.ts";
 import { collectEtfEvidence } from "../lib/consensus/etf-evidence-source.ts";
 import { prepareIssuerAnalysis } from "../lib/consensus/holding-target-source.ts";
 import { collectInternationalFunds } from "../lib/consensus/international-equity-source.ts";
+import { checkTradingCommodity } from "../lib/consensus/trading-commodity.ts";
 import { collectSessionMonitor } from "../lib/consensus/session-monitor.ts";
 import { prepareKibotPrimary } from "../lib/consensus/kibot-eod-primary.ts";
 import { prepareFirstRateRanges } from "../lib/consensus/firstrate-ranges.ts";
@@ -170,6 +171,12 @@ try {
         { live: mode.freePriceAccount, dailyCutoff: sessionMonitor.checkedAt, signal: AbortSignal.timeout(55_000) }))
       .catch(() => ({ status: "listing_comparison_unavailable" }))
     : { status: "regular_daily_unavailable" };
+  // Seven public pages at most, read serially once per prior trading day.
+  // Compare in private even if a Nasdaq closing cross is still pending.
+  const tradingCommodity = lastComplete && sessionMonitor.funds.every(f => f.regular?.session === lastComplete)
+    ? await checkTradingCommodity(PROJECT_ROOT, true).then(report => ({ status:"checked", ...report }))
+        .catch(() => ({ status:"source_check_unavailable" }))
+    : { status:"regular_daily_unavailable" };
   // Reuse the Friday listing check. Only a midweek, completed session
   // can initiate the bounded follow-up and it must leave the free reserve.
   const tltAuctionTrend = lastComplete && sessionMonitor.funds.every(f => f.regular?.session === lastComplete)
@@ -279,6 +286,7 @@ try {
     dealerOutlook,
     wholesaleMarketOrders,
     listingComparison,
+    tradingCommodity,
     tltAuctionTrend,
     tltPremarket,
     tltCoreRange,

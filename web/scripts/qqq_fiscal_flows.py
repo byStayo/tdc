@@ -116,13 +116,13 @@ def first_half_rows(reader=None):
     return rows
 
 
-def review(collect=False):
+def review(collect=False, *, assets=False):
     folder = SOURCE["ROOT"]
     if collect:
         sec.private_dir(folder)
     require(folder.is_dir() and not folder.is_symlink() and folder.stat().st_uid == os.getuid()
             and not folder.stat().st_mode & 0o077)
-    docs = {}
+    docs, statements = {}, {}
     reader = sec.SecReader()
     for prefix, annual in [("qqq-march-balance", False), ("qqq-september-balance", True)]:
         originals = []
@@ -134,10 +134,20 @@ def review(collect=False):
                              (lambda: reader.get(url, size)) if collect else None))
         stamp = SOURCE["identity"](originals[0], "QQQ", accession, "N-CSR" if annual else "N-CSRS", file)
         require(stamp["periodEnd"] == ("2026-09-30" if annual else "2026-03-31"))
+        statements[annual] = originals[1]
         docs[annual] = statement(originals[1], annual)
     rows = [sec.read_receipt(sec.ROOT / "QQQ" / entry[2], "QQQ") for entry in QUARTERS]
     result = compare(docs[False], docs[True], rows)
-    control = fiscal_control(docs[False], first_half_rows(reader if collect else None), rows)
+    earlier = first_half_rows(reader if collect else None)
+    control = fiscal_control(docs[False], earlier, rows)
+    if assets:
+        from qqq_fiscal_basis import reconcile
+        from sec_authorized_participants import read_pair
+        sources = [read_pair(k) for k in ("qqq-nport-december", "qqq-nport-march")]
+        for row in rows:
+            path = sec.ROOT / "QQQ" / row["accession"]
+            sources.append((sec.protected(path / "index.html", 175000), sec.protected(path / "filing.xml", 8_000_000)))
+        result["assets"] = reconcile(sec, SOURCE, statements, earlier + rows, sources, reader if collect else None)
     result["firstHalf"] = control
     if control["status"] == "disagreement":
         result["status"] = "disagreement"
@@ -176,8 +186,8 @@ def board_evidence():
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] not in ([], ["--collect"], ["--board"]):
-        sys.exit("Expected the offline review, --board or --collect")
+    if sys.argv[1:] not in ([], ["--collect"], ["--board"], ["--assets"], ["--assets", "--collect"]):
+        sys.exit("Expected the offline review, --board, --assets or an optional --collect")
     os.umask(0o077)
-    result = board_evidence() if sys.argv[1:] == ["--board"] else review(sys.argv[1:] == ["--collect"])
+    result = board_evidence() if sys.argv[1:] == ["--board"] else review("--collect" in sys.argv, assets="--assets" in sys.argv)
     print(json.dumps(result, sort_keys=True))

@@ -2,6 +2,22 @@
 
 ## December 14 checks
 
+### Daily prices and one-minute files for all five ETFs
+
+[Trading-Commodity Guide](https://trading-commodity.com/download/tlt/) delivered every requested table and minute file for SPY, QQQ, IWM, DIA and TLT. The [terms](https://trading-commodity.com/terms/) permit internal analysis and attributed results but preserve third-party rights. The [source policy](https://trading-commodity.com/editorial-policy/) does not name the supplier or resolve the daily opening convention. The [private comparison](TRADING_COMMODITY_REVIEW.md) checks this source automatically during morning preparation.
+
+Every one of 75 daily closes matched the listing checks. All 95 first and last regular-minute pairs matched Market History. The vendor’s two products represent different observations. Only 43 of 75 daily opens matched the first regular minute and only five of the 75 daily closes matched the last. The price contract, evidence requirements and private model gates are unchanged.
+
+All five [daily CSVs](TRADING_COMMODITY_REVIEW.md#five-full-daily-downloads) were also checked at full precision. Trading-Commodity agreed with Plover and SentiSense on 138 of 140 opens, all closes and all directions. The other raw and split controls still disagree on five daily comparisons. A separate [matched model replay](TRADING_COMMODITY_REVIEW.md#how-prices-affect-the-15-input-historical-experiment) used only the previously studied 2024 training dates. The new source changed 41 of 500 combined predictions without clearing a new input.
+
+### Five-fund pricing and source ownership
+
+The [MarketParquet sample comparison](MARKETPARQUET_SAMPLE_REPLAY.md) now replays 100 fund-days against both independently decoded histories. Two disagree. The [free tier](https://marketparquet.com/guides/free-historical-stock-data) offers about a year of daily files to a registered user. The [terms](https://marketparquet.com/terms) forbid substituting a site scrape for a purchase. Only the [archive licence](https://marketparquet.com/license) qualifies for the production evaluation path.
+
+The [tech-prices repository](https://github.com/feelfreeze-png/tech-prices) offered CSV files for all five ETFs with open, high, low, close, adjusted close and volume, last updated on December 12. It republishes Yahoo records. Neither the repository nor the [Yahoo data notice](https://help.yahoo.com/kb/account/SLN2310.html) supplies a right to operate this public service. [TreyThomasCodes](https://github.com/TreyThomasCodes/market-data) relies on Alpaca and ThetaData. An open-source downloader cannot grant a licence for the upstream records.
+
+[QUODD](https://www.quodd.com/extended-hours-trade-conditions) documents the official opening condition. Its [snapshot](https://developer.quodd.com/docs/rest-api/get-snap/) gives the first eligible open without the separate proof of an auction match and subsequent corrections. [IBKR historical ticks](https://www.interactivebrokers.com/docs/tws-api/doc/md/historical-ticks) do not establish the complete linkage between corrections and the original auction execution. [Alphanume](https://www.alphanume.com/pricing) lists higher-volume services, with enterprise rights separately negotiated. Its [dividend study](https://www.alphanume.com/dividend-capture) measures ex-date behaviour and cannot verify which trade set an ETF opening price.
+
 ### TLT cash across the early close
 
 The [iShares distribution table](https://www.ishares.com/us/products/239454/ishares-20-year-treasury-bond-etf) lists December 1 as the ex-date and record date, with US payment on December 4. A separate [depository announcement at General Invest](https://generalinvest.ru/docs/corp_actions/I04C8748.htm), message 134053273 for US4642874329, independently matched all six decimal places of the gross USD amount. It describes a preliminary notification. [Caja de Valores](https://contenidos.sba.com.ar/CAJVAL/vistas/Comunicados/ListadoComunicadosInstitucional.aspx?c=2) bulletin 12997, page 2, records a December 7 local settlement for that US security. Its seven-place USD amount equals 70% of gross using exact decimal arithmetic. Only the first notice states a withholding rate. Reuse for repeated collection and retained model inputs is unconfirmed. Neither document enters the price ledger.

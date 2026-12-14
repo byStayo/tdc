@@ -1,3 +1,4 @@
+import { newsletterSources as starterFeeds } from "../lib/newsletter-sources.ts";
 import { createHmac, randomBytes } from "node:crypto";
 import { constants } from "node:fs";
 import { open } from "node:fs/promises";
@@ -19,14 +20,7 @@ import { acquirePublicationLock, finishPublicationLock } from "../lib/publicatio
 import { durableJSON } from "../lib/publication-storage.ts";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
-const starterFeeds = [
-  ["TKer", "www.tker.co"],
-  ["Apricitas Economics", "www.apricitas.io"],
-  ["RiskReversal Recap", "riskreversal.substack.com"],
-  ["Lance Roberts", "lanceroberts.substack.com"],
-  ["Au79 Macro", "martyau79.substack.com"],
-  ["Open Outcry Trade", "openoutcrytrade.substack.com"],
-] as const;
+
 const dayMs = 86_400_000;
 export const xSearchQueries = {
   SPY: '($SPY OR $SPX OR "S&P 500")',

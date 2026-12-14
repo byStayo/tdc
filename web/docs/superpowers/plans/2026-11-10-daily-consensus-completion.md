@@ -1,5 +1,12 @@
 # The Daily Consensus completion plan
 
+### December 14 at 11:40 a.m. New York
+
+- [x] Reconcile five full daily and five minute files, including early-close boundaries and cash. [Results](../../TRADING_COMMODITY_REVIEW.md) separate the numerical, exchange and rights checks.
+- [x] Independently recompute the training comparison using 15 real inputs and changed daily prices. Check 500 later outcomes, 78 screens, and 234 adjusted bounds. Show all five funds in the owner board. Zero screen passes.
+- [x] Get an owner-only sample with ten or more qualifying Stocktwits authors for every fund. Keep the arrival times, tag availability and 24-hour expiry separate from a forecast. Confirm a complete sample survives failure of a later visit.
+- [ ] Obtain the missing listing and correction records under permitted terms, check Monday outcomes when available and keep measuring the eligible rules. Three missing analyst readings and the independent social benchmark still need evidence.
+
 ### December 14 at 8:27 a.m. New York
 
 - [x] Replace the rejected collections with a reviewed draft, verify the six reports separately and ship [edition 67](https://thedailyconsensus.com/consensus/2026-12-14T13-27-52-107Z.json). Reconcile the public archive and keep earlier editions intact.

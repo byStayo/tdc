@@ -17,7 +17,7 @@ const pending=(error:unknown)=>(error as NodeJS.ErrnoException)?.code==="ENOENT"
 
 // A previous deployment can have a genuine evening receipt and still need
 // a morning check. Only the existing replay verifier can establish the latter.
-async function published(root:string,edition:string,session:string,asOf:string):Promise<Receipt>{
+export async function publishedOpening(root:string,edition:string,session:string,asOf:string):Promise<Receipt>{
   try{
     try{await lstat(join(root,".consensus/private-preopen",session,edition+".json"));}
     catch(error){if(pending(error))return {proof:"missing",observedAt:null};throw error;}
@@ -81,7 +81,7 @@ export async function openingDelivery(root:string,snapshot:Snapshot,target:strin
   if(!clock || nextRuleTarget(snapshot.issuedAt)!==target || asOf>new Date().toISOString() || !/^\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z$/.test(snapshot.id) ||
      new Date(asOf).toISOString()!==asOf || snapshot.issuedAt>asOf)throw Error("Invalid opening inspection");
   const timing:Timing=newYorkDate(asOf)<target?"before":asOf<clock.openAt?"morning":asOf<clock.closeAt?"trading":"closed";
-  const receipt=await published(root,snapshot.id,target,asOf);
+  const receipt=await publishedOpening(root,snapshot.id,target,asOf);
   const settled=timing==="closed"?await settledFunds(root,snapshot):null;
   const rows=groups.flatMap(g=>g.checks.flatMap(c=>{
     // Registration is independent of today's feed availability. A lost

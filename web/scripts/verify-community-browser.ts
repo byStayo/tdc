@@ -75,6 +75,7 @@ async function exercise(page: Page) {
     assert.equal(await frame.evaluate(el => (el as HTMLIFrameElement).contentDocument === null), true);
     assert.equal(child.url(), endpoint + "/widgets/sentiment?" + hostedQuery({ fund, channel, theme }));
     // Only verify the outer layout and network deliveries. Leave source content inside the widget.
+    const close = region.getByRole("button", { name: "Close view" });
     for (const width of [320, 390, 881, 1280]) {
       await page.setViewportSize({ width, height: 905 });
       await frame.scrollIntoViewIfNeeded();
@@ -83,19 +84,31 @@ async function exercise(page: Page) {
         return height > 200 && document.body.scrollWidth <= innerWidth && Math.abs(innerHeight - height) < 2;
       }, null, { timeout: 20000, polling: 150 });
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      const box = await close.boundingBox(), embed = await frame.boundingBox();
+      assert(box && embed && box.height >= 44 && box.x >= 0 && box.x + box.width <= width);
+      assert(box.y + box.height <= embed.y, "The exit control must stay above the changing content");
     }
     assert.deepEqual(types.slice(count * 2), ["script", "fetch"]);
     assert.deepEqual(deliveries.slice(count * 2), [200, 200]);
     assert.equal(referrers, 0);
-    // The final iframe height can move the close button while Chromium
-    // resizes. Re-center it after layout and require a genuine pointer hit.
-    const close = region.getByRole("button", { name: "Close view" });
+    // A compositor can still target the former iframe rectangle after a
+    // resize even once elementFromPoint sees the new layout. Wait for a real
+    // hover on the exit control before dispatching exactly one native click.
     await close.evaluate(button => button.scrollIntoView({ block: "center", behavior: "instant" }));
-    await page.waitForFunction(button => {
-      const box = button.getBoundingClientRect();
-      const target = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
-      return target && button.contains(target);
-    }, await close.elementHandle());
+    const end = Date.now() + 20000;
+    while (true) {
+      await close.hover();
+      const ready = await close.evaluate(async button => {
+        const before = button.getBoundingClientRect();
+        await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+        const box = button.getBoundingClientRect();
+        const target = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+        return before.x === box.x && before.y === box.y && button.matches(":hover") && button.contains(target);
+      });
+      if (ready) break;
+      assert(Date.now() < end, "The pointer did not reach the exit control after resizing");
+      await page.mouse.move(2, 2);
+    }
     await close.click();
     await frame.waitFor({ state: "detached" });
     assert(await btn.evaluate(el => el === document.activeElement));
