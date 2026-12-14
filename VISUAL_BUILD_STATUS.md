@@ -1,5 +1,13 @@
 # Visual Daily Consensus — active build
 
+## December 14, 2:21 p.m. New York · Reader redesign
+
+[Today](https://thedailyconsensus.com/) leads with the most recent published close. The comparison covers 1, 5 and 20 trading days with no substitute values for older editions. Choose a fund for its outlook and report. The signal list shows voting groups first and links directly to their sources.
+
+[Research Desk](https://thedailyconsensus.com/research-desk) puts the market brief and five ETF reports in one switcher. The Treasury chart accepts touch and keyboard input. Search and Saved are available across the publication. Report bookmarks open the latest report and [archive](https://thedailyconsensus.com/research) bookmarks keep the article address. Reading lists and watchlists are browser-local.
+
+Website release `1515caa889bf40eb86a35c8c87b32f3cd8176a80` · Vercel `dpl_D6RsAHrLXc9fvDJ2QXTmpYGGUf2E`. The build passed TypeScript and verified all 67 editions, 218 signals and 615 outcomes. The 6 reports, 18 views and 5 public files matched. Live checks covered 67 canonical pages, all 58 article addresses, 41 redirects and 68 distinct share images. Both reader releases retained edition `2026-12-14T13-27-52-107Z`. New publisher research remains separate from the website deployment.
+
 ## December 14, 11:41 a.m. New York · Owner comparison
 
 The [private source test](web/.consensus/private-research/study-progress.html#price-sensitivity) shows the two matched 15-input runs, endpoint agreement, gain for each input and controls by ETF. Both color preferences and 11 widths passed across 11 board sections or scoped views. Six fund tabs and their details worked by keyboard. The owner file made no network requests. These results stay private.
