@@ -3,6 +3,7 @@ import { RANGE_POLICY, sessionRangeSource, visibleSessionRanges } from "@/lib/co
 import PublicationFooter from "@/components/PublicationFooter";
 import { isCftcPosition } from "@/lib/consensus/cftc-provenance";
 
+import { useSearchParams } from "next/navigation";
 import { unpackEdition, type DisplayEdition } from "@/lib/edition-display";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -38,7 +39,6 @@ import type {
   Catalyst,
   Family,
   HistoryEntry,
-  Horizon,
   Instrument,
   Point,
   Signal,
@@ -1579,12 +1579,20 @@ export default function MorningBoard({
   communityEnabled?: boolean;
 }) {
   const initial = useMemo(() => unpackEdition(packed), [packed]);
-  const [snapshot, setSnapshot] = useState(initial),
-    [instrument, setInstrument] = useState<Instrument>("MARKET"),
-    [horizon, setHorizon] = useState<Horizon>("daily");
-  const [family, setFamily] = useState<Family | null>(null),
-    [tab, setTab] = useState<"morning" | "signals" | "history">("morning"),
-    [theme, setTheme] = useState<"dark" | "light">("dark");
+  const [snapshot, setSnapshot] = useState(initial);
+  const [family, setFamily] = useState<Family | null>(null);
+  const [theme, setTheme] = useState<"dark" | "light">("dark");
+  const query = useSearchParams();
+  const instrument = INSTRUMENTS.find(value => value === query.get("scope")) ?? "MARKET";
+  const horizon = HORIZONS.find(value => value === query.get("horizon")) ?? "daily";
+  const tab = (["morning", "signals", "history"] as const).find(value => value === query.get("view")) ?? "morning";
+  function selectView(key: "scope" | "horizon" | "view", value: string) {
+    const url = new URL(window.location.href);
+    if (value === { scope: "MARKET", horizon: "daily", view: "morning" }[key]) url.searchParams.delete(key);
+    else url.searchParams.set(key, value);
+    window.history.replaceState(null, "", url);
+  }
+  const setTab = (view: typeof tab) => selectView("view", view);
   const [now, setNow] = useState(initial.issuedAt),
     [historyError, setHistoryError] = useState(""),
     [loading, setLoading] = useState(false);
@@ -1979,7 +1987,7 @@ export default function MorningBoard({
               <button
                 key={symbol}
                 aria-pressed={instrument === symbol}
-                onClick={() => setInstrument(symbol)}
+                onClick={() => selectView("scope", symbol)}
               >
                 {symbol === "MARKET" ? <Globe2 size={14} /> : null}
                 {symbol === "MARKET" ? "All markets" : symbol}
@@ -1995,7 +2003,7 @@ export default function MorningBoard({
               <button
                 key={value}
                 aria-pressed={horizon === value}
-                onClick={() => setHorizon(value)}
+                onClick={() => selectView("horizon", value)}
               >
                 {value}
               </button>

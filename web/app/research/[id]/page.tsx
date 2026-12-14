@@ -32,13 +32,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const title = archiveDisplayTitle(article);
   const description = `From the archive, ${archiveDate(article.publishedAt)}. ${article.excerpt}`;
   const metadata = pageMetadata(archivePath(originalArticle(article).id), title, description);
-  const image = safeArchiveMediaUrl(firstFigure(article.blocks) ?? "");
   return {
     ...metadata,
     authors: [{ name: article.author }],
     openGraph: {
       ...metadata.openGraph, type: "article", publishedTime: article.publishedAt,
-      authors: [article.author], ...(image?.startsWith("/") && { images: [siteUrl + image] }),
+      authors: [article.author],
     },
   };
 }
@@ -72,13 +71,17 @@ function firstFigure(blocks: ArchiveBlock[]): string | undefined {
   }
 }
 
-function ArticleBlocks({ blocks, eagerImage }: { blocks: ArchiveBlock[]; eagerImage?: string }) {
+function headingText(nodes: ArchiveInline[]): string {
+  return nodes.map(node => node.type === "text" ? node.text : node.type === "break" ? " " : headingText(node.children)).join("");
+}
+
+function ArticleBlocks({ blocks, eagerImage, main = false }: { blocks: ArchiveBlock[]; eagerImage?: string; main?: boolean }) {
   return blocks.map((block, index) => {
     switch (block.type) {
       case 'paragraph': return <p key={index}><InlineContent nodes={block.children} /></p>;
       case 'heading': {
         const Heading = `h${block.level}` as 'h2' | 'h3' | 'h4';
-        return <Heading key={index}><InlineContent nodes={block.children} /></Heading>;
+        return <Heading key={index} id={main ? "section-" + index : undefined}><InlineContent nodes={block.children} /></Heading>;
       }
       case 'rule': return <hr key={index} />;
       case 'quote': return <blockquote key={index}><ArticleBlocks blocks={block.blocks} eagerImage={eagerImage} /></blockquote>;
@@ -114,6 +117,11 @@ export default async function ArchiveArticlePage({ params }: Props) {
   const article = archiveArticle(id);
   if (!article) notFound();
   const related = relatedArchiveArticles(article);
+  const headings = article.blocks.flatMap((block, index) => {
+    if (block.type !== "heading") return [];
+    const label = headingText(block.children).trim();
+    return label ? [{ label, index }] : [];
+  });
 
   const image = safeArchiveMediaUrl(firstFigure(article.blocks) ?? "");
   return <div className={styles.page}>
@@ -123,7 +131,7 @@ export default async function ArchiveArticlePage({ params }: Props) {
       datePublished: article.publishedAt,
       author: { "@type": article.author === "The Daily Consensus" ? "Organization" : "Person", name: article.author },
       publisher: { "@type": "Organization", name: "The Daily Consensus", url: siteUrl },
-      ...(image?.startsWith("/") && { image: siteUrl + image }),
+      image: image?.startsWith("/") ? siteUrl + image : siteUrl + "/share/" + originalArticle(article).id,
     }} />
     <a href="#article" className="skip-link">Skip to article</a>
     <PublicationHeader active="archive" />
@@ -139,7 +147,15 @@ export default async function ArchiveArticlePage({ params }: Props) {
           <strong>Published {archiveDate(article.publishedAt)}</strong>
           <p>This article is preserved from the original Daily Consensus archive. Prices, events, opinions, and forecasts reflect that date. It has not been updated or verified against later outcomes and is not current investment guidance.</p>
         </aside>
-        <div className={styles.body}><ArticleBlocks blocks={article.blocks} eagerImage={firstFigure(article.blocks)} /></div>
+        {headings.length > 2 && <details className={styles.chapters}>
+          <summary>In this article <span>{headings.length} sections</span></summary>
+          <nav aria-label="Article sections">
+            {headings.map(({label, index}) => <a key={index} href={"#section-" + index}>{label}</a>)}
+          </nav>
+        </details>}
+        <div className={styles.body}><ArticleBlocks blocks={article.blocks} main
+          eagerImage={firstFigure(article.blocks.slice(0, 3))} /></div>
+        <a href="#article" className={styles.returnLink}>Back to the headline ↑</a>
         <footer className={styles.articleFooter}>
           {archiveDisplayTitle(article) !== article.title && <details className={styles.originalTitle}><summary>Original archive title</summary><p>The displayed headline omits a leading sentence fragment from the recovered title. Original title: {article.title}</p></details>}
           <p>Originally published on {article.publisher}. Article text, attribution, and original figures have been preserved with their source links; subscription widgets have been removed.</p>
@@ -148,7 +164,7 @@ export default async function ArchiveArticlePage({ params }: Props) {
       </article>
       <section className={styles.related} aria-labelledby="more-archive">
         <div className={styles.relatedHeading}><h2 id="more-archive">More from the archive</h2><Link href="/research">All {archiveGroups.length} articles <ChevronRight size={15} aria-hidden="true" /></Link></div>
-        <div className={styles.relatedGrid}>{related.map((item) => <Link href={archivePath(item.id)} key={item.id} className={styles.relatedCard}>
+        <div className={styles.relatedGrid}>{related.map((item) => <Link prefetch={false} href={archivePath(item.id)} key={item.id} className={styles.relatedCard}>
           <time dateTime={item.publishedAt}>{archiveDate(item.publishedAt)}</time>
           <h3>{archiveDisplayTitle(item)}</h3>
           <span>Read archived article <ChevronRight size={15} aria-hidden="true" /></span>

@@ -42,5 +42,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: "/((?!api(?:/|$)|widgets(?:/|$)|_next/|consensus/|reports/|media/|favicon.ico|robots.txt|sitemap.xml).*)",
+  matcher: "/((?!api(?:/|$)|widgets(?:/|$)|share/|_next/|consensus/|reports/|media/|favicon.ico|robots.txt|sitemap.xml).*)",
 };

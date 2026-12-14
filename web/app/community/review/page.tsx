@@ -16,15 +16,15 @@ export default function CommunityReview(){
     <a href="#permission" className={layout.skip}>Skip to contribution</a>
     <PublicationHeader active="community" />
     <main id="permission" className={s.main}>
-      <Link className={s.back} href="/roadmap"><ArrowLeft size={15}/> Product roadmap</Link>
+      <Link className={s.back} href="/community"><ArrowLeft size={15}/> Market conversation</Link>
       <header>
         <div className={s.tag}>Community research</div>
         <h1>Help us read market language</h1>
-        <p>Did our software read your outlook correctly? Independent reviewers can help us check.
-          You can volunteer one public Bluesky post for a private comparison.</p>
+        <p>Volunteer one public Bluesky post to help an independent reviewer check how our software understood your outlook.</p>
+        <a className={s.explain} href="#post-privacy">How your post is used ↓</a>
       </header>
       <PermissionForm/>
-      <aside className={s.privacy}>
+      <aside className={s.privacy} id="post-privacy">
         <h2>What happens to your post</h2>
         <p>We check the original post, the reply and the account before review and again before scoring.
           The reviewer sees the words without your profile or the software’s answer. The wording itself may identify you.</p>

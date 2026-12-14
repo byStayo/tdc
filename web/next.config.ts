@@ -5,6 +5,7 @@ const config: NextConfig = {
   outputFileTracingRoot: process.cwd(),
   outputFileTracingIncludes: {
     '/': ['./lib/consensus/current.json'],
+    '/methodology': ['./lib/consensus/current.json'],
     '/research-desk': ['./lib/consensus/current.json'],
     '/roadmap': ['./public/research/roadmap.json'],
     '/api/consensus': ['./lib/consensus/current.json'],

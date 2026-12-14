@@ -59,3 +59,19 @@ test("repeated WordPress entries keep every URL and share the earliest identical
   const article = all[0];
   assert.equal(archiveEditions([article, { ...article, author: "Other" }, { ...article, blocks: [] }]).length, 3);
 });
+
+test("social previews are tied to a publication and ignore custom text", async () => {
+  const { shareKey, publicationCard } = await import("../lib/share.ts");
+  assert.equal(shareKey("/"), "morning");
+  assert.equal(shareKey("/research-desk?section=watchlist"), "research-desk");
+  assert.equal(shareKey("/research/wordpress-483"), "wordpress-483");
+  const reports = INSTRUMENT_REPORTS.map(({ symbol }) => {
+    const key = shareKey(deskUrl("reports", symbol));
+    assert.equal(key, symbol);
+    return publicationCard(key)?.title;
+  });
+  assert.ok(reports.every(Boolean));
+  assert.equal(new Set(reports).size, reports.length);
+  assert.equal(shareKey("/research-desk?report=UNKNOWN"), "research-desk");
+  assert.equal(publicationCard("custom"), null);
+});

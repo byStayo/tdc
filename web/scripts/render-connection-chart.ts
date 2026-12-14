@@ -146,7 +146,7 @@ meter{height:1rem;width:4.5rem;accent-color:var(--accent)}.history{margin-top:1r
 ul{padding-inline-start:1.4rem}.providers{list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(19rem,100%),1fr));gap:.6rem 1rem;padding:0}
 .providers details{border:1px solid var(--line);padding:0 .7rem}.providers ul{margin:0 0 1rem}
 .voting{color:var(--accent);font-weight:650}
-@media(max-width:42rem){.view table thead,section#signals thead,section#product thead,section#family-status thead{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+@media(max-width:42rem){.mast a:first-child{flex-basis:100%}.mast{gap:0 1.2rem}.view table thead,section#signals thead,section#product thead,section#family-status thead{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
 tbody,tr,td,tbody th{display:block}tr{border-bottom:1px solid var(--line);padding:.6rem 0}
 tbody th,td{border:0;padding:.15rem 0}td:before{content:attr(data-label) " ";color:var(--muted);font-size:.85rem}
 .body{padding-left:.3rem}summary span{display:block;margin-left:1rem}}
@@ -243,6 +243,8 @@ export function renderConnectionChart(edition: HistoryEntry, snapshot: Snapshot,
   return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
     '<meta name="description" content="Trace the published market outlook to each source, measurement and family vote, with dates and data availability.">' +
     (product ? '<link rel="canonical" href="https://thedailyconsensus.com/research/connections.html">' : '<meta name="robots" content="noindex">') +
+    (product ? '<meta property="og:title" content="Connection report · The Daily Consensus"><meta property="og:url" content="https://thedailyconsensus.com/research/connections.html"><meta property="og:image" content="https://thedailyconsensus.com/share/connections"><meta property="og:type" content="website"><meta property="og:description" content="Follow the source, date and family vote for each published signal.">' +
+      '<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Connection report · The Daily Consensus"><meta name="twitter:image" content="https://thedailyconsensus.com/share/connections">' : '') +
     '<title>Connection report · The Daily Consensus</title><style>' + styles + '</style></head><body><header>' +
     '<nav class="mast" aria-label="Publication"><a href="/">The Daily Consensus</a><a href="/research-desk">Research desk</a><a href="/roadmap">Roadmap</a></nav>' +
     '<h1>' + voteCount(market) + ' of ' + market.families.length + ' families vote on the daily market outlook</h1>' +

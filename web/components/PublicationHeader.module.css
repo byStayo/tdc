@@ -4,11 +4,11 @@
   padding: 15px var(--page-gutter);
   display: flex;
   align-items: center;
-  gap: clamp(26px,4vw,58px);
+  gap: clamp(18px,2.6vw,36px);
   border-bottom: 1px solid var(--border);
 }
-.navigation { display: flex; align-items: center; gap: clamp(20px,2.5vw,36px); margin-left: auto; }
-.navigation a {
+.navigation { display: flex; align-items: center; gap: clamp(18px,2.6vw,36px); margin-left: auto; }
+.navigation a, .community {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -19,8 +19,8 @@
   white-space: nowrap;
   position: relative;
 }
-.navigation a:hover, .navigation a[aria-current] { color: var(--accent); }
-.navigation a[aria-current]::after {
+.navigation a:hover, .navigation a[aria-current], .community:hover, .community[aria-current] { color: var(--accent); }
+.navigation a[aria-current]::after, .community[aria-current]::after {
   content: "";
   position: absolute;
   inset: auto 0 -16px;
@@ -39,12 +39,14 @@
 }
 .themeButton:hover { background: var(--panel-hover); color: var(--text); }
 .short { display: none; }
-@media (max-width: 930px) {
-  .header { display: grid; grid-template-columns: 1fr 44px; gap: 3px 16px; padding-block: 9px 0; }
+@media (max-width: 1024px) {
+  .header { display: grid; grid-template-columns: 1fr auto 44px; gap: 3px clamp(8px,3vw,20px); padding-block: 9px 0; }
   .navigation { grid-column: 1 / -1; grid-row: 2; margin: 0; justify-content: space-between; gap: 8px; }
   .navigation a { font-size: 14px; min-height: 46px; }
   .navigation a[aria-current]::after { bottom: -1px; }
-  .themeButton { grid-column: 2; grid-row: 1; }
+  .community { grid-column: 2; grid-row: 1; font-size: clamp(12px,3.3vw,14px); }
+  .community[aria-current]::after { bottom: 0; height: 2px; }
+  .themeButton { grid-column: 3; grid-row: 1; }
 }
 @media (max-width: 560px) {
   .full { display: none; }
@@ -54,4 +56,10 @@
 }
 @media (max-width: 315px) {
   .navigation { flex-wrap: wrap; gap: 0 8px; }
+}
+
+@media(max-width: 315px) {
+  .header { grid-template-columns: 1fr 44px; }
+  .themeButton { grid-column: 2; }
+  .community { grid-row: 3; grid-column: 1/-1; }
 }

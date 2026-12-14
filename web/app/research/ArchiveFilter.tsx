@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Search } from "lucide-react";
 import styles from "./archive.module.css";
 
@@ -12,6 +12,7 @@ type Entry = {
 };
 
 export default function ArchiveFilter({ articles }: { articles: Entry[] }) {
+  const field = useRef<HTMLInputElement>(null);
   const [ready, setReady] = useState(false);
   const [query, setQuery] = useState("");
   useEffect(() => { setReady(true); }, []);
@@ -23,19 +24,22 @@ export default function ArchiveFilter({ articles }: { articles: Entry[] }) {
   }));
   const label = (n: number) => n === 1 ? "1 article" : n + " articles";
 
-  return <>
+  return <div className={styles.library}>
+    <aside className={styles.finder} aria-label="Archive controls">
     <div className={styles.tools}>
       <label className={styles.filter} style={{ visibility: ready ? "visible" : "hidden" }}>
         <Search size={18} aria-hidden="true" />
-        <input type="search" aria-label="Search the archive" value={query}
+        <input ref={field} type="search" aria-label="Search the archive" value={query}
           onChange={event => setQuery(event.target.value)} placeholder="Search titles, topics or authors" />
       </label>
-      {needle && <button className={styles.clear} onClick={() => setQuery("")}>Clear search</button>}
+      {needle && <button className={styles.clear} onClick={() => { setQuery(""); field.current?.focus(); }}>Clear search</button>}
       <span role="status">{needle && (matches.length ? label(matches.length) : "No matches. Try another word or clear the search.")}</span>
     </div>
     {!!groups.length && <nav className={styles.yearNav} aria-label="Browse archive by year">
       {groups.map(({ year, entries }) => <a key={year} href={`#year-${year}`}>{year}<span>{label(entries.length)}</span></a>)}
     </nav>}
+    </aside>
+    <div className={styles.entries}>
     {groups.map(({ year, entries }) => <section key={year} id={`year-${year}`} className={styles.yearSection} aria-labelledby={`heading-${year}`}>
       <div className={styles.yearHeading}><h2 id={`heading-${year}`}>{year}</h2><span>{label(entries.length)}</span></div>
       {entries.map(article => <article key={article.href} className={styles.article}>
@@ -57,5 +61,6 @@ export default function ArchiveFilter({ articles }: { articles: Entry[] }) {
         </div>
       </article>)}
     </section>)}
-  </>;
+    </div>
+  </div>;
 }

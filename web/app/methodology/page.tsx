@@ -1,3 +1,5 @@
+import { asIssuedConsensus } from "@/lib/consensus/as-issued";
+import { publishedSnapshot } from "@/lib/consensus/published-snapshot";
 import { pageMetadata } from "@/lib/metadata";
 import PublicationFooter from "@/components/PublicationFooter";
 import Link from "next/link";
@@ -8,6 +10,12 @@ import reading from "./methodology.module.css";
 export const metadata = pageMetadata("/methodology", "Market Signals · Sources & Methodology",
   "See how source families, observation dates and equal votes shape each market reading. Review coverage, missing evidence and the rules for evaluating forecasts.");
 export default function Methodology() {
+  const edition = publishedSnapshot();
+  const daily = asIssuedConsensus(edition, "MARKET", "daily");
+  const votes = daily.families.filter(family => family.score !== null);
+  const dated = new Intl.DateTimeFormat("en-US", {
+    dateStyle: "medium", timeStyle: "short", timeZone: "America/New_York",
+  }).format(new Date(edition.issuedAt));
   return (
     <div className={styles.board}>
       <a href="#methodology-main" className={styles.skip}>Skip to methodology</a>
@@ -15,13 +23,23 @@ export default function Methodology() {
       <main id="methodology-main" className={reading.main}>
         <div className={reading.intro}>
           <div>
-            <span className={styles.eyebrow}>A VIEW YOU CAN INSPECT</span>
+            <span className={styles.eyebrow}>METHODOLOGY</span>
             <h1>Every signal has a source.</h1>
             <p>
-              What the observations say, how they combine, and where the
-              evidence stops.
+              Follow a reading from its original source to the published market view.
             </p>
           </div>
+          <aside className={reading.example} aria-label="Published example">
+            <p>Daily market view · <time dateTime={edition.issuedAt}>{dated} ET</time></p>
+            <strong>{votes.length} of {daily.families.length} families voted</strong>
+            <div className={reading.scale} aria-hidden="true">
+              {[...daily.families].sort((a,b) => Number(b.score !== null) - Number(a.score !== null))
+                .map(family => <i key={family.id} data-active={family.score !== null}/>)}
+            </div>
+            <p>{votes.length ? new Intl.ListFormat("en-US").format(votes.map(vote => vote.label)) : "No eligible families"}.
+              {" "}{daily.abstain ? "Call withheld." : "Call issued."}</p>
+            <Link prefetch={false} href="/roadmap#families">Check each family →</Link>
+          </aside>
         </div>
         <nav className={reading.contents} aria-label="On this page"><span>On this page</span><div><a href="#balance">Balance and coverage</a><a href="#dates">Source dates</a><a href="#sources">Public observations</a><a href="#calculations">Calculations</a><a href="#history">Immutable history</a><a href="#learning">Model evaluation</a></div></nav>
         <div className={reading.sections}>

@@ -35,10 +35,12 @@ export default function PublicationHeader({ active, theme: controlledTheme, onTo
   return <header className={styles.header}>
     <Brand />
     <nav className={styles.navigation} aria-label="Primary">
-      {links.map(link => <Link key={link.id} href={link.href} aria-label={link.label} aria-current={active === link.id ? "page" : undefined}><span className={styles.full}>{link.label}</span>
+      {links.map(link => <Link prefetch={false} key={link.id} href={link.href} aria-label={link.label} aria-current={active === link.id ? "page" : undefined}><span className={styles.full}>{link.label}</span>
         <span aria-hidden="true" className={styles.short}>{({ morning: "Morning", desk: "Desk", methodology: "Methodology", archive: "Archive", roadmap: "Roadmap" })[link.id]}</span>
       </Link>)}
     </nav>
+    <Link className={styles.community} prefetch={false} href="/community"
+      aria-current={active === "community" ? "page" : undefined}>Community</Link>
     <button className={styles.themeButton} onClick={toggleTheme}
       aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
       title={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}>

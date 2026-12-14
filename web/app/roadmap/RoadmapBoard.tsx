@@ -179,8 +179,11 @@ export default function RoadmapBoard({ data, monitor }: { data: Roadmap; monitor
         </div>
       </div>
     </div>
-    {horizon === "daily" && <DirectionalReadings community={community} key={instrument} instrument={instrument} cutoff={data.cutoff}
-      rows={data.directions.instruments.find(item => item.instrument === instrument)!.rows} />}
+    <p className={s.deck}>See which signals count toward the forecast, which are still being tested and how past calls turned out.</p>
+    <nav className={s.jump} aria-label="On this roadmap">
+      <a href="#compare" onClick={() => document.getElementById("compare")?.setAttribute("open", "")}>Compare ETFs</a>
+      <a href="#families">Signal families</a><a href="#connections">Feed checks</a><a href="#validation">Model validation</a><a href="#outcomes">Outcomes</a>
+    </nav>
     <section className={s.overview} aria-label="Progress for selected forecast">
       <div>
         <div className={s.total} aria-live="polite"><strong>{view.voting}<span> / {view.families.length}</span></strong> families voting</div>
@@ -196,14 +199,13 @@ export default function RoadmapBoard({ data, monitor }: { data: Roadmap; monitor
           <p>Each family gets one equal vote. A score of zero is a neutral vote. A missing score carries no vote.
             Observation coverage averages the share of current inputs within each family and reached {(view.coverage * 100).toFixed(1)}%.</p>
           {view.reasons.length > 0 && <ul>{view.reasons.map(r => <li key={r}>{r}</li>)}</ul>}
+          <a href={"/?scope=" + instrument + "&horizon=" + horizon + "&view=signals"}>Explore these signals</a>{" · "}
           <a href={archive(data.edition)}>See saved forecast <ArrowUpRight size={13}/></a>
         </details>
       </div>
     </section>
-    <nav className={s.jump} aria-label="On this roadmap">
-      <a href="#compare" onClick={() => document.getElementById("compare")?.setAttribute("open", "")}>Compare ETFs</a>
-      <a href="#families">Signal families</a><a href="#connections">Feed checks</a><a href="#validation">Model validation</a><a href="#outcomes">Outcomes</a>
-    </nav>
+    {horizon === "daily" && <DirectionalReadings community={community} key={instrument} instrument={instrument} cutoff={data.cutoff}
+      rows={data.directions.instruments.find(item => item.instrument === instrument)!.rows} />}
     <FamilyComparison community={community} data={data} horizon={horizon} inspect={inspect} />
     <section id="families" className={s.section}>
       <div className={s.heading}><div><span className={s.kicker}>Progress by family</span>

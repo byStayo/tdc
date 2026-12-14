@@ -100,3 +100,11 @@
 .main .tag { color: var(--accent); }
 .main label { line-height: 1.6; }
 .main input { min-height: 48px; }
+
+.main > header p { font-size: clamp(16px,1.6vw,19px); max-width: 60ch; }
+.explain { display: inline-flex; align-items: center; min-height: 44px; margin-top: 6px; font-size: 15px; font-weight: 650; }
+.explain:hover { text-decoration: underline; text-underline-offset: 4px; }
+.main > header { margin-bottom: 18px; }
+.main .flow { border-radius: var(--radius); }
+.main .privacy { border-top: 2px solid var(--text); padding-top: 24px; scroll-margin-top: 20px; }
+.main .privacy p { font-size: 16px; }

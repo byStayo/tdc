@@ -94,3 +94,16 @@
   .archiveNotice { margin-bottom: 22px; }
   .byline { font-size: 13px; }
 }
+
+.chapters { border-block: 1px solid var(--border); margin: 0 0 28px; }
+.chapters summary, .chapters a, .returnLink { display: flex; align-items: center; min-height: 48px; color: var(--accent); font-size: 15px; line-height: 1.45; cursor: pointer; }
+.chapters summary { list-style: none; gap: 12px; font-weight: 700; }
+.chapters summary::-webkit-details-marker { display: none; }
+.chapters summary span { margin-left: auto; color: var(--text-muted); font-size: 13px; font-weight: 500; }
+.chapters summary::after { content: "+"; }
+.chapters[open] summary::after { content: "−"; }
+.chapters a { border-top: 1px solid var(--border-subtle); padding-block: 8px; overflow-wrap: anywhere; }
+.chapters a:hover, .returnLink:hover { text-decoration: underline; text-underline-offset: 4px; }
+.body :is(h2, h3, h4) { scroll-margin-top: 24px; }
+.body :is(h2,h3,h4):target { border-inline-start: 3px solid var(--accent); padding-left: 14px; }
+.returnLink { margin-top: 20px; width: fit-content; }

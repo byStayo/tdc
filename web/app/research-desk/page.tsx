@@ -53,6 +53,8 @@ export default async function Page({ searchParams }: Props) {
     {brief?.data && brief.createdAt && <StructuredData data={{
       "@type": "Article", headline: brief.data.headline, description: brief.data.summary,
       datePublished: brief.createdAt, mainEntityOfPage: siteUrl + deskUrl(view, view === "reports" ? symbol : "SPY"),
+      image: siteUrl + "/share/" + (view === "reports" ? symbol : "research-desk"),
+      author: { "@type": "Organization", name: "The Daily Consensus", url: siteUrl },
       publisher: { "@type": "Organization", name: "The Daily Consensus", url: siteUrl },
       citation: brief.sources?.map(source => source.url),
     }}/>}

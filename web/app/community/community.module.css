@@ -65,3 +65,19 @@
   .main .funds { display: grid; grid-template-columns: 1.45fr repeat(5, minmax(0, 1fr)); gap: 1px; }
   .main .funds a { padding-inline: 0; font-size: 13px; }
 }
+
+.lead { display: flex; justify-content: space-between; gap: 12px 36px; flex-wrap: wrap; align-items: flex-end; }
+.lead h1 span { color: var(--accent); }
+.lead .intro { font-size: clamp(16px,1.5vw,18px); max-width: 59ch; line-height: 1.6; }
+.returnLink { color: var(--accent); display: inline-flex; align-items: center; gap: 7px; min-height: 44px; font-size: 15px; font-weight: 700; }
+.returnLink:hover { text-decoration: underline; text-underline-offset: 4px; }
+.main .funds { border-block: 1px solid var(--border); padding: 4px 0; margin-block: 18px 28px; }
+.main .funds a { border: 0; border-radius: 5px; background: none; }
+.main .funds a[aria-current] { background: var(--accent); color: var(--on-accent); }
+.main .panel h2 { font-family: var(--serif); font-size: clamp(26px,2.5vw,34px); font-weight: 400; }
+.main .grid > section { border-radius: var(--radius); }
+@media(max-width: 640px) {
+  .lead { gap: 4px; }
+  .main .funds { margin-block: 8px 20px; }
+  .main .funds a { font-size: 13px; }
+}

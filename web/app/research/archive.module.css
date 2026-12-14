@@ -66,3 +66,24 @@
 .copies { font-size: 14px; color: var(--text-secondary); }
 .copies summary, .copies a { cursor: pointer; width: fit-content; min-height: 44px; line-height: 44px; }
 .copies a { display: block; text-decoration: underline; text-underline-offset: 3px; color: var(--accent); }
+
+.library { margin-top: 32px; }
+.entries, .finder, .articleInfo { min-width: 0; }
+.filter input { min-width: 0; }
+.articleLink h3 { overflow-wrap: anywhere; text-wrap: pretty; }
+@media(min-width: 900px) {
+  .library { display: grid; grid-template-columns: clamp(260px,24vw,310px) minmax(0,1fr); gap: clamp(32px,5.2vw,78px); }
+  .finder { align-self: start; position: sticky; top: 18px; border-top: 2px solid var(--accent); padding-top: 22px; }
+  .yearNav { display: grid; gap: 0; }
+  .yearNav a { justify-content: space-between; border: 0; border-radius: 0; border-bottom: 1px solid var(--border); background: none; min-height: 58px; padding-inline: 0; font-size: 19px; font-weight: 650; }
+  .yearNav span { font-weight: 500; font-size: 14px; }
+  .yearSection:first-child { margin-top: 0; }
+  .yearHeading { border-block: 2px solid var(--text) transparent; padding-block: 20px 8px; }
+  .yearHeading h2 { font-size: 34px; }
+  .article { grid-template-columns: minmax(0,1fr); gap: 12px; }
+  .meta { display: flex; align-items: center; gap: 18px; }
+  .meta > span { margin: 0; }
+  .articleLink { align-items: baseline; }
+}
+@media(max-width: 600px) { .library { margin-top: 18px; } }
+@media(max-height: 425px) { .finder { position: static; } }

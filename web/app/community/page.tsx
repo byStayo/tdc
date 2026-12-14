@@ -21,9 +21,16 @@ export default async function CommunityPage({ searchParams }: {
     <a href="#community" className={layout.skip}>Skip to community</a>
     <PublicationHeader active="community" />
     <main className={styles.main} id="community">
-      <div className={styles.kicker}>Research desk · Community</div>
-      <h1>Market conversation</h1>
-      <p className={styles.intro}>Compare attention and sentiment across sources. These readings stay outside the forecast and archive.</p>
+      <div className={styles.lead}>
+        <div>
+          <div className={styles.kicker}>Community research</div>
+          <h1>Market conversation<span>.</span></h1>
+          <p className={styles.intro}>Compare how people talk about the market and five ETFs. These readings stay outside the forecast and archive.</p>
+        </div>
+        <Link className={styles.returnLink} prefetch={false} href={fund === "MARKET" ? "/research-desk" : "/research-desk?report=" + fund}>
+          {fund === "MARKET" ? "Read the daily brief" : "Read the " + fund + " report"} <ArrowRight size={16}/>
+        </Link>
+      </div>
       <nav aria-label="Community coverage" className={styles.funds}>
         {INSTRUMENTS.map(id => <Link key={id} href={id === "MARKET" ? "/community" : "/community?scope=" + id}
           aria-current={fund === id ? "page" : undefined} prefetch={false} scroll={false}>
@@ -36,7 +43,7 @@ export default async function CommunityPage({ searchParams }: {
       </div>
       <div className={styles.outro}>
         <p>Each source covers different people, material and time periods. A bullish comment can describe something that has already happened.</p>
-        <Link href={`/roadmap?scope=${fund}&horizon=daily`}>Follow signal testing <ArrowRight size={16} aria-hidden="true" /></Link>
+        <Link prefetch={false} href={`/roadmap?scope=${fund}&horizon=daily`}>Follow signal testing <ArrowRight size={16} aria-hidden="true" /></Link>
       </div>
     </main>
     <PublicationFooter />
