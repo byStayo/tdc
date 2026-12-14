@@ -89,7 +89,9 @@ export async function publicBytes(
   safeURL(url);
   const response = await sourceResponse(fetcher, url, {
     redirect: "error",
-    signal: AbortSignal.timeout(20000),
+    // The publication worker also parses documents while responses stream.
+    // Allow slow streams to drain, keeping the byte limit and a hard deadline.
+    signal: AbortSignal.timeout(75_000),
     headers: {
       "User-Agent":
         "The Daily Consensus public research https://thedailyconsensus.com",

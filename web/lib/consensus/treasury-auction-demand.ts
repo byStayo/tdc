@@ -111,7 +111,7 @@ class TreasurySourceHttpError extends Error {
 async function readDocument(url: string, maximumBytes: number, fetchDocument = fetch): Promise<TreasuryAuctionDocument> {
   const response = await fetchDocument(url, {
     redirect: "error",
-    signal: AbortSignal.timeout(15_000),
+    signal: AbortSignal.timeout(75_000),
     headers: { "User-Agent": "The Daily Consensus research support@thedailyconsensus.com" },
   });
   if (!response.ok || !response.body) {

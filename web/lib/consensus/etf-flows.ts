@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import type { PublicDocument } from './calendars.ts';
 import type { Instrument, Signal, Snapshot } from './types.ts';
 import { readWithOneReconnect, sourceFailureKind } from './source-failure.ts';
-import { captureFlowPeers, validateFlowPeers } from './etf-flow-peers.ts';
+import { captureFlowPeers, confirmMissingCounts, validateFlowPeers } from './etf-flow-peers.ts';
 import { flowWindow, latestFlow, validPair } from './etf-flow-window.ts';
 
 export const ETF_FLOW_URL = 'https://etfiq.com/data/flows/daily/latest.json';
@@ -69,7 +69,7 @@ function baseSignal(symbol: typeof symbols[number], retrievedAt: string): Signal
     series: [], metrics: [], scores: { daily: null, weekly: null, monthly: null }, staleAfterDays: 7, unit: 'USD net flow' };
 }
 
-export async function collectEtfFlows(read: (url: string) => Promise<PublicDocument>, now = () => new Date().toISOString(), archiveRoot?: string): Promise<Signal[]> {
+export async function collectEtfFlows(read: (url: string) => Promise<PublicDocument>, now = () => new Date().toISOString(), archiveRoot?: string, previous?: Snapshot): Promise<Signal[]> {
   const started = now();
   try {
     const deliver = (url: string) => readWithOneReconnect(read, url);
@@ -78,7 +78,12 @@ export async function collectEtfFlows(read: (url: string) => Promise<PublicDocum
     const parsed = parseEtfFlows(doc.text, doc.retrievedAt);
     const comparisons = archiveRoot ? await captureFlowPeers(archiveRoot, doc, parsed.asOf, parsed.funds, deliver, ETF_FLOW_LICENSE, now)
       .catch(error => { console.warn('ETFIQ peer capture failed.', String(error)); return undefined; }) : undefined;
+    const confirmed = archiveRoot && previous && comparisons && parsed.total.funds > 0
+      ? await confirmMissingCounts(archiveRoot, doc, parsed.asOf, parsed.funds, deliver, ETF_FLOW_LICENSE, now, previous)
+      : undefined;
     return symbols.map(symbol => {
+      const checked = symbol === 'MARKET' ? undefined : confirmed?.get(symbol);
+      if (checked) return checked;
       const base = baseSignal(symbol, doc.retrievedAt), row = parsed.funds.find(row => row.ticker === symbol);
       if (symbol === 'MARKET' && parsed.total.funds === 0) return {...base,summary:`No eligible one-day observations in the provider file dated ${parsed.asOf}; held and multi-session rows do not establish a zero flow.`};
       if (symbol !== 'MARKET' && (!row || row.status !== 'ok')) return { ...base,

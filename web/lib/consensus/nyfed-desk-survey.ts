@@ -173,7 +173,7 @@ async function parseOriginals<T>(receipt: Receipt, cutoff: string, mode:"--nativ
     return {url:p.url,retrievedAt:p.retrievedAt,sha256:p.sha256,base64:b.toString("base64")};
   });
   return new Promise<T>((ok,fail)=>{
-    const child=execFile("python3",["-B",parser,mode],{timeout:20_000,maxBuffer:100_000},(error,out)=>{
+    const child=execFile("python3",["-B",parser,mode],{timeout:90_000,maxBuffer:100_000},(error,out)=>{
       if(error) return fail(error);
       try {ok(JSON.parse(out));} catch(err){fail(err);}
     });

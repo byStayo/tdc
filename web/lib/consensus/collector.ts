@@ -903,7 +903,7 @@ export async function collectSnapshot(
     () => calendar(fetcher),
     () => earnings(fetcher),
     () => collectMarketCalendarsWithAuction(async url => {
-      const doc = await publicText(url, fetcher);
+      const doc = await readWithOneReconnect(u => publicText(u, fetcher), url);
       if (archiveRoot && url==="https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm") {
         try {
           const {retainCrowdCalendar}=await import("./daily-crowd-original.ts");
@@ -913,7 +913,7 @@ export async function collectSnapshot(
       return doc;
     }, fetcher, archiveRoot),
     () => collectNews(fetcher, archiveRoot),
-    () => collectCapital((url) => publicText(url, fetcher)),
+    () => collectCapital(url => readWithOneReconnect(u => publicText(u, fetcher), url)),
     () => collectPrivateFunds((url) => publicText(url, fetcher), fetcher, undefined, archiveRoot),
     () => collectPrivateCredit((url) => publicText(url, fetcher)),
     () => collectOperfCapital((url) => publicBytes(url, fetcher, 2_000_000, "text/html,application/pdf"), operfReceiptDirectory),
@@ -921,7 +921,7 @@ export async function collectSnapshot(
     () => collectPolicyRates(url => readWithOneReconnect(u => publicText(u, fetcher), url)),
     () => collectBocSurvey((url) => publicText(url, fetcher)),
     () => collectRetailWithOriginals((url) => publicBytes(url, fetcher), archiveRoot),
-    () => collectSurveyCoverage((url) => publicBytes(url, fetcher, 2_000_000, "*/*"), archiveRoot),
+    () => collectSurveyCoverage(url => readWithOneReconnect(u => publicBytes(u, fetcher, 2_000_000, "*/*"), url), archiveRoot),
     () => collectJapanPortfolioFlows(url => readWithOneReconnect(u => publicBytes(u, fetcher), url)),
     () => collectUsTrade(url => readWithOneReconnect(u => publicText(u, fetcher), url)),
     () => collectHoldings((url) => publicText(url, fetcher)),
@@ -961,7 +961,7 @@ export async function collectSnapshot(
   // Keep the shared daily file and its five confirmations out of the initial
   // burst, including concurrent retail requests to the same provider. Finish
   // them before fixing the cutoff. The original signal order is unchanged.
-  const etfFlows = await collectEtfFlows((url) => publicText(url, fetcher), undefined, archiveRoot);
+  const etfFlows = await collectEtfFlows((url) => publicText(url, fetcher), undefined, archiveRoot, previous);
   const {attachOptionPrints,latestOnly}=await import("./option-interest-proof.ts");
   let verifiedInterest=latestOnly(futuresOptions);
   if(archiveRoot && futuresOptions.some(s=>s.series.length===2)){

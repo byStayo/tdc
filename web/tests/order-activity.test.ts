@@ -92,3 +92,27 @@ test("a duplicate SEC row and a mismatched ETFIQ symbol fail closed independentl
   assert.equal(find("etfiq-retail-QQQ")?.status, "unavailable");
   assert.equal(find("etfiq-retail-SPY")?.series[0].value, 4.21);
 });
+
+test("a Monday ETFIQ rebuild can confirm Friday's explicitly dated data without refreshing the vintage", async () => {
+  const { collectEtfiqRetailOrders } = await import("../lib/consensus/order-activity.ts");
+  const sample = async (asOf: string, modified: string, line: string) =>
+    collectEtfiqRetailOrders(async url => {
+      const p = JSON.parse(retail(url.split("/")[4].toUpperCase(), modified));
+      p.as_of = asOf;
+      p.content = line + "\n" + p.content;
+      const text = JSON.stringify(p);
+      return { text, sha256:createHash("sha256").update(text).digest("hex"), retrievedAt:"2026-12-14T12:40:00.000Z" };
+    });
+  const { createHash } = await import("node:crypto");
+  const friday = "Dec 11, 2026", monday = "2026-12-14";
+  const banner = (d:string) => " As of " + d + ". Rebuilt every trading night.";
+  const fresh = await sample(friday, monday, banner(friday));
+  assert.equal(fresh.length,5);
+  assert(fresh.every(s => s.status === "available" && s.source.vintageAt === "2026-12-11" &&
+    s.source.observedAt === "2026-09-30" && s.scores.daily === null));
+  for (const [d,m,h] of [[friday,monday,""],[friday,monday,banner("Dec 10, 2026")],
+    ["Dec 10, 2026",monday,banner("Dec 10, 2026")], [friday,"2026-12-15",banner(friday)],
+    [friday,monday,banner(friday)+"\n"+banner(friday)],["Dec 12, 2026",monday,banner("Dec 12, 2026")]]) {
+    assert((await sample(d,m,h)).every(s=>s.status==="unavailable"));
+  }
+});

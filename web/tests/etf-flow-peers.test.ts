@@ -9,7 +9,7 @@ import { replayFlowPeers } from "../lib/consensus/etf-flow-peers.ts";
 import { etfFlowStudy, flowEligibleForSession } from "../lib/consensus/etf-flow-study.ts";
 import { digest, observationDigest } from "../lib/consensus/history.ts";
 import { recordPreopenReceipt } from "../lib/consensus/preopen-receipt.ts";
-import type { Snapshot } from "../lib/consensus/types.ts";
+import type { Signal, Snapshot } from "../lib/consensus/types.ts";
 import { fixture } from "./fixtures/etf-flows.ts";
 
 const at = "2026-11-06T22:00:00.000Z";
@@ -226,4 +226,37 @@ test("an interrupted fund history retries that history alone and preserves the r
     validateEtfFlows(fund, at);
     await replayFlowPeers(root, fund, ticker, at);
   }
+});
+
+test("a missing listing can only confirm the original fixed count through a fresh unchanged fund history", async t => {
+  const root = await mkdtemp(join(tmpdir(), "tdc-pending-count-"));
+  t.after(() => rm(root, {recursive:true,force:true}));
+  const before = "2026-12-13T12:40:00.000Z", today = "2026-12-14T12:40:00.000Z";
+  const read = (at:string, problem?: "mismatch"|"span"|"date") => async (url:string) => {
+    const later = at === today && !url.endsWith("/qqq.json");
+    const original = await reader(problem, at)(url);
+    const body = JSON.parse(original.text.replaceAll("2026-11-06",later ? "2026-12-11" : "2026-12-10")
+      .replaceAll("2026-11-05",later ? "2026-12-10" : "2026-12-09"));
+    if (later && url === ETF_FLOW_URL) {
+      const missing = body.funds.shift();
+      body.total.flowUsd -= missing.flowUsd;
+      body.total.funds--;
+    }
+    const text = JSON.stringify(body);
+    return {text,sha256:createHash("sha256").update(text).digest("hex"),retrievedAt:at};
+  };
+  const signals = await collectEtfFlows(read(before),()=>before,root);
+  const previous = {issuedAt:before,cutoff:before,signals} as Snapshot;
+  const q = (rows:Signal[]) => rows.find(s=>s.id==="etfiq-flow-QQQ")!;
+  assert(q(signals).etfFlowPeers);
+  const fresh = await collectEtfFlows(read(today),()=>today,root,previous);
+  assert.equal(q(fresh).status,"available");
+  assert.deepEqual(q(fresh),q(signals));
+  assert.equal(q(fresh).source.observedAt,"2026-12-10");
+  await replayFlowPeers(root,q(fresh),"QQQ",today);
+  for (const error of ["mismatch","span","date"] as const)
+    assert.equal(q(await collectEtfFlows(read(today,error),()=>today,root,previous)).status,"unavailable");
+  for (const prior of [undefined,{...previous,issuedAt:"2026-12-10T12:40:00.000Z"},
+    {...previous,signals:[{...q(signals),collectionNote:"Unavailable"}]}])
+    assert.equal(q(await collectEtfFlows(read(today),()=>today,root,prior)).status,"unavailable");
 });
