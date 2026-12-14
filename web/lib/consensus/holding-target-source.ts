@@ -1,11 +1,11 @@
 /** Originals stay on the publisher. A replay requires both current-day
  * directories and a matching N-PORT index and XML before either endpoint. */
-import {execFileSync} from "node:child_process";
+import {execFile} from "node:child_process";
 import {createHash} from "node:crypto";
 import {join} from "node:path";
 import {setTimeout as wait} from "node:timers/promises";
 import {fileURLToPath} from "node:url";
-import {isDeepStrictEqual} from "node:util";
+import {isDeepStrictEqual,promisify} from "node:util";
 import {durableDirectory,durableJSON} from "../publication-storage.ts";
 import {maxHoldingAge,sampleFund,sampleFunds,samples,type SampleFund} from "./analyst-holdings.ts";
 import {exchangeSession} from "./exchange-calendar.ts";
@@ -39,9 +39,13 @@ const digest=(v:unknown)=>sha(JSON.stringify(v));
 const company=(name:string)=>name.toUpperCase().replace(/\/THE$/,"").replace(/[^A-Z0-9]/g,"");
 const decode=(body:Buffer)=>new TextDecoder("utf-8",{fatal:true}).decode(body);
 
-function holdings(root:string,fund:SampleFund):Filing {
-  return JSON.parse(execFileSync("python3",["-B",script,root,fund,...samples[fund].map(row=>row[2])],
-    {encoding:"utf8",stdio:["ignore","pipe","pipe"],maxBuffer:16_384,timeout:20_000}));
+// Parsing a full small-cap N-PORT can outlast a short HTTP deadline.
+// Keep the other collectors responsive and recheck all delivery clocks.
+const runHoldings = promisify(execFile);
+async function holdings(root:string,fund:SampleFund):Promise<Filing> {
+  const {stdout}=await runHoldings("python3",["-B",script,root,fund,...samples[fund].map(row=>row[2])],
+    {encoding:"utf8",maxBuffer:16_384,timeout:90_000});
+  return JSON.parse(stdout);
 }
 function directory(doc:Delivery,route:string,cutoff:string){
   if(doc.route!==route || typeof doc.text!=="string" || Buffer.byteLength(doc.text)>1_500_000 ||
@@ -105,16 +109,21 @@ async function replay(root:string,fund:SampleFund,cutoff:string,p:Packet){
   const stocks=await readResearchReceipt<Delivery>(file(root,cutoff));
   const sec=await readResearchReceipt<Delivery>(file(root,cutoff,"-sec"));
   if(!stocks || !sec)throw Error("Missing issuer directories");
-  const result=compareHoldingTargets(fund,holdings(root,fund),{stocks,sec},p.originals,cutoff);
+  const result=compareHoldingTargets(fund,await holdings(root,fund),{stocks,sec},p.originals,cutoff);
   if(result.source.sha256!==p.sha256)throw Error("Holding proof changed");
   return result;
 }
 
-export async function holdingPanel(root:string,cutoff:string){
+// A changed N-PORT or a broken optional packet removes that fund only
+// from a new draft. Once reviewed, every included reading is mandatory.
+export async function holdingPanel(root:string,cutoff:string,
+  unavailable:(fund:SampleFund)=>void = fund=>console.warn(`${fund} holdings or target deliveries did not verify. Omitting this comparison.`)){
   const results:Signal[]=[];
   for(const fund of sampleFunds){
-    const p=await readResearchReceipt<Packet>(file(root,cutoff,"-"+fund));
-    if(p)results.push(await replay(root,fund,cutoff,p));
+    try{
+      const p=await readResearchReceipt<Packet>(file(root,cutoff,"-"+fund));
+      if(p)results.push(await replay(root,fund,cutoff,p));
+    }catch{unavailable(fund);}
   }
   return results;
 }
@@ -152,7 +161,7 @@ export async function prepareIssuerAnalysis(root:string,options:Options){
     return {route,text:decode(body),sha256,retrievedAt};
   };
   if(!ready){
-    for(const row of await holdingPanel(root,at)){
+    for(const row of await holdingPanel(root,at,fund=>{states[fund]="unconfirmed_comparison";})){
       const fund=sampleFund(row.id);
       if(fund)states[fund]="checked";
     }
@@ -192,13 +201,18 @@ export async function prepareIssuerAnalysis(root:string,options:Options){
   // still put all five requests within the original five-minute constraint.
   for(const fund of ["DIA","IWM"] as const){
     const packetPath=file(root,at,"-"+fund);
-    const packet=await readResearchReceipt<Packet>(packetPath);
-    if(packet){await replay(root,fund,current(),packet);states[fund]="checked";continue;}
+    try {
+      const packet=await readResearchReceipt<Packet>(packetPath);
+      if(packet){await replay(root,fund,current(),packet);states[fund]="checked";continue;}
+    }catch{
+      states[fund]="unconfirmed_comparison";
+      continue; // The existing evidence is not replaced or fetched again.
+    }
     const marker=file(root,at,"-"+fund+"-attempt");
     if(await readResearchReceipt(marker)){states[fund]="attempted";continue;}
     let filing:Filing;
     try{
-      filing=holdings(root,fund);
+      filing=await holdings(root,fund);
       matchReportedHoldings(fund,filing,refs,current());
     } catch {states[fund]="holdings_or_coverage_unconfirmed";continue;}
     const msft=fund==="DIA"?await retainedMicrosoft(root,current()):undefined;

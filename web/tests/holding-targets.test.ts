@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
 import {createHash} from "node:crypto";
 import {test} from "node:test";
+import {mkdir,mkdtemp,rm,writeFile} from "node:fs/promises";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
 import {sampleFunds,samples,type SampleFund} from "../lib/consensus/analyst-holdings.ts";
-import {compareHoldingTargets,matchReportedHoldings} from "../lib/consensus/holding-target-source.ts";
+import {compareHoldingTargets,holdingPanel,matchReportedHoldings,verifyHoldingTargets} from "../lib/consensus/holding-target-source.ts";
 import {analystRoute,type AnalystDelivery} from "../lib/consensus/issuer-analyst-source.ts";
 import {replaceAnalystPanel,validateAnalystPanel} from "../lib/consensus/issuer-analyst.ts";
 import {missingSignals} from "../lib/consensus/registry.ts";
@@ -33,6 +36,26 @@ function example(fund:SampleFund) {
 }
 type Example=ReturnType<typeof example>;
 const compare=(s:Example)=>compareHoldingTargets(s.fund,s.filing,s.refs,s.originals,at);
+
+test("a broken independent packet is diagnosed once when drafting and always blocks a pinned issue",async t=>{
+  const root=await mkdtemp(join(tmpdir(),"tdc-holding-packet-"));
+  t.after(()=>rm(root,{force:true,recursive:true}));
+  const dir=join(root,".consensus/private-sentisense/issuer-universe-v1");
+  await mkdir(dir,{recursive:true,mode:0o700});
+  const failed:SampleFund[]=[];
+  const read=()=>holdingPanel(root,at,fund=>failed.push(fund));
+  assert.deepEqual(await read(),[]);
+  assert.deepEqual(failed,[]);
+  await writeFile(join(dir,"2026-12-13-IWM.json"),"{",{mode:0o600});
+  assert.deepEqual(await read(),[]);
+  assert.deepEqual(failed,["IWM"]);
+  await writeFile(join(dir,"2026-12-13-DIA.json"),'{"day":"2026-12-12","fund":"DIA"}',{mode:0o600});
+  failed.length=0;
+  assert.deepEqual(await read(),[]);
+  assert.deepEqual(failed,["IWM","DIA"]);
+  for(const fund of sampleFunds)
+    await assert.rejects(verifyHoldingTargets(root,{signals:[compare(example(fund))],cutoff:at}));
+});
 
 test("two separate fixed portfolios, one excluded count change in each and no directional output",()=>{
   const both=sampleFunds.map(fund=>compare(example(fund)));

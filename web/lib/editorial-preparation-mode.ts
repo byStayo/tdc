@@ -7,3 +7,36 @@ export function editorialPreparationMode(args: string[]) {
     freePriceAccount: args[0] !== "--public-only",
   };
 }
+
+// These two readers share one configured free account. Start them at the
+// beginning of preparation, in order, independently of ZIP and SEC work.
+export async function prepareAnalystSources<I,F>(
+  mode: ReturnType<typeof editorialPreparationMode>,
+  issuer: () => Promise<I>,
+  funds: () => Promise<F>,
+  pause: (ms:number)=>Promise<void> = ms=>new Promise(resolve=>setTimeout(resolve,ms)),
+) {
+  const skipped={status:"skipped_public_only"};
+  if (!mode.freePriceAccount) return {issuerAnalysts:skipped,fundComparisons:skipped};
+  const issuerAnalysts=await issuer().catch(()=>({status:"issuer_analysts_unavailable"}));
+  // A failed delivery may also have used the last request slot.
+  await pause(2600);
+  const fundComparisons=await funds().catch(()=>({status:"etf_evidence_unavailable"}));
+  return {issuerAnalysts,fundComparisons};
+}
+
+export function fundEvidenceWarning(check:{status:string; analysts?:number; news?:number; invalid?:number}) {
+  if (check.status==="skipped_public_only" || (check.analysts===4 && check.news===5)) return null;
+  const gap = [
+    ...(check.analysts===4 ? [] : ["four-fund ratings"]),
+    ...(check.news===5 ? [] : ["five-fund news"]),
+  ].join(" and ");
+  const reason = check.invalid || check.status==="source_review"
+    ? "A retained response failed verification. Check the source and issue dates."
+    : check.status==="access"
+    ? "Scheduled access is unavailable. Check whether the free SentiSense key has been kept."
+    : check.status==="interrupted"
+    ? "The request window closed or a delivery was interrupted. Preserve the attempt record."
+    : "Review the daily directory and each dated delivery.";
+  return "Missing "+gap+". "+reason;
+}

@@ -37,9 +37,8 @@ import { prepareFirstRate, prepareFirstRatePremarket } from "../lib/consensus/fi
 import { prepareTltAuctionTrend } from "../lib/consensus/tlt-auction-source.ts";
 import { prepareTltClosingTrend } from "../lib/consensus/tlt-close-preparation.ts";
 import { prepareTltBoundaryQualification } from "../lib/consensus/market-history-boundary-preparation.ts";
-import { weekdayNewsletters } from "./collect-following-feeds.ts";
-import { weekdayStocktwits } from "../lib/consensus/stocktwits.ts";
-import { editorialPreparationMode } from "../lib/editorial-preparation-mode.ts";
+import { weekdayFreeFeeds } from "./collect-following-feeds.ts";
+import { editorialPreparationMode, fundEvidenceWarning, prepareAnalystSources } from "../lib/editorial-preparation-mode.ts";
 import { attachForm144Sources } from "../lib/sec-form144-editorial.ts";
 import {
   collectEditorialEvidence,
@@ -62,10 +61,11 @@ async function collect(script: string, scriptArgs: string[] = [], timeout?: numb
 const release = await acquirePublicationLock(PROJECT_ROOT, "daily-data-preparation");
 let failure: { error: unknown } | undefined;
 const rangeAbort = new AbortController();
-const newsletterJob = mode.weekday
-  ? weekdayNewsletters(PROJECT_ROOT).catch(()=>({status:"unavailable"})) : Promise.resolve(null);
-const stocktwitsJob = mode.weekday
-  ? weekdayStocktwits(PROJECT_ROOT).catch(()=>({status:"unavailable"})) : Promise.resolve(null);
+const freeFeeds = mode.weekday
+  ? weekdayFreeFeeds(PROJECT_ROOT).catch(error=>({
+      mode:"free_sources", status:error instanceof Error && error.message==="Publication lock is busy" ? "busy" : "lock_error",
+    }))
+  : Promise.resolve({status:"skipped_public_only"});
 const joltsJob=collectJolts(PROJECT_ROOT)
   .then(s=>({status:"verified",period:s.jolts!.current.period,releasedAt:s.source.releasedAt,nextAt:s.jolts!.nextReleaseAt}))
   .catch(()=>({status:"jolts_unavailable"}));
@@ -86,9 +86,9 @@ const japanLongJob=collectJapanLongBonds(PROJECT_ROOT).catch(()=>({status:"japan
 const wholesaleJob=collectWholesale(PROJECT_ROOT).catch(()=>({status:"wholesale_review_required"}));
 // A daily run may reuse a retained analyst packet, but only a configured
 // key can initiate a fresh request. Public-only mode reads no account.
-const issuerAnalystJob = mode.freePriceAccount
-  ? prepareIssuerAnalysis(PROJECT_ROOT, { scheduled: true }).catch(() => ({ status: "issuer_analysts_unavailable" }))
-  : Promise.resolve({ status: "skipped_public_only" });
+const analystJob = prepareAnalystSources(mode,
+  () => prepareIssuerAnalysis(PROJECT_ROOT, {scheduled:true}),
+  () => collectEtfEvidence(PROJECT_ROOT, {scheduled:true}));
 // Join the independent range checks before issuing a draft or releasing the lock.
 const rangeJob = prepareMarketHistoryRanges(PROJECT_ROOT, { live: mode.freePriceAccount, signal: rangeAbort.signal })
   .catch((error: Error) => ({ status: "unavailable", reason: error.message }));
@@ -112,7 +112,9 @@ try {
   };
   const following = mode.following
     ? await collect("collect-following-feeds.ts", ["--scheduled"])
-    : mode.weekday ? { status: "free_sources", stocktwits: await stocktwitsJob, reading: await newsletterJob } : { status: "skipped_public_only" };
+    : await freeFeeds;
+  if (mode.weekday && following.status !== "ok")
+    console.error("Weekday free feeds " + following.status + ". Check the following section in the preparation receipt.");
   const marketHistoryRanges = await rangeJob;
   // Public ZIPs and issuer documents can still be captured when signed comparisons are disabled.
   const firstRate = await prepareFirstRate(PROJECT_ROOT, false, undefined, false, mode.freePriceAccount ? "live" : "cached")
@@ -168,11 +170,9 @@ try {
     .then(row => ({ status:"verified", period:row.source.observedAt, releasedAt:row.source.releasedAt,
       managers:row.managerFunds!.length, receipt:row.source.sha256 }))
     .catch(() => ({ status:"manager_funds_unavailable" }));
-  const issuerAnalysts = await issuerAnalystJob;
-  // Serialize fund and company requests on the same free SentiSense account.
-  const fundComparisons = mode.freePriceAccount
-    ? await collectEtfEvidence(PROJECT_ROOT,{scheduled:true}).catch(()=>({status:"etf_evidence_unavailable"}))
-    : {status:"skipped_public_only"};
+  const {issuerAnalysts, fundComparisons} = await analystJob;
+  const fundWarning = fundEvidenceWarning(fundComparisons);
+  if(fundWarning) console.error(fundWarning);
   // The draft fixes its cutoff on entry. Join every independent collector
   // first so a slower source cannot miss its own publication window.
   const [wholesaleMarketOrders,treasuryBuybacks,japanLongYields,dealerOutlook,germanLongYields,savingsPurchases,twInstitutions,danishHouseholds,realYields,projections,jolts]=await Promise.all(
@@ -194,6 +194,8 @@ try {
       const { edition, inputTarget, inputsMatched, cohorts, ready, needsReview, intakeFailures, collection, collectionLosses, dailyRules, pendingRules } =
         await refreshStudyBoard(PROJECT_ROOT,consensus);
       if (intakeFailures) console.error("Private evidence intake needs review on the study board.");
+      if(pendingRules==="expired")
+        console.error("The morning review window closed. Collect a fresh draft for the next session.");
       if(collection==="unverified" || collectionLosses?.length || (typeof pendingRules==="object" && (pendingRules?.originalFailed || pendingRules?.lost)))
         console.error("This collection needs an original-source review. Check the draft rows on the private board.");
       return { status:"refreshed", edition, inputTarget, inputsMatched, cohorts, ready, needsReview, intakeFailures, collection, collectionLosses, dailyRules, pendingRules };
@@ -251,6 +253,6 @@ try {
   throw error;
 } finally {
   rangeAbort.abort();
-  await Promise.all([joltsJob, projectionsJob, rangeJob, tltPremarketJob, stocktwitsJob, newsletterJob, issuerAnalystJob, wholesaleJob, japanLongJob, buybackJob, dealerJob, foreignDurationJob,savingsJob,twInstitutionsJob,danishJob,realYieldsJob]);
+  await Promise.all([joltsJob, projectionsJob, rangeJob, tltPremarketJob, freeFeeds, analystJob, wholesaleJob, japanLongJob, buybackJob, dealerJob, foreignDurationJob,savingsJob,twInstitutionsJob,danishJob,realYieldsJob]);
   await finishPublicationLock(release, failure);
 }

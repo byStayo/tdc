@@ -2,10 +2,13 @@
 set -eu
 umask 077
 
+node_bin=/opt/homebrew/opt/node@24/bin/node
+# Use the same Node for the Python reconciliation helpers. PDF replays
+# also need Homebrew's pdftotext in minimal launch service environments.
+export PATH="${node_bin%/*}:/opt/homebrew/bin:${PATH:-/usr/bin:/bin}"
 cd "$(dirname "$0")/.."
 /usr/bin/python3 -B scripts/check-publisher-checkout.py
 
-node_bin=/opt/homebrew/opt/node@24/bin/node
 opening_status=0
 "$node_bin" --experimental-strip-types scripts/verify-live-consensus.ts --scheduled-preopen || opening_status=$?
 if [ "$opening_status" -ne 0 ]; then
@@ -36,7 +39,7 @@ if ! "$node_bin" --experimental-strip-types scripts/review-revenue-releases.ts -
 fi
 preparation_status=0
 "$node_bin" --experimental-strip-types scripts/prepare-daily-data.ts --weekday || preparation_status=$?
-if ! PATH="${node_bin%/*}:$PATH" /usr/bin/python3 -B scripts/research-tlt-share-counts.py --scheduled >&2; then
+if ! /usr/bin/python3 -B scripts/research-tlt-share-counts.py --scheduled >&2; then
   printf '%s\n' 'Private TLT share-count comparison remains pending.' >&2
 fi
 if ! /usr/bin/python3 -B scripts/qualify_spf_profits.py scheduled >&2; then

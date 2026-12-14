@@ -358,6 +358,12 @@ export async function privateStocktwits(folder:string,cutoff:string) {
   } catch { return {status:"unavailable"} as const; }
 }
 
+export function stocktwitsDelivery(result: Awaited<ReturnType<typeof privateStocktwits>>) {
+  if (!("readings" in result)) return {status:result.status};
+  return {status:result.status,cutoff:result.cutoff,expiresAt:result.expiresAt,
+    streams:result.readings.map(({instrument,state})=>({instrument,state}))};
+}
+
 /** The existing weekday harvester omits account-connected following feeds.
  * This public-only endpoint neither loads their config nor writes their digest. */
 export async function weekdayStocktwits(root:string) {
@@ -365,9 +371,7 @@ export async function weekdayStocktwits(root:string) {
   let failure:{error:unknown}|undefined;
   try {
     const result=await privateStocktwits(join(root,".editorial"),new Date(Date.now()-15_000).toISOString());
-    if (!("readings" in result)) return {status:result.status};
-    return {status:result.status,cutoff:result.cutoff,expiresAt:result.expiresAt,
-      streams:result.readings.map(({instrument,state})=>({instrument,state}))};
+    return stocktwitsDelivery(result);
   } catch(error) {
     failure={error};
     throw error;

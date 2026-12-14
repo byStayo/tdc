@@ -570,3 +570,61 @@ test("a disjoint sample chooses the latest tagged original before classification
     assert.ok(result?.financialLanguage);
   }
 });
+
+import { weekdayFreeFeeds } from "../scripts/collect-following-feeds.ts";
+
+test("weekday newsletters and Stocktwits share one lock, preserve competing runs and report partial delivery", async t => {
+  const root = await mkdtemp(join(tmpdir(),"tdc-weekday-pair-"));
+  t.after(()=>rm(root,{force:true,recursive:true}));
+  const folder=join(root,".editorial");
+  const digest=join(folder,"following-digest.json");
+  const lock=join(folder,"following-digest.lock");
+  await durableJSON(digest,{unchanged:true});
+  await durableJSON(join(folder,"following-config.json"),{doNotRead:true});
+  const requests:string[]=[], guards:string[]=[];
+  let dropNews=false;
+  t.mock.method(globalThis,"fetch",async(input:Parameters<typeof fetch>[0],options:RequestInit)=>{
+    const url=new URL(String(input));
+    requests.push(url.href);
+    guards.push(await readFile(lock,"utf8"));
+    if(new Headers(options?.headers).has("authorization"))throw Error("unexpected authorization");
+    if(url.hostname==="api.stocktwits.com")return response(fixture(input,12,60));
+    if(url.pathname!=="/feed"||dropNews)return new Response(null,{status:503});
+    return new Response("<rss><channel><link>"+url.origin+"/</link></channel></rss>");
+  });
+  const release=await acquirePublicationLock(root,"other-collector","following-digest.lock");
+  try {
+    const original=await readFile(lock,"utf8");
+    await assert.rejects(weekdayFreeFeeds(root),/lock is busy/);
+    assert.equal(await readFile(lock,"utf8"),original);
+    assert.equal(requests.length,0);
+  } finally {await release();}
+  const both=await weekdayFreeFeeds(root);
+  assert.equal(both.status,"ok");
+  assert.equal(both.reading.status,"ok");
+  assert.equal(both.stocktwits.status,"ok");
+  assert.equal(requests.length,11);
+  assert.equal(guards.length,11);
+  assert.equal(new Set(guards).size,1);
+  assert.ok(requests.every(url=>new URL(url).pathname==="/feed"||new URL(url).hostname==="api.stocktwits.com"));
+  const read=JSON.parse(await readFile(join(folder,"newsletter-digest.json"),"utf8"));
+  const stock=JSON.parse(await readFile(join(folder,"stocktwits-current.json"),"utf8"));
+  assert.equal(read.newsletters.length,6);
+  assert.equal(stock.readings.length,5);
+  assert.equal(stock.cutoff,read.cutoff);
+  assert.equal(stock.expiresAt,read.expiresAt);
+  assert.doesNotMatch(JSON.stringify(both),/private-name|will rise|participants|author|tagVsText/);
+  const again=await weekdayFreeFeeds(root);
+  assert.equal(again.status,"partial");
+  assert.equal(again.stocktwits.status,"cooldown");
+  assert.equal(again.reading.status,"ok");
+  assert.equal(requests.length,17);
+  dropNews=true;
+  await rm(join(folder,"stocktwits-attempt.json"));
+  const half=await weekdayFreeFeeds(root);
+  assert.equal(half.status,"partial");
+  assert.equal(half.reading.status,"unavailable");
+  assert.equal(half.stocktwits.status,"ok");
+  assert.deepEqual(JSON.parse(await readFile(digest,"utf8")),{unchanged:true});
+  assert.ok(JSON.parse(await readFile(lock,"utf8")).releasedAt);
+});

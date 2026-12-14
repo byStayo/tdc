@@ -254,9 +254,13 @@ class SurveyTests(unittest.TestCase):
             scripts = Path(tmp) / "scripts"
             scripts.mkdir()
             shutil.copyfile(script, scripts / script.name)
-            for name in ("check-publisher-checkout.py", "collect-sec-etf-flows.py", "reconcile-sec-etfiq-flows.py",
+            for name in ("check-publisher-checkout.py", "collect-sec-etf-flows.py",
                          "verify-live-consensus.ts", "research-occ-volume.ts", "collect-sentisense-options-private.ts"):
                 (scripts / name).write_text("")
+            (scripts / "reconcile-sec-etfiq-flows.py").write_text(
+                'import shutil,sys\nassert sys.argv[1:] == ["--scheduled"]\n'
+                'assert shutil.which("node") == "/opt/homebrew/opt/node@24/bin/node"\n'
+                'print("matching runtime",file=sys.stderr)\n')
             (scripts / "collect-sentisense-social-private.ts").write_text(
                 'if(process.argv[2] !== "--scheduled") process.exit(3); console.log("social fixture pending"); process.exit(2);')
             (scripts / "check-marketgrep-coverage.ts").write_text(
@@ -264,6 +268,8 @@ class SurveyTests(unittest.TestCase):
             (scripts / "review-revenue-releases.ts").write_text(
                 'if(process.argv[2] !== "--scheduled") process.exit(3); console.log("filing fixture pending"); process.exit(2);')
             (scripts / "prepare-daily-data.ts").write_text(
+                'const path=process.env.PATH.split(":"); '
+                'if (path[0]!=="/opt/homebrew/opt/node@24/bin" || path[1]!=="/opt/homebrew/bin" || !path.includes("/bin")) process.exit(9); '
                 'console.log("ordinary fixture prepared"); process.exit(Number(process.env.SYNTHETIC_PREPARATION));')
             (scripts / "qualify_spf_profits.py").write_text(
                 'import sys\nassert sys.argv[1:] == ["scheduled"]\nprint("private fixture pending")\nraise SystemExit(1)\n')
@@ -273,13 +279,14 @@ class SurveyTests(unittest.TestCase):
                 'if(process.argv[2] !== "--scheduled-preopen") process.exit(3); process.exit(Number(process.env.OPENING));')
             for opening, code in ((0, 0), (0, 7), (2, 0), (1, 0), (2, 7)):
                 result = subprocess.run(["/bin/bash", str(scripts / script.name)], capture_output=True, text=True,
-                                        env={**os.environ, "SYNTHETIC_PREPARATION": str(code), "OPENING": str(opening)}, timeout=15)
+                                        env={"PATH":"/usr/bin:/bin", "SYNTHETIC_PREPARATION": str(code), "OPENING": str(opening)}, timeout=30)
                 self.assertEqual(result.returncode, code or opening)
                 if code or opening:
                     self.assertIn(f"Morning verification exited {opening}. Daily preparation exited {code}.", result.stderr)
                 else:
                     self.assertNotIn("Morning verification exited", result.stderr)
                 self.assertEqual(result.stdout.strip(), "ordinary fixture prepared")
+                self.assertIn("matching runtime", result.stderr)
                 self.assertIn("private fixture pending", result.stderr)
                 self.assertIn("share-count fixture pending", result.stderr)
                 self.assertIn("social fixture pending", result.stderr)

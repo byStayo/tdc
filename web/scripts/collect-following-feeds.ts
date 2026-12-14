@@ -10,7 +10,7 @@ import { promisify } from "node:util";
 import { nativeAnnotationFolder, startNativeAnnotationCapture, type NativeAnnotationCapture } from "../lib/consensus/social-annotation-capture.ts";
 import { instagramCaptionText } from "../lib/consensus/instagram-post-text.ts";
 import {xToneDelivery} from "../lib/consensus/sentisense-x-tone.ts";
-import { privateStocktwits } from "../lib/consensus/stocktwits.ts";
+import { privateStocktwits, stocktwitsDelivery } from "../lib/consensus/stocktwits.ts";
 import { sourceChunk, sourceResponse } from "../lib/consensus/source-failure.ts";
 import { INSTRUMENTS, type Instrument } from "../lib/consensus/types.ts";
 import { newYorkDate } from "../lib/consensus/time.ts";
@@ -370,24 +370,49 @@ export async function collectNewsletters(cutoff: string) {
 const counts = (feeds:Awaited<ReturnType<typeof collectNewsletters>>) =>
   feeds.map(feed => ({ name:feed.name, status:feed.status, items:feed.entries.length }));
 
-// The free weekday runner never opens social credentials or reserves an X request.
-export async function weekdayNewsletters(project:string, cutoff = new Date(Date.now() - 15_000).toISOString()) {
-  const release = await acquirePublicationLock(project,"weekday-newsletters","following-digest.lock");
+// Only call while holding following-digest.lock. The files have distinct
+// writers, but another publisher must not replace either mid-collection.
+async function saveWeekdayNewsletters(project:string, cutoff:string) {
+  const newsletters = await collectNewsletters(cutoff);
+  const expiresAt = new Date(Date.parse(cutoff) + dayMs).toISOString();
+  const output = resolve(project,".editorial","newsletter-digest.json");
+  await durableJSON(output,{schemaVersion:1,cutoff,expiresAt,newsletters});
+  const available = newsletters.filter(f => f.status==="ok").length;
+  return {status:available===newsletters.length?"ok":available?"partial":"unavailable",
+    cutoff,expiresAt,output,newsletters:counts(newsletters)};
+}
+
+async function withWeekdayLock<T>(project:string, owner:string, work:()=>Promise<T>) {
+  const release=await acquirePublicationLock(project,owner,"following-digest.lock");
   let failure: { error:unknown } | undefined;
-  try {
-    const newsletters = await collectNewsletters(cutoff);
-    const expiresAt = new Date(Date.parse(cutoff) + dayMs).toISOString();
-    const output = resolve(project,".editorial","newsletter-digest.json");
-    await durableJSON(output,{schemaVersion:1,cutoff,expiresAt,newsletters});
-    const available = newsletters.filter(f => f.status==="ok").length;
-    return {status:available===newsletters.length?"ok":available?"partial":"unavailable",
-      cutoff,expiresAt,output,newsletters:counts(newsletters)};
-  } catch (error) {
+  try { return await work(); }
+  catch (error) {
     failure = {error};
     throw error;
   } finally {
     await finishPublicationLock(release,failure);
   }
+}
+
+export function weekdayNewsletters(project:string, cutoff = new Date(Date.now() - 15_000).toISOString()) {
+  return withWeekdayLock(project,"weekday-newsletters",()=>saveWeekdayNewsletters(project,cutoff));
+}
+
+// Neither public source reads account configuration. Start both after one
+// lock acquisition and wait for both to settle, even on a partial delivery.
+export function weekdayFreeFeeds(project:string) {
+  return withWeekdayLock(project,"weekday-free-feeds",async()=>{
+    const cutoff = new Date(Date.now()-15_000).toISOString();
+    const [reading, stocktwits] = await Promise.all([
+      saveWeekdayNewsletters(project,cutoff).catch(()=>({status:"unavailable" as const})),
+      privateStocktwits(resolve(project,".editorial"),cutoff)
+        .then(stocktwitsDelivery).catch(()=>({status:"unavailable" as const})),
+    ]);
+    const states = [reading.status,stocktwits.status];
+    const status = states.every(s=>s==="ok") ? "ok" :
+      states.some(s=>s==="ok" || s==="partial") ? "partial" : "unavailable";
+    return {mode:"free_sources",status,reading,stocktwits};
+  });
 }
 
 export async function collectFollowingDigest(project: string, config: Record<string, unknown>, freeOnly = false,
@@ -437,6 +462,12 @@ export async function collectFollowingDigest(project: string, config: Record<str
 
 async function main() {
   const args = process.argv.slice(2);
+  if (args.length === 1 && args[0] === "--weekday-feeds") {
+    const report=await weekdayFreeFeeds(root);
+    console.log(JSON.stringify(report));
+    if (report.status !== "ok") process.exitCode=2;
+    return;
+  }
   if (args.length === 1 && args[0] === "--newsletters-only") {
     const report = await weekdayNewsletters(root);
     console.log(JSON.stringify(report));
@@ -451,9 +482,16 @@ async function main() {
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
     await main();
-  } catch {
-    console.error("Following feed collection failed. Check .editorial/following-config.json and the private output directory.");
-    if (process.argv.includes("--scheduled")) console.log(JSON.stringify({ status: "unavailable" }));
-    else process.exitCode = 1;
+  } catch (error) {
+    if (process.argv.includes("--weekday-feeds")) {
+      console.error(error instanceof Error && error.message==="Publication lock is busy"
+        ? "Another account or public feed collection holds the digest lock."
+        : "Weekday feed collection failed. Check the private output directory and digest lock.");
+      process.exitCode=1;
+    } else {
+      console.error("Following feed collection failed. Check .editorial/following-config.json and the private output directory.");
+      if (process.argv.includes("--scheduled")) console.log(JSON.stringify({ status: "unavailable" }));
+      else process.exitCode = 1;
+    }
   }
 }
