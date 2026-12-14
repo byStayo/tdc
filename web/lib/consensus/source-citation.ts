@@ -25,7 +25,7 @@ export function validateSourceCitation(value: string): void {
       (url.hostname === "public.s3.com" && url.href !== "https://public.s3.com/rule605/hrtf/") ||
       (url.hostname === "sentisense.ai" && !["https://sentisense.ai/docs/api/analyst-ratings/",
         "https://sentisense.ai/docs/api/options/", "https://sentisense.ai/docs/api/etfs/",
-        "https://sentisense.ai/docs/api/documents/"].includes(url.href)) ||
+        "https://sentisense.ai/docs/api/documents/", "https://sentisense.ai/docs/api/stocks/#get-chart"].includes(url.href)) ||
       (url.hostname === "predictionmarketspicks.com" &&
         !/^https:\/\/predictionmarketspicks\.com\/tools\/(?:inflation-tracker|fed-rate-tracker\/divergence)$/.test(url.href)) ||
       (url.hostname === "data.gov.tw" && !/^https:\/\/data\.gov\.tw\/dataset\/(11555|11596|11761|11856)$/.test(url.href)) ||

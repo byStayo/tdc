@@ -15,6 +15,8 @@ import { CHART_PREFIX } from "../lib/consensus/regular-chart.ts";
 import {isMove} from "../lib/consensus/etf-move-check.ts";
 import {moveRows} from "../lib/consensus/etf-move-source.ts";
 import { readChartEvidence, type ChartEvidence } from "../lib/consensus/regular-chart-source.ts";
+import { readMorningTape } from "../lib/consensus/morning-tape-source.ts";
+import { replaceMorningTape, TAPE_PREFIX } from "../lib/consensus/morning-tape.ts";
 import { replaceSessionSignals, sessionSignals } from "../lib/consensus/session-signals.ts";
 import { loadDailySessionRanges } from "../lib/consensus/firstrate-ranges.ts";
 import { visibleSessionRanges } from "../lib/consensus/regular-session-range.ts";
@@ -210,7 +212,14 @@ const premarket = updateSessions ? (await Promise.all([
 ])).flat() : undefined;
 const previousWindows = replaceFirstRatePremarket(snapshot.signals, premarket, snapshot.cutoff);
 const sessionRows = updateSessions ? await sessionSignals(root, snapshot.cutoff) : undefined;
-const withPremarket = replaceSessionSignals(previousWindows, sessionRows, snapshot.cutoff);
+let withPremarket = replaceSessionSignals(previousWindows, sessionRows, snapshot.cutoff);
+// Never carry an earlier morning across the opening bell, including scoped refreshes.
+if (updateSessions || withPremarket.some(s => s.id.startsWith(TAPE_PREFIX))) {
+  const panel = await readMorningTape(root, snapshot.cutoff).catch(() => null);
+  if (!panel || panel.invalid.length) console.error("An early trading receipt needs review.");
+  withPremarket = replaceMorningTape(withPremarket, panel?.funds ?? [], snapshot.cutoff);
+  if (panel?.funds.length) snapshot.sourcesAttempted++;
+}
 if (sessionRows !== undefined) snapshot.sourcesAttempted += 2;
 if (withPremarket !== snapshot.signals) {
   const ids = ["premarket-bars", "previous-premarket-bars"];

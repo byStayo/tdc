@@ -1,0 +1,27 @@
+import { fileURLToPath } from "node:url";
+import { acquirePublicationLock, finishPublicationLock } from "../lib/publication-lock.ts";
+import { prepareMorningTape, readMorningTape, verifyMorningTape } from "../lib/consensus/morning-tape-source.ts";
+import { replaceMorningTape } from "../lib/consensus/morning-tape.ts";
+import { validateSourceCitation } from "../lib/consensus/source-citation.ts";
+
+const root = fileURLToPath(new URL("../", import.meta.url));
+const args = process.argv.slice(2);
+if (args.length > 1 || (args.length && args[0] !== "--free-only")) throw Error("Expected [--free-only]");
+const release = await acquirePublicationLock(root, "morning-tape");
+let failure;
+try {
+  const report = args.length ? await prepareMorningTape(root, { scheduled: false }) : null;
+  const at = new Date().toISOString();
+  const { funds, invalid } = await readMorningTape(root, at);
+  const signals = replaceMorningTape([], funds, at);
+  for (const signal of signals) validateSourceCitation(signal.source.url);
+  await verifyMorningTape(root, { signals, issuedAt: at, cutoff: at });
+  console.log(JSON.stringify({
+    report, checkedAt: at, matched: funds.map(s => s.instruments[0]), invalid,
+    market: signals.some(s => s.status === "available" && s.instruments.includes("MARKET"))
+  }));
+  if (invalid.length || (funds.length !== 5 && report?.status !== "outside_window")) process.exitCode = 2;
+} catch {
+  failure = { error: new Error("Early trading source review failed. Check the private receipts and previous daily close.") };
+  throw failure.error;
+} finally { await finishPublicationLock(release, failure); }

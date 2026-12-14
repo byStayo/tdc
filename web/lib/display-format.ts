@@ -21,6 +21,10 @@ export function publicationNotice(message: string): string {
 /** Presentation only: preserve stored units and precision in the edition. */
 export function signalMetricLabel(metric: Metric, family: Family): string {
   if (!Number.isFinite(metric.value)) return "—";
+  if (family === "premarket" && metric.unit === "minutes after midnight ET") {
+    if (!Number.isInteger(metric.value) || metric.value < 240 || metric.value >= 570) return "—";
+    return Math.floor(metric.value / 60) + ":" + String(metric.value % 60).padStart(2, "0") + " a.m. ET";
+  }
   const change = /change/i.test(metric.label);
   const rateChange = family === "rates" && metric.unit === "%" && change;
   const value = rateChange ? metric.value * 100 : metric.value;

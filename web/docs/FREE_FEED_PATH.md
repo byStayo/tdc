@@ -1,5 +1,11 @@
 # Free feed access and alternatives
 
+## December 13 evening extended-hours check
+
+The [SentiSense chart documentation](https://sentisense.ai/docs/api/stocks/#get-chart) specifies split-adjusted five-minute and fifteen-minute bars for one and five days. The [API terms](https://sentisense.ai/agreement/api-terms/) sections 4.1(d) and 4.2(c) permit our own materially transformed analytics. The [Market History terms](https://getmarkethistory.com/docs/terms/) permit non-reconstructible indicators. Keep every price, size and input record private. The [morning reader](CONSENSUS_OPERATIONS.md#trading-between-4-and-7-am-new-york-time) publishes only calculated changes, range, trading activity and breadth. No authority for sharing historical prices or reproducing inputs is inferred.
+
+A retrospective transport check on December 13 New York time used December 11 from 4 to 7 a.m. ET. All ten deliveries arrived. The 164 active five-minute intervals across SPY, QQQ, IWM, DIA and TLT reproduced the open, high, low and close of all 59 active quarter-hours. All 15 hourly sets matched the four FirstRate equity samples and the separate Market History TLT hourly delivery. Reported volumes differed across vendors. The volume share refers only to SentiSense. The comparison requires the two SentiSense resolutions to round to the same whole percentage, with a total count discrepancy no greater than one basis point. These are two resolutions from one vendor. The replay cannot establish Monday availability or qualify a new historical prediction.
+
 ## December 13 late evening review
 
 ### Listing events and corrections

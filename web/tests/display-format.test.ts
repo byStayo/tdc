@@ -45,3 +45,11 @@ test("only three verified title fragments are omitted, with original archive rec
   assert.equal(archiveDisplayTitle({ id: "wordpress-483", title: "A corrected source title" }), "A corrected source title");
   assert.equal(archiveDisplayTitle({ id: "another-id", title: "precedent. Keep this title" }), "precedent. Keep this title");
 });
+
+test("premarket times use Eastern clock labels while counts stay in minutes", () => {
+  const row = { label: "First recorded minute", date: "2026-12-11", unit: "minutes after midnight ET", value: 247 };
+  assert.equal(signalMetricLabel(row, "premarket"), "4:07 a.m. ET");
+  assert.equal(signalMetricLabel({ ...row, value: 569 }, "premarket"), "9:29 a.m. ET");
+  assert.equal(signalMetricLabel({ ...row, value: 570 }, "premarket"), "—");
+  assert.equal(signalMetricLabel({ ...row, unit: "minutes", value: 107 }, "premarket"), "107 minutes");
+});

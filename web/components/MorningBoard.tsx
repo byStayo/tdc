@@ -56,6 +56,7 @@ import { directionalPanel } from "@/lib/consensus/directional-panel";
 import CommunityPanel, { CommunityLinks } from "./CommunityPanel";
 import ManagerPositions from "./ManagerPositions";
 import OptionGroups from "./OptionGroups";
+import EarlyTrading from "./EarlyTrading";
 import { combinedReportUrl } from "@/lib/consensus/option-report-url";
 import FuturesPositions from "./FuturesPositions";
 import RetailOutlook from "./RetailOutlook";
@@ -641,7 +642,9 @@ function SourceDrawer({
                 stepped={signal.source.frequency === "daily policy level"}
               />
             )}
-            {signal.futuresAccounts ? <FuturesPositions panel={signal.futuresAccounts} market={signal.title.split(" · ")[0]} /> :
+            {signal.id === "morning-tape-MARKET" ?
+              <EarlyTrading signals={snapshot.signals} date={signal.metrics[0].date} /> :
+             signal.futuresAccounts ? <FuturesPositions panel={signal.futuresAccounts} market={signal.title.split(" · ")[0]} /> :
              signal.managerFunds ? <ManagerPositions panel={signal.managerFunds} instrument={instrument} /> :
              signal.issuerMargin ? <EarningsMarginTable evidence={signal.issuerMargin} /> :
              signal.fedProjections ? <FedProjectionTable evidence={signal.fedProjections}
@@ -738,6 +741,11 @@ function SourceDrawer({
                   Creative Commons Attribution 4.0
                 </a>
               ) : <p>{signal.source.usage}</p>}
+              {signal.id.startsWith("morning-tape-") && (
+                <a href="https://getmarkethistory.com/docs/bars/" target="_blank" rel="noopener noreferrer">
+                  Previous closing price methodology
+                </a>
+              )}
               {signal.dealerPolicy && <>
                 <p>First verified {datedYear(signal.dealerPolicy.firstVerifiedAt)} at {time(signal.dealerPolicy.firstVerifiedAt)} ET</p>
                 {signal.dealerPolicy.documents.map(({url}, i) => (

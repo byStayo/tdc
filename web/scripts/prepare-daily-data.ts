@@ -8,6 +8,7 @@ import { TREASURY_CURVE_ID } from "../lib/treasury-curve-editorial.ts";
 import { completedListingWindow, reviewListingWindow } from "../lib/consensus/listing-comparison.ts";
 import {collectTwInstitutions} from "../lib/consensus/tw-institution-source.ts";
 import {collectRealYields} from "../lib/consensus/treasury-real-yields-source.ts";
+import { prepareMorningTape } from "../lib/consensus/morning-tape-source.ts";
 import {collectIrishHouseholds} from "../lib/consensus/irish-household-source.ts";
 import {collectDanishHouseholds} from "../lib/consensus/danish-household-source.ts";
 import {collectSavings} from "../lib/consensus/treasury-savings-source.ts";
@@ -94,6 +95,7 @@ const analystJob = prepareAnalystSources(mode,
   () => prepareIssuerAnalysis(PROJECT_ROOT, {scheduled:true}),
   () => collectEtfEvidence(PROJECT_ROOT, {scheduled:true}));
 // Join the independent range checks before issuing a draft or releasing the lock.
+let morningJob: Promise<Awaited<ReturnType<typeof prepareMorningTape>> | {status:string}> | undefined;
 const rangeJob = prepareMarketHistoryRanges(PROJECT_ROOT, { live: mode.freePriceAccount, signal: rangeAbort.signal })
   .catch((error: Error) => ({ status: "unavailable", reason: error.message }));
 const tltPremarketJob = rangeJob.then(() => prepareTltPremarket(PROJECT_ROOT, { live: mode.freePriceAccount, signal: rangeAbort.signal }))
@@ -134,6 +136,10 @@ try {
   // Check both keyless sources in public-only mode too. Only the explicit
   // review command writes the public monitor, never daily preparation.
   const sessionMonitor = await collectSessionMonitor(PROJECT_ROOT).catch(() => null);
+  // The morning reader uses the daily receipt above. Serialize its provider
+  // requests with the two analyst readers while independent work continues.
+  if (mode.freePriceAccount) morningJob = analystJob.then(() =>
+    prepareMorningTape(PROJECT_ROOT, {scheduled:true})).catch(() => ({status:"early_trading_unavailable"}));
   const internationalEquities = await collectInternationalFunds(PROJECT_ROOT)
     .then(s => ({status: s.status, session: s.series[0].date, funds: s.metrics.length, receipt: s.source.sha256}))
     .catch(() => ({status: "unavailable"}));
@@ -175,6 +181,7 @@ try {
       managers:row.managerFunds!.length, receipt:row.source.sha256 }))
     .catch(() => ({ status:"manager_funds_unavailable" }));
   const {issuerAnalysts, fundComparisons} = await analystJob;
+  const morningTape = await morningJob ?? {status:"skipped_public_only"};
   const fundWarning = fundEvidenceWarning(fundComparisons);
   if(fundWarning) console.error(fundWarning);
   // The draft fixes its cutoff on entry. Join every independent collector
@@ -220,6 +227,7 @@ try {
     form144,
     firstRate,
     priorPremarket,
+    morningTape,
     sessionMonitor,
     barRevisions,
     managerFunds,
@@ -258,6 +266,6 @@ try {
   throw error;
 } finally {
   rangeAbort.abort();
-  await Promise.all([joltsJob, projectionsJob, rangeJob, tltPremarketJob, freeFeeds, analystJob, wholesaleJob, japanLongJob, buybackJob, dealerJob, foreignDurationJob,savingsJob,twInstitutionsJob,irishJob,danishJob,realYieldsJob]);
+  await Promise.all([morningJob, joltsJob, projectionsJob, rangeJob, tltPremarketJob, freeFeeds, analystJob, wholesaleJob, japanLongJob, buybackJob, dealerJob, foreignDurationJob,savingsJob,twInstitutionsJob,irishJob,danishJob,realYieldsJob]);
   await finishPublicationLock(release, failure);
 }

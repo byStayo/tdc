@@ -78,6 +78,14 @@ The preparer joins the [Treasury nominal and real curves](https://home.treasury.
 
 The source proof lives in `.consensus/private-treasury-real-yields/v1`. The publisher replays the nominal and real XML, the H.15 nominal series and the daily table. The release lists the number of dates checked against both H.15 curves. This adds long-duration context for TLT with no extra rates vote.
 
+## Trading between 4 and 7 a.m. New York time
+
+The weekday collector runs the reader after the daily close and analyst tasks finish. It uses only an existing confirmed SentiSense account. The manual `npm run consensus:prepare-morning-tape -- --free-only` also accepts an existing temporary key. It never signs up, upgrades or starts a subscription. Run between 7:20 and 9:30 a.m. on an exchange day. Without `--free-only` the command only checks the local receipts. Each run owns the publication lock. A verified pair is immutable and consumes no more chart calls. The two-attempt limit per fund and day survives restarts. Wait 15 minutes after a failed attempt. A second failure leaves that fund pending. A corrupt saved receipt requires review.
+
+For SPY, QQQ, IWM, DIA and TLT, the first trade is compared with the prior regular close and the final trade before 7 a.m. with the first. Express the full range relative to that first trade and calculate the share of reported volume from 6 to 7 a.m. Independently check all quarter-hours against the wider chart and the prior close against Market History. No quiet period is filled. The market summary requires all four equities. TLT is separate. The sample is delayed and excludes the opening auction.
+
+Only the derived figures enter the reviewed draft. Charts and retry records stay under `.consensus/private-sentisense/morning-tape-v1`. Reopen these originals and the prior daily record at the locked check. The early observations expire at the open, cannot carry forward and cannot settle or vote on forecasts. A draft containing them must be issued before the open.
+
 ## Irish household holdings of US shares
 
 Weekday collection reads the [Central Bank of Ireland release](https://www.centralbank.ie/statistics/data-and-analysis/securities-statistics/securities-holding-data). It checks the dated highlights, captures the linked workbook once per revision and checks the release again for changes. A date without a publication time first qualifies the following New York day. Keep the page, workbook and receipt times in `.consensus/private-irish-household-v1`. Replay the last eligible revision at the issue cutoff. A changed revision uses a new receipt and never rewrites an earlier issue. Expire the reading 185 days after the end of the quarter.

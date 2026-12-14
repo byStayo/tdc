@@ -13,6 +13,7 @@ import { MARKETPARQUET_AGGREGATE_FILE, validateMarketParquetAggregate } from "./
 import { KIBOT_RESEARCH_FILE, validateKibotResearch } from "./kibot-research.ts";
 import { publicDate } from "../public-normalization.ts";
 import { CHART_PREFIX, validateRegularCharts } from "./regular-chart.ts";
+import { TAPE_PREFIX, validateMorningTape } from "./morning-tape.ts";
 import { validateSessionSignals, verifySessionOriginals } from "./session-signals.ts";
 import { dailyRuleBook } from "./daily-rule-book.ts";
 import { validateDailyBreadth } from "./daily-rule-breadth.ts";
@@ -228,6 +229,7 @@ export function validateSnapshot(snapshot: Snapshot, mode: "candidate" | "archiv
   }
   validateRegularCharts(snapshot.signals, snapshot.cutoff);
   validateSessionSignals(snapshot.signals, snapshot.cutoff);
+  validateMorningTape(snapshot.signals, snapshot.cutoff, snapshot.issuedAt);
   validateAuctionTrend(snapshot.signals, snapshot.cutoff);
   validateCurrencyEffect(snapshot);
   validateInternationalFunds(snapshot.signals, snapshot.cutoff);
@@ -654,6 +656,10 @@ export async function verifyCollectedSources(root: string, snapshot: Snapshot) {
       throw Error("The Taiwan daily return differs from its original delivery");
   }
   await verifySessionOriginals(root, snapshot.signals, snapshot.cutoff);
+  if (snapshot.signals.some(s => s.id.startsWith(TAPE_PREFIX))) {
+    const { verifyMorningTape } = await import("./morning-tape-source.ts");
+    await verifyMorningTape(root, snapshot);
+  }
   if(snapshot.signals.some(s=>s.id==="sec-private-equity-assets"&&s.status==="available")){
     const {verifySecFundReport}=await import("./private-fund-report.ts");
     await verifySecFundReport(root,snapshot.signals,snapshot.cutoff);
