@@ -19,10 +19,13 @@
 .row[data-down=true]{--ink:var(--negative)}
 .row::before{content:"";position:absolute;inset:2px -10px;z-index:-1;border-radius:10px}
 .row:hover:before{background:var(--panel-hover)}
-.row[aria-pressed=true]::before{background:var(--accent-tint)}
-.row[aria-pressed=true] .fund strong{color:var(--accent)}
+.row[data-selected=true]::before{background:var(--accent-tint)}
+.row[data-selected=true] .fund button{color:var(--accent)}
 .fund{gap:9px}
-.fund strong{font-size:16px;min-width:44px;letter-spacing:-.025em}
+.fund button::after{content:"";position:absolute;inset:0;z-index:1;border-radius:9px}
+.fund button:focus-visible{outline:0}
+.fund button:focus-visible::after{outline:2px solid var(--accent);outline-offset:1px}
+.fund button{font-weight:720;text-align:left;font-size:16px;min-width:44px;letter-spacing:-.025em}
 .fund span{font-size:13px;color:var(--text-muted)}
 .row svg{color:var(--text-muted)}
 .track{height:34px;position:relative}
@@ -35,7 +38,7 @@
 .comparison details p{line-height:1.65;padding:2px 0 18px}
 @media(prefers-reduced-motion:no-preference){.track i{transition:width .26s cubic-bezier(.2,.72,.3,1)}.row::before{transition:background .15s}.links a:active{transform:scale(.98)}}
 @media(max-width:1060px){.fund{flex-direction:column;align-items:flex-start;gap:0}.row{grid-template-columns:104px 1fr 62px 15px;gap:8px}}
-@media(max-width:820px){.close{grid-template-columns:minmax(0,1fr);gap:20px;padding:22px 0}.lead{padding-bottom:0}.lead h2{font-size:clamp(38px,10vw,58px);margin:7px 0 12px}.lead p{max-width:54ch;font-size:16px}.links{margin-top:14px}.links a{min-height:44px;font-size:14px;padding:8px 18px}.when{font-size:13px}.comparison{padding:10px 16px 0;border-radius:19px}.row{min-height:50px}.fund strong,.value{font-size:15px}.fund span{font-size:12px}.top h3{font-size:17px}.top>div button{min-width:44px}.top{margin-bottom:5px}.track i{height:10px;top:12px}}
+@media(max-width:820px){.close{grid-template-columns:minmax(0,1fr);gap:20px;padding:22px 0}.lead{padding-bottom:0}.lead h2{font-size:clamp(38px,10vw,58px);margin:7px 0 12px}.lead p{max-width:54ch;font-size:16px}.links{margin-top:14px}.links a{min-height:44px;font-size:14px;padding:8px 18px}.when{font-size:13px}.comparison{padding:10px 16px 0;border-radius:19px}.row{min-height:50px}.fund button,.value{font-size:15px}.fund span{font-size:12px}.top h3{font-size:17px}.top>div button{min-width:44px}.top{margin-bottom:5px}.track i{height:10px;top:12px}}
 @media(max-width:374px){.comparison{padding-inline:12px}.row{grid-template-columns:95px minmax(34px,1fr) 56px 12px;gap:4px}.top{gap:2px}.top h3{font-size:15px}.links{gap:9px}.links a{padding-inline:14px}.fund span{font-size:11px}.lead h2{font-size:36px}}
 
 .absent{text-align:right;color:var(--text-muted);font-size:12px}

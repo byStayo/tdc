@@ -7,12 +7,6 @@ const bodyFont = localFont({
   display: "swap",
   weight: "200 800",
 });
-const displayFont = localFont({
-  src: "./fonts/SpaceGrotesk-Variable.woff2",
-  variable: "--font-display",
-  display: "swap",
-  weight: "300 700",
-});
 import { siteUrl } from "@/lib/site";
 import { archiveGroups, archivePath, archiveDate } from "@/lib/archive";
 import { archiveDisplayTitle } from "@/lib/archive-title";
@@ -34,7 +28,7 @@ export default async function RootLayout({
   return (
     <html
       lang="en"
-      className={`${bodyFont.variable} ${displayFont.variable}`}
+      className={bodyFont.variable}
       suppressHydrationWarning
     >
       <head>

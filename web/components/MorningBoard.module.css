@@ -478,13 +478,16 @@
 }
 .signalGrid { border-top:1px solid var(--border) }
 .signalRow {
-  display:grid; width:100%; align-items:center; gap:5px 22px; padding:17px 10px;
+  position:relative; isolation:isolate; display:grid; width:100%; align-items:center; gap:5px 22px; padding:17px 10px;
   grid-template-columns:minmax(0,1fr) minmax(110px,16%) 134px 18px;
   grid-template-areas:"name chart status arrow" "source chart status arrow";
   text-align:left; color:var(--text); border-bottom:1px solid var(--border-subtle);
 }
-.signalRow:hover,.signalRow:focus-visible { background:var(--panel-hover) }
-.rowName { grid-area:name; font-size:17px; font-weight:680; letter-spacing:-.02em; overflow-wrap:anywhere }
+.signalRow:hover,.signalRow:focus-within { background:var(--panel-hover) }
+.rowName::after { content:""; position:absolute; inset:0; z-index:1; border-radius:6px }
+.rowName:focus-visible { outline:0 }
+.rowName:focus-visible::after { outline:2px solid var(--accent); outline-offset:1px }
+.rowName { grid-area:name; text-align:left; font-size:17px; font-weight:680; letter-spacing:-.02em; overflow-wrap:anywhere }
 .rowSource { grid-area:source; color:var(--text-secondary); font-size:14px; line-height:1.5; overflow-wrap:anywhere }
 .rowChart { grid-area:chart }
 .rowChart .sparkline { height:auto; max-height:52px; width:100% }

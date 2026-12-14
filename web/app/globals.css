@@ -30,6 +30,7 @@
   --type-micro: 12px;
   --type-small: 12px;
   --type-body: 15px;
+  --font-display: var(--font-body);
   --font: var(--font-body), system-ui, sans-serif;
   --serif: Georgia, "Times New Roman", serif;
   --on-accent: #0c211e;

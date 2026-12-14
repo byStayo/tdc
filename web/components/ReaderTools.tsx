@@ -89,7 +89,7 @@ export function ReaderProvider({ articles, children }: { articles: [string,strin
     if (!term) return pages.slice(0,6);
     const terms = term.split(/\s+/);
     const results=index.filter(p=>terms.every(t=>(p.title+" "+p.note).toLowerCase().includes(t)));
-    if (isPublicSymbol(symbol) && !INSTRUMENT_REPORTS.some(f=>f.symbol===symbol) && (!results.length || symbol.length<6))
+    if (isPublicSymbol(symbol) && !INSTRUMENT_REPORTS.some(f=>f.symbol===symbol) && (!results.length || query.trim().startsWith("$")))
       results.push({ title: "Look up " + symbol, href: deskUrl("market", symbol), note: "Check chart availability" });
     return results;
   }

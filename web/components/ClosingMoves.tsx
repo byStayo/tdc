@@ -35,24 +35,31 @@ export default function ClosingMoves({snapshot, instrument, select, period, setP
         <h3>{rows.length ? "Compare ETFs" : "Explore ETFs"}</h3>
         {!!rows.length && <div role="group" aria-label="Trading days">
           {periods.map((days,i)=><button key={days} aria-pressed={i===period}
-            aria-label={days+" trading "+(days===1?"day":"days")} onClick={()=>setPeriod(i as 0|1|2)}>{days}D</button>)}
+            aria-label={days+"D · "+days+" trading "+(days===1?"day":"days")} onClick={()=>setPeriod(i as 0|1|2)}>{days}D</button>)}
         </div>}
       </div>
       <div role="group" aria-label="Instrument">
         {INSTRUMENT_REPORTS.map(fund=>{
           const row = rows.find(r=>r.symbol===fund.symbol);
-          if (!row) return <button key={fund.symbol} className={s.row} aria-label={fund.symbol}
-              aria-description={fund.name+" · No verified return"} aria-pressed={fund.symbol===instrument}
-              onClick={()=>select(fund.symbol===instrument?"MARKET":fund.symbol)}>
-            <span className={s.fund}><strong>{fund.symbol}</strong><span>{fund.name}</span></span>
-            <span/><span className={s.absent}>No data</span><ChevronRight aria-hidden="true" size={15}/>
-          </button>;
-          return <button key={row.symbol} className={s.row} data-down={row.values[period]<0}
-            aria-label={row.symbol} aria-description={row.name+" "+signedReturn(row.values[period])+" over "+periods[period]+(period===0?" trading day":" trading days")} aria-pressed={row.symbol===instrument} onClick={()=>select(row.symbol===instrument?"MARKET":row.symbol)}>
-          <span className={s.fund}><strong>{row.symbol}</strong><span>{row.name}</span></span>
-          <span aria-hidden="true" className={s.track}><i style={{width:Math.abs(row.values[period])/scale*49+"%"}}/></span>
-          <strong className={s.value}>{signedReturn(row.values[period])}</strong><ChevronRight aria-hidden="true" size={15}/>
-        </button>;})}
+          const change = row?.values[period];
+          const selected = fund.symbol===instrument;
+          const nameId = "fund-name-"+fund.symbol, returnId = "fund-return-"+fund.symbol;
+          return <div key={fund.symbol} className={s.row} data-down={change!==undefined && change<0} data-selected={selected}>
+            <span className={s.fund}>
+              <button aria-pressed={selected} aria-describedby={nameId+" "+returnId}
+                onClick={()=>select(selected?"MARKET":fund.symbol)}>{fund.symbol}</button>
+              <span id={nameId}>{fund.name}</span>
+            </span>
+            <span aria-hidden="true" className={s.track}>
+              {change!==undefined&&<i style={{width:Math.abs(change)/scale*49+"%"}}/>}
+            </span>
+            <strong id={returnId} className={change===undefined?s.absent:s.value}>
+              {change===undefined?"No data":<>{signedReturn(change)}
+                <span className="sr-only"> over {periods[period]} trading {period===0?"day":"days"}</span></>}
+            </strong>
+            <ChevronRight aria-hidden="true" size={15}/>
+          </div>;
+        })}
       </div>
       {!!rows.length && <details><summary>How returns are measured</summary>
         <p>Each bar starts at zero. Left is a loss and right is a gain. Returns compare closing prices over {periods[period]} trading {period===0?"day":"days"}, including cash distributions. The scale follows the largest move. Source <a href={rows[0].source}>Market History</a>.</p>

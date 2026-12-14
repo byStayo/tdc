@@ -2474,10 +2474,10 @@ export default function MorningBoard({
                   const status = score === null
                     ? reading.available ? "Context only" : reading.status==="stale" ? "Out of date" : "Unavailable"
                     : score > .1 ? "Supportive" : score < -.1 ? "Defensive" : "Balanced";
-                  return <button key={definition.id} className={styles.signalRow}
-                    aria-label={`Inspect ${definition.label} inputs`} aria-describedby={"reading-"+definition.id}
-                    onClick={()=>setFamily(definition.id)}>
-                    <span className={styles.rowName}>{definition.label}</span>
+                  return <div key={definition.id} className={styles.signalRow}>
+                    <button className={styles.rowName} aria-label={`Inspect ${definition.label} inputs`}
+                      aria-describedby={`reading-${definition.id} source-${definition.id}`}
+                      onClick={()=>setFamily(definition.id)}>{definition.label}</button>
                     <span className={styles.rowChart}>
                       {example && example.series.length>1 && effectiveStatus(example,reference)==="available" &&
                         <Sparkline series={example.series} label={example.title}
@@ -2487,10 +2487,10 @@ export default function MorningBoard({
                       <strong>{status}</strong>
                       <small>{reading.available} of {reading.expected} current</small>
                     </span>
-                    <span className={styles.rowSource}>{example?.title ?? definition.detail}
+                    <span id={"source-"+definition.id} className={styles.rowSource}>{example?.title ?? definition.detail}
                       {example?.source.observedAt && " · "+date(example.source.observedAt)}</span>
                     <ChevronRight size={17} aria-hidden="true"/>
-                  </button>;
+                  </div>;
                 })}
               </div>
             </>
