@@ -9,7 +9,7 @@ import { CORE_ODDS, FED_ODDS, ODDS_IDS, ODDS_CITATIONS, MONTHS, coreThreshold, d
 import { loadReviewedOriginal } from "./review-sources.ts";
 import type { ReviewedSource } from "./reviewed.ts";
 import { readResearchReceipt } from "./research-price-capture.ts";
-import { sourceResponse, sourceChunk, sourceFailureKind } from "./source-failure.ts";
+import { readWithOneReconnect, sourceResponse, sourceChunk, sourceFailureKind } from "./source-failure.ts";
 import { newYorkTimestamp } from "./time.ts";
 import type { HistoryEntry, Signal, Snapshot } from "./types.ts";
 
@@ -214,7 +214,7 @@ export async function captureEventOdds(root:string, reviewed:ReviewedSource[], p
   return Promise.all(ODDS_IDS.map(async(id):Promise<Reading>=>{
     try {
       const anchor = id===CORE_ODDS ? await resolveAnchor(root,reviewed,previous) : undefined;
-      const doc = await fetchOriginal(id,fetcher);
+      const doc = await readWithOneReconnect(() => fetchOriginal(id,fetcher),ODDS_ENDPOINT[id]);
       const value = verifiedOdds(id,doc,anchor);
       await immutableSourceReceipt(folder(root),value.source.sha256+".json",async()=>doc,stored=>{
         if (!isDeepStrictEqual(stored,doc)) throw Error("Conflicting dated event original");

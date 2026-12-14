@@ -5,6 +5,7 @@ import { publicDate } from "../public-normalization.ts";
 import type { PublicDocument } from "./calendars.ts";
 import { ETF_FLOW_LICENSE } from "./etf-flows.ts";
 import { sourceChunk, sourceFailureKind, sourceResponse } from "./source-failure.ts";
+import { exchangeSessions } from "./exchange-calendar.ts";
 import { newYorkDate } from "./time.ts";
 import { INSTRUMENTS, type Signal } from "./types.ts";
 
@@ -75,6 +76,25 @@ function baseSignal(source: Source, symbol: ETF, retrievedAt: string): Signal {
 const metrics = (source: Source, values: number[], date: string) =>
   source.labels.map((label, index) => ({ label, value: values[index], unit: source.units[index], date }));
 
+function retailVintage(asOf: unknown, modified: string, content: string) {
+  const label = (day: string) => {
+    const date = new Date(day + "T00:00:00Z");
+    return months[date.getUTCMonth()] + " " + date.getUTCDate() + ", " + date.getUTCFullYear();
+  };
+  if (asOf === label(modified)) return modified;
+  // The provider can rebuild a page on the next exchange day without
+  // replacing its closing data. Require its separate, explicit data date.
+  const lines = [...content.matchAll(/^[ \t]*As of ([A-Z][a-z]{2} \d{1,2}, 20\d\d)\. Rebuilt every trading night\.[ \t]*\r?$/gm)];
+  if (lines.length !== 1 || lines[0][1] !== asOf) return invalid(RETAIL);
+  for (let i = 1; i <= 7; i++) {
+    const day = new Date(Date.parse(modified) - i * 86_400_000).toISOString().slice(0, 10);
+    if (asOf !== label(day)) continue;
+    const sessions = exchangeSessions(day, modified);
+    if (sessions.length === 2 && sessions[0] === day && sessions[1] === modified) return day;
+  }
+  return invalid(RETAIL);
+}
+
 export async function collectEtfiqRetailOrders(read: ReadText): Promise<Signal[]> {
   return Promise.all(ETFs.map(async symbol => {
     const base = baseSignal(RETAIL, symbol, new Date().toISOString());
@@ -87,11 +107,10 @@ export async function collectEtfiqRetailOrders(read: ReadText): Promise<Signal[]
           createHash("sha256").update(doc.text).digest("hex") !== doc.sha256) invalid(RETAIL);
       const datasets = page.structured_data.filter((entry: { "@type"?: string; url?: string } | null) =>
         entry?.["@type"] === "Dataset" && entry.url === page.url);
-      const vintageAt = datasets[0]?.dateModified;
-      if (datasets.length !== 1 || publicDate(vintageAt) !== vintageAt || typeof vintageAt !== "string" ||
-          vintageAt > newYorkDate(doc.retrievedAt)) invalid(RETAIL);
-      const vintage = new Date(vintageAt + "T00:00:00Z");
-      if (page.as_of !== `${months[vintage.getUTCMonth()]} ${vintage.getUTCDate()}, ${vintage.getUTCFullYear()}`) invalid(RETAIL);
+      const modified = datasets[0]?.dateModified;
+      if (datasets.length !== 1 || typeof modified !== "string" || publicDate(modified) !== modified ||
+          modified > newYorkDate(doc.retrievedAt)) invalid(RETAIL);
+      const vintageAt = retailVintage(page.as_of, modified, page.content);
 
       // This period and the values come from the same per-fund machine-readable citation.
       const line = new RegExp(`^[ \\t]*${symbol} ranked (\\d+)(?:st|nd|rd|th) of ([\\d,]+) ETFs by retail order activity in ([A-Z][a-z]{2}) (20\\d\\d), an ETFIQ estimate\\. It drew (\\d+(?:\\.\\d+)?)% of the market-order dollars in 4 retail brokers[’'] reports\\.`, "gm");

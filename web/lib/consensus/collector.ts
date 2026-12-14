@@ -961,7 +961,7 @@ export async function collectSnapshot(
   // Keep the shared daily file and its five confirmations out of the initial
   // burst, including concurrent retail requests to the same provider. Finish
   // them before fixing the cutoff. The original signal order is unchanged.
-  const etfFlows = await collectEtfFlows((url) => publicText(url, fetcher), undefined, archiveRoot);
+  const etfFlows = await collectEtfFlows((url) => publicText(url, fetcher), undefined, archiveRoot, previous);
   const {attachOptionPrints,latestOnly}=await import("./option-interest-proof.ts");
   let verifiedInterest=latestOnly(futuresOptions);
   if(archiveRoot && futuresOptions.some(s=>s.series.length===2)){

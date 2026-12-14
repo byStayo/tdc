@@ -111,6 +111,46 @@ function evidence(basket: Capture<Basket>, history: Capture<Confirmation>, amoun
     seal: hash(JSON.stringify([basket, history])) };
 }
 
+/** A basket can roll before an issuer releases its next count. Verify the
+ * exact count required for this opening against a fresh issuer history.
+ * Its original observation, comparison seal and timestamps never move. */
+export async function confirmMissingCounts(root: string, aggregate: PublicDocument, asOf: string, rows: VerifiedRow[],
+  read: (url: string) => Promise<PublicDocument>, license: string, now: () => string, prior: Snapshot) {
+  const verified = new Map<Fund, Signal>();
+  const span = flowWindow(aggregate.retrievedAt);
+  if (!span || span.update !== asOf || prior.issuedAt >= aggregate.retrievedAt ||
+    flowWindow(prior.issuedAt)?.target !== span.target) return verified;
+  ensureDocument(aggregate, now());
+  const path = checkedPath(root, aggregate.sha256);
+  for (const fund of FLOW_FUNDS) {
+    // A held, revised or multi-session row is never a missing listing.
+    if (rows.some(r => r.ticker === fund)) continue;
+    const first = prior.signals.find(s => s.id === "etfiq-flow-" + fund);
+    const peers = first?.etfFlowPeers;
+    if (!first || !peers || first.etfFlowUpdate || first.failureKind || first.collectionNote ||
+      first.status !== "available" || first.source.observedAt !== span.count || peers.navDate !== span.nav ||
+      first.source.retrievedAt < span.closed || first.source.retrievedAt > prior.cutoff ||
+      peers.observedThrough < span.closed || first.source.sha256 === aggregate.sha256) continue;
+    try {
+      const { candidate } = await replayFlowPeers(root, first, fund, prior.cutoff);
+      const history = await read(historyURL(fund));
+      ensureDocument(history, now());
+      if (history.retrievedAt < aggregate.retrievedAt) continue;
+      const value = matchHistory(history, span.count, {fund, category: categoryFor(fund),
+        navDate: span.nav, usd:first.series[0].value, percent:candidate}, license);
+      // Reject an inconsistent response advertising a later day inside
+      // an earlier vintage. Never erase a newer or non-comparable count.
+      if (JSON.parse(history.text).daily.some((d: {d?:string}) => !d?.d || !canonical(d.d + "T00:00:00.000Z") || d.d > span.count)) continue;
+      await save(path, fund + "-" + history.sha256 + "-confirmed.json",
+        {value, prior:peers.seal, aggregate:aggregate.sha256}, history.retrievedAt, now());
+      verified.set(fund, first);
+    } catch {
+      console.warn("ETFIQ could not confirm the previous count for", fund);
+    }
+  }
+  return verified;
+}
+
 export async function captureFlowPeers(root: string, doc: PublicDocument, asOf: string, rows: VerifiedRow[],
   read: (url: string) => Promise<PublicDocument>, license: string, now: () => string) {
   ensureDocument(doc, now());
