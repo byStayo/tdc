@@ -367,6 +367,10 @@ tbody th {
   min-height: 44px;
   min-width: 44px;
 }
+/* Reserve space while the frame loads without offering controls too early. */
+.provider-widget[data-state="loading"] :is(.chart-interaction-note, .provider-widget-reload) {
+  visibility: hidden;
+}
 .provider-widget-reload {
   display: inline-flex;
   align-items: center;

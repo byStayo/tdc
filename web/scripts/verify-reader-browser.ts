@@ -68,11 +68,22 @@ try {
   await check("/research-desk?section=market", page => page.locator("#ticker-search").fill("QQQ"), async page => {
     assert.equal(await page.locator("#ticker-search").inputValue(), "QQQ");
   });
-  await check("/research", page => page.getByRole("searchbox", { name: "Search the archive" }).fill("Tensions Rising"), async page => {
-    await page.locator("#archive-results article").filter({ hasText: "Tensions Rising" }).first().waitFor();
-    assert.equal(new URL(page.url()).searchParams.get("q"), "Tensions Rising");
-    assert.equal(await page.locator("#archive-results article").count(), 1);
-  });
+  for (const entry of ["/research", "/research-desk?section=archive"]) {
+    await check(entry, page => page.getByRole("searchbox", { name: "Search the archive" }).fill("Tensions Rising"), async page => {
+      const result = page.locator("#archive-results article").filter({ hasText: "Tensions Rising" });
+      await page.waitForURL(url => url.pathname === "/research" && url.searchParams.get("q") === "Tensions Rising");
+      await result.waitFor();
+      assert.equal(await page.locator("#archive-results article").count(), 1);
+      await result.locator("h3").tap();
+      const back = page.getByRole("link", { name: "Back to results" });
+      await back.waitFor();
+      assert.equal(new URL(page.url()).search, "");
+      await back.tap();
+      await result.waitFor();
+      assert.equal(await page.getByRole("searchbox", { name: "Search the archive" }).inputValue(), "Tensions Rising");
+      assert.equal(await page.locator("#archive-results article").count(), 1);
+    });
+  }
   await check("/roadmap", async page => {
     await page.getByLabel("Market or ETF", { exact: true }).selectOption("QQQ");
   }, async page => {

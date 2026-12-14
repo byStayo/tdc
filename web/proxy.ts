@@ -6,18 +6,30 @@ const archivedPaths = new Set(archive.map(entry => entry.url));
 
 // A notFound() thrown while streaming a dynamic page can leave only a
 // JavaScript recovery shell. Route invalid entries through the HTML 404.
-function missingPublication({ pathname, searchParams }: URL) {
+function publicationResponse(url: URL, headers: Headers) {
+  const { pathname, searchParams } = url;
+  const missing = () => NextResponse.rewrite(new URL("/404", url), { status: 404, request: { headers } });
   if (pathname === "/research-desk") {
     const args: Record<string, string | string[]> = {};
     for (const key of ["report", "section", "symbol"]) {
       const values = searchParams.getAll(key);
       if (values.length) args[key] = values.length === 1 ? values[0] : values;
     }
-    return !deskSelection(args);
+    const selection = deskSelection(args);
+    if (!selection) return missing();
+    // Old Desk bookmarks should have the same search and return path as Archive.
+    if (selection.view === "archive") {
+      const target = new URL("/research", url);
+      const query = searchParams.get("q");
+      if (query) target.searchParams.set("q", query);
+      return NextResponse.redirect(target, 308);
+    }
+  } else if (/^\/research\/[^/.]+$/.test(pathname)) {
+    try {
+      if (!archivedPaths.has(decodeURIComponent(pathname))) return missing();
+    } catch { return missing(); }
   }
-  if (!/^\/research\/[^/.]+$/.test(pathname)) return false;
-  try { return !archivedPaths.has(decodeURIComponent(pathname)); }
-  catch { return true; }
+  return NextResponse.next({ request: { headers } });
 }
 
 export function proxy(request: NextRequest) {
@@ -33,9 +45,7 @@ export function proxy(request: NextRequest) {
   const headers = new Headers(request.headers);
   headers.set("x-nonce", nonce);
   headers.set("Content-Security-Policy", csp);
-  const response = missingPublication(new URL(request.url))
-    ? NextResponse.rewrite(new URL("/404", request.url), { status: 404, request: { headers } })
-    : NextResponse.next({ request: { headers } });
+  const response = publicationResponse(new URL(request.url), headers);
   response.headers.set("Content-Security-Policy", csp);
   response.headers.set("Cache-Control", "private, no-store");
   return response;

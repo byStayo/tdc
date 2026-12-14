@@ -272,12 +272,11 @@ export default function ResearchDesk({ view, workspace, brief, yields, clocks }:
             {view === "brief" && <>
               <FilingsPanel filings={workspace.filings} loading={false} compact
                 onViewAll={() => startTransition(()=>router.push(deskUrl("news",symbol)+"&panel=filings"))} />
-              <ArchivePanel archive={workspace.archive} loading={false} compact onViewAll={() => router.push("/research")} />
+              <ArchivePanel archive={workspace.archive} />
             </>}
             {view === "positioning" && <PositioningPanel positioning={workspace.positioning}
               initialFilter={symbol==="SPY" ? "" : symbol} loading={false}/>}
             {view === "news" && <PublicNews symbol={symbol} theme={theme} filings={workspace.filings} loading={false} tickerSearch={tickerSearch}/>}
-            {view === "archive" && <ArchivePanel archive={workspace.archive} loading={false}/>}
             {view === "sources" && <SourcesPanel sources={workspace.sources} loading={false} publicMode/>}
             {view === "watchlist" && <WatchlistPanel publicMode storageReady={storageReady} watchlist={watchlist} symbol={symbol}
               quotes={workspace.quotes} watchlistInput={watchlistInput} watchlistError={watchlistError}

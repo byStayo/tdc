@@ -65,7 +65,7 @@ export default async function Page({ searchParams }: Props) {
     fetchedAt: workspace.fetchedAt,
     quotes: rail || view === "watchlist" ? workspace.quotes.data : [],
     sources: rail ? workspace.sources : [],
-    archive: view === "archive" ? archive : view === "brief" ? archive.slice(0, 2) : [],
+    archive: view === "brief" ? archive.slice(0, 2) : [],
     filings: view === "news" ? filings : view === "brief" && filings
       ? { ...filings, data: filings.data.slice(0, 3) } : undefined,
     positioning: view === "positioning" ? positioning : view === "reports" && positioning

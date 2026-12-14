@@ -130,7 +130,7 @@ export default function TradingViewWidget({
   }, [chartInteractive]);
 
   return (
-    <div className={`provider-widget provider-widget-${kind}`}>
+    <div className={`provider-widget provider-widget-${kind}`} data-state={state}>
       <div className="provider-widget-stage">
         <div ref={host} className="provider-widget-host"
           inert={kind === "chart" && !chartInteractive}
@@ -164,11 +164,9 @@ export default function TradingViewWidget({
             ) : (
               <>
                 <ExternalLinkIcon size={22} />
-                <h3>The hosted view isn’t available.</h3>
+                <h3>Couldn’t load {widgetTitle}.</h3>
                 <p>
-                  {kind === "news"
-                    ? "You can open TradingView’s news directly."
-                    : "You can open this instrument directly on TradingView."}
+                  Try again or open {kind === "news" ? "the headlines" : symbol} on TradingView.
                 </p>
                 <div>
                   <ExternalLink
@@ -190,7 +188,7 @@ export default function TradingViewWidget({
           </div>
         )}
       </div>
-      {kind === "chart" && <p className="chart-interaction-note">
+      {kind === "chart" && state !== "error" && <p className="chart-interaction-note">
         {chartInteractive ? "Chart interaction is on. Finish to return to page scrolling." : "Scroll through the page freely. Select the chart to explore its controls."}
       </p>}
       <div className="tradingview-widget-copyright">
@@ -202,18 +200,17 @@ export default function TradingViewWidget({
         <ExternalLink href={providerLink}>
           {widgetTitle} by TradingView
         </ExternalLink>
-        <button
+        {state !== "error" && <button
           className="provider-widget-reload"
           onClick={() => setRetry((value) => value + 1)}
           aria-label={`Reload view for ${widgetTitle.toLowerCase()}`}
         >
           <RefreshCw size={14} aria-hidden="true" />
           Reload view
-        </button>
+        </button>}
       </div>
       <p className="provider-widget-note">
-        Third-party hosted view. Availability and delays are shown by
-        TradingView. If nothing appears, reload the view or open TradingView.
+        TradingView shows data availability and delays.
       </p>
     </div>
   );
