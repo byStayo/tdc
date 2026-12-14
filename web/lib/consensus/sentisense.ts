@@ -12,7 +12,8 @@ const keyFingerprint = (key:string) => createHash("sha256").update("SentiSense p
 type KeptReceipt = {fingerprint:string;checkedAt:string};
 
 // The provider removes all three temporary headers after the account owner
-// keeps their key. Recognize this only on an entire validated five-fund read.
+// keeps their key. Accept a complete options or chart set for the five
+// funds, or five issuer lists after a verified directory and tier check.
 // This never renews a credential or creates an account. Every request still
 // needs provider authorization. A supplied permanent key takes precedence.
 export async function recognizeKeptAccess(directory:string, key:unknown, temporary:readonly boolean[]){
@@ -81,5 +82,9 @@ export async function sentisenseResponse(path: string, apiKey: unknown) {
   }
   const body = Buffer.concat(chunks, length);
   const temporary=["key-status","key-expires-at","keep-url"].some(name=>response.headers.has("x-sentisense-"+name));
-  return { body, temporary, retrievedAt: new Date().toISOString(), sha256: createHash("sha256").update(body).digest("hex") };
+  // The provider exposes a per-minute ceiling. No claim about remaining
+  // monthly calls can be made from this header.
+  const ceiling=response.headers.get("x-ratelimit-limit");
+  const limit=ceiling && /^[1-9]\d{0,4}$/.test(ceiling) ? {perMinute:Number(ceiling)} : {};
+  return { body, temporary, ...limit, retrievedAt: new Date().toISOString(), sha256: createHash("sha256").update(body).digest("hex") };
 }

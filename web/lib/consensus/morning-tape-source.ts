@@ -11,7 +11,7 @@ import { exchangeSession } from "./exchange-calendar.ts";
 import { priorRegularDay } from "./regular-daily-delivery.ts";
 import { RANGE_FUNDS, rangeInstant, type RangeFund } from "./regular-session-range.ts";
 import { readResearchReceipt } from "./research-price-capture.ts";
-import { sentisenseCredential, sentisenseResponse } from "./sentisense.ts";
+import { recognizeKeptAccess, sentisenseCredential, sentisenseResponse } from "./sentisense.ts";
 import { newYorkDate } from "./time.ts";
 import type { Signal, Snapshot } from "./types.ts";
 
@@ -144,13 +144,16 @@ export async function prepareMorningTape(root: string, { scheduled, receive = se
     if (!scheduled) await collectFreeRegularDaily(root);
     references = await readVerifiedPrivateRegularDaily(root, now());
   } catch { return finish("prior_close"); }
+  const verifiedAccess: boolean[] = [];
+  let pairConfirmed = false;
   let requests = 0;
   const cadence = access.access === "temporary" ? 6900 : 2700;
   const inTime = () => now() < w.opensAt && Date.now() - Date.parse(start) < 180_000;
   async function request(route: string): Promise<Doc> {
     if (requests++ || scheduled) await pause(cadence);
     if (!inTime()) throw Error("Premarket clock closed");
-    const { body, sha256, retrievedAt } = await receive(route, access.apiKey);
+    const { body, sha256, retrievedAt, temporary, perMinute } = await receive(route, access.apiKey);
+    if (temporary !== false || perMinute !== 30) pairConfirmed = false;
     return { path: route, sha256, retrievedAt, base64: body.toString("base64") };
   }
   for (const fund of missing) {
@@ -171,6 +174,7 @@ export async function prepareMorningTape(root: string, { scheduled, receive = se
       await durableJSON(prefix + attempt + ".json", { session, fund, startedAt: now(), attempt }, true);
       let five: Doc, fifteen: Doc;
       try {
+        pairConfirmed = true;
         five = await request(path(fund, "1D"));
         fifteen = await request(path(fund, "5D"));
       } catch { states[fund] = inTime() ? "transport" : "time"; continue; }
@@ -189,7 +193,13 @@ export async function prepareMorningTape(root: string, { scheduled, receive = se
       if (!inTime()) return finish("time");
       await durableJSON(file(root, session, fund), receipt, true);
       states[fund] = "ready";
+      verifiedAccess.push(!pairConfirmed);
     } catch { states[fund] = "source_review"; }
+  }
+  // An owner can keep the key after the daily directory check. Use only a
+  // complete new five-fund capture, never cached charts or a partial retry.
+  if (access.access === "temporary" && verifiedAccess.length === RANGE_FUNDS.length) {
+    await recognizeKeptAccess(account(root), access.apiKey, verifiedAccess);
   }
   return stateSummary(session, states);
 }

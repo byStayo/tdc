@@ -7,6 +7,7 @@ import { dailyOptionFile, dailyOptionReport, optionHistoryRoute, optionProfiles,
   retainOptionWindow, type OptionDelivery } from "../lib/consensus/option-profile-source.ts";
 import { priorRegularDay } from "../lib/consensus/regular-daily-delivery.ts";
 import { recognizeKeptAccess, sentisenseCredential, sentisenseResponse } from "../lib/consensus/sentisense.ts";
+import { checkRetainedAccess } from "../lib/consensus/sentisense-discovery.ts";
 import { newYorkDate } from "../lib/consensus/time.ts";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
@@ -22,8 +23,10 @@ async function collect() {
   const profiles=await optionProfiles(root,startedAt);
   const info={reportDate,symbols:funds};
   if (profiles.length || args[0]==="--offline" || (saved && args[0]!=="--verify-window")) {
+    const check = args[0]==="--offline" ? undefined : await checkRetainedAccess(directory);
     return {...info,status:saved?"retained":"missing",capturedAt:saved?.capturedAt ?? null,
-      profiles:profiles.length,verifiedAt:profiles[0]?.source.retrievedAt ?? null};
+      profiles:profiles.length,verifiedAt:profiles[0]?.source.retrievedAt ?? null,
+      ...(check ? {discovery:check} : {})};
   }
   const {access,apiKey}=await sentisenseCredential(directory);
   if (apiKey===undefined) return {status:access,reportDate};

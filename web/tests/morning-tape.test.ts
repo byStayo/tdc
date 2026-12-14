@@ -1,4 +1,6 @@
 import test, { type TestContext } from "node:test";
+import { sentisenseCredential } from "../lib/consensus/sentisense.ts";
+
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
@@ -252,3 +254,20 @@ test("two empty deliveries exhaust only the affected fund and survive another pr
   assert.deepEqual(panel.invalid, []);
   assert.equal(replaceMorningTape([], panel.funds, at).some(s => s.id === "morning-tape-MARKET"), false);
 });
+
+for (const complete of [true, false]) {
+  test("free retention on a manual capture requires ten independently checked charts • complete " + complete, async t => {
+    const { root, receive, pause, counts } = await init(t, true);
+    const folder = join(root, ".consensus/private-sentisense");
+    await writeFile(join(folder, "temporary-access.json"),
+      JSON.stringify({ apiKey: "ss_live_synthetic_only", expiresAt: Date.now() / 1000 + 5000 }), { mode: 0o600 });
+    const result = await prepareMorningTape(root, {
+      scheduled: false, pause, receive: async p => ({
+        ...await receive(p), temporary: false, perMinute: !complete && p.endsWith("QQQ&timeframe=5D") ? 10 : 30,
+      }),
+    });
+    assert.equal(result.ready, 5);
+    assert.equal(counts.length, 10);
+    assert.equal((await sentisenseCredential(folder)).access, complete ? "configured" : "temporary");
+  });
+}
