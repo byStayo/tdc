@@ -10,6 +10,12 @@ Every one of 75 daily closes matched the listing checks. All 95 first and last r
 
 All five [daily CSVs](TRADING_COMMODITY_REVIEW.md#five-full-daily-downloads) were also checked at full precision. Trading-Commodity agreed with Plover and SentiSense on 138 of 140 opens, all closes and all directions. The other raw and split controls still disagree on five daily comparisons. A separate [matched model replay](TRADING_COMMODITY_REVIEW.md#how-prices-affect-the-15-input-historical-experiment) used only the previously studied 2024 training dates. The new source changed 41 of 500 combined predictions without clearing a new input.
 
+### Nasdaq U.S. Equity Tick History
+
+The [Nasdaq product page](https://www.nasdaq.com/products/data/equities/us-equity-tick-history) leads to [the Data Link trade table](https://data.nasdaq.com/databases/USETH#documentation). The rendered subscriber documentation identifies `NDAQ/USETHTRADE`. It covers the required listing venues and history, exposes the sale condition and links a correction or cancellation to the prior trade through the UTDF sequence numbers. It also reports transaction times and quantities. Confirm the actual timestamp resolution, trade-date coverage after 8 p.m. and final correction handling in a licensed sample before matching the crosses. The market center and a regular-hours flag by themselves do not prove an auction.
+
+The product is premium, with pricing behind sign-in and a separate order through sales. Sections 1.2 and 6.4 of the [standard Data Link terms](https://data.nasdaq.com/terms) limit derived data to internal use by default and restrict retention of the original data. The site needs explicit rights for model validation, public historical results and the retained evidence. No order, API call, new permission or accepted observation.
+
 ### Five-fund pricing and source ownership
 
 The [MarketParquet sample comparison](MARKETPARQUET_SAMPLE_REPLAY.md) now replays 100 fund-days against both independently decoded histories. Two disagree. The [free tier](https://marketparquet.com/guides/free-historical-stock-data) offers about a year of daily files to a registered user. The [terms](https://marketparquet.com/terms) forbid substituting a site scrape for a purchase. Only the [archive licence](https://marketparquet.com/license) qualifies for the production evaluation path.
