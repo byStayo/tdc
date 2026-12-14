@@ -1,0 +1,44 @@
+.block {
+  container-type: inline-size;
+  margin-top: 26px;
+  scroll-margin-top: 20px;
+  --line: var(--border-subtle);
+}
+.block h3 { font-size: 20px; }
+.block p { font-size: 14px; line-height: 1.6; margin: 10px 0 16px; max-width: 90ch; }
+.block p:last-child { font-size: 13px; margin-bottom: 0; }
+.block strong { color: var(--text); font-weight: 650; }
+.block table { table-layout: fixed; width: 100%; border-collapse: collapse; font-size: 14px; }
+.block :is(th,td) {
+  border-bottom: 1px solid var(--line);
+  padding: 10px 4px;
+  line-height: 1.45;
+  text-align: right;
+  font-weight: 500;
+}
+.block th:first-child { width: 13%; text-align: left; padding-left: 0; }
+.block thead th { font-size: 13px; color: var(--text-secondary); vertical-align: bottom; }
+.block tbody th { font-weight: 650; }
+.block td { color: var(--text-secondary); }
+.block td a {
+  display: inline-block;
+  min-width: 30px;
+  margin: -7px 0;
+  padding: 7px 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.good { color: var(--positive); }
+.waiting { color: var(--text-secondary); }
+@container (max-width: 480px) {
+  .block :is(th,td) { padding: 11px 0; font-size: 13px; }
+  .block thead th { font-size: 12px; white-space: normal; }
+  .block thead th span { display: block; }
+  .block th:nth-child(2) { width: 24%; }
+  .block p { font-size: 13px; }
+}
+@container (max-width: 325px) {
+  .block thead th { font-size: 11px; }
+  .block :is(th,td) { font-size: 12px; }
+  .block th:nth-child(2) { width: 25%; }
+}

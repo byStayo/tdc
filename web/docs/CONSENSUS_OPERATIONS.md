@@ -78,6 +78,10 @@ The preparer joins the [Treasury nominal and real curves](https://home.treasury.
 
 The source proof lives in `.consensus/private-treasury-real-yields/v1`. The publisher replays the nominal and real XML, the H.15 nominal series and the daily table. The release lists the number of dates checked against both H.15 curves. This adds long-duration context for TLT with no extra rates vote.
 
+## Reading the ETF checks on the roadmap
+
+[ETF price checks](https://thedailyconsensus.com/roadmap#trading-checks) joins the current archive to the public outcome ledger. For each fund the adjusted trend requires a current verified 21-close chart. Two feeds requires the matching regular-session comparison. The 4–7 a.m. reading must belong to the actual morning issue. Outside its window the column uses a dash. An in-window failure shows “No”. Missing dates count each historical ETF session once, even when several forecasts share it. Select a nonzero count for the [price evidence](https://thedailyconsensus.com/roadmap#price-evidence). None of the feed checks authorizes settlement or a vote.
+
 ## Regular-session returns across all five ETFs
 
 Run `npm run consensus:compare-regular-session` for an offline check of the latest completed exchange day. It replays the saved Market History regular chart and distribution evidence against the full set of 26 fifteen-minute intervals from the SentiSense five-day chart. An early close, a missing interval, a changed receipt or disagreement keeps that calculation pending. The morning reader retains the previous full session even when the current premarket sample has too few trades. Five-day charts in `.consensus/private-sentisense/intraday-review` are dated by UTC capture day. The first eligible delivery after the close and its 20-minute delay controls the comparison. No new network call is needed for a covered day.

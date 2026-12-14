@@ -240,3 +240,28 @@ test("a discrepancy in the unused first-hour return is recorded even when displa
   a.firstHour.close = 120.061;
   assert.equal(comparisonRow(c, a, at).firstHourMoveAgrees, false);
 });
+
+test("the roadmap separates a verified chart, independent prices, pre-open observations and clock closure", async () => {
+  const { issuedPriceChecks } = await import("../lib/consensus/issued-price-checks.ts");
+  const { tapeFund, replaceMorningTape } = await import("../lib/consensus/morning-tape.ts");
+  const noon = fixture();
+  const chart = issuedPriceChecks(noon);
+  assert.equal(chart.session, day);
+  assert.equal(chart.earlySession, "2026-12-14");
+  assert.deepEqual(chart.funds.at(-1), {fund:"TLT",adjusted:true,secondFeed:false,early:false});
+  const early = tapeFund("SPY",[.1, .6, 1, 36, 240, 415, 36],at,"a".repeat(64),at);
+  const view = replaceTltMomentum(noon,reading());
+  view.regularComparisons=[comparisonRow(evidence(),control(),at)];
+  view.signals=replaceMorningTape(view.signals,[early],at);
+  const panel=issuedPriceChecks(view);
+  assert.deepEqual(panel.funds[0], {fund:"SPY",adjusted:false,secondFeed:false,early:true});
+  assert.deepEqual(panel.funds.at(-1), {fund:"TLT",adjusted:true,secondFeed:true,early:false});
+  assert.deepEqual(panel.funds.map(f=>f.fund),["SPY","QQQ","IWM","DIA","TLT"]);
+  assert.doesNotMatch(JSON.stringify(panel), /sha256|base64|price|volume|openToClose|retrievedAt/);
+  const outside = issuedPriceChecks({...noon,cutoff:checked,issuedAt:checked});
+  assert.equal(outside.earlySession,null);
+  assert.ok(outside.funds.every(f=>f.early===null));
+  const bad=structuredClone(view);
+  bad.regularComparisons![0].session="2026-12-10";
+  assert.throws(()=>issuedPriceChecks(bad));
+});

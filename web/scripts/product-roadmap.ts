@@ -11,6 +11,7 @@ import type { PerformanceReport } from "../lib/consensus/performance-types.ts";
 import type { connectionProductStatus } from "./connection-product-status.ts";
 
 import { RANGE_FUNDS } from "../lib/consensus/regular-session-range.ts";
+import { issuedPriceChecks } from "../lib/consensus/issued-price-checks.ts";
 import { nextPremarketOpen } from "../lib/consensus/tlt-premarket-signal.ts";
 import type { SessionMonitor } from "../lib/consensus/session-monitor.ts";
 
@@ -83,6 +84,7 @@ export async function productRoadmap(root: string, snapshot: Snapshot, history: 
   const priceGaps=checkedPriceGaps(performance.priceGaps,product.priceDueByInstrument,product.asOf);
   return {
     sessionCheck: issuedSessionCheck(snapshot, history),
+    priceChecks: issuedPriceChecks(snapshot),
     dailyRules: dailyRuleStatus(snapshot),
     directions: { version: PANEL_VERSION, instruments: INSTRUMENTS.map(instrument =>
       ({ instrument, rows: directionalPanel(snapshot, instrument) })) },

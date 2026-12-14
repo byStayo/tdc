@@ -1,6 +1,7 @@
 "use client";
 
 import PriceGaps from "./PriceGaps";
+import TradingChecks from "./TradingChecks";
 import ModelEvidence from "./ModelEvidence";
 import OutcomeHistory from "./OutcomeHistory";
 import { CommunityLinks } from "@/components/CommunityPanel";
@@ -247,6 +248,7 @@ export default function RoadmapBoard({ data, monitor }: { data: Roadmap; monitor
         { " " }{data.studyScope.length} separate ETF research tests cover {data.studies.length} families. Use Forward tests to see these alongside the proposed rules.</p>
     </section>
     <Checks monitor={monitor}/>
+    <TradingChecks data={data} />
     <Validation data={data}/>
     <div className={s.foot}><span>{data.editions} editions · {data.reports.current} of {data.reports.checked} reports current at evaluation</span>
       <a href="/research/connections.html">Full connection chart ↗</a><a href="/research/roadmap.json">Roadmap data ↗</a></div>
