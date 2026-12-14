@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import test from "node:test";
+import { copyPublisherLibrary } from "./publisher-fixture.ts";
 import { assertPublicURL, collectEditorialEvidence } from "../scripts/collect-editorial-evidence.ts";
 import { collectFedMinutes, validateFedMinutesSource, type FedMinutesData } from "../lib/fed-minutes-editorial.ts";
 import { validateEditorialPublication } from "../scripts/publish-editorial-brief.ts";
@@ -125,7 +126,7 @@ test("the publication guard binds clocks, hashes, host identity, allowance and m
 test("the review command writes separate enriched evidence and preserves the original packet and pinned consensus draft", async () => {
   const root = await mkdtemp(join(tmpdir(), "tdc-fed-editorial-review-"));
   try {
-    await cp(new URL("../lib", import.meta.url), join(root, "lib"), { recursive: true });
+    await copyPublisherLibrary(root);
     await mkdir(join(root, "scripts")); await mkdir(join(root, ".editorial"), { mode: 0o700 }); await mkdir(join(root, ".consensus"), { mode: 0o700 });
     await cp(new URL("../scripts/collect-editorial-evidence.ts", import.meta.url), join(root, "scripts/collect-editorial-evidence.ts"));
     await writeFile(join(root, "package.json"), '{"type":"module"}');

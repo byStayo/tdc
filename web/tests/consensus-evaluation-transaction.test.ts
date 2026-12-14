@@ -1,4 +1,5 @@
 import test from "node:test";
+import { copyPublisherLibrary } from "./publisher-fixture.ts";
 import assert from "node:assert/strict";
 import { mkdtemp, mkdir, readFile, writeFile, rm, readdir, cp, symlink, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -84,7 +85,7 @@ test("optional secondary intake cannot block a verified core commit or re-open l
 test("the actual evaluator finishes a pending transaction and exits without fitting again",async()=>{
   const root=await mkdtemp(join(tmpdir(),"tdc-evaluation-resume-"));
   try {
-    await cp(new URL("../lib",import.meta.url),join(root,"lib"),{recursive:true});
+    await copyPublisherLibrary(root);
     await rm(join(root,"lib/consensus/evaluation-state.json"),{force:true}); // New synthetic fixture, not the production ledgers.
     await mkdir(join(root,"scripts"));
     await cp(new URL("../scripts/evaluate-consensus.ts",import.meta.url),join(root,"scripts/evaluate-consensus.ts"));
@@ -99,7 +100,7 @@ test("the actual evaluator finishes a pending transaction and exits without fitt
 test("the actual evaluator scores a covered date and records uncovered targets as pending in one run",async()=>{
   const root=await mkdtemp(join(tmpdir(),"tdc-mixed-calendar-evaluation-"));
   try {
-    await cp(new URL("../lib",import.meta.url),join(root,"lib"),{recursive:true});
+    await copyPublisherLibrary(root);
     await rm(join(root,"lib/consensus/evaluation-state.json"),{force:true}); // New synthetic fixture, not the production ledgers.
     await mkdir(join(root,"scripts"));await mkdir(join(root,"public/consensus/models"),{recursive:true});
     await cp(new URL("../scripts/evaluate-consensus.ts",import.meta.url),join(root,"scripts/evaluate-consensus.ts"));

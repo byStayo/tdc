@@ -1,21 +1,25 @@
 {
   "schemaVersion": 1,
-  "method": "bluesky-ranked-day-v1",
-  "id": "edda798006e6205cf668310e8c1db2bb54ae87ec7c0df75fdace897b28a54b73",
-  "startedAt": "2026-12-12T15:46:52.689Z",
-  "endedAt": "2026-12-13T15:46:52.689Z",
-  "expiresAt": "2026-12-14T15:46:52.689Z",
-  "receivedEvents": 6858,
+  "method": "bluesky-ranked-language-day-v2",
+  "id": "b2cf625767525ea61ada311d1362fda1fcd3eec784068510750b2d1547e683bf",
+  "startedAt": "2026-12-12T20:46:47.827Z",
+  "endedAt": "2026-12-13T20:46:47.827Z",
+  "expiresAt": "2026-12-14T20:46:47.827Z",
+  "receivedEvents": 6816,
   "minimumParticipants": 10,
   "readings": [
     {
       "instrument": "MARKET",
-      "participants": 152,
+      "participants": 142,
       "distribution": {
         "upward": 0,
         "downward": 0,
         "mixed": 0,
-        "unclassified": 152
+        "unclassified": 142
+      },
+      "tone": {
+        "positive": 56,
+        "negative": 16
       }
     },
     {
@@ -26,32 +30,40 @@
         "downward": 0,
         "mixed": 0,
         "unclassified": 32
+      },
+      "tone": {
+        "positive": 8,
+        "negative": 6
       }
     },
     {
       "instrument": "QQQ",
-      "participants": 14,
+      "participants": 13,
       "distribution": {
         "upward": 0,
         "downward": 0,
         "mixed": 0,
-        "unclassified": 14
-      }
+        "unclassified": 13
+      },
+      "tone": null
     },
     {
       "instrument": "IWM",
-      "participants": 0,
-      "distribution": null
+      "participants": 1,
+      "distribution": null,
+      "tone": null
     },
     {
       "instrument": "DIA",
-      "participants": 3,
-      "distribution": null
+      "participants": 1,
+      "distribution": null,
+      "tone": null
     },
     {
       "instrument": "TLT",
       "participants": 0,
-      "distribution": null
+      "distribution": null,
+      "tone": null
     }
   ]
 }
