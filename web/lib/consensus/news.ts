@@ -31,6 +31,7 @@ export interface NewsPulse {
   balanced: number;
   meanTone: number | null;
   stories: NewsStory[];
+  lookback?: { startedAt: string; empty: EmptyBatch[]; sha256: string };
   methodology: string;
 }
 const THEMES = new Set([
@@ -199,6 +200,7 @@ export function gdeltManifest(
   if (!entry) throw new Error("No news batch in manifest");
   const [size, md5, raw] = entry,
     url = new URL(raw);
+  if (!/^https?:$/.test(url.protocol)) throw Error("Invalid GDELT scheme");
   url.protocol = "https:";
   const m = url.pathname.match(/^\/gdeltv2\/(\d{14})\.gkg\.csv\.zip$/),
     at = m ? gdeltTime(m[1]) : null;
@@ -286,37 +288,150 @@ async function bytes(
   return Buffer.concat(chunks);
 }
 
-async function latestBatch(fetcher: Fetcher, cutoff: string) {
-  // The index can announce a batch before its ZIP is served. Read only its tail.
-  const index = new TextDecoder().decode(await bytes(
-    "https://data.gdeltproject.org/gdeltv2/masterfilelist.txt",
-    16384,
-    fetcher,
-    "bytes=-16384",
-  ));
+const quarterHour = 15 * 60_000;
+const signature = (data: string | Uint8Array) => createHash("sha256").update(data).digest("hex");
+const checkedWindow = "Use the newest quarter-hour with a finance match. Check up to four adjacent files from the past hour. A newer file must pass all integrity checks and contain zero matching stories before checking its predecessor.";
+const timeKey = (at: string) => at.replace(/\D/g,"").slice(0,14);
+const archiveURL = (at: string) => "https://data.gdeltproject.org/gdeltv2/" + timeKey(at) + ".gkg.csv.zip";
+
+export interface GdeltReceipt {
+  startedAt: string;
+  index: string;
+  responses: (string | null)[];
+}
+
+type EmptyBatch = { batchAt: string; rowsScanned: number; sourceHash: string };
+type ReadArchive = (url: string, limit: number) => Promise<Uint8Array | null>;
+
+function noMatchNotice(n:number) {
+  return n===1 ? "The next batch had no matches." : `The next ${n} batches had no matches.`;
+}
+
+class NoFinanceMatches extends Error {
+  constructor(batches: number) {
+    super(`No finance stories matched the filters in ${batches === 1 ? "the latest verified batch" : "the latest "+batches+" verified batches"}. There is no tone reading.`);
+  }
+}
+
+// A broken download or a changed feed layout is not evidence that the news was quiet.
+function confirmReadableBatch(text: string, batchAt: string) {
+  const key = timeKey(batchAt);
+  let parsed = 0, titles = 0, themes = 0;
+  for (const line of text.split(/\r?\n/)) {
+    if (!line) continue;
+    const row = line.split("\t"), tone = row[15]?.split(",");
+    if (row.length !== 27 || !row[0].startsWith(key+"-") || row[1] !== key ||
+        row[2] !== "1" || !row[3] || !/^https?:\/\//.test(row[4]) ||
+        tone?.length !== 7 || tone.some(x=>!x.trim() || !Number.isFinite(Number(x))) ||
+        Math.abs(Number(tone[0]))>100 || !Number.isSafeInteger(Number(tone[6])) || Number(tone[6])<0)
+      throw Error("Unverified GDELT row in empty batch");
+    parsed++;
+    if (/<PAGE_TITLE>[\s\S]*?\S[\s\S]*?<\/PAGE_TITLE>/.test(row[26])) titles++;
+    if (row[7].trim()) themes++;
+  }
+  if (!parsed || !titles || !themes) throw Error("Missing GDELT record fields");
+}
+
+export async function selectFinanceBatch(index: string, startedAt: string, read: ReadArchive) {
   const candidates = new Map<string, ReturnType<typeof gdeltManifest>>();
   for (const line of index.split(/\r?\n/).slice(1)) {
     if (!line.endsWith(".gkg.csv.zip")) continue;
-    try {
-      const manifest = gdeltManifest(line, cutoff);
-      candidates.set(manifest.url, manifest);
-    } catch {
-      // The partial index can also contain future, expired or oversized batches.
-    }
+    let manifest;
+    try { manifest = gdeltManifest(line, startedAt); }
+    catch { continue; } // Out of the original time, host or size limits.
+    const old = candidates.get(manifest.url);
+    if (old && (old.md5 !== manifest.md5 || old.size !== manifest.size))
+      throw Error("Conflicting news archive manifests");
+    candidates.set(manifest.url, manifest);
   }
   const newest = [...candidates.values()].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 8);
-  for (const manifest of newest) {
-    try {
-      return { manifest, zip: await bytes(manifest.url, manifest.size, fetcher) };
-    } catch (error) {
-      if (!(error instanceof SourceMissingError)) throw error;
+  const receipts: (Uint8Array | null)[] = [], empty: EmptyBatch[] = [];
+  let total = 0;
+  for (const { url, size, at, md5 } of newest) {
+    if (empty.length && (empty.length >= 4 || Date.parse(startedAt) - Date.parse(at) > quarterHour * 4 ||
+        Date.parse(empty.at(-1)!.batchAt) - Date.parse(at) !== quarterHour))
+      break;
+    if (total + size > 24_000_000) throw Error("News sample exceeds the bounded download");
+    let zip: Uint8Array | null;
+    try { zip = await read(url, size); }
+    catch (err) {
+      // The current batch was delivered. A failed additional lookup must not
+      // revive an unrelated previous edition through the transport policy.
+      if (empty.length) throw Error("Incomplete GDELT news window");
+      throw err;
     }
+    receipts.push(zip);
+    if (!zip) {
+      if (empty.length) throw Error("Missing intervening GDELT archive");
+      continue; // The master list can announce a file before its ZIP is served.
+    }
+    total += zip.byteLength;
+    if (zip.byteLength !== size || createHash("md5").update(zip).digest("hex") !== md5)
+      throw Error("GDELT checksum mismatch");
+    const hash = signature(zip);
+    const data = unpackGkg(zip, url.split("/").at(-1)!.replace(/\.zip$/, ""));
+    const pulse = parseGkg(data, at, url, hash, startedAt);
+    if (!pulse.storyCount) {
+      confirmReadableBatch(data, at);
+      empty.push({batchAt:at,rowsScanned:pulse.rowsScanned,sourceHash:hash});
+      continue;
+    }
+    if (!empty.length) return {pulse};
+    const receipt: GdeltReceipt = { startedAt, index,
+      responses: receipts.map(r => r ? Buffer.from(r).toString("base64") : null) };
+    pulse.lookback = {startedAt, empty, sha256: signature(JSON.stringify(receipt))};
+    pulse.methodology += " " + checkedWindow;
+    return {pulse, receipt};
   }
-  throw new Error("No recent GDELT news archive is available");
+  if (empty.length) throw new NoFinanceMatches(empty.length);
+  throw Error("No recent GDELT news archive is available");
+}
+
+async function latestBatch(fetcher: Fetcher, startedAt: string) {
+  const index = new TextDecoder().decode(await bytes(
+    "https://data.gdeltproject.org/gdeltv2/masterfilelist.txt", 16384, fetcher, "bytes=-16384",
+  ));
+  return selectFinanceBatch(index, startedAt, async (url, limit) => {
+    try { return await bytes(url, limit, fetcher); }
+    catch (error) {
+      if (error instanceof SourceMissingError) return null;
+      throw error;
+    }
+  });
+}
+
+export function validateNewsWindow(pulse:NewsPulse, signal:Signal) {
+  const window=pulse.lookback;
+  if (window===undefined) {
+    if (pulse.methodology?.endsWith(checkedWindow) || signal.methodology?.endsWith(checkedWindow))
+      throw Error("Missing GDELT lookback");
+    return;
+  }
+  const iso=(v:string) => typeof v==="string" && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(v)
+    && Number.isFinite(Date.parse(v)) && new Date(v).toISOString()===v;
+  const key=(v:string) => typeof v==="string" && /^[0-9a-f]{64}$/.test(v);
+  if (!window || !iso(window.startedAt) || !iso(pulse.batchAt) || !iso(signal.source.retrievedAt) ||
+      !key(window.sha256) || window.startedAt>signal.source.retrievedAt ||
+      Date.parse(signal.source.retrievedAt)-Date.parse(pulse.batchAt)>quarterHour*4 ||
+      Date.parse(pulse.batchAt)%quarterHour || pulse.sourceUrl!==archiveURL(pulse.batchAt) ||
+      !Array.isArray(window.empty) || !window.empty.length || window.empty.length>3 ||
+      !pulse.methodology.endsWith(checkedWindow) || !signal.methodology.endsWith(checkedWindow) ||
+      Object.values(signal.scores).some(s=>s!==null))
+    throw Error("Invalid GDELT news window");
+  let t=Date.parse(pulse.batchAt)+window.empty.length*quarterHour;
+  const seen=new Set([pulse.sourceHash]);
+  for (const row of window.empty) {
+    if (!row || !iso(row.batchAt) || Date.parse(row.batchAt)!==t || row.batchAt>window.startedAt ||
+        !Number.isSafeInteger(row.rowsScanned) || row.rowsScanned<1 || row.rowsScanned>100_000 ||
+        !key(row.sourceHash) || seen.has(row.sourceHash)) throw Error("Invalid newer GDELT batch");
+    seen.add(row.sourceHash);
+    t-=quarterHour;
+  }
 }
 
 export async function collectNews(
   fetcher: Fetcher = fetch,
+  root?: string,
 ): Promise<{ signal: Signal; pulse: NewsPulse | null }> {
   const at = new Date().toISOString();
   const signal: Signal = {
@@ -350,28 +465,17 @@ export async function collectNews(
     unit: "tone",
   };
   try {
-    const { manifest, zip } = await latestBatch(fetcher, at);
-    if (
-      zip.byteLength !== manifest.size ||
-      createHash("md5").update(zip).digest("hex") !== manifest.md5
-    )
-      throw new Error("GDELT checksum mismatch");
-    const retrievedAt = new Date().toISOString(),
-      hash = createHash("sha256").update(zip).digest("hex"),
-      pulse = parseGkg(
-        unpackGkg(
-          zip,
-          manifest.url
-            .split("/")
-            .at(-1)!
-            .replace(/\.zip$/, ""),
-        ),
-        manifest.at,
-        manifest.url,
-        hash,
-        retrievedAt,
-      );
-    if (!pulse.storyCount) throw new Error("No matching financial stories");
+    const {pulse,receipt} = await latestBatch(fetcher, at);
+    const retrievedAt = new Date().toISOString();
+    const {sourceHash:hash,batchAt} = pulse;
+    if (receipt && pulse.lookback) {
+      signal.methodology += " " + checkedWindow;
+      validateNewsWindow(pulse,{ ...signal,source:{...signal.source,retrievedAt} });
+      if (root) {
+        const {retainGdeltWindow}=await import("./news-window-proof.ts");
+        await retainGdeltWindow(root, pulse.lookback.sha256, receipt);
+      }
+    }
     return {
       pulse,
       signal: {
@@ -380,33 +484,36 @@ export async function collectNews(
         source: {
           ...signal.source,
           retrievedAt,
-          observedAt: manifest.at,
+          observedAt: batchAt,
           sha256: hash,
         },
-        summary: `${pulse.storyCount} finance stories from ${pulse.publishers} publishers in the ${manifest.at.slice(11, 16)} UTC batch. News tone is descriptive, not a trading call.`,
+        summary: `${pulse.storyCount} finance ${pulse.storyCount === 1 ? "story" : "stories"} from ${pulse.publishers} ${pulse.publishers === 1 ? "publisher" : "publishers"} in the ${batchAt.slice(11, 16)} UTC batch. ` +
+          (pulse.lookback ? `${noMatchNotice(pulse.lookback.empty.length)} ` : "") +
+          "News tone is descriptive, not a trading call.",
         metrics: [
           {
             label: "Distinct sampled stories",
             value: pulse.storyCount,
             unit: "stories",
-            date: manifest.at,
+            date: batchAt,
           },
           {
             label: "Publishers represented",
             value: pulse.publishers,
             unit: "publishers",
-            date: manifest.at,
+            date: batchAt,
           },
           {
             label: "Publisher-balanced tone",
             value: pulse.meanTone!,
             unit: "−100 to +100",
-            date: manifest.at,
+            date: batchAt,
           },
         ],
       },
     };
   } catch (error) {
+    if (error instanceof NoFinanceMatches) signal.summary=error.message;
     return { signal: {...signal, failureKind: sourceFailureKind(error)}, pulse: null };
   }
 }

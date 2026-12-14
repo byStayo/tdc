@@ -1319,6 +1319,27 @@
 }
 .newsPanel {
   margin-top: 18px;
+  container: financial-news / inline-size;
+}
+.newsPanel .chartFoot {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  border-top: 1px solid var(--border);
+}
+.newsPanel .chartFoot a {
+  color: var(--text-secondary);
+}
+.newsPanel .chartFoot a:is(:hover, :focus-visible) {
+  color: var(--accent);
+  text-decoration: underline;
+}
+@container financial-news (width < 400px) {
+  .newsPanel .chartFoot time {
+    order: -1;
+    flex-basis: 100%;
+    margin-top: 14px;
+  }
 }
 .reviewedSection {
   margin: 28px 0 36px;
@@ -1739,6 +1760,27 @@ button.policyRow:hover {
   font-weight: 600;
   color: var(--text);
 }
+@container financial-news (width < 490px) {
+  .newsPanel .newsLegend {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .newsLegend > span {
+    display: grid;
+    grid-template-columns: 6px 1fr;
+    gap: 3px 6px;
+  }
+  .newsLegend > span > span {
+    grid-column: 1 / -1;
+    text-wrap: balance;
+    line-height: 1.45;
+  }
+  .newsLegend > span > strong {
+    font-variant-numeric: tabular-nums;
+    font-size: 14px;
+  }
+}
 .newsStories {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -1764,6 +1806,7 @@ button.policyRow:hover {
 }
 .newsStories span,
 .newsStories small {
+  overflow-wrap: anywhere;
   color: var(--text-muted);
   font-size: 12px;
 }

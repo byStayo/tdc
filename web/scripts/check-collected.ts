@@ -41,6 +41,8 @@ const {verifyOptionInterest}=await import("../lib/consensus/futures-options.ts")
 await verifyOptionInterest(root,draft.signals,draft.cutoff);
 const {verifyOptionPrints}=await import("../lib/consensus/option-interest-proof.ts");
 await verifyOptionPrints(root,draft.signals,draft.cutoff);
+const {verifyGdeltWindow}=await import("../lib/consensus/news-window-proof.ts");
+await verifyGdeltWindow(root,draft);
 const {verifyJoltsOriginals}=await import("../lib/consensus/jolts-source.ts");
 await verifyJoltsOriginals(root,draft.signals,draft.cutoff);
 const {verifyProjectionOriginals}=await import("../lib/consensus/fed-projections-source.ts");

@@ -1,5 +1,11 @@
 # Free feed access and alternatives
 
+## December 13 at the evening handoff
+
+[dxFeed historical data](https://kb.dxfeed.com/en/data-services/historical-services/historical-data-access.html) can return ordered events including [exchange conditions](https://kb.dxfeed.com/en/data-model/market-events/timeandsale-sale-conditions.html). Its [TimeAndSale object](https://docs.dxfeed.com/dxfeed/api/com/dxfeed/event/market/TimeAndSale.html) distinguishes corrections and cancellations. The [custom order](https://dxfeed.com/order-historical-market-data/) still needs a specific dataset and licence. No qualifying five-fund sample or downstream rights were established.
+
+[Intrinio Tick History](https://intrinio.com/financial-market-data/stock-prices-tick-history) describes CTA and UTP timestamps, prices, sizes, exchange and condition fields. Its $150 monthly individual offer is for one user. The [Startup price](https://intrinio.com/pricing) begins at $333 a month. [Coverage and display depend on the agreement](https://help.intrinio.com/licensing-data-usage-requirements). Neither published price establishes delivery of the missing corrected trades or the rights to retain this product’s outputs. No paid feed was requested.
+
 ## December 13 evening review in New York
 
 ### Reconstructing premarket prices, X participation and analyst actions

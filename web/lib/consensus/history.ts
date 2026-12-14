@@ -43,6 +43,8 @@ import {twEquityId,twBondId,validateTwInstitutions} from "./tw-institution-point
 import {FOREIGN_DURATION_ID,validateForeignDuration} from "./foreign-duration-point.ts";
 import {repoUseId,repoUseInput} from "./repo-use.ts";
 import {dailyRuleWindow,nextRuleTarget} from "./daily-rule-window.ts";
+import { validateNewsWindow } from "./news.ts";
+import { verifyGdeltWindow } from "./news-window-proof.ts";
 import { validateOptionPrints,verifyOptionPrints } from "./option-interest-proof.ts";
 import { accountObservations, validateFuturesAccounts } from "./futures-evidence.ts";
 import { MANAGER_FUNDS_ID, validateManagerFunds } from "./manager-funds.ts";
@@ -310,6 +312,7 @@ export function validateSnapshot(snapshot: Snapshot, mode: "candidate" | "archiv
         news.publishers
     )
       throw new Error("Invalid news sample or provenance");
+    validateNewsWindow(news,signal);
     for (const story of news.stories) {
       const url = new URL(story.url);
       if (
@@ -689,6 +692,7 @@ export async function publishSnapshot(
     }
     await verifyOptionInterest(root,snapshot.signals,snapshot.cutoff);
     await verifyOptionPrints(root,snapshot.signals,snapshot.cutoff);
+    await verifyGdeltWindow(root,snapshot);
     if(snapshot.signals.some(s=>s.futuresAccounts)){
       const {verifyFuturesAccounts}=await import("./futures-source.ts");
       await verifyFuturesAccounts(root,snapshot.signals,snapshot.cutoff);

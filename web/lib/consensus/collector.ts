@@ -905,7 +905,7 @@ export async function collectSnapshot(
       }
       return doc;
     }, fetcher, archiveRoot),
-    collectNews(fetcher),
+    collectNews(fetcher, archiveRoot),
     collectCapital((url) => publicText(url, fetcher)),
     collectPrivateFunds((url) => publicText(url, fetcher), fetcher, undefined, archiveRoot),
     collectPrivateCredit((url) => publicText(url, fetcher)),

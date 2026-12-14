@@ -1227,9 +1227,15 @@ function NewsPanel({
         </button>
       </div>
       <p className={styles.muted}>
-        {pulse.storyCount} sampled stories · {pulse.publishers} publishers ·
+        {pulse.storyCount} sampled {pulse.storyCount===1?"story":"stories"} · {pulse.publishers} {pulse.publishers===1?"publisher":"publishers"} ·
         English-language global coverage
       </p>
+      {pulse.lookback && (
+        <p className={styles.finePrint}>
+          {pulse.lookback.empty.length===1 ? "The next batch had" : `The next ${pulse.lookback.empty.length} batches had`}{" "}
+          no finance matches. This sample is from {date(pulse.batchAt)} at {time(pulse.batchAt)} ET.
+        </p>
+      )}
       {collectionNote && <p className={styles.finePrint}>{collectionNote}</p>}
       <div
         className={styles.newsDistribution}
@@ -1253,7 +1259,7 @@ function NewsPanel({
           <span key={bin.label}>
             <i style={{ background: bin.color }} />
             <strong>{bin.count}</strong>
-            {bin.label}
+            <span>{bin.label}</span>
           </span>
         ))}
       </div>
@@ -1295,7 +1301,7 @@ function NewsPanel({
         >
           The GDELT Project
         </a>{" "}
-        · Batch {date(pulse.batchAt)} {time(pulse.batchAt)} ET ·{" "}
+        <time dateTime={pulse.batchAt}>Batch {date(pulse.batchAt)} {time(pulse.batchAt)} ET</time>
         <a href={pulse.sourceUrl} target="_blank" rel="noopener noreferrer">
           Data source
         </a>

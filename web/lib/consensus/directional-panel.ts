@@ -289,7 +289,8 @@ export function directionalPanel(snapshot: Snapshot, instrument: Instrument, ent
           return measured("fund-news-tone",point.value,fund.summary+" Each publication site gets equal weight.",fund);
         const s=read("gdelt-finance-news");
         const tone=s && metric(s,"Publisher-balanced tone"), publishers=s && metric(s,"Publishers represented");
-        if (market && s && finite(tone) && finite(publishers) && publishers>0 && snapshot.news?.publishers===publishers &&
+        // The registered time sample cannot take the place of an empty batch with an earlier one.
+        if (market && !snapshot.news?.lookback && s && finite(tone) && finite(publishers) && publishers>0 && snapshot.news?.publishers===publishers &&
             snapshot.news.batchAt===s.source.observedAt && snapshot.news.meanTone===tone)
           return measured("financial-news-tone",tone,"Mean financial news tone was " + format(tone) +
             " across " + publishers + (publishers===1 ? " publisher. This is a single-source sample." : " publishers, weighted equally."),s);
