@@ -1,3 +1,9 @@
+## December 14 at 5:40 p.m. New York · TLT can use the direct iShares history
+
+The [TLT comparison](web/docs/CONSENSUS_OPERATIONS.md#fourth-quarter-dividend-calendar) now uses the post-close iShares original even when the price ZIP is late. The weekly listing comparison, rolling closing executions and pending boundary proofs use the same reader. Monday’s December 14 capture at 22:13:12.097 UTC reproduced the 11 dated distributions from the Friday receipt. A replay one millisecond before capture correctly failed. The settlement reader still accepts only its prior source types.
+
+All 57 targeted Node checks and seven Python checks passed. The scoped 586-module type check passed. The new regression covers a late bundle, an incomplete pair, a one-millionth change, a modified original and absence of settlement credit. Recheck Monday’s five completed sessions on delivery. Check the next iShares IWM event after the Tuesday close.
+
 ## December 14 at 5:28 p.m. New York · Checking both author tags
 
 The [two-sided author check](web/docs/BLUESKY_SAMPLE.md#can-the-text-distinguish-both-author-tags) is fixed before eligible collection. It checks the existing text interpretation on the same five streams, after cross-fund exclusions. It uses separate denominators for bullish and bearish authors. The first eligible messages come after 22:40 UTC. Use only the owner’s current private reader. A self-tag cannot replace an independent reviewer or a verified return.

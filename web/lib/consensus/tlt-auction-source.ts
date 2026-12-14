@@ -7,7 +7,7 @@ import { digest } from "./history.ts";
 import { completedListingWindow } from "./listing-comparison.ts";
 import { firstRateIssuerActionProof, marketHistoryActionCachePath, type MarketHistoryActionCapture } from "./market-history-actions.ts";
 import { loadListingCloses, loadTltDailySplits } from "./market-history-auctions.ts";
-import { readTltIssuer } from "./market-history-settlement.ts";
+import { readTltObservationIssuer } from "./tlt-observation-issuer.ts";
 import { readResearchReceipt } from "./research-price-capture.ts";
 import { checkSavedCrossVolumes } from "./short-cross-volumes.ts";
 import { auctionTrendSignal, TLT_AUCTION_TREND, tltAuctionChanges } from "./tlt-auction-trend.ts";
@@ -17,7 +17,7 @@ import type { Signal } from "./types.ts";
 const now=()=>new Date().toISOString();
 const method="tlt-listing-21-close-v1";
 type Source = {schemaVersion:number;capture:MarketHistoryActionCapture;sha256:string};
-type TltCash = NonNullable<Awaited<ReturnType<typeof readTltIssuer>>>;
+type TltCash = NonNullable<Awaited<ReturnType<typeof readTltObservationIssuer>>>;
 type Settings = {live:boolean; signal?:AbortSignal};
 
 async function inputs(root:string,at:string) {
@@ -31,7 +31,7 @@ async function inputs(root:string,at:string) {
   const bars=daily.bars.slice(weekly?-16:-21);
   const from=bars[0].session;
   if(weekly && from!==week.from)throw Error("Misaligned listing week");
-  const issuer=await readTltIssuer(root,{kind:"firstrate",session:through},at);
+  const issuer=await readTltObservationIssuer(root,through,at);
   if(!issuer || issuer.capturedAt<=exchangeSession(through)!.closeAt || issuer.cash[0].session>from)
     throw Error("TLT needs the post-close issuer history");
   return {daily,bars,issuer,from,through,weekly};

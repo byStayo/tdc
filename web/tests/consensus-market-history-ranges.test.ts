@@ -9,6 +9,7 @@ import { ETF_CASH_SOURCES } from "../lib/consensus/corporate-adjustment.ts";
 import { prepareTltBoundaryQualification } from "../lib/consensus/market-history-boundary-preparation.ts";
 import { defaultEvaluationPrices } from "../lib/consensus/marketparquet-settlement.ts";
 import { preparePendingTltInputs, TLT_PENDING_INPUTS } from "../lib/consensus/tlt-pending-boundaries.ts";
+import { readTltObservationIssuer } from "../lib/consensus/tlt-observation-issuer.ts";
 import { observationDigest } from "../lib/consensus/history.ts";
 import { MARKET_HISTORY_ETF_IDS } from "../lib/consensus/market-history-boundaries.ts";
 import type {
@@ -558,6 +559,55 @@ test("a range-equivalent split series with a different opening and an absent or 
   await assert.rejects(readdir(join(root, TLT_PENDING_INPUTS)), { code: "ENOENT" });
 });
 
+
+test("TLT can retain a post-close issuer delivery before the price bundle and never settles from that alone", async t => {
+  const root = await temp(t), day = "2026-12-14", receipt = day + "T21:30:00.000Z";
+  const at = day + "T22:00:00.000Z";
+  const direct = join(root, ".consensus/private-issuer-dates", day, "TLT");
+  const regular = join(root, ".consensus/private-firstrate/captures", day);
+  const data = async (dir: string, capturedAt: string, amount = "0.32") => {
+    const dates = [20261201, 20261102, 20261001];
+    const body = JSON.stringify(Object.fromEntries(Object.entries({
+      exDate: dates, recordDate: dates, payableDate: [20261204, 20261105, 20261006],
+      totalDistribution: [amount, "0.343177", "0.41"], incomeAmount: [amount, "0.343177", "0.41"],
+      longTermCapitalGain: [0, 0, 0], shortTermCapitalGain: [0, 0, 0], returnOnCapital: [0, 0, 0],
+    }).map(([name, value]) => [name, {name, fullName: "performance.distributions.table." + name, value}])));
+    const url = ETF_CASH_SOURCES.TLT;
+    await store(join(dir, "issuer-TLT.json"), {url, responseUrl: url, capturedAt, sha256: sha(body)});
+    await writeFile(join(dir, "issuer-TLT.bin"), body, {mode: 0o600});
+  };
+  await data(direct, receipt);
+  const read = (cutoff = at) => readTltObservationIssuer(root, day, cutoff);
+  await assert.rejects(read(day + "T21:29:59.999Z"));
+  const checked = await read();
+  assert.equal(checked?.location.kind, "issuer");
+  assert.equal(checked?.cash.length, 3);
+  assert.equal(checked?.capturedAt, receipt);
+  await cached(root, "TLT", day, day, {capturedAt: at, throughClock: day + "T21:55:00.000Z"});
+  await prepareMarketHistoryRanges(root, {live: false, fetcher: noNet, clock: () => at});
+  const pending = () => preparePendingTltInputs(root, [day], at);
+  const results = await pending();
+  assert.equal(results[0].status, "awaiting_independent_controls");
+  const saved = JSON.parse(await readFile(join(root, TLT_PENDING_INPUTS, day + ".json"), "utf8"));
+  assert.equal(saved.issuer.kind, "issuer");
+  assert.equal(saved.issuer.sha256, checked?.sha256);
+  const later = day + "T21:58:00.000Z";
+  await data(regular, later);
+  await rm(join(regular, "issuer-TLT.bin"));
+  await assert.rejects(read());
+  await data(regular, later);
+  assert.deepEqual(await read(), checked);
+  assert.deepEqual(await pending(), results);
+  await data(regular, later, "0.320001");
+  await assert.rejects(read());
+  assert.deepEqual(await read(receipt), checked);
+  assert.equal((await pending())[0].status, "saved_proof_invalid");
+  await data(regular, later);
+  await writeFile(join(direct, "issuer-TLT.bin"), "changed");
+  await assert.rejects(read());
+  assert.equal((await pending())[0].status, "saved_proof_invalid");
+  assert.deepEqual(await defaultEvaluationPrices(root, at), []);
+});
 
 test("a multi-day TLT delivery retains both recent sessions when the provider advances beyond an unreviewed date", async t => {
   const root = await temp(t), friday = "2026-11-20";

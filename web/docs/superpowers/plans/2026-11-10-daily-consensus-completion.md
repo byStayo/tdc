@@ -1,5 +1,10 @@
 # The Daily Consensus completion plan
 
+### December 14 at 5:40 p.m. New York
+
+- [x] Connect TLT’s rolling and weekly listing checks and pending full-session inputs to the verified direct iShares file. Keep the original timestamp after the price bundle arrives and reject any conflicting known cash amount. Reproduce all 11 2026 TLT payments through December 14.
+- [ ] Recheck the first overnight price delivery against the direct copy. Retain independent splits, action checks, trade controls and pending labels until the required evidence arrives.
+
 ### December 14 at 5:28 p.m. New York
 
 - [x] Test the fixed text rule against each author tag separately. Require both groups, a complete sample, recent timestamps and original method agreement. Check the exact random-pairing calculation independently.

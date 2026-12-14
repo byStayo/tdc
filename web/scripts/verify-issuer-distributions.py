@@ -131,7 +131,7 @@ def reconcile(events, delivered, through):
     return [{"ex": ex, "pay": native[ex][0]} for ex in sorted(seen) if ex <= through]
 
 
-def checked_copy(folder, symbol, through, close, cutoff, standalone=False):
+def read_checked_copy(folder, symbol, through, close, cutoff, standalone=False):
     """Return dates and exact past cash totals for a local comparison only."""
     require(folder.is_dir() and not folder.is_symlink(), "Missing issuer directory")
     file = folder / ("issuer-" + symbol)
@@ -144,7 +144,11 @@ def checked_copy(folder, symbol, through, close, cutoff, standalone=False):
     native = list(rows(symbol, raw))
     posted = reconcile(native, issuer_cash(symbol, raw, MIN_DAY)["cash"], through)
     return ({"fund": symbol, "dates": posted},
-            {ex: (pay, amount) for ex, _, pay, amount, _ in native if ex <= through})
+            {ex: (pay, amount) for ex, _, pay, amount, _ in native if ex <= through}, label)
+
+
+def checked_copy(folder, symbol, through, close, cutoff, standalone=False):
+    return read_checked_copy(folder, symbol, through, close, cutoff, standalone)[:2]
 
 
 def review(folder, symbol, through, close, cutoff):
@@ -171,6 +175,35 @@ def check_schedule(reports, through, calendar):
     due = {(fund, ex, pay) for fund, ex, pay, optional in calendar if ex <= through and not optional}
     allowed = {(fund, ex, pay) for fund, ex, pay, _ in calendar if ex <= through}
     require(due <= posted <= allowed, "Unconfirmed ex-date or payment")
+
+
+def tlt_observation(base, through, close_text, as_of, calendar):
+    """Private pipe for the closing comparison only. Keep the original issuer
+    clock and bytes stable when FirstRate's independent download arrives later.
+    """
+    close, cutoff = instant(close_text), instant(as_of)
+    now = datetime.now(timezone.utc)
+    require(through == close.date().isoformat() and close < cutoff <= now, "Invalid issuer window")
+    folder = Path(base) / ".consensus"
+    primary = folder / "private-firstrate" / "captures" / through
+    secondary = folder / "private-issuer-dates" / through / "TLT"
+    require(all(not p.is_symlink() for p in (folder, primary.parent.parent, primary.parent, primary,
+                                             secondary.parent.parent, secondary.parent, secondary)),
+            "Unexpected issuer directory")
+    report, exact, label = read_checked_copy(secondary, "TLT", through, close, cutoff, True)
+    check_schedule([report], through, calendar)
+    if present(primary, "TLT"):
+        # A later file cannot supply or revise an earlier reading. For a new
+        # comparison both copies available at its cutoff must agree exactly.
+        other = json.loads(local(primary / "issuer-TLT.json", 4000), object_pairs_hook=checked_object)
+        at = instant(other["capturedAt"])
+        require(at <= now, "Future issuer file")
+        if at <= cutoff:
+            require(checked_copy(primary, "TLT", through, close, cutoff) == (report, exact),
+                    "Different TLT distributions")
+    return {"url": label["url"], "responseUrl": label["responseUrl"],
+            "capturedAt": label["capturedAt"].replace("+00:00", "Z"), "sha256": label["sha256"],
+            "cash": [{"session": ex, "amount": float(exact[ex][1])} for ex in sorted(exact)]}
 
 
 def read_histories(through, close, cutoff, calendar=None):

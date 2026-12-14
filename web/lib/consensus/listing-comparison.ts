@@ -4,7 +4,7 @@ import { readVerifiedPrivateRegularDaily } from "./free-regular-daily.ts";
 import { firstRateIssuerActionProof } from "./market-history-actions.ts";
 import { loadListingCloses, loadTltDailySplits, type NasdaqFund } from "./market-history-auctions.ts";
 import { checkSavedCrossVolumes } from "./short-cross-volumes.ts";
-import { readTltIssuer } from "./market-history-settlement.ts";
+import { readTltObservationIssuer } from "./tlt-observation-issuer.ts";
 
 type Bar = { session: string; open: number; close: number };
 type Closing = NonNullable<Awaited<ReturnType<typeof loadListingCloses>>>;
@@ -96,7 +96,7 @@ export async function reviewListingWindow(root: string, {from,through}: {from:st
   if (!tlt) return { ...result, executions, unavailable };
   const splits = await loadTltDailySplits(root, from, through, {live,signal}).catch(() => null);
   if (!splits) unavailable.push("TLT_split_control");
-  const issuer = await readTltIssuer(root, {kind:"firstrate", session:through}, now()).catch(() => null);
+  const issuer = await readTltObservationIssuer(root, through, now()).catch(() => null);
   if (!issuer || issuer.capturedAt <= exchangeSession(through)!.closeAt || issuer.cash[0].session > from) {
     unavailable.push("TLT_issuer_history");
     return { ...result, executions, unavailable };

@@ -6,6 +6,7 @@ import { digest } from "./history.ts";
 import { readMarketHistoryPriceControl } from "./market-history-price-controls.ts";
 import { reviewedMarketHistoryRangeSources } from "./market-history-ranges.ts";
 import { readTltIssuer, type IssuerLocation } from "./market-history-settlement.ts";
+import { readTltObservationIssuer } from "./tlt-observation-issuer.ts";
 import { rangeInstant } from "./regular-session-range.ts";
 import { readResearchReceipt } from "./research-price-capture.ts";
 import { newYorkDate } from "./time.ts";
@@ -13,7 +14,8 @@ import { newYorkDate } from "./time.ts";
 const method = "market-history-tlt-boundary-inputs-v1";
 export const TLT_PENDING_INPUTS = ".consensus/private-market-history/tlt-settlement/pending-inputs";
 type Hourly = NonNullable<Awaited<ReturnType<typeof reviewedMarketHistoryRangeSources>>>;
-type Issuer = NonNullable<Awaited<ReturnType<typeof readTltIssuer>>>;
+type Issuer = NonNullable<Awaited<ReturnType<typeof readTltObservationIssuer>>>;
+type PendingLocation = IssuerLocation | {kind: "issuer"; session: string};
 type Proof = ReturnType<typeof proof>;
 type PendingState =
   | "waiting_for_free_hours"
@@ -41,8 +43,9 @@ function proof(session: string, hours: Hourly, raw: string, splits: string, pric
 
 async function issuerLocations(root: string, first: string, cutoff: string) {
   const last = newYorkDate(cutoff);
-  const locations: IssuerLocation[] = [];
-  for (const [kind, path] of [["firstrate", ".consensus/private-firstrate/captures"],
+  const locations: PendingLocation[] = [];
+  for (const [kind, path] of [["issuer", ".consensus/private-issuer-dates"],
+    ["firstrate", ".consensus/private-firstrate/captures"],
     ["kibot", ".consensus/private-kibot/sources"]] as const) {
     let entries;
     try { entries = await readdir(resolve(root, path), { withFileTypes: true }); }
@@ -58,12 +61,17 @@ export async function preparePendingTltInputs(root: string, dates: string[], cut
   if (!rangeInstant(cutoff) || dates.some((day, i) => !exchangeSession(day) ||
       exchangeSession(day)!.closeAt > cutoff || (i > 0 && dates[i - 1] >= day))) throw Error("Invalid TLT input review sessions");
   const dir = resolve(root, TLT_PENDING_INPUTS);
-  const issuers = new Map<string, ReturnType<typeof readTltIssuer>>();
-  let locations: Promise<IssuerLocation[]> | undefined;
-  function issuerAt(location: IssuerLocation) {
-    const key = location.kind + "/" + location.session;
+  const issuers = new Map<string, ReturnType<typeof readTltObservationIssuer>>();
+  let locations: Promise<PendingLocation[]> | undefined;
+  function issuerAt(location: PendingLocation) {
+    if (!["kibot", "issuer", "firstrate"].includes(location.kind)) throw Error("Unknown TLT receipt");
+    const key = (location.kind === "kibot" ? "kibot" : "observation") + "/" + location.session;
     let original = issuers.get(key);
-    if (!original) { original = readTltIssuer(root, location, cutoff); issuers.set(key, original); }
+    if (!original) {
+      original = location.kind === "kibot" ? readTltIssuer(root, location, cutoff)
+        : readTltObservationIssuer(root, location.session, cutoff);
+      issuers.set(key, original);
+    }
     return original;
   }
   async function inspect(session: string): Promise<Result> {
