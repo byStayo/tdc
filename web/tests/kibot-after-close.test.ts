@@ -376,3 +376,159 @@ test("a published Nasdaq historical pair retains its field definition", () => {
   row.sources.historical.source = nasdaqDaily("TLT", target);
   assert.throws(() => reviewedFund(row, "QQQ", target, first, edition(target), now), /Nasdaq/);
 });
+
+const hoursDay = "2026-12-14", hoursPrior = "2026-12-11", verified = "2026-12-15T04:24:00.000Z";
+function hoursFeed(overrides: { symbol?: "QQQ" | "TLT"; paid?: boolean; open?: number; priorClose?: number; split?: number; ex?: number; delayed?: boolean } = {}) {
+  const symbol = overrides.symbol ?? "QQQ";
+  const trace: string[] = [];
+  const read = async (input: string) => {
+    const { pathname, hostname, searchParams: q } = new URL(input);
+    trace.push(hostname + pathname);
+    if (hostname === "api.kibot.com") {
+      assert.equal(q.get("symbol"), symbol);
+      const start = q.get("startdate");
+      assert.ok(start === "12/14/2026" || start === "12/11/2026");
+      assert.equal(q.get("enddate"), start);
+      const o = q.get("splitadjusted") === "1" ? overrides.split ?? 100 : 100;
+      return new Response(`${start},${o},102,99,101,2500\n`);
+    }
+    assert.equal(hostname, "getmarkethistory.com");
+    if (pathname === "/api/v1/stocks/us/" + symbol) {
+      return Response.json({ dataset: "stocks/us", ticker: symbol, contract: { status: "active", exchange: "NASDAQ" },
+        bars: { timeframes: [{ timeframe: "1m", feed: "consolidated", venue: "US consolidated tape",
+          last: clock(overrides.delayed ? hoursPrior : hoursDay).closeAt }] } });
+    }
+    const budget = { "x-bars-remaining": "10000", "x-bars-paid-remaining": overrides.paid ? "100" : "0" };
+    if (pathname.endsWith("/fee-rules")) return new Response("fees", { headers: budget });
+    const headers = { ...budget, date: new Date().toUTCString(), "content-type": "application/x-ndjson" };
+    if (pathname.endsWith("/corporate-actions")) {
+      const value = overrides.ex ? JSON.stringify({ cusip: symbol === "TLT" ? "464287432" : "46090E103", id: "7a28d1e3-861d-49e9-8ba8-eabdb5cff97b",
+        symbol, type: "cash_dividends", ex_date: hoursDay, process_date: "2026-12-21", payable_date: "2026-12-21",
+        record_date: hoursDay, source: null, special: false, foreign: false, old_rate: null, new_rate: null,
+        rate: overrides.ex, due_bill_redemption_date: null, extra: null }) + "\n" : "";
+      return new Response(value, { headers: { ...headers, "x-row-count": value ? "1" : "0", "x-bars-charged": value ? "1000" : "0" } });
+    }
+    assert.equal(pathname, "/query/v1/bars/stocks/us/" + symbol + "/1h");
+    const opening = q.get("tz") === "Asia/Kolkata";
+    const dates = q.get("start") === hoursPrior ? [hoursPrior, hoursDay] : [hoursDay];
+    const rows = dates.map(d => JSON.stringify({
+      timestamp: opening ? clock(d).openAt : new Date(Date.parse(clock(d).closeAt) - 3600000).toISOString(),
+      symbol, symbol_id: symbol === "TLT" ? 11418 : 9519, open: overrides.open ?? 100, high: 102, low: 99,
+      close: d === hoursPrior ? overrides.priorClose ?? 101 : 101,
+      volume: 10, vwap: 100, trade_count: 5, is_gap: false, gap_fill_method: 0,
+    }));
+    return new Response(rows.join("\n") + "\n", { headers: { ...headers, "x-feed": "consolidated",
+      "x-session": opening ? "Asia/Kolkata 00:00" : "exchange America/New_York 00:00", "x-row-count": String(rows.length),
+      "x-bars-charged": "100", "x-data-through": clock(hoursDay).closeAt } });
+  };
+  return { read, trace };
+}
+async function hourlyFixture(t: import("node:test").TestContext, cash = false) {
+  const root = await mkdtemp(join(tmpdir(), "tdc-hourly-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  await prepareCheckout(root);
+  const src = join(root, ".consensus/private-kibot");
+  const { dir } = await syntheticSources(root, src, hoursDay, hoursPrior, cash);
+  const sources = join(src, "sources");
+  await durableJSON(join(root, ".consensus/private-market-history/credentials.json"), { apiKey: "fixture-only" });
+  return { root, dir, sources };
+}
+test("Nasdaq private checks use the signed hourly grids, raw and split prices, issuer data and no website", async t => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.parse(verified) });
+  const { root, dir, sources } = await hourlyFixture(t);
+  const provider = hoursFeed();
+  const read = retainedSessionWitnesses(root, sources, hoursDay, true, provider.read);
+  await assert.rejects(read("QQQ", fund(hoursDay, hoursPrior)), /Missing private hourly/);
+  const row = await read("QQQ");
+  assert.equal(row.sources.hours?.capturedAt, verified);
+  assert.equal(row.sources.secondary, undefined);
+  assert.equal(row.sources.historical, undefined);
+  assert.equal(provider.trace.filter(p => p.includes("bars/stocks")).length, 4);
+  assert.equal(provider.trace.filter(p => p.includes("corporate-actions")).length, 1);
+  assert.ok(!provider.trace.some(r => r.includes("nasdaq.com")));
+  const requests = provider.trace.length;
+  const checked = reviewedFund(row, "QQQ", hoursDay, hoursPrior, edition(hoursDay), verified);
+  assert.equal(checked.observedAt, verified);
+  assert.equal(checked.returnPct, (101 / 100 - 1) * 100);
+  const firstRun = await evaluatePrivateAfterClose(root, hoursDay, { sources });
+  assert.deepEqual([firstRun.qualified, firstRun.added, firstRun.pending.length], [1, 1, 4]);
+  assert.equal((await evaluatePrivateAfterClose(root, hoursDay, { sources })).added, 0);
+  assert.deepEqual(await read("QQQ", row), row);
+  const saved = await verifiedPrivateSession(root, [edition(hoursDay)], hoursDay, edition(hoursDay).engineVersion, verified);
+  assert.equal(saved.funds.find(f => f.instrument === "QQQ")?.actualDirection, "up");
+  const edited = structuredClone(row);
+  edited.selectedBars[0].open = 100.01;
+  await assert.rejects(read("QQQ", edited), /differs/);
+  await rm(join(dir, "QQQ-kibot-split.json"));
+  await assert.rejects(read("QQQ"), /split control/);
+  await assert.rejects(verifiedPrivateSession(root, [edition(hoursDay)], hoursDay, edition(hoursDay).engineVersion, verified), /split control/);
+  assert.equal(provider.trace.length, requests);
+});
+test("the hourly private comparison enforces the independent distribution and prior closing boundary", async t => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.parse(verified) });
+  const { root, sources } = await hourlyFixture(t, true);
+  const obs = await retainedSessionWitnesses(root, sources, hoursDay, true, hoursFeed({ ex: .03 }).read)("QQQ");
+  assert.equal(obs.asTraded.length, 2);
+  assert.equal(obs.cashBoundary?.independent.sha256, obs.sources.hours?.sha256);
+  assert.equal((await evaluatePrivateAfterClose(root, hoursDay, { sources })).qualified, 1);
+  assert.equal((await evaluatePrivateAfterClose(root, hoursDay, { sources })).added, 0);
+});
+test("mismatched clocks, price, split, cash and paid balances never fall back to saved Stocklake", async t => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.parse(verified) });
+  const cases: [Parameters<typeof hoursFeed>[0], RegExp][] = [
+    [{ paid: true }, /free-only/], [{ delayed: true }, /catalogue/], [{ open: 100.04 }, /differs at open/],
+    [{ split: 100.01 }, /share bases differ/], [{ ex: .04 }, /corporate actions differ/],
+    [{ ex: .03, priorClose: 101.02 }, /ex-date boundary/],
+  ];
+  for (const [scenario, reason] of cases) {
+    const { root, dir, sources } = await hourlyFixture(t, !!scenario?.ex);
+    const provider = hoursFeed(scenario);
+    await assert.rejects(retainedSessionWitnesses(root, sources, hoursDay, true, provider.read)("QQQ"), reason);
+    await assert.rejects(access(join(dir, "QQQ-private-hours.json")));
+    assert.ok(!provider.trace.some(r => r.includes("nasdaq.com")));
+  }
+});
+
+test("TLT hourly review decodes both iShares columns and seals the precise ex-date value", async t => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.parse(verified) });
+  const { root, dir, sources } = await hourlyFixture(t);
+  const amount = 0.332917;
+  const column = (name: string, value: number[]) => ({ name, fullName: "performance.distributions.table." + name, value });
+  const bytes = Buffer.from(JSON.stringify({
+    exDate: column("exDate", [20261214, 20261102]),
+    totalDistribution: column("totalDistribution", [amount, .343177]),
+  }));
+  const capturedAt = hoursDay + "T22:00:00.000Z";
+  await writeFile(join(dir, "issuer-TLT.bin"), bytes, { mode: 0o600 });
+  await durableJSON(join(dir, "issuer-TLT.json"), { url: ETF_CASH_SOURCES.TLT, capturedAt, sha256: hash(bytes) });
+  const provider = hoursFeed({ symbol: "TLT", ex: amount });
+  const read = retainedSessionWitnesses(root, sources, hoursDay, true, provider.read);
+  const record = await read("TLT");
+  assert.deepEqual(record.sources.issuer.targetExDates, [{ session: hoursDay, amount }]);
+  assert.equal(record.asTraded.length, 2);
+  assert.equal(record.asTraded[0].session, hoursPrior);
+  assert.equal(record.selectedBars[1].session, hoursDay);
+  const requests = provider.trace.length;
+  const result = await evaluatePrivateAfterClose(root, hoursDay, { sources });
+  assert.equal(result.qualified, 1);
+  const saved = await verifiedPrivateSession(root, [edition(hoursDay)], hoursDay, edition(hoursDay).engineVersion, verified);
+  assert.equal(saved.funds.find(f => f.instrument === "TLT")?.actualDirection, "up");
+  assert.deepEqual(await read("TLT"), record);
+  await writeFile(join(dir, "issuer-TLT.bin"), Buffer.from(bytes.toString().replace("0.332917", "0.332912")));
+  await assert.rejects(read("TLT"));
+  assert.equal(provider.trace.length, requests);
+});
+test("hourly proofs never refill a malformed receipt or enroll from a directory unavailable on replay", async t => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.parse(verified) });
+  const { root, dir, sources } = await hourlyFixture(t);
+  const provider = hoursFeed();
+  const read = retainedSessionWitnesses(root, sources, hoursDay, true, provider.read);
+  await assert.rejects(retainedSessionWitnesses(root, join(root, "other"), hoursDay, true, provider.read)("QQQ"), /ledger source/);
+  const file = join(dir, "QQQ-private-hours.json");
+  for (const value of ["null", "false", "{}", "[]", "invalid"]) {
+    await writeFile(file, value, { mode: 0o600 });
+    await assert.rejects(read("QQQ"));
+    assert.equal(await readFile(file, "utf8"), value);
+  }
+  assert.equal(provider.trace.length, 0);
+});

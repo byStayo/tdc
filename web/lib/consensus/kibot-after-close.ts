@@ -14,14 +14,14 @@ import { readResearchReceipt } from "./research-price-capture.ts";
 import { newYorkDate } from "./time.ts";
 import { SourceMissingError } from "./source-failure.ts";
 import type { Snapshot } from "./types.ts";
-import { nasdaqDaily, retainedPriorPrices, retainedSessionWitnesses, STOCKLAKE_HISTORY } from "./kibot-session-witnesses.ts";
+import { nasdaqDaily, needsPrivateHours, PRIVATE_HOURS, PRIVATE_HOURS_BASIS, retainedPriorPrices, retainedSessionWitnesses, STOCKLAKE_HISTORY } from "./kibot-session-witnesses.ts";
 
 type ETF = typeof ETF_SYMBOLS[number];
 export type Stamp = { source: string; capturedAt: string; sha256: string };
 type PriceStamp = Stamp & { basis: string; summaryAt?: string };
 export type SessionFundProof = {
   symbol: ETF; cashBoundary?: { native: Stamp; independent: Stamp }; selectedBars: SessionPrice[]; asTraded: SessionPrice[];
-  sources: { listing?: PriceStamp; historical?: PriceStamp; secondary?: PriceStamp;
+  sources: { listing?: PriceStamp; historical?: PriceStamp; secondary?: PriceStamp; hours?: PriceStamp;
     kibot: PriceStamp; issuer: Stamp & { targetExDates: CashDistribution[] } };
 };
 type EditionPin = { edition: string; session?: string; source?: string; origin?: string;
@@ -59,9 +59,15 @@ export function reviewedFund(row: SessionFundProof, symbol: ETF, day: string, pr
       sources.kibot.source !== KIBOT_PRICE_CITATION || sources.kibot.basis !== "as-traded regular-session first and last trade" ||
       sources.issuer.source !== ETF_CASH_SOURCES[symbol])
     throw new Error("Missing the instrument's as-traded or official issuer evidence");
-  const control = sources.listing ?? sources.historical ?? sources.secondary;
+  const control = sources.hours ?? sources.listing ?? sources.historical ?? sources.secondary;
+  if (needsPrivateHours(symbol, day) !== !!sources.hours)
+    throw Error("Wrong private price control for this date");
   if (!control) throw new Error("Missing independent price control");
-  if (sources.listing) {
+  if (sources.hours) {
+    if (sources.historical || sources.listing || sources.secondary || control.source !== PRIVATE_HOURS ||
+        control.basis !== PRIVATE_HOURS_BASIS || control.capturedAt < sources.kibot.capturedAt ||
+        control.capturedAt < sources.issuer.capturedAt) throw Error("Invalid private hourly comparison");
+  } else if (sources.listing) {
     if (!CTA_REFERENCE_SYMBOLS.some(s => s === symbol) || control.source !== ctaReferenceUrl(day) ||
         control.basis !== "as-traded-primary-listing-participant-eod-summary" || !iso(control.summaryAt) ||
         Date.parse(control.summaryAt) < Date.parse(market.closeAt) + 4 * 3600_000 || control.summaryAt > control.capturedAt)
@@ -87,6 +93,9 @@ export function reviewedFund(row: SessionFundProof, symbol: ETF, day: string, pr
   if (row.asTraded.length === 2) checkPair(row.asTraded[0], row.selectedBars[0], previous);
   const cash = sources.issuer.targetExDates;
   const prior = row.asTraded.length === 2 ? row.asTraded[0].close : null;
+  if (sources.hours && (!Array.isArray(cash) || !!cash.length !== !!row.cashBoundary ||
+      !!cash.length !== (prior !== null) || row.cashBoundary && row.cashBoundary.independent.source !== PRIVATE_HOURS))
+    throw Error("Invalid private hourly ex-date evidence");
   if (!Array.isArray(cash) || cash.length > 1 || cash.some(e => e.session !== day ||
       !Number.isFinite(e.amount) || e.amount <= 0 || (prior !== null && (e.amount >= prior ||
       Math.abs(prior - row.selectedBars[0].close) >= e.amount / 2))))
@@ -135,8 +144,21 @@ async function verifiedPriorCashBoundary(root: string, sourceRoot: string, symbo
     native = prior.asTraded.at(-1);
     independent = prior.selectedBars.at(-1);
     nativeSource = prior.sources.kibot;
-    independentSource = prior.sources.listing ?? prior.sources.historical ?? prior.sources.secondary;
+    independentSource = prior.sources.hours ?? prior.sources.listing ?? prior.sources.historical ?? prior.sources.secondary;
+    // A two-session comparison uses its own paired request, including the prior
+    // session. Reject a revision of either previously witnessed price pair.
+    if (fund.sources.hours) {
+      if (!native || !independent || !fund.cashBoundary || fund.asTraded.length !== 2 ||
+          native.open !== fund.asTraded[0].open || native.close !== fund.asTraded[0].close ||
+          independent.open !== fund.selectedBars[0].open || independent.close !== fund.selectedBars[0].close)
+        throw Error("Earlier private close differs across the ex-date");
+      return fund;
+    }
   } else {
+    if (fund.sources.hours) {
+      if (!fund.cashBoundary || fund.asTraded.length !== 2) throw Error("Missing paired cash boundary");
+      return fund;
+    }
     const previousPrices = await retainedPriorPrices(sourceRoot, symbol, previous, collect);
     native = previousPrices.native;
     independent = previousPrices.independent;
@@ -159,6 +181,10 @@ async function verifiedPriorCashBoundary(root: string, sourceRoot: string, symbo
 /** Reconstruct the issuer boundary from the hashed proof or the independently retained previous-session sources. */
 export async function replayRecordedFund(root: string, symbol: ETF, fund: SessionFundProof, day: string, previous: string,
   edition: Snapshot, now: string, sourceRoot = resolve(root, ".consensus/private-kibot/sources")) {
+  if (needsPrivateHours(symbol, day)) {
+    fund = await retainedSessionWitnesses(root, sourceRoot, day, false)(symbol, fund);
+    fund = await verifiedPriorCashBoundary(root, sourceRoot, symbol, fund, previous, false);
+  }
   if (fund.sources.issuer.targetExDates.length) {
     if (!fund.cashBoundary) fund = await verifiedPriorCashBoundary(root, sourceRoot, symbol, fund, previous, false);
     if (!fund.cashBoundary || fund.asTraded.length !== 2 || fund.selectedBars.length !== 2)

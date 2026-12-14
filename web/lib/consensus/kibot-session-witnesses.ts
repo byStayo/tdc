@@ -19,6 +19,13 @@ import type { SessionPrice } from "./evaluation.ts";
 
 const hash = (bytes: Buffer | string) => createHash("sha256").update(bytes).digest("hex");
 type ETF = SessionFundProof["symbol"];
+// Chosen before the first affected opening. This changes only private research.
+// The listing and subscriber approval paths are intentionally separate.
+export const PRIVATE_HOURS = "https://getmarkethistory.com/docs/bars/";
+export const PRIVATE_HOURS_BASIS = "Private comparison of consolidated regular-session hourly edges in raw and split-only units";
+export function needsPrivateHours(symbol: ETF, day: string) {
+  return (symbol === "QQQ" || symbol === "TLT") && day >= "2026-12-14";
+}
 export const STOCKLAKE_HISTORY = "https://api.stocklake.dev/mcp";
 export function nasdaqDaily(symbol: ETF, day: string, fromdate = new Date(Date.parse(day + "T00:00:00Z") - 86_400_000).toISOString().slice(0, 10), limit = 10) {
   const url = new URL(`https://api.nasdaq.com/api/quote/${symbol}/historical`);
@@ -197,7 +204,7 @@ async function stocklakeControl(directory: string, symbol: ETF, day: string) {
   return { stamp, prices: { open: bar.open as number, close: bar.close as number } };
 }
 
-async function nativeCapture(directory: string, symbol: ETF, day: string, collect: boolean, fetcher: Fetcher) {
+export async function nativeCapture(directory: string, symbol: ETF, day: string, collect: boolean, fetcher: Fetcher) {
   const path = resolve(directory, symbol + "-kibot.json");
   let native = await readResearchReceipt<{ source: string; capturedAt: string; sha256: string; csv: string;
     symbol: ETF; unadjusted: boolean; first: string; through: string }>(path);
@@ -278,6 +285,11 @@ export async function retainedPriorPrices(sourceRoot: string, symbol: ETF, previ
 export function retainedSessionWitnesses(root: string, sourceRoot: string, day: string, collect = false, fetcher: Fetcher = fetch) {
   const read = readSessionPrices(sourceRoot, day, collect, fetcher);
   return async (symbol: ETF, declared?: SessionFundProof): Promise<SessionFundProof> => {
+    if (needsPrivateHours(symbol, day)) {
+      const { privateHourlyFund } = await import("./kibot-private-hours.ts");
+      return privateHourlyFund(root, sourceRoot, symbol, day, collect, declared, fetcher);
+    }
+    if (declared?.sources.hours) throw Error("Unexpected private hourly source");
     const [prices, distributions] = await Promise.allSettled([
       read(symbol, declared), kibotPostCloseIssuerActions(root, resolve(sourceRoot, day), symbol, day, declared?.sources.issuer, collect),
     ]);
