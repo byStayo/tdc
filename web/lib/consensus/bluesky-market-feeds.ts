@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { marketInstruments, marketStances, xStanceAnalysis, MINIMUM_PARTICIPANTS, privateIdentifier, type CueCounts, type Exclusions } from "./bluesky.ts";
 import { BlueskyFailure } from "./bluesky-failure.ts";
 import { publicBlueskyPost, socialObject } from "./social-annotation-source.ts";
+import { additionalTopics, extraDiscussion } from "./bluesky-subjects.ts";
 import { communityLanguage, compareCommunityLanguage } from "./community-language.ts";
 import type { Polarity } from "./financial-lexicon.ts";
 import { languageAudit, languageShape } from "./language-audit.ts";
@@ -133,11 +134,12 @@ async function collectFeedRows(exclusions: Exclusions, fetcher: typeof fetch,
     const created = typedTime(post.createdAt), indexed = typedTime(row.indexedAt);
     if (!(created >= start && created < cutoff && indexed >= start && indexed < cutoff && created <= indexed + 10_000)) return;
     const instruments = marketInstruments(post.text);
-    if (!instruments.length) return;
+    const addedTopics = language?.diagnostic ? additionalTopics(post.text) : [];
+    if (!instruments.length && !addedTopics.length) return;
     const direct = instruments.length===2 ? instruments[1] : null;
     return { languageCheck: language ? communityLanguage(post.text, instruments, language.vocabulary, language.diagnostic) : null,
       language: depth && direct && direct!=="MARKET" ? languageShape(post.text,direct) : null,
-      uri: post.uri, actor: privateIdentifier(post.did), cid: row.cid, created, indexed, instruments,
+      uri: post.uri, actor: privateIdentifier(post.did), cid: row.cid, created, indexed, instruments, addedTopics,
       textHash: privateIdentifier(post.text), cues: marketStances(post.text),
       shadow: depth ? xStanceAnalysis(post.text) : null,
       copyHash: depth ? privateIdentifier(post.text.normalize("NFKC").toLowerCase().replace(/https?:\/\/\S+/gi," ").replace(/\s+/g," ").trim()) : "" };
@@ -197,16 +199,20 @@ async function collectFeedRows(exclusions: Exclusions, fetcher: typeof fetch,
     }
   }
   verified.sort((a,b) => b.created - a.created || b.indexed - a.indexed || a.uri.localeCompare(b.uri));
-  const copied = new Set<string>();
-  if (depth) {
-    const authors = new Map<string,string>();
-    for (const row of verified) {
+  function withoutCopies(rows: Candidate[]) {
+    if (!depth) return rows;
+    const copied = new Set<string>();
+    const authors = new Map<string, string>();
+    for (const row of rows) {
       const actor = authors.get(row.copyHash);
       if (actor && actor !== row.actor) copied.add(row.copyHash);
-      authors.set(row.copyHash,row.actor);
+      authors.set(row.copyHash, row.actor);
     }
+    return rows.filter(row => !copied.has(row.copyHash));
   }
-  const readable = depth ? verified.filter(row => !copied.has(row.copyHash)) : verified;
+  // Keep diagnostics out of the original sample, including copy removal.
+  const baseline = language?.diagnostic ? verified.filter(r => r.instruments.length) : verified;
+  const readable = withoutCopies(baseline);
   const readings = INSTRUMENTS.map(instrument => {
     const actors = new Set<string>();
     const counts: CueCounts = { upward: 0, downward: 0, mixed: 0, unclassified: 0 };
@@ -237,9 +243,10 @@ async function collectFeedRows(exclusions: Exclusions, fetcher: typeof fetch,
     status: readings[0].distribution ? "sampled" : "insufficient_sample", minimumParticipants: MINIMUM_PARTICIPANTS,
     startedAt: new Date(start).toISOString(), endedAt: new Date(cutoff).toISOString(), verifiedAt: new Date().toISOString(),
     expiresAt: new Date(cutoff + 86_400_000).toISOString(), feeds: feeds.size, sampledRows: rows,
+    ...(language?.diagnostic && { topicCoverage: extraDiscussion(withoutCopies(verified)) }),
     ...(language && { languageComparison: INSTRUMENTS.map(instrument => ({ instrument,
       check: compareCommunityLanguage(readable, instrument, language.vocabulary !== null) })) }),
-    ...(depth && {pages, segments, languages, limitPerFeed: 100 * pageLimit, marketSyntaxComparison: readings[0].distribution ? shadow : null, confirmedOriginals: verified.length, copiesRemoved: verified.length - readable.length}),
+    ...(depth && {pages, segments, languages, limitPerFeed: 100 * pageLimit, marketSyntaxComparison: readings[0].distribution ? shadow : null, confirmedOriginals: baseline.length, copiesRemoved: baseline.length - readable.length}),
     matchedRecords: readable.length, readings, bytes, sourceDigest: digest.digest("hex") };
 }
 

@@ -1,5 +1,24 @@
 # Free feed access and alternatives
 
+## December 13 late evening review
+
+### Listing events and corrections
+
+Use the [15-date procedure](CONSENSUS_OPERATIONS.md#inspecting-all-15-nasdaq-fund-dates-through-december-11) to check each bell. An executed trade, an official mark and the history of subsequent changes answer different questions. An archive of the final adjusted tape can omit a canceled trade entirely.
+
+| Product | What to request before subscribing |
+| --- | --- |
+| [TMX Analytics](https://docs.tmxanalytics.com/) | Verify that the actual US historical product supplies both marked transactions and linked cancellations. The Premium TAQ correction rows and 30-day coverage alone do not establish what the Core delivery contains. |
+| [OneTick](https://docs.pip.distribution.sol.onetick.com/static/use_cases/corrections_and_time_travel.html) | Confirm US symbols and the original update log. The time-travel example uses London trades and can hide deleted events. |
+| [ICE Raw Tick History](https://www.ice.com/fixed-income-data-services/access-and-delivery/connectivity-and-feeds/raw-tick-history) | Ask for dated UTP and Nasdaq coverage on the required sessions and a grant for the intended analysis and retained results. |
+| [Rillor](https://rillor.com/markets/market-data) | Check the mapping of trade identity to later corrections and cancellations. The documented prices, sizes, times, conditions and venue fields do not settle that issue. |
+
+The [UTP technical specification](https://utpplan.com/DOC/UtpBinaryOutputSpec-3.0a.pdf) includes an original trade identifier. Preserve source, security and submarket when matching it. The end-of-day provision in the [UTP policies](https://www.utpplan.com/DOC/Datapolicies.pdf) concerns fees after the applicable delay. The delivery contract still needs to cover access, retention and the intended results. Keep the prior cross-volume controls separate. The [Nasdaq Trader site notice](https://www.nasdaqtrader.com/trader.aspx?id=copydisclaimmain) does not establish permission to build a daily archive from the website.
+
+### Social inputs
+
+The [Yang network data](https://data.mendeley.com/datasets/yrnm8m5t57/2) end before the target period. [YoloStocks](https://github.com/youyanggu/yolostocks-data) lacks a DIA series for the common window. The [X ranking archive](https://github.com/Adanos-software/x-cashtag-rankings) stopped updating on November 26 at the check. The November 25 list included SPY, QQQ and IWM. No inferred ranks for absent symbols. The [Instagram embed](https://developers.facebook.com/docs/graph-api/reference/instagram-oembed/) displays a chosen post. It supplies neither account discovery nor an annotation licence. Use the [current-only delivery and privacy rules](BLUESKY_SAMPLE.md) for the separate owner checks and the opt-in community page.
+
 ## December 13 at the evening handoff
 
 [dxFeed historical data](https://kb.dxfeed.com/en/data-services/historical-services/historical-data-access.html) can return ordered events including [exchange conditions](https://kb.dxfeed.com/en/data-model/market-events/timeandsale-sale-conditions.html). Its [TimeAndSale object](https://docs.dxfeed.com/dxfeed/api/com/dxfeed/event/market/TimeAndSale.html) distinguishes corrections and cancellations. The [custom order](https://dxfeed.com/order-historical-market-data/) still needs a specific dataset and licence. No qualifying five-fund sample or downstream rights were established.

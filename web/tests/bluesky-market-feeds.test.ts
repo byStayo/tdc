@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { collectMarketFeedDepth, collectMarketFeedDiagnostic } from "../lib/consensus/bluesky-market-feeds.ts";
+import { additionalTopics } from "../lib/consensus/bluesky-subjects.ts";
 import { privateIdentifier } from "../lib/consensus/bluesky.ts";
 
 const now = Date.parse("2026-12-12T22:00:00.000Z");
@@ -151,4 +152,49 @@ test("even an unending ranking stops at 25 pages per feed and counts a repeated 
   assert.ok(r.languages?.every(row=>row.audit===null));
   assert.equal(r.status,"insufficient_sample");
   assert.ok(r.readings.every(r=>r.distribution===null));
+});
+
+test("broader ETF discussions require a documented name or an attached financial term", () => {
+  assert.deepEqual(additionalTopics("iShares 20+ Year Treasury Bond ETF"), ["TLT"]);
+  assert.deepEqual(additionalTopics("SPDR S&P 500 ETF Trust and Invesco QQQ Trust"), ["SPY", "QQQ"]);
+  assert.deepEqual(additionalTopics("iShares Russell 2000 ETF vs. SPDR Dow Jones Industrial Average ETF Trust"), ["IWM", "DIA"]);
+  assert.deepEqual(additionalTopics("Nasdaq‑100 and Russell–2000 vs $DJIA"), ["QQQ", "IWM", "DIA"]);
+  assert.deepEqual(additionalTopics("Buying SPY 600C, bullish on QQQ, IWM puts, DIA shares, ETF: TLT"), ["SPY", "QQQ", "IWM", "DIA", "TLT"]);
+  for (const input of [
+    "I SPY something, the DIA did not say. IWM QQQ TLT",
+    "20+ year Treasury yields down. Treasury bond ETF. Duration up.",
+    "https://fixture.invalid/Nasdaq-100 @SPY ETF www.DJIA.com #DIAMOND",
+    "spy shares DIALECTS sold tlt BUYINGSPY IWM.TO calls long TLT.L",
+    "QQQM ETF, NOTLT shares and buying UVXY", "Invesco QQQ Mini ETF",
+  ]) assert.deepEqual(additionalTopics(input), [], input);
+});
+
+test("extra discussion is verified, distinct, privacy filtered and excluded from all original counts", async t => {
+  t.mock.timers.enable({ apis: ["Date"], now });
+  const names = Array.from({length: 16}, (_, i) => view(i, 30, "TLT shares " + i));
+  const duplicate = view(30, 60, "TLT shares 3 https://fixture.invalid");
+  const repeat = view(6, 300, "sold TLT last week");
+  const original = view(0, 90, "$TLT bullish");
+  const rows = [...names, duplicate, repeat, original, view(40, 30, "Nasdaq-100 next")];
+  const current = rows.filter(r => r !== names[1]);
+  const opt = { actors: [privateIdentifier(names[2].author.did)], records: [privateIdentifier(names[4].uri)] };
+  // New participants are 5 through 15. 0 belongs to the original sample,
+  // 1 vanished, 2 and 4 opted out, and 3 and 30 copied the same post.
+  const {read, batches} = fixture(rows, current);
+  const sample = await collectMarketFeedDepth(opt, read, pins);
+  assert.deepEqual(batches, [18]);
+  assert.equal(sample.matchedRecords, 1);
+  assert.equal(sample.confirmedOriginals, 1);
+  assert.equal(sample.copiesRemoved, 0);
+  assert.equal(sample.status, "insufficient_sample");
+  assert.deepEqual(sample.topicCoverage?.eligible.map(r => r.additionalParticipants), [12,null,null,null,null,11]);
+  assert.doesNotMatch(JSON.stringify(sample), /fixture|did:|at:\/\/|bullish|shares|bafyre|\$TLT/);
+  const fewer = fixture(rows, current.filter(r => r !== names[7] && r !== names[8]));
+  const small = await collectMarketFeedDepth(opt, fewer.read, pins);
+  assert.equal(small.topicCoverage?.eligible.at(-1)?.additionalParticipants, null);
+  const originalScope = fixture(rows, current);
+  const normal = await collectMarketFeedDiagnostic(opt, originalScope.read, pins);
+  assert.deepEqual(originalScope.batches, [1]);
+  assert.equal("topicCoverage" in normal, false);
+  assert.deepEqual(normal.readings, sample.readings);
 });

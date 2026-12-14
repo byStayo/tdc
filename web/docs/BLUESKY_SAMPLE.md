@@ -134,6 +134,12 @@ Run `npm run consensus:bluesky-private -- --market-depth` to check up to 25 page
 
 The checks confirm each candidate again using [getPosts](https://github.com/bluesky-social/atproto/blob/main/packages/bsky/lexicons/app/bsky/feed/getPosts.json), exclude matching text shared by different authors after removing links and normalizing case and spacing, and count only the latest qualifying original per participant per subject. The separate market syntax comparison applies the existing X classifier in memory when at least ten participants qualify. Its abstention counts help distinguish a lack of explicit calls from a lack of posts. These diagnostics cannot provide manual labels, an X sample, a consensus vote or a public aggregate. They leave both the current-day candidate and the Jetstream candidate intact. No post text or user identifiers are saved.
 
+### Alternative names in the private sample
+
+The same two wider checks include `topicCoverage`. The [matching rules](../lib/consensus/bluesky-subjects.ts) look for full fund names, hyphenated benchmark names, DJIA and capitalized tickers next to a financial expression. Generic bond discussions and Treasury yield quotes do not identify TLT. The market row counts distinct additional people across the sample. Each fund counts its own additional people. Someone who already contributed to that subject, even in an older message, cannot add another observation.
+
+Recheck each original, remove copies, apply the existing privacy threshold to the additional group alone and withhold smaller counts. A null result means fewer than ten additional people, which may include zero. It does not imply a completed search of the network. The comparison runs in memory and changes no public filters, stance totals, enrollment rules or votes.
+
 ### Discussion tone and explicit outlooks
 
 The two wider diagnostics compare explicit statements about a named index, claims about the ETF itself, and financial language. They recheck the opt-out list at the end. Each breakdown requires ten distinct accounts with a reading in that category. Use `--market-depth` and `--fund-day` for private checks. Neither command writes a candidate.
