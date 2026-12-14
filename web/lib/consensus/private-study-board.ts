@@ -646,7 +646,14 @@ export function renderStudyBoard(progress: Progress, replay: Replay, preview?: I
     ${receipts?renderIntakeReceipts(receipts):""}
     ${provider ? renderProviderUsage(provider) : ""}
     ${social ? `<h2 id="social-connections">Social connections</h2>
-    <p>Direct X · ${text(social.x)} &nbsp; Instagram · ${text(social.instagram)}.</p>
+    <p>X post sample · ${text(social.x)} &nbsp; Instagram · ${text(social.instagram)}.</p>
+    <details id="x-access"><summary>X public search · ${text(social.xAccess?.label??"No current account check")}</summary>
+    ${social.xAccess?`<p>Checked ${text(new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",dateStyle:"medium",timeStyle:"short"}).format(new Date(social.xAccess.checkedAt)))} ET. Check again after 24 hours or an account change.</p>`:""}
+    <p>From the web directory, run <code>npm run editorial:x-access</code> to check the app and its
+    <a href="https://docs.x.com/x-api/usage/get-usage-credits" rel="noreferrer">usable API credits</a>.
+    The check reads no posts and makes no purchase. It cannot confirm search permission or a usable sample.</p>
+    <p>Search uses <a href="https://docs.x.com/x-api/getting-started/pricing" rel="noreferrer">separate charges for posts and authors</a>.
+    Weekday collection skips direct X searches. The independent source checks below do not use this account.</p></details>
     <details id="instagram"><summary>Instagram weekday access · ${text(social.weekdayInstagram)}</summary>
     <p>Connect an Instagram professional account linked to a Facebook Page. Use
     <a href="https://developers.facebook.com/tools/explorer/" rel="noreferrer">Meta’s Graph API Explorer</a>

@@ -508,8 +508,29 @@ export async function collectFollowingDigest(project: string, config: Record<str
   }
 }
 
+export async function xAccessOnly(project:string, request:typeof fetch = fetch){
+  return withWeekdayLock(project,"x-access",async()=>{
+    const {checkXAccess,xCreditFile,xAccessStatus}=await import("../lib/consensus/x-access.ts");
+    const folder=resolve(project,".editorial");
+    const input=(await localConfig(project)).xPublic;
+    const receipt=await checkXAccess(input,request);
+    if(JSON.stringify(input)!==JSON.stringify((await localConfig(project)).xPublic))
+      throw new Error("X settings changed during the check");
+    await durableJSON(resolve(folder,xCreditFile),receipt);
+    const verified=await xAccessStatus(folder,receipt.checkedAt);
+    if(!verified)throw new Error("Unable to verify X access check");
+    return {...verified,state:receipt.state,postReads:0};
+  });
+}
+
 async function main() {
   const args = process.argv.slice(2);
+  if (args.length===1 && args[0]==="--x-access"){
+    const report=await xAccessOnly(root);
+    console.log(JSON.stringify(report));
+    if(report.state!=="positive")process.exitCode=2;
+    return;
+  }
   if (args.length===1 && args[0]==="--verify-instagram-pipe")return verifyInstagramPipe();
   if (args.length===1 && args[0]==="--instagram-only"){
     const report=await instagramOnly(root);

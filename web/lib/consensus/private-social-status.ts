@@ -1,4 +1,5 @@
 import { join } from "node:path";
+import { xAccessStatus } from "./x-access.ts";
 import { readWsbCheck } from "./marketgrep-coverage.ts";
 import {xToneDelivery} from "./sentisense-x-tone.ts";
 import { readSocialContinuity, readSourceCoverage } from "./sentisense-social.ts";
@@ -176,7 +177,7 @@ export async function socialStatus(root:string,asOf:string) {
   const stocktwitsFinance=!pooled?.finance?null:typeof pooled.finance==="string"?"Fewer than ten paired texts":
     pooled.finance.paired?"Direct comparison available":"Check available against author tags only";
   return {platforms,tradingPlatforms,continuity,xTone,wsbCoverage,stocktwitsCheck,stocktwitsMood,stocktwitsFinance,
-    earlierTags:!!pooled?.earlier,x:account("x"),...await instagramStatus(folder,asOf,digest,account("instagram")),stocktwits:rows,
+    earlierTags:!!pooled?.earlier,x:account("x"),xAccess:await xAccessStatus(folder,asOf),...await instagramStatus(folder,asOf,digest,account("instagram")),stocktwits:rows,
     stocktwitsExpiresAt:valid ? stock.expiresAt : null};
 }
 
