@@ -1,9 +1,11 @@
+import { REVIEWED_EXCHANGE_THROUGH } from "./exchange-calendar.ts";
+import { possibleDates, trialCalendar } from "./daily-trial-calendar.ts";
 import type {DailyRuleBoard} from "./daily-rule-board.ts";
 import type {FamilyMonitor} from "./family-monitor.ts";
 import {FAMILIES} from "./registry.ts";
 import {INSTRUMENTS,type Instrument} from "./types.ts";
 
-type Agenda=Pick<DailyRuleBoard,"edition"|"groups"|"target"|"comparisons">;
+type Agenda=Pick<DailyRuleBoard,"edition"|"groups"|"target"|"comparisons"|"asOf">;
 type Group=DailyRuleBoard["groups"][number];
 type Check=Group["checks"][number];
 type Gate=Check["gate"];
@@ -87,7 +89,41 @@ export function scopeProgress(monitor:FamilyMonitor,board:Agenda,scope:Instrumen
     admitted:checks.filter(c=>c.gate==="admitted").length,ready:groups.filter(g=>g.ready).length};
 }
 
-function panel(view:ReturnType<typeof scopeProgress>) {
+// Keep four separate clocks for a market rule. Every fund must clear each
+// phase, so the last date among those clocks is the calendar constraint.
+export function trialTiming(group:Group,calendar:ReturnType<typeof trialCalendar>) {
+  if (!group.checks.length || group.ready || group.checks.some(c=>!c.registeredAt ||
+      ["unregistered","unverified","retired","closed","approved","voting"].includes(c.gate))) return null;
+  const goals = phases.map((_,i)=>phases.slice(0,i+1).reduce((total,[,,size])=>total+size,0));
+  const funds=group.checks.map(check=>{
+    const progress=leastAdvanced([check]);
+    if (!progress) return null;
+    const dates=possibleDates(calendar,group.rule,check.registeredAt!);
+    const remaining=goals[goals.length-1]-progress.total;
+    return {remaining,available:dates.length,
+      dates:goals.map(n=>progress.total>=n ? "done" : (dates.at(n-progress.total-1) ?? null))};
+  });
+  if (funds.some(f=>f===null))return null;
+  const clocks=funds.filter(f=>f!==null);
+  const limits=goals.map((_,i)=>{
+    const endings=clocks.map(f=>f.dates[i]);
+    if(endings.includes(null))return null;
+    return endings.filter(d=>d!=="done").sort().at(-1)??"done";
+  });
+  const tightest=clocks.reduce((a,b)=>a.available-a.remaining<=b.available-b.remaining?a:b);
+  return {remaining:tightest.remaining, available:tightest.available, limits};
+}
+
+function timingLine(group:Group,calendar:ReturnType<typeof trialCalendar>) {
+  const plan=trialTiming(group,calendar);
+  if (!plan || !plan.remaining)return "";
+  const shortfall=plan.remaining-plan.available;
+  const dates=plan.limits.map((d,i)=>phases[i][1]+" "+(d??"beyond calendar")).join(" · ");
+  return `<details class="vp-dates"><summary>${plan.remaining} dates needed · ${plan.available} possible${
+    shortfall>0 ? ` · ${shortfall} short` : ""}</summary><span>${text(dates)}</span></details>`;
+}
+
+function panel(view:ReturnType<typeof scopeProgress>,groups:Group[],calendar:ReturnType<typeof trialCalendar>) {
   const {scope,rows,policies,comparisons,registered,matched,fresh,enrolled,admitted,voting}=view;
   const market=scope==="MARKET";
   const steps=[["Registered",registered],["Source matched",matched],["New enough",fresh],
@@ -101,6 +137,8 @@ function panel(view:ReturnType<typeof scopeProgress>) {
         <meter max="${max}" value="${progress.values[i]}" aria-label="${text(label)} ${key}"></meter></span>`).join("");
       if(progress.lag.length)phasesText+=`<span class="vp-lag">Fewest eligible dates · ${progress.lag.join(", ")}</span>`;
     }
+    const group=groups.find(g=>g.scope===scope && g.family===id);
+    if(group && state==="waiting" && progress) phasesText+=timingLine(group,calendar);
     return `<li data-vote-family="${id}" class="vp-${state}"><div><a href="#${target}">${text(label)}</a>
       <span>${text(provider)}</span></div><div class="vp-stage">${text(action)}
       ${sourceDate?`<span>Input dated <time datetime="${text(sourceDate)}">${text(sourceDate)}</time></span>`:""}</div>
@@ -119,12 +157,18 @@ export function renderVoteProgress(monitor:FamilyMonitor,board:Agenda){
   const counts=views.reduce((sum,v)=>sum+v.comparisons,0);
   if(counts!==board.comparisons || views.some(v=>monitor.scopes.find(s=>s.instrument===v.scope)?.voting!==v.voting))
     throw Error("Daily comparison count or issued vote mismatch");
+  const calendar=trialCalendar(board.asOf);
   const controls=views.map(({scope})=>`<input id="vp-${scope}" type="radio" name="progress-scope" aria-controls="vp-${scope}-page"${scope==="MARKET"?" checked":""}>
     <label id="vp-${scope}-label" for="vp-${scope}">${scope==="MARKET"?"Market":scope}</label>`).join("");
   return `<section id="vote-progress"><h2>What each family still needs</h2>
     <p>Opening on ${text(board.target??"a date awaiting calendar review")} · ${board.comparisons} comparisons across the market and five funds.
       Top counts track this edition. A date enters training only after a verified outcome.</p>
-    <fieldset><legend>Choose the market or a fund</legend>${controls}${views.map(panel).join("")}</fieldset>
+    <details class="vp-calendar"><summary>Calendar through ${REVIEWED_EXCHANGE_THROUGH} · ${calendar.length} full openings with a full prior session</summary>
+      <p>Each estimate assumes every remaining opening allowed by the calendar and registration yields one qualifying result.
+      A market rule needs four separate tests. The count shows the tightest of the four, and a phase ends when all four finish.
+      Earlier unsettled dates receive no credit in this scenario. A missing release, late issue or failed price check can move the dates later.
+      A shortfall means we need more reviewed trading dates or earlier pending results. Passing the tests and human review are separate steps.</p></details>
+    <fieldset><legend>Choose the market or a fund</legend>${controls}${views.map(v=>panel(v,board.groups,calendar)).join("")}</fieldset>
     </section>`;
 }
 
@@ -155,6 +199,9 @@ ${INSTRUMENTS.map(scope=>"#vp-"+scope+":checked~#vp-"+scope+"-page").join(",")}{
 .vp-stage{font-weight:550;font-size:14px;color:#edc89f}
 .vp-ready .vp-stage,.vp-voting .vp-stage{color:#a2d5bb}.vp-separate .vp-stage{color:#bdcfeb}
 .vp-phases{font-size:13px;color:#bfcfce;display:flex;flex-wrap:wrap;gap:6px 15px}
+.vp-calendar{margin:14px 0 20px;color:#d8e4df}
+.vp-dates{flex-basis:100%;line-height:1.55}
+.vp-dates summary,.vp-calendar summary{cursor:pointer;font-weight:550;padding:6px 0;color:#ace5cc}
 .vp-phase{flex:1 0 0;display:block}.vp-phase b{white-space:nowrap}.vp-lag{flex-basis:100%}
 @media(max-width:820px){
 .vp-page li{grid-template-columns:1fr 1fr;gap:8px 16px}.vp-stage{text-align:right}.vp-phases{grid-column:1/-1;gap:7px}

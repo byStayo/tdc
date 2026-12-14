@@ -4,7 +4,8 @@ import {readFile} from "node:fs/promises";
 import {familyMonitor} from "../lib/consensus/family-monitor.ts";
 import {dailyRuleStatus} from "../lib/consensus/daily-rule-status.ts";
 import type {DailyRuleBoard} from "../lib/consensus/daily-rule-board.ts";
-import {leastAdvanced,renderVoteProgress,scopeProgress} from "../lib/consensus/private-rule-progress.ts";
+import { trialCalendar, possibleDates } from "../lib/consensus/daily-trial-calendar.ts";
+import {leastAdvanced,trialTiming,renderVoteProgress,scopeProgress} from "../lib/consensus/private-rule-progress.ts";
 import {FAMILIES} from "../lib/consensus/registry.ts";
 import {INSTRUMENTS,type Snapshot,type Instrument} from "../lib/consensus/types.ts";
 
@@ -22,7 +23,7 @@ const check=(instrument:Instrument,train=0,validation=0,test=0):Group["checks"][
 };
 function plan(){
   const groups:Group[]=dailyRuleStatus(snapshot).map(g=>({...g,ready:false,checks:g.comparisons.map(i=>check(i))}));
-  return {edition:snapshot.id,groups,target:groups[0].target,comparisons:groups.reduce((n,g)=>n+g.checks.length,0)};
+  return {edition:snapshot.id,asOf:snapshot.issuedAt,groups,target:groups[0].target,comparisons:groups.reduce((n,g)=>n+g.checks.length,0)};
 }
 
 test("the market's slowest separate cohort determines each phase, including ties and unknowns",()=>{
@@ -67,4 +68,52 @@ test("the board combines all issued scopes and 101 separate checks without count
   assert.throws(()=>renderVoteProgress(monitor,{...board,edition:"wrong"}),/match/);
   market.checks.pop();
   assert.throws(()=>renderVoteProgress(monitor,board),/Incomplete/);
+});
+
+test("the private calendar excludes opened, short and immediately following sessions before applying source lags", () => {
+  const before = trialCalendar("2026-12-14T14:29:59.999Z");
+  const opening = trialCalendar("2026-12-14T14:30:00.000Z");
+  assert.deepEqual(before.slice(1), opening);
+  assert.equal(before[0].session, "2026-12-14");
+  assert.equal(opening[0].session, "2026-12-15");
+  assert.ok(!before.some(w => ["2026-12-24","2026-12-25","2026-12-28"].includes(w.session)));
+  const dates = (rule:Group["rule"]) => possibleDates(before,rule,snapshot.issuedAt);
+  assert.equal(dates("market-taiwan")[0],"2026-12-14");
+  assert.equal(dates("fund-ratings")[0],"2026-12-14");
+  assert.equal(dates("fund-session")[0],"2026-12-15");
+  assert.equal(dates("market-savings")[0],"2026-12-16");
+  assert.equal(dates("fund-creation")[0],"2026-12-16");
+  assert.ok(!dates("market-creation").includes("2026-12-29"));
+  assert.ok(!dates("bond-duration").includes("2026-12-29"));
+  assert.ok(!dates("bond-savings").includes("2027-10-12"));
+  assert.ok(dates("fund-session").includes("2027-10-12"));
+  assert.equal(possibleDates(before,"fund-taiwan","2026-12-14T01:00:00.000Z")[0],"2026-12-15");
+  assert.equal(possibleDates(before,"fund-ratings","2026-12-14T00:00:00.000Z")[0],"2026-12-15");
+  assert.equal(possibleDates(before,"fund-managers","2026-12-14T00:00:00.000Z")[0],"2026-12-14");
+  assert.deepEqual(trialCalendar("2099-08-01T16:00:00.000Z"),[]);
+  assert.throws(()=>trialCalendar("2026-12-14"),/cutoff/);
+  assert.throws(()=>possibleDates(before,"fund-fed","bad"),/registration/);
+});
+
+test("the calendar projection treats four market clocks separately and gives unsettled entries no credit",()=>{
+  const board=plan(),windows=trialCalendar(board.asOf).slice(0,4);
+  const group=board.groups.find(g=>g.rule==="market-taiwan")!;
+  const lag=group.checks[2];
+  for(const c of group.checks)Object.assign(c,{train:300,validation:100,test:99});
+  Object.assign(lag,{test:97,enrolled:505,confirmed:497});
+  const copy=structuredClone(group);
+  assert.deepEqual(trialTiming(group,windows),{remaining:3,available:4,limits:["done","done","2026-12-16"]});
+  assert.deepEqual(trialTiming(group,windows.slice(0,2)),{remaining:3,available:2,limits:["done","done",null]});
+  assert.deepEqual(group,copy);
+  lag.gate="unverified";
+  assert.equal(trialTiming(group,windows),null);
+  lag.gate="retired";
+  assert.equal(trialTiming(group,windows),null);
+  lag.gate="predates";
+  lag.test=null;
+  assert.equal(trialTiming(group,windows),null);
+  const html=renderVoteProgress(monitor,plan());
+  assert.match(html,/Calendar through /);
+  assert.match(html,/500 dates needed/);
+  assert.doesNotMatch(html,/2026-12-13T18:22:01|registration.json|sourceSeal/);
 });
