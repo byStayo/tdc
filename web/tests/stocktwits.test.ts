@@ -970,11 +970,58 @@ test("one private self-tag comparison uses the latest distinct original and supp
   assert.equal(copied.check?.lastHour,null);
 });
 
+test("one second of clock skew preserves ID pagination and chooses each author's newest eligible message",async()=>{
+  for (const across of [false,true]){
+    const {daily,comparison}=await collectStocktwitsVisit(cutoff,async url=>{
+      const max=new URL(String(url)).searchParams.get("max");
+      if(max)assert.equal(max,"809990");
+      const data=fixture(url,across?max?13:11:24,max?11:0,across&&!max);
+      for(const m of data.messages){
+        if(m.id===809990)m.created_at=tick(12);
+        if(m.id===809989)m.user.id=94010;
+      }
+      return response(data);
+    });
+    assert.equal(comparison.status,"ok");
+    assert.equal(daily.status,"ok");
+    assert.equal(daily.attempts,across?10:5);
+    for(const r of [...daily.readings,...comparison.readings]){
+      assert.equal(r.normalizedPages,1);
+      assert.equal(r.participants,23);
+      assert.equal(r.text?.upward,11);
+      assert.equal(r.text?.downward,12);
+    }
+    assert.ok(currentFixedSample(comparison,new Date().toISOString()));
+    for(const row of daily.discussion.rows){
+      for(const window of [row.hour,row.day,row.recent])assert.deepEqual(window?.summary?.tags,{upward:11,downward:12});
+    }
+    assert.doesNotMatch(JSON.stringify({daily,comparison}),/private-name|810000|Example|94000/);
+  }
+});
+
+test("a clock inversion cannot cross a time boundary or walk forward in one-second steps",async()=>{
+  for(const boundary of [0,3600,86400,7*86400,null]){
+    const {daily,comparison}=await collectStocktwitsVisit(cutoff,async url=>{
+      const page=fixture(url);
+      const times=boundary===null?[5,4,3]:[boundary,boundary-1];
+      for(const [i,seconds] of times.entries())page.messages[i].created_at=tick(seconds);
+      return response(page);
+    });
+    assert.equal(comparison.status,"incomplete");
+    for(const reading of daily.readings){
+      assert.equal(reading.state,"invalid");
+      assert.equal(reading.rejection?.reason,boundary===null?"reversed_time":"reversed_second");
+      assert.equal(reading.participants,null);
+    }
+  }
+});
+
 test("invalid pages give the operator a safe reason and page number, never a post",async()=>{
   const scenarios=[
     ["duplicate",(f:ReturnType<typeof fixture>)=>{f.messages[1].id=f.messages[0].id;}],
     ["listing",(f:ReturnType<typeof fixture>)=>{Object.assign(f.symbol,{region:"CA"});}],
-    ["reversed_second",(f:ReturnType<typeof fixture>)=>{f.messages[0].created_at=tick(2);f.messages[1].created_at=tick(1);}],
+    ["reversed_second",(f:ReturnType<typeof fixture>)=>{f.messages[0].created_at=tick(0);f.messages[1].created_at=tick(-1);}],
+    ["reversed_time",(f:ReturnType<typeof fixture>)=>{f.messages[0].created_at=tick(3);f.messages[1].created_at=tick(1);}],
     ["timestamp",(f:ReturnType<typeof fixture>)=>{f.messages[1].created_at="private-name";}],
     ["boundary",(f:ReturnType<typeof fixture>)=>{f.cursor.max=111;f.cursor.more=true;}],
     ["tag",(f:ReturnType<typeof fixture>)=>{f.messages[0].entities.sentiment={basic:"private-name"};}]

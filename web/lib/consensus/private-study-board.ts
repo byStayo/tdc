@@ -94,9 +94,15 @@ export function renderOpeningHistory(records?: OpeningHistory) {
     const date = text(row.session);
     if (row.proof === "review") return `<tr><th scope="row">${date}</th><td colspan="5">Verify the opening records.</td></tr>`;
     const proof = row.proof === "no_issue" ? "No pre-open issue" : proofNames[row.proof];
+    const audit = row.privateCheck;
+    const checkedAt = !audit ? "" : audit === "review" ? "<br>Recheck private evidence" :
+      `<br>Private check · ${text(newYorkDate(audit.checkedAt) === row.session ? "" : newYorkDate(audit.checkedAt) + " ")}${text(shortClock(audit.checkedAt))} ET`;
     const cells = row.funds.map(f => {
       const title = !row.edition ? "No issue" : row.phase === "trading" ? "In session" :
         f.settled ? "Price verified" : "Price pending";
+      const verification = !audit || audit === "review" ? "" :
+        !audit.verified.includes(f.fund) ? "Private pending" :
+          audit.eligible.includes(f.fund) ? "Private verified" : "Private verified · excluded";
       const count = f.enrolled ? `${f.admitted} of ${f.enrolled} admitted` : "No entries";
       const detail = !f.enrolled ? "" : `<details><summary>${text(count)}</summary>
         ${row.entries.filter(e => e.fund === f.fund).map(e => {
@@ -106,13 +112,14 @@ export function renderOpeningHistory(records?: OpeningHistory) {
         }).join("")}</details>`;
       const tone = !row.edition ? "absent" : f.settled ? "vote" : row.phase === "closed" ? "input" : "comparison";
       return `<td class="${tone}"><span class="ticker" aria-hidden="true">${text(f.fund)}</span>
-        <strong>${title}</strong>${detail || "<span>" + text(count) + "</span>"}</td>`;
+        <strong>${title}</strong>${verification ? `<span>${verification}</span>` : ""}${detail || "<span>" + text(count) + "</span>"}</td>`;
     }).join("");
     return `<tr data-opening="${date}"><th scope="row">${date}<br><small>${text(proof)}
-      ${row.observedAt ? " · " + text(shortClock(row.observedAt)) + " ET" : ""}</small></th>${cells}</tr>`;
+      ${row.observedAt ? " · " + text(shortClock(row.observedAt)) + " ET" : ""}${checkedAt}</small></th>${cells}</tr>`;
   }).join("");
   return title + `<p>The last issue before each opening stays here when a new issue arrives. Open a count to see which tests used the outcome.
     A verified price can settle several comparisons for one ETF. Each test keeps its own eligibility rules.</p>
+    ${records.some(r => "privateCheck" in r) ? "<p>Private checks match the open and close against an independent source and check issuer distributions. They cannot settle a published forecast or admit a test. Excluded means the issue’s inputs did not qualify.</p>" : ""}
     <table class="matrix openings" aria-label="Price and admission records by opening">
       <thead><tr><th scope="col">New York</th>${allFunds.map(f => `<th scope="col">${f}</th>`).join("")}</tr></thead>
       <tbody>${ledger}</tbody></table>`;

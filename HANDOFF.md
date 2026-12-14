@@ -1,3 +1,9 @@
+## December 14 at 1:57 p.m. New York · Separate closing evidence
+
+- The owner's [recent opening history](web/docs/CONSENSUS_OPERATIONS.md#qualifying-a-new-daily-vote) can now distinguish a verified private comparison from a public price and a study admission. The ordinary foreground close command also replays the retained records and writes a dated receipt without returns or predictions. On replay, all five private comparisons qualified for November 19 and four for November 20. The November 20 QQQ public result remains valid under its independent process. The public ledger has five on both dates. Today's opening is still in session.
+- A fresh anonymous [Stocktwits](web/docs/BLUESKY_SAMPLE.md#stocktwits-private-coverage) comparison completed all five streams in 81 requests within the joint 100-request visit. The longer SPY visit stopped at a one-second inversion on page 20. The fix retains the original cursor and raw depth, rejects crossings of time boundaries and selects the newest eligible time within a sample. No transport retry, paid request, private text export or social vote.
+- The two workstreams passed 27 closing and study tests, 38 collection tests and the TypeScript check covering 537 modules plus dependencies. No new issue, production price, study approval or change to the holdouts.
+
 ## December 14 at 1:25 p.m. New York · Issuer estimates
 
 - Edition 67 remains live. [Adjusted EPS](web/docs/CONSENSUS_OPERATIONS.md#adjusted-earnings-per-share) now enters review automatically. Daily preparation checks World Money Roadmap’s CC BY 4.0 earnings and release CSVs. The originals remain private. Verified three comparisons from the two files, all 12 SEC documents and both N-PORT reports. SPY gets Visa, Medtronic and Kroger. DIA gets Visa. No extra fund-wide vote or historical label.

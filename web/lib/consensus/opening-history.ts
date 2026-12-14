@@ -4,6 +4,7 @@
  */
 import { lstat, readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
+import { readClosingCheck, type ClosingCheck } from "./closing-checks.ts";
 import type { DailyRuleBoard } from "./daily-rule-board.ts";
 import { dailyPoint, dailyReleaseAfter, nextRuleTarget } from "./daily-rule-features.ts";
 import { allFunds, ruleFunds, ruleInstrument, type RuleFund } from "./daily-rule-protocol.ts";
@@ -28,6 +29,7 @@ type Row = {
   phase: "trading" | "closed";
   funds: { fund: RuleFund; settled: boolean; enrolled: number; admitted: number; settling: number }[];
   entries: OpeningEntry[];
+  privateCheck?: ClosingCheck | "review";
 };
 
 export type OpeningHistory = (Row | { session: string; proof: "review" })[] | "review";
@@ -147,6 +149,10 @@ export async function recentOpenings(root: string, board: DailyRuleBoard): Promi
       if (item.id === board.edition) {
         requireProof(board.target === session && board.enrolled === row.entries.length &&
           board.delivery?.accepted === row.entries.filter(entry => entry.status === "admitted").length);
+      }
+      if (row.phase === "closed" && row.observedAt) {
+        const status = await readClosingCheck(root, session, item.id, row.observedAt, bytes, asOf);
+        if (status) row.privateCheck = status;
       }
       rows.push(row);
     } catch {

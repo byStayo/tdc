@@ -36,7 +36,7 @@ class RejectedPage extends Error {
   reason:Rejection;
   constructor(reason:Rejection){super("Invalid Stocktwits page");this.reason=reason;}
 }
-type Frame={ symbol:Fund; rejected?:Rejection; bounded:boolean; hourSkipped?:boolean; cursor:number|null; received:number; pages:number; inside:number;
+type Frame={ symbol:Fund; normalizedPages?:number; rejected?:Rejection; bounded:boolean; hourSkipped?:boolean; cursor:number|null; received:number; pages:number; inside:number;
   observations:Contribution[]; state:State|null; lastAt:number; recent:Recent };
 const counts=():CueCounts=>({upward:0,downward:0,mixed:0,unclassified:0});
 const fail=(reason:Rejection="shape"):never=>{throw new RejectedPage(reason);};
@@ -45,8 +45,8 @@ function reject(frame:Frame,error:unknown){
   frame.rejected=error instanceof RejectedPage?error.reason:"processing";
 }
 function diagnostic(frame:Frame){
-  return frame.state==="invalid" && frame.rejected ?
-    {rejection:{reason:frame.rejected,page:frame.pages+1}} : {};
+  if(frame.state==="invalid" && frame.rejected)return {rejection:{reason:frame.rejected,page:frame.pages+1}};
+  return frame.normalizedPages ? {normalizedPages:frame.normalizedPages} : {};
 }
 function object(x:unknown):Record<string,unknown>{
   return x && typeof x==="object" && !Array.isArray(x) ? x as Record<string,unknown> : fail();
@@ -115,7 +115,7 @@ function accept(frame:Frame,data:unknown,cutoff:number,observedAt:number,cache:M
   verifyListing(payload.symbol,frame.symbol);
   if (object(payload.response).status!==200 || typeof cursor.more!=="boolean" ||
       !Array.isArray(rows) || rows.length>limit || (!rows.length && cursor.more)) return fail();
-  let previous=frame.cursor, lastAt=frame.lastAt;
+  let previous=frame.cursor, lastAt=frame.lastAt, reorder=false;
   const accepted:Contribution[]=[];
   let inside=0;
   for (const item of rows) {
@@ -128,8 +128,16 @@ function accept(frame:Frame,data:unknown,cutoff:number,observedAt:number,cache:M
     if (!Number.isFinite(at) || new Date(at).toISOString()!==raw.replace("Z",".000Z"))
       return fail("timestamp");
     if (at>observedAt) return fail("future");
-    if (at>lastAt) return fail(at-lastAt===1000 ? "reversed_second" : "reversed_time");
-    lastAt=at;
+    // The provider paginates by descending message ID, with second-resolution
+    // timestamps. Preserve that exact cursor and raw depth. A one-second
+    // inversion cannot change any cutoff or the complete-window decision.
+    // Compare with the oldest time seen, never with a moved wall clock.
+    if (at>lastAt) {
+      if (at-lastAt!==1000) return fail("reversed_time");
+      if ([0,hour,day,maxLookback].some(span=>lastAt<=cutoff-span && at>cutoff-span))
+        return fail("reversed_second");
+      reorder=true;
+    } else lastAt=at;
     if (at>cutoff) continue;
     // This cache lasts only for one validated provider page. A post seen
     // by multiple windows gets one language pass and the same disposition.
@@ -167,6 +175,15 @@ function accept(frame:Frame,data:unknown,cutoff:number,observedAt:number,cache:M
   frame.cursor=previous;
   frame.lastAt=lastAt;
   frame.observations.push(...accepted);
+  if (reorder) {
+    // Latest eligible row per author is chronological, even across pages.
+    // Never change which posts consumed the first 120 or 480 raw slots.
+    frame.observations.sort((a,b)=>b.at-a.at || b.id-a.id);
+    // Recent uses the same contributions with a narrower public type. The
+    // stable sort retains descending provider id for equal timestamps.
+    frame.recent.posts.sort((a,b)=>b.at-a.at);
+    frame.normalizedPages=(frame.normalizedPages??0)+1;
+  }
   if (!cursor.more && !frame.recent.state) frame.recent.state="end";
   const reached=frame.bounded ? frame.inside===comparisonSize || lastAt<=cutoff-maxLookback : lastAt<=cutoff-day;
   frame.state=reached ? "window" : !cursor.more ? "end" : null;

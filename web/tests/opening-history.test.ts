@@ -27,6 +27,22 @@ test("one IWM outcome can support three distinct comparisons while other funds r
   assert.doesNotMatch(html, /<script|https?:|\.json|probability|candidate|labelCommitment/);
 });
 
+test("private checks show progress without settling a public price or admitting a comparison", () => {
+  const row = openingRow(day, closed, issue, receipt, [], [comparison]);
+  assert.doesNotMatch(renderOpeningHistory([row]), /Private check/);
+  row.privateCheck = { checkedAt: closed, verified: ["IWM", "TLT"], eligible: ["IWM"] };
+  const html = renderOpeningHistory([row]);
+  assert.equal(html.match(/Private pending/g)?.length, 3);
+  assert.equal(html.match(/Private verified/g)?.length, 2);
+  assert.match(html, /Private verified · excluded/);
+  assert.match(html, /0 of 1 admitted/);
+  assert.match(html, /Awaiting price/);
+  assert.doesNotMatch(html, /Price verified|returnPct|actualDirection|probability|candidate|labelCommitment/);
+  row.privateCheck = "review";
+  assert.match(renderOpeningHistory([row]), /Recheck private evidence/);
+  assert.doesNotMatch(renderOpeningHistory([row]), /Private verified|Private pending/);
+});
+
 test("a missing issue, an incomplete proof, and an opening with no entries have different meanings", () => {
   const noIssue = openingRow(day, trading, null, { proof: "missing", observedAt: null }, [], []);
   assert.equal(noIssue.proof, "no_issue");
