@@ -969,3 +969,29 @@ test("one private self-tag comparison uses the latest distinct original and supp
   assert.equal(copied.check?.all.tagged,58);
   assert.equal(copied.check?.lastHour,null);
 });
+
+test("invalid pages give the operator a safe reason and page number, never a post",async()=>{
+  const scenarios=[
+    ["duplicate",(f:ReturnType<typeof fixture>)=>{f.messages[1].id=f.messages[0].id;}],
+    ["listing",(f:ReturnType<typeof fixture>)=>{Object.assign(f.symbol,{region:"CA"});}],
+    ["reversed_second",(f:ReturnType<typeof fixture>)=>{f.messages[0].created_at=tick(2);f.messages[1].created_at=tick(1);}],
+    ["timestamp",(f:ReturnType<typeof fixture>)=>{f.messages[1].created_at="private-name";}],
+    ["boundary",(f:ReturnType<typeof fixture>)=>{f.cursor.max=111;f.cursor.more=true;}],
+    ["tag",(f:ReturnType<typeof fixture>)=>{f.messages[0].entities.sentiment={basic:"private-name"};}]
+  ] as const;
+  for(const [reason,damage] of scenarios){
+    const {daily,comparison}=await collectStocktwitsVisit(cutoff,async url=>{
+      const f=fixture(url);
+      damage(f);
+      return response(f);
+    });
+    assert.equal(comparison.status,"incomplete");
+    assert.equal(daily.status,"unavailable");
+    for(const r of daily.readings) {
+      assert.equal(r.participants,null);
+      assert.deepEqual(r.rejection,{reason,page:1});
+    }
+    assert.deepEqual(comparison.streams[0].rejection,{reason,page:1});
+    assert.doesNotMatch(JSON.stringify({daily,comparison}),/private-name|810000|Example|94000/);
+  }
+});

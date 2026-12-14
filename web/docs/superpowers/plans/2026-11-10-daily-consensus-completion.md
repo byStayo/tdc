@@ -1,5 +1,12 @@
 # The Daily Consensus completion plan
 
+### December 14 at 12:48 p.m. New York
+
+- [x] Verify four TLT close dates against five contracts and independent executions. Preserve the separate missing opens and correction history.
+- [x] Check [SEC settlement balances](../../SEC_SETTLEMENT_OPERATIONS.md) against same-session outcomes. Independently rebuild 640 labels, 18 comparisons and 18 uncertainty bounds. No screen passed. Inspect results privately under Settlement.
+- [x] Compare individual ETF positions and numerical price targets with private author tags. Preserve the earlier five-fund view after the second visit rejected SPY. Distinguish the reasons for rejected pages without retaining social posts.
+- [ ] Check the next complete social window, verify entity-specific X agreement on a fresh cohort, and obtain independent human labels before considering any approval. Verify the nine eligible comparisons against completed sessions.
+
 ### December 14 at 11:40 a.m. New York
 
 - [x] Reconcile five full daily and five minute files, including early-close boundaries and cash. [Results](../../TRADING_COMMODITY_REVIEW.md) separate the numerical, exchange and rights checks.

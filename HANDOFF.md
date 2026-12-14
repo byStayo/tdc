@@ -1,3 +1,12 @@
+## December 14 at 12:48 p.m. New York · Private comparisons
+
+Edition 67 remains the issued reference. No archive, training, reservation or live-vote change in this pass.
+
+- [SEC settlement study](web/docs/SEC_SETTLEMENT_OPERATIONS.md) registered in `47246e0` before pairing. Verified all 141 half-month files from January 2021 through November 13, 2026. Of 137 possible entries, nine failed timing checks. Reconstructed release dates cannot establish the original publication timestamp. Both implementations matched 128 dates, 640 outcomes, all 18 differences and 18 confidence bounds. No comparison cleared the screen. Two unused November 26, 2021 closes disagreed across bases. The current check matched both originals. All private receipts remain ignored.
+- `3549047` compared five filed TLT contracts for November 24, December 2, 7 and 10 with the Nasdaq closing executions. All four dates agreed and were within the regular-tape tolerance. These references do not verify the open or corrected auction history.
+- `a53487b` shares a single bounded request budget across Stocktwits windows. `4842d19` separately compares language about positions and numeric targets. The first sample reached the privacy threshold on all five. The 12:40:58 p.m. cutoff rejected SPY after three pages and left the previous comparison intact. The daily digest recorded a partial visit. New private diagnostics include only a reason code and page number. No extra retry, increased cap or label promotion. `5909ce7` checks X sentiment separately for each named fund and requires matching support across involved feeds. A later fresh provider cohort must confirm actual coverage.
+- A 531-module type check, 36 Stocktwits tests, 13 owner and settlement tests, four Python input checks, the offline study and independent reconstruction passed. Verified 286 offline layout checks in Chrome, including opening the Settlement details with the keyboard. Rebuild via `npm run consensus:evaluate-directions -- --board`. No network requests from that page.
+
 ## December 14 at 11:41 a.m. New York · Research and connection checks
 
 [Edition 67](https://thedailyconsensus.com/consensus/2026-12-14T13-27-52-107Z.json) is unchanged. The Website Studio release `5a9f6dec` / `dpl_F2EYh5RRDAdznfSpx3kHcPocMqyM` retained it and the six issued reports. The merged branch includes that design. Public checks passed on the 18 views, health, archive, index, outcomes and reports. Early ETF readings and the Community close control passed in a local browser. Verify both again after the next material release.

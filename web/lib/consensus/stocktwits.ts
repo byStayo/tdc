@@ -30,20 +30,34 @@ const method="stocktwits-native-single-fund-v2";
 type Stance="upward"|"downward";
 type Contribution={ author:number; at:number; id:number; text:string; position:LanguageCue; affect:ReturnType<typeof fundAffect>; tag:Stance|null; cue:LanguageCue; tone:LanguageCue; comparison:LanguageCue; claim:LanguageCue; outlook:Outlook; reason:XAbstentionReason|null };
 type State="window"|"end"|"page_limit"|"timeout"|"transport"|"access"|"rate_limited"|"invalid"|"skipped";
-type Frame={ symbol:Fund; bounded:boolean; hourSkipped?:boolean; cursor:number|null; received:number; pages:number; inside:number;
+type Rejection = "shape"|"listing"|"identity"|"tag"|"sequence"|"duplicate"|"timestamp"|"future"|
+  "reversed_second"|"reversed_time"|"boundary"|"header"|"stale"|"size"|"encoding"|"processing";
+class RejectedPage extends Error {
+  reason:Rejection;
+  constructor(reason:Rejection){super("Invalid Stocktwits page");this.reason=reason;}
+}
+type Frame={ symbol:Fund; rejected?:Rejection; bounded:boolean; hourSkipped?:boolean; cursor:number|null; received:number; pages:number; inside:number;
   observations:Contribution[]; state:State|null; lastAt:number; recent:Recent };
 const counts=():CueCounts=>({upward:0,downward:0,mixed:0,unclassified:0});
-const fail=():never=>{throw Error("Invalid Stocktwits page");};
+const fail=(reason:Rejection="shape"):never=>{throw new RejectedPage(reason);};
+function reject(frame:Frame,error:unknown){
+  frame.state="invalid";
+  frame.rejected=error instanceof RejectedPage?error.reason:"processing";
+}
+function diagnostic(frame:Frame){
+  return frame.state==="invalid" && frame.rejected ?
+    {rejection:{reason:frame.rejected,page:frame.pages+1}} : {};
+}
 function object(x:unknown):Record<string,unknown>{
   return x && typeof x==="object" && !Array.isArray(x) ? x as Record<string,unknown> : fail();
 }
 function id(x:unknown) {
-  return typeof x==="number" && Number.isSafeInteger(x) && x>0 ? x : fail();
+  return typeof x==="number" && Number.isSafeInteger(x) && x>0 ? x : fail("identity");
 }
 function verifyListing(item:unknown, ticker:Fund) {
   const s=object(item), [value,exchange]=listings[ticker];
   if (s.symbol!==ticker || s.id!==value || s.instrument_class!=="ExchangeTradedFund" ||
-      s.exchange!==exchange || s.region!=="US") fail();
+      s.exchange!==exchange || s.region!=="US") fail("listing");
 }
 // Private comparison only. Match the whole statement, not an isolated word.
 // This runs on text before aggregation. It never receives a user, tag, price,
@@ -85,7 +99,7 @@ function original(row:Record<string,unknown>,fund:Fund,post:number,at:number):Co
   const account=id(object(row.user).id);
   const value=object(row.entities).sentiment;
   const tag=value==null ? undefined : object(value).basic;
-  if (tag!==undefined && tag!==null && tag!=="Bullish" && tag!=="Bearish") fail();
+  if (tag!==undefined && tag!==null && tag!=="Bullish" && tag!=="Bearish") fail("tag");
   const normalized=text.toLowerCase().replace(/https?:\/\/\S+/g," ").replace(/\s+/g," ").trim();
   // The text parser never gets the platform's own label.
   const result=xStanceAnalysis(text);
@@ -106,13 +120,15 @@ function accept(frame:Frame,data:unknown,cutoff:number,observedAt:number,cache:M
   let inside=0;
   for (const item of rows) {
     const row=object(item), post=id(row.id);
-    if (previous!==null && post>=previous) return fail();
+    if (previous!==null && post>=previous) return fail(post===previous?"duplicate":"sequence");
     previous=post;
     const raw=row.created_at;
-    if (typeof raw!=="string" || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(raw)) return fail();
+    if (typeof raw!=="string" || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(raw)) return fail("timestamp");
     const at=Date.parse(raw);
-    if (!Number.isFinite(at) || new Date(at).toISOString()!==raw.replace("Z",".000Z") ||
-        at>observedAt || at>lastAt) return fail();
+    if (!Number.isFinite(at) || new Date(at).toISOString()!==raw.replace("Z",".000Z"))
+      return fail("timestamp");
+    if (at>observedAt) return fail("future");
+    if (at>lastAt) return fail(at-lastAt===1000 ? "reversed_second" : "reversed_time");
     lastAt=at;
     if (at>cutoff) continue;
     // This cache lasts only for one validated provider page. A post seen
@@ -144,7 +160,7 @@ function accept(frame:Frame,data:unknown,cutoff:number,observedAt:number,cache:M
     if (entry) accepted.push(entry);
     addRecent(frame.recent,at,cutoff,()=>entry);
   }
-  if (cursor.more && (!previous || cursor.max!==previous)) return fail();
+  if (cursor.more && (!previous || cursor.max!==previous)) return fail("boundary");
   frame.pages++;
   frame.received+=rows.length;
   frame.inside+=inside;
@@ -290,7 +306,7 @@ function summarize(frame:Frame) {
     if (r.reason) reasons[r.reason]++;
     if (r.tag) { tagged++;cross[r.tag][r.cue]++;taggedComparison[r.tag][r.comparison]++; }
   }
-  return { instrument:frame.symbol,state,complete,pages:frame.pages,received:frame.received,
+  return { instrument:frame.symbol,state,complete,pages:frame.pages,received:frame.received,...diagnostic(frame),
     withinWindow:usable ? frame.inside : null,originals:usable ? frame.observations.length : null,
     copied:usable ? duplicates : null,participants:usable ? people.size : null,
     text:people.size>=MINIMUM_PARTICIPANTS ? predicted : null,
@@ -340,26 +356,33 @@ async function getPage(frame:Frame,cutoff:number,fetcher:typeof fetch,deadline:A
   try{
     const served=Date.parse(res.headers.get("date")??"");
     if (signal.aborted || (res.url && res.url!==url) || res.redirected ||
-        !Number.isFinite(served) || served>Date.now()+5_000 || Date.now()-served>300_000 ||
-        res.headers.get("content-type")?.split(";")[0].trim()!=="application/json") return fail();
+        !Number.isFinite(served) || res.headers.get("content-type")?.split(";")[0].trim()!=="application/json")
+      return fail("header");
+    if (served>Date.now()+5_000 || Date.now()-served>300_000) return fail("stale");
     const pieces:Uint8Array[]=[];
     let length=0;
     for(;;){
       const part=await reader.read();
       if(part.done) break;
       length+=part.value.length;
-      if (length>3_000_000 || signal.aborted) return fail();
+      if (length>3_000_000 || signal.aborted) return fail("size");
       pieces.push(part.value);
     }
     if (signal.aborted) return fail();
-    const data=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(Buffer.concat(pieces)));
+    let data:unknown;
+    try { data=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(Buffer.concat(pieces))); }
+    catch { return fail("encoding"); }
     const observedAt=Date.now(), cache=new Map<number,Contribution|null>();
     accept(frame,data,cutoff,observedAt,cache);
     if (second) {
       try { accept(second,data,cutoff,observedAt,cache); }
-      catch { second.state="invalid"; }
+      catch(error) { reject(second,error); }
     }
-  }catch { frame.state=signal.aborted?"timeout":"invalid";await reader.cancel().catch(()=>undefined); }
+  }catch(error) {
+    if(signal.aborted) frame.state="timeout";
+    else reject(frame,error);
+    await reader.cancel().catch(()=>undefined);
+  }
   finally{reader.releaseLock();}
 }
 
@@ -395,7 +418,10 @@ async function streamPages(cutoff:string,fetcher:typeof fetch,bounded:boolean,sh
       await getPage(frame,end,fetcher,deadline,peer);
       // A transport failure never advances the shared cursor. Never retry it
       // through the second scope. Only completed observations can survive.
-      if(peer && frame.state && frame.state!=="window" && frame.state!=="end")peer.state=frame.state;
+      if(peer && frame.state && frame.state!=="window" && frame.state!=="end"){
+        peer.state=frame.state;
+        if(frame.rejected)peer.rejected=frame.rejected;
+      }
       if(frame.state==="rate_limited" || frame.state==="access") stop=true;
       if(fetcher===fetch && !stop && attempts<requestLimit && active()) await pause(300);
     }
@@ -452,7 +478,7 @@ export async function collectStocktwitsSample(cutoff:string,fetcher:typeof fetch
 function comparisonResult(frames:Frame[],cutoff:string,attempts:number,dictionary:Polarity|null) {
   const end=Date.parse(cutoff);
   if (frames.some(f=>f.state!=="window" && f.state!=="end"))
-    return {status:"incomplete",attempts,streams:frames.map(f=>({fund:f.symbol,state:f.state}))} as const;
+    return {status:"incomplete",attempts,streams:frames.map(f=>({fund:f.symbol,state:f.state,...diagnostic(f)}))} as const;
   const rows=frames.map(frame=>({
     fund:frame.symbol,
     stop:frame.inside===comparisonSize ? "depth" : frame.state==="end" ? "end" : "week",
@@ -536,7 +562,7 @@ export async function privateStocktwitsSample(root:string,fetcher:typeof fetch=f
 export function stocktwitsDelivery(result: Awaited<ReturnType<typeof privateStocktwits>>) {
   if (!("readings" in result)) return {status:result.status};
   return {status:result.status,cutoff:result.cutoff,expiresAt:result.expiresAt,fixed:result.fixed,
-    streams:result.readings.map(({instrument,state})=>({instrument,state}))};
+    streams:result.readings.map(({instrument,state,rejection})=>({instrument,state,...(rejection&&{rejection})}))};
 }
 
 /** The existing weekday harvester omits account-connected following feeds.
