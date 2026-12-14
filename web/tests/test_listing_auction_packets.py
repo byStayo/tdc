@@ -15,10 +15,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from listing_auction_packets import NS, cta_messages, datagrams, from_zip, utp_messages
-from qualify_listing_auctions import (CROSS_URL, PATHS, SESSION, bell_nanos, cta_print,
+from qualify_listing_auctions import (CROSS_URL, PATHS, SESSION, bell_nanos, cross_shares, cta_print,
                                      multicast, observations, replay, select_pair, utp_print)
 
-SHARES = 17
+SHARES = 1700
 MICRODOLLARS = 5_125_000
 PCAP_HEADER = struct.pack("<IHHIIII", 0xA1B23C4D, 2, 4, 0, 0, 262144, 1)
 
@@ -158,17 +158,81 @@ class PacketCase(unittest.TestCase):
 
     def test_adjustments_use_original_participant_identifier(self):
         for typ, at in ((b"TE", 36), (b"TO", 45)):
-            msg = bytearray(200)
+            msg = bytearray(26 + (139 if typ == b"TE" else 162))
+            msg[18:26] = number(1142, 8)
             msg[2:5], msg[26:37] = typ + b"P", b"DIA".ljust(11)
             msg[26 + at:34 + at] = number(994, 8)
             e = cta_print(bytes(msg), 10)
             self.assertEqual((e.code, e.identity), ("void", (994,)))
+            self.assertEqual(e.replacement, (1142,) if typ == b"TO" else ())
+            with self.assertRaisesRegex(ValueError, "adjustment length"):
+                cta_print(bytes(msg[:-1]), 10)
+            for start in ([12, 53] if typ == b"TO" else [12]):
+                with self.subTest(typ=typ, offset=start), self.assertRaisesRegex(ValueError, "auction adjustment"):
+                    modified = bytearray(msg)
+                    modified[26 + start:30 + start] = b"   M"
+                    cta_print(bytes(modified), 10)
         for typ, at in ((b"1TO", 49), (b"1TP", 48)):
-            msg = bytearray(200)
+            msg = bytearray(146 if typ == b"1TO" else 176)
+            if typ == b"1TP":
+                msg[79:87] = number(1143, 8)
             msg[:5], msg[37:48] = typ + b"Q ", b"QQQ".ljust(11)
             msg[at:at + 8] = number(995, 8)
             e = utp_print(bytes(msg), 10)
             self.assertEqual((e.code, e.identity), ("void", (32, 995)))
+            self.assertEqual(e.replacement, (32, 1143) if typ == b"1TP" else ())
+            with self.assertRaisesRegex(ValueError, "adjustment length"):
+                utp_print(bytes(msg[:-1]), 10)
+            for start in ([72, 103] if typ == b"1TP" else [73]):
+                with self.subTest(typ=typ, offset=start), self.assertRaisesRegex(ValueError, "auction adjustment"):
+                    modified = bytearray(msg)
+                    modified[start:start + 4] = b"@O X"
+                    utp_print(bytes(modified), 10)
+
+    def test_correction_to_a_selected_auction_id_also_disqualifies_the_pair(self):
+        bell = bell_nanos(SESSION, "open")
+        for path, symbol in (("cta-b", "SPY"), ("utp-a", "TLT")):
+            e, m = observations(pcap(path, "open"), SESSION, path, "open")[symbol]
+            for trade in (e, m):
+                correction = replace(trade, code="void", identity=(567, ), replacement=trade.identity)
+                with self.subTest(path=path, selected=trade.code), self.assertRaisesRegex(ValueError, "Corrected"):
+                    select_pair([e, m, correction], "open", bell)
+            unassociated = replace(e, code="void", identity=(87,), replacement=(99,))
+            self.assertEqual(select_pair([e, m, unassociated], "open", bell), (e, m))
+
+    def test_venue_is_not_a_reporting_facility_or_a_mixture_of_fields(self):
+        clock = bell_nanos(SESSION, "open")
+        msg = bytearray(utp_trade("QQQ", "O", 1, clock))
+        msg[3:5] = b"DQ"
+        self.assertIsNone(utp_print(bytes(msg), clock + 100))
+        msg[3:5] = b"QQ"
+        with self.assertRaisesRegex(ValueError, "submarket"):
+            utp_print(bytes(msg), clock + 100)
+        msg[4] = 32
+        msg[29:37] = number(clock, 8)
+        with self.assertRaisesRegex(ValueError, "FINRA clock"):
+            utp_print(bytes(msg), clock + 100)
+
+    def test_listing_and_full_cross_table_must_be_unambiguous(self):
+        header = ("Date,Symbol,ListingMarket,OpeningCross,ClosingCross,IntradayCross,\r\n"
+                  "----------,------,-------------,------------,------------,-------------,\r\n")
+        original = "09/21/2026,TLT,,300,400,0,\r\n09/21/2026,QQQ,,500,600,0,\r\n"
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            def check(rows):
+                body = (header + rows).encode("ascii")
+                (root / "cross.txt").write_bytes(body)
+                (root / "ref.json").write_text(json.dumps({
+                    "source": CROSS_URL, "http": 200, "complete": True, "object": "cross.txt",
+                    "sha256": hashlib.sha256(body).hexdigest()
+                }))
+                return cross_shares(root, "ref.json")
+            self.assertEqual(check(original)["QQQ"]["close"], 600)
+            for rows in (original + original.splitlines()[0], original.replace("TLT,,", "TLT,P,"),
+                         original.replace("300", "3_00"), original.replace("500", "99"),
+                         original + "09/22/2026,SPY,P,400,800,0,\r\n", original.replace("400,0,", "400,0")):
+                with self.subTest(case=rows), self.assertRaises(ValueError):
+                    check(rows)
 
     def test_cts_checksum_padding_and_mold_lengths(self):
         clock = bell_nanos(SESSION, "open")
@@ -262,6 +326,7 @@ def make_manifest(root):
     cross = io.StringIO()
     writer = csv.writer(cross)
     writer.writerow(["Date", "Symbol", "ListingMarket", "OpeningCross", "ClosingCross", "IntradayCross", ""])
+    writer.writerow(["----------", "------", "-------------", "------------", "------------", "-------------", ""])
     for symbol in ("QQQ", "TLT"):
         writer.writerow(["09/21/2026", symbol, "", SHARES, SHARES, 0, ""])
     body = cross.getvalue().encode("ascii")

@@ -48,6 +48,7 @@ class Print:
     participant: int
     sip: int
     digest: str
+    replacement: tuple = ()
 
 
 def condition(flags):
@@ -69,9 +70,15 @@ def cta_print(msg, sip):
         return None
     if kind in (b"TE", b"TO"):
         offset = 36 if kind == b"TE" else 45
-        require(len(body) >= offset + 8, "Truncated fractional CTA adjustment")
+        require(len(body) == (139 if kind == b"TE" else 162), "Unexpected fractional CTA adjustment length")
+        # A replacement can introduce an auction condition that was absent
+        # on its original trade. Neither side can be silently discarded.
+        conditions = [body[12:16]] + ([body[53:57]] if kind == b"TO" else [])
+        require(not any(condition(f.decode("ascii")) for f in conditions), "Arca auction adjustment")
         identity = (uint(body[offset:offset + 8]),)
-        return Print(symbol, "P", "void", identity, 0, 0, 0, sip, "")
+        replacement = (uint(msg[18:26]),) if kind == b"TO" else ()
+        require(all(n > 0 for n in identity + replacement), "Missing Arca adjustment identity")
+        return Print(symbol, "P", "void", identity, 0, 0, 0, sip, "", replacement)
     require(kind not in (b"TX", b"TC"), "Unreviewed legacy CTA correction for sample fund")
     sizes = {b"TR": 50, b"TL": 46, b"TH": 16, b"TT": 14}
     require(len(body) == sizes[kind], "Unexpected CTA trade body length")
@@ -96,10 +103,19 @@ def utp_print(msg, sip):
     symbol = msg[37:42 if short else 48].decode("ascii").strip()
     if symbol not in UTP_FUNDS:
         return None
+    # Q in the origin field is Nasdaq. D/Q denotes FINRA's Carteret
+    # reporting facility, which never qualifies as a Nasdaq execution.
+    require(msg[4:5] == b" " and msg[29:37] == bytes(8), "Unexpected Nasdaq submarket or FINRA clock")
     if kind in (b"1TO", b"1TP"):
-        at = 49 if kind == b"1TO" else 48
-        require(len(msg) >= at + 8, "Truncated Nasdaq adjustment")
-        return Print(symbol, "Q", "void", (msg[4], uint(msg[at:at + 8])), 0, 0, 0, sip, "")
+        cancel = kind == b"1TO"
+        require(len(msg) == (146 if cancel else 176), "Unexpected Nasdaq adjustment length")
+        at = 49 if cancel else 48
+        identity = (msg[4], uint(msg[at:at + 8]))
+        replacement = () if cancel else (msg[4], uint(msg[79:87]))
+        require(identity[-1] > 0 and (not replacement or replacement[-1] > 0), "Missing Nasdaq adjustment identity")
+        flags = [msg[at + 24:at + 28]] + ([] if cancel else [msg[103:107]])
+        require(not any(condition(f.decode("ascii")) for f in flags), "Nasdaq auction adjustment")
+        return Print(symbol, "Q", "void", identity, 0, 0, 0, sip, "", replacement)
     require(len(msg) == (67 if short else 81), "Unexpected UTDF trade body length")
     flags = msg[60:64] if short else msg[72:76]
     code = condition(flags.decode("ascii"))
@@ -127,7 +143,10 @@ def select_pair(rows, edge, bell, expected_shares=None):
     require(e.microdollars == q.microdollars > 0 and e.microshares == q.microshares > 0, "Price or shares disagree")
     require(all(x.identity[-1] > 0 and bell <= x.participant <= x.sip < bell + 2 * NS for x in (e, q)), "Wrong auction clock or identity")
     require(0 <= q.participant - e.participant < NS and e.sip <= q.sip, "Inconsistent official-price chronology")
-    require(not any(r.code == "9" or (r.code == "void" and r.identity in (e.identity, q.identity)) for r in rows), "Corrected within the packet window")
+    ids = {e.identity, q.identity}
+    require(all(r.symbol == e.symbol and r.venue == e.venue for r in rows), "Unexpected security or venue")
+    require(not any(r.code == "9" or (r.code == "void" and (r.identity in ids or r.replacement in ids))
+                    for r in rows), "Corrected within the packet window")
     if expected_shares is not None:
         require(expected_shares > 0 and e.microshares == expected_shares * 1_000_000, "Nasdaq dated cross shares differ")
     return e, q
@@ -164,13 +183,22 @@ def cross_shares(root, receipt_name):
             data = handle.read(4 * 1024**2 + 1)
     require(len(data) <= 4 * 1024**2 and hashlib.sha256(data).hexdigest() == r["sha256"], "Nasdaq CrossStats digest differs")
     rows = csv.reader(io.StringIO(data.decode("ascii")))
-    require([v.strip() for v in next(rows)][:6] == ["Date", "Symbol", "ListingMarket", "OpeningCross", "ClosingCross", "IntradayCross"], "Unknown Nasdaq cross columns")
-    counts = {}
-    for row in rows:
-        if len(row) != 7 or row[1].strip() not in UTP_FUNDS:
+    columns = ["Date", "Symbol", "ListingMarket", "OpeningCross", "ClosingCross", "IntradayCross", ""]
+    require([v.strip() for v in next(rows, [])] == columns, "Unknown Nasdaq cross columns")
+    require(next(rows, []) == ["----------", "------", "-------------", "------------", "------------", "-------------", ""],
+            "Unknown Nasdaq cross separator")
+    counts, seen = {}, set()
+    for original in rows:
+        row = [v.strip() for v in original]
+        require(len(row) == 7 and row[0] == "09/21/2026" and row[1] and not row[6] and row[1] not in seen,
+                "Malformed, duplicate or wrong-date Nasdaq cross record")
+        symbol = row[1]
+        seen.add(symbol)
+        if symbol not in UTP_FUNDS:
             continue
-        symbol = row[1].strip()
-        require(row[0] == "09/21/2026" and symbol not in counts, "Wrong Nasdaq cross date or duplicate")
+        require(not row[2] and all(s.isascii() and s.isdecimal() and 0 < len(s) <= 12
+                                   and not s.startswith("0") and int(s) >= 100 for s in row[3:5]),
+                "Unverified Nasdaq listing or cross share count")
         counts[symbol] = {"open": int(row[3]), "close": int(row[4])}
     require(set(counts) == set(UTP_FUNDS), "Missing Nasdaq cross-volume control")
     return counts

@@ -36,6 +36,19 @@ class TradeWindow(unittest.TestCase):
             self.assertEqual(close - w.clock("TLT", day, "open"), seconds * w.NS)
             self.assertEqual(w.check_rows(json.dumps(page("close", day)), "TLT", "close", close, 12, 1200).code, "6")
 
+    def test_keep_only_reviewed_sale_condition_modifiers(self):
+        packet = page()
+        packet["results"][0]["conditions"] = [0, 25, 9]
+        packet["results"][1]["conditions"] = [0, 16]
+        self.assertEqual(check(packet).code, "O")
+        for i, event, modifiers in ((0, 25, (2, 12, 13, 17, 28, 33, 37, 39, 91)),
+                                    (1, 16, (9, 17, 19, 37, 39, 91))):
+            for modifier in modifiers:
+                packet = page()
+                packet["results"][i]["conditions"] = [event, modifier]
+                with self.subTest(event=event, modifier=modifier), self.assertRaisesRegex(ValueError, "sale conditions"):
+                    check(packet)
+
     def test_reject_changed_incomplete_or_corrected(self):
         for field, value in [
             ("correction", 1), ("correction", 8), ("correction", 10), ("correction", 12),

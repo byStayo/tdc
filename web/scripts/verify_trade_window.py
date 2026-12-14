@@ -100,6 +100,10 @@ def check_rows(raw, symbol, edge, bell, venue, expected_shares):
             continue
         valid = ("O", "Q") if edge == "open" else ("6", "M")
         require(len(events) == 1 and events[0] in valid, "Unexpected or corrected auction type")
+        # Keep only the sale-condition combinations verified on the
+        # primary tape. Regular sale (@) is optional in the REST array.
+        allowed = {0, 9} if events[0] in ("O", "6") else {0}
+        require(all(k in EVENTS or k in allowed for k in flags), "Mixed or unknown auction sale conditions")
         # The REST normal row has no correction field. A corrected original
         # can already carry the revised data at its original timestamp.
         require("correction" not in trade and "trf_id" not in trade and "trf_timestamp" not in trade,
