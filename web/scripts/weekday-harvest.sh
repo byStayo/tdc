@@ -14,7 +14,7 @@ opening_status=0
 if [ "$opening_status" -ne 0 ]; then
   printf '%s\n' 'Check the public verification and private opening records above. Continuing with independently locked collection.' >&2
 fi
-if /usr/bin/python3 -B scripts/collect-sec-etf-flows.py --collect-latest --summary; then
+if /usr/bin/python3 -B scripts/weekday-sec-flows.py --collect-latest --summary; then
   if ! /usr/bin/python3 -B scripts/reconcile-sec-etfiq-flows.py --scheduled; then
     printf '%s\n' 'Private SEC and ETFIQ flow reconciliation needs review. Continuing with the daily collection.' >&2
   fi

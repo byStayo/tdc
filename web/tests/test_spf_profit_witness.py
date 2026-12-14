@@ -254,9 +254,11 @@ class SurveyTests(unittest.TestCase):
             scripts = Path(tmp) / "scripts"
             scripts.mkdir()
             shutil.copyfile(script, scripts / script.name)
-            for name in ("check-publisher-checkout.py", "collect-sec-etf-flows.py",
+            for name in ("check-publisher-checkout.py", "weekday-sec-flows.py",
                          "verify-live-consensus.ts", "research-occ-volume.ts", "collect-sentisense-options-private.ts"):
                 (scripts / name).write_text("")
+            (scripts / "weekday-sec-flows.py").write_text(
+                'import sys\nassert sys.argv[1:] == ["--collect-latest", "--summary"]\n')
             (scripts / "reconcile-sec-etfiq-flows.py").write_text(
                 'import shutil,sys\nassert sys.argv[1:] == ["--scheduled"]\n'
                 'assert shutil.which("node") == "/opt/homebrew/opt/node@24/bin/node"\n'
