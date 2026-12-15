@@ -526,10 +526,11 @@ export function renderXToneDelivery(report:Awaited<ReturnType<typeof socialStatu
     state==="limited"?"Capped":state==="invalid"?"Failed verification":"Unavailable";
   const fmt=new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",dateStyle:"medium",timeStyle:"short"});
   return `<h3 id="x-tone">X · ETF sentiment via SentiSense</h3>
-    <p>${rows.filter(s=>s.daily).length} of 5 funds on ${text(through)}. ${rows.filter(s=>s.fortnight).length} of 5
-    from ${text(from)} through ${text(through)}. Both windows use New York dates.</p>
+    <p>${rows.filter(s=>s.daily).length} of 5 funds on ${text(through)}. ${report.completedDaysOnly
+      ? "The free request budget covered the completed dates only. The 14-day and multi-fund checks were skipped."
+      : `${rows.filter(s=>s.fortnight).length} of 5 from ${text(from)} through ${text(through)}. Both windows use New York dates.`}</p>
     <table aria-label="X sentiment availability"><thead><tr><th>ETF</th><th>Daily</th><th>14 days</th></tr></thead>
-    <tbody>${rows.map(r=>`<tr><th scope="row">${text(r.fund)}</th><td>${label(r.state,r.daily)}</td><td>${label(r.state,r.fortnight)}</td></tr>`).join("")}</tbody></table>
+    <tbody>${rows.map(r=>`<tr><th scope="row">${text(r.fund)}</th><td>${label(r.state,r.daily)}</td><td>${report.completedDaysOnly?"Skipped":label(r.state,r.fortnight)}</td></tr>`).join("")}</tbody></table>
     ${trading ? `<section id="x-trading-date" aria-label="Last trading date on X">
     <p>Last complete trading date · ${text(trading.day)}. Regular hours ran from ${text(hour.format(new Date(trading.openAt)))}
     to ${text(hour.format(new Date(trading.closeAt)))} ET. Each column applies the contributor minimum separately.</p>

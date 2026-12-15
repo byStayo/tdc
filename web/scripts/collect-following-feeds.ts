@@ -522,7 +522,7 @@ export async function collectFollowingDigest(project: string, config: Record<str
       x, instagram, newsletters, stocktwits, ...(xTone && { xTone }) };
     await durableJSON(output, report);
     return { followingDigest: output, ...(xTone && {xToneDaily:xTone.rows.filter(r=>r.daily).length,
-      xToneFortnight:xTone.rows.filter(r=>r.fortnight).length}), x: x.status, xCutoff: x.cutoff ?? null, instagram: instagram.status, stocktwits: stocktwits.status, ...(annotations && { annotations }),
+      xToneFortnight:xTone.completedDaysOnly?null:xTone.rows.filter(r=>r.fortnight).length}), x: x.status, xCutoff: x.cutoff ?? null, instagram: instagram.status, stocktwits: stocktwits.status, ...(annotations && { annotations }),
       newsletters: counts(newsletters) };
   } catch (error) {
     failure = { error };

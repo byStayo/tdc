@@ -2,6 +2,12 @@
 
 ## December 15 checks
 
+### Limits of the additional trade and author archives
+
+- [Microverse's UTP decoder](https://microversesystems.com/feeds/utp-sip.html) omits trade cancellations and corrections from its published output. [QuantShare](https://www.quantshare.com/item-1703-opening-and-closing-crosses-share-volume) lists cross share volumes only. Neither closes the remaining listing trade review.
+- [DataPorium’s GitHub example](https://github.com/DataPorium/stock-price-history-to-csv) points to an [authenticated API](https://dataporium.tech/api-docs). The TLT daily request returned 401. [Section 5](https://dataporium.tech/terms-of-use) requires prior written consent for model evaluation. No price sample was retained.
+- The [2008–2022 Stocktwits archive](https://github.com/Jaxingjili/StockTwits-from-2008-to-2022/blob/main/dataset_access.md) listed 34 symbol and sentiment files. The public column names identify an account, time, message, tag and symbol list. The [article licence](https://journalqd.org/article/view/8780) covers the paper. I found no separate grant for using the underlying posts to benchmark this product. Author tags also do not independently establish what a post predicts. Only the file inventory and schema were reviewed. The current [provider API](https://github.com/stocktwits/stocktwits-mcp) remains separate.
+
 ### Checks for the short session and index options
 
 - All four [NxCore equity and option samples](https://www.nxcoredata.com/sample-nxcore-data/) linked to December 30, 2025. They cannot settle November 27, 2026. The [terms](https://www.nxcoredata.com/terms-of-service/) also require separate review for external use.

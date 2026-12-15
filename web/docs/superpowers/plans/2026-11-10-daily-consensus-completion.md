@@ -1,5 +1,11 @@
 # The Daily Consensus completion plan
 
+### December 15 at 5:33 a.m. New York
+
+- [x] Preserve the daily five-fund X request when the second five requests would exceed the budget. Label skipped windows in the private digest and keep the full exclusion period on shared posts.
+- [x] Recheck all five December 14 source distributions, 14-day continuity and X delivery. No direct X credit, new account, price label or public social vote was used.
+- [ ] Verify a full weekday delivery with owner-confirmed access. Keep the temporary key outside scheduled social requests.
+
 ### December 15 at 5:17 a.m. New York
 
 - [x] Verify 40 public SEC reports against the opposite-fund daily estimates with two separate calculations. Surface discrepancies on the owner board.

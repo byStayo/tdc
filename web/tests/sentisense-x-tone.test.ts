@@ -4,6 +4,8 @@ import {createHash} from "node:crypto";
 import {mkdtemp,readFile,rm,writeFile} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
+import {currentDigest} from "../lib/consensus/current-digest.ts";
+import {currentDigestTable} from "../lib/consensus/current-digest-table.ts";
 import {renderXToneDelivery} from "../lib/consensus/private-study-board.ts";
 import {captureXTone,readXTone,requestXTone,xToneDelivery} from "../lib/consensus/sentisense-x-tone.ts";
 import {RANGE_FUNDS,type RangeFund} from "../lib/consensus/regular-session-range.ts";
@@ -272,4 +274,61 @@ test("current multi-fund results expire, keep labels off the board and cannot be
   const earlier=await view(saved);
   assert(earlier?.trading);
   assert.equal(earlier.multiple,undefined);
+});
+
+test("five requests preserve a complete X day and earlier session when the 14-day response would be capped",async tctx=>{
+  const root=await mkdtemp(join(tmpdir(),"daily-x-short-"));
+  tctx.after(()=>rm(root,{recursive:true,force:true}));
+  const calls:string[]=[];
+  const receive=provider((fund,from,to)=>{
+    calls.push(fund+":"+from+".."+to);
+    if(from<"2026-12-11")return group(fund,200);
+    const open=Date.parse("2026-12-11T14:30:00Z");
+    return [...group(fund), ...Array.from({length:10},(_,i)=>post(fund,i+10,open+i*1000)),...onSeveral(fund,10,t+300000)];
+  });
+  const output=await captureXTone(root,"fixture",{clock,pause,receive,maxRequests:5});
+  assert.equal(output.status,"checked");
+  assert.deepEqual(calls,RANGE_FUNDS.map(f=>f+":2026-12-11..2026-12-13"));
+  const report=await readXTone(root,now);
+  assert.equal(report?.requests,5);
+  assert(report?.rows.every(r=>r.daily?.attributions===10&&r.fortnight===null));
+  assert(report?.trading?.rows.every(r=>r.allDay?.attributions===10&&r.regular?.attributions===10));
+  assert.equal(report.multiple,null);
+  const view=await xToneDelivery(root,now);
+  assert.equal(view?.from,"2026-12-11");
+  assert.equal(view?.completedDaysOnly,true);
+  const html=renderXToneDelivery(view);
+  assert.match(html,/14-day and multi-fund checks were skipped/);
+  assert.equal(html.match(/<td>Skipped<\/td>/g)?.length,5);
+  assert.doesNotMatch(JSON.stringify(view)+html,/attributions|account_|x\.com|positive|negative|neutral/);
+  const digest=await currentDigest(root,now);
+  assert.equal(digest.sentisenseX?.completedDaysOnly,true);
+  assert.match(currentDigestTable(digest,now),/14 days skipped/);
+  assert.equal(await readXTone(root,report.expiresAt),null);
+  const file=join(root,".editorial","x-entity-tone-current.json");
+  const saved=JSON.parse(await readFile(file,"utf8"));
+  for (const patch of ["requests","multiple","fortnight","status"]) {
+    const data=structuredClone(saved.data);
+    if(patch==="requests")data.requests=10;
+    if(patch==="multiple")data.multiple=[];
+    if(patch==="fortnight")data.rows[0].fortnight=data.rows[0].daily;
+    if(patch==="status"){
+      data.rows[0].daily=null;
+      data.rows[0].state="limited";
+    }
+    await writeFile(file,JSON.stringify({data,sha256:hash(JSON.stringify(data))}));
+    assert.equal(await readXTone(root,now),null);
+  }
+});
+
+test("small X budgets keep the same window for each ETF and suppress incomplete days",async()=>{
+  const receive=provider((f,from,to)=>from===to?group(f,10):group(f,200));
+  const tight=await requestXTone("fixture",{clock,pause,receive,maxRequests:9});
+  assert.equal(tight.requests,9);
+  assert(tight.rows.every(r=>!r.fortnight));
+  assert.equal(tight.multiple,null);
+  assert(tight.rows.every(r=>r.state==="limited"&&!r.daily));
+  const full=await requestXTone("fixture",{clock,pause,receive:provider(f=>group(f)),maxRequests:10});
+  assert.equal(full.method,"sentisense-x-etf-breadth-v3");
+  assert(full.rows.every(r=>r.fortnight));
 });

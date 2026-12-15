@@ -72,6 +72,12 @@ Check HTTPS attribution to a named X status and compare its [timestamp](https://
 
 Under the [API terms](https://sentisense.ai/agreement/api-terms/) use the source field only to check attribution. Never fetch the referenced post or infer its text. Discard identifiers and individual labels in memory. The owner-only current file is replaced in place and cannot be read through the digest, board or command after the earlier of the next New York midnight and 24 hours from the end of the latest day. No public community aggregate, direct X account, classifier benchmark, training row or vote is created by this check.
 
+### Preserve a complete day on a small free allowance
+
+When the regular weekday collector can spare only five to nine X requests, it selects a shorter date range **before** the first request. A second pass over all five funds would require ten. Use the same range for every ticker, from the start of the previous exchange date through the end of yesterday in New York. Include the intervening weekend or holiday in the request. Filter exact calendars, regular hours and any shortened close in memory. The five first pages still precede any split. Keep the 200-result cap, clock verification, duplicate checks, ten-handle threshold and the daily reservation. A remaining partial day suppresses that fund.
+
+The reader identifies this choice as `sentisense-x-etf-completed-days-v1`. Show the fortnight as skipped and do not compute a multi-fund result because that comparison needs all fourteen days of author exclusions. No short sample can masquerade as a complete fortnight. The regular ten-to-twenty request path and prior receipts retain their original meaning. With fewer than five requests, the scheduler omits X altogether.
+
 ### Separate multi-fund X check
 
 The third private X reader uses the [per-entity sentiment entries](https://sentisense.ai/docs/api/documents/) in the existing five deliveries. No extra request is required. For a post naming more than one tracked fund, require that every named fund's document response contains the same X status, timestamp, attribution, document key and set of fund-specific labels. The provider's overall document average is irrelevant. A missing counterpart excludes that post. A conflict, incomplete request or capped stream blocks the multi-fund check.

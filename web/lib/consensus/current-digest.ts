@@ -6,7 +6,7 @@ import { newsletterSources } from "../newsletter-sources.ts";
 import { BLUESKY_METHOD, X_STANCE_METHOD, MINIMUM_PARTICIPANTS as minimum, type CueCounts } from "./bluesky.ts";
 import { socialStatus } from "./private-social-status.ts";
 import { readResearchReceipt } from "./research-price-capture.ts";
-import { readXTone } from "./sentisense-x-tone.ts";
+import { readXTone, shortMethod } from "./sentisense-x-tone.ts";
 import { cues, currentFixedSample, type SavedFixedSample, currentStockDiscussion, fresh, instant, validNatural as number, type SavedDiscussion } from "./stocktwits-reader.ts";
 import { INSTRUMENTS } from "./types.ts";
 import { X_POST_TEXT_METHOD } from "./x-post-text.ts";
@@ -93,6 +93,7 @@ export async function currentDigest(root: string, asOf: string) {
     accounts, newsletters, ...(status.bluesky && { bluesky: status.bluesky }),
     nativeX: x?.rows ? { ...x, rows: x.rows, source: active?.x?.mode === "public_search" ? "Public search" : "Following" } : null, nativeInstagram: instagram?.rows ? { ...instagram, rows: instagram.rows } : null,
     sentisenseX: xEntities && { day: xEntities.day, checkedAt: xEntities.checkedAt,
+      ...(xEntities.method === shortMethod && { completedDaysOnly: true }),
       expiresAt: xEntities.expiresAt, rows: xEntities.rows, trading: xEntities.trading, multiple: xEntities.multiple },
     stocktwits, recentSample,
   };

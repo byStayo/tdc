@@ -61,7 +61,9 @@ export function currentDigestTable(d: Digest, now: string) {
   result.push("", "Account access and provider coverage",
     "X   " + (accounts.access?.label ?? accounts.x) + "   ·   Instagram   " + accounts.instagram);
   if (d.nativeInstagram?.managed) result.push("Instagram   ·   Business Discovery via Zernio   ·   private sample");
-  if (x) result.push("SentiSense   ·   Completed day and 14 days through " + x.day);
+  if (x) result.push(x.completedDaysOnly
+    ? "SentiSense   ·   Completed day " + x.day + "   ·   14 days skipped to preserve free requests"
+    : "SentiSense   ·   Completed day and 14 days through " + x.day);
   result.push(table(["Fund","X direct","Instagram","X day","X 14 days","ST hour","ST day"],INSTRUMENTS.slice(1).map(fund => {
     const assessed = x?.rows.find(r => r.fund === fund);
     const stream = d.stocktwits?.rows.find(r => r.fund === fund);
@@ -70,10 +72,11 @@ export function currentDigestTable(d: Digest, now: string) {
     return [fund, native(d.nativeX?.rows.find(r => r.fund === fund)),
       native(d.nativeInstagram?.rows.find(r => r.fund === fund)),
       assessed?.state === "checked" ? tone(assessed.daily) : "n/a",
-      assessed?.state === "checked" ? tone(assessed.fortnight) : "n/a",
+      assessed?.state === "checked" && !x?.completedDaysOnly ? tone(assessed.fortnight) : "n/a",
       people(stream?.hour), people(stream?.day)];
   })), "Direct samples show explicit bullish/bearish views. * indicates a capped feed.",
-    "X day and 14 days show provider positive/negative/neutral counts.",
+    x?.completedDaysOnly ? "X day shows provider positive/negative/neutral counts." :
+      "X day and 14 days show provider positive/negative/neutral counts.",
     "ST shows distinct authors in a complete Stocktwits window.",
     "— below threshold or no clear reading   ·   n/a unavailable or incomplete");
   if (d.bluesky) {

@@ -1,3 +1,9 @@
+## December 15 at 5:33 a.m. New York · Preserve complete X dates on the free plan
+
+The [X source check](web/docs/BLUESKY_SAMPLE.md#preserve-a-complete-day-on-a-small-free-allowance) now requests just the last complete calendar day and trading date when the weekday allowance is five to nine requests. A full scan can hit 200 results before it reaches those dates. The digest and owner view distinguish skipped windows, caps and insufficient participation. Multi-fund comparisons still require the full 14-day exclusion history. The public vote is unchanged.
+
+Checked 48 tests, scoped TypeScript, offline Chrome at five widths for both the full and simulated short path, and the current local digest. The actual five ticker checks used the full path this morning. The short path did not consume another request. Keep the daily reservation and expiry intact.
+
 ## December 15 at 5:17 a.m. New York · Check opposing ETF flows against 40 filings
 
 The [quarterly review](web/docs/PAIR_FLOW_RECONCILIATION.md) and private board compare ten leveraged funds with their own SEC Form N-PORT filings. Of 40 quarters, 39 were complete, 37 agreed in sign and 12 matched within rounding. Of 20 pairs, 19 were complete and agreed in sign, but only five matched in amount. QID and TBT differed in direction in February. SDS spanned two sessions in December 2025. A second calculation reproduced the totals. Keep the failed signal outside the vote.
