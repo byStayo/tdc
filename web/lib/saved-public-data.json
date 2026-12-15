@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "collectedAt": "2026-12-12T23:00:05.009Z",
-  "macroRetrievedAt": "2026-12-12T22:58:10.877Z",
-  "positioningRetrievedAt": "2026-12-12T22:58:11.522Z",
+  "collectedAt": "2026-12-15T12:48:39.231Z",
+  "macroRetrievedAt": "2026-12-15T12:48:34.793Z",
+  "positioningRetrievedAt": "2026-12-15T12:48:35.076Z",
   "macro": [
     {
       "id": "FEDFUNDS",
@@ -261,30 +261,6 @@
       "url": "https://fred.stlouisfed.org/series/DPRIME",
       "observations": [
         {
-          "date": "2026-09-11",
-          "value": 6.75
-        },
-        {
-          "date": "2026-09-14",
-          "value": 6.75
-        },
-        {
-          "date": "2026-09-15",
-          "value": 6.75
-        },
-        {
-          "date": "2026-09-16",
-          "value": 6.75
-        },
-        {
-          "date": "2026-09-17",
-          "value": 7
-        },
-        {
-          "date": "2026-09-18",
-          "value": 7
-        },
-        {
           "date": "2026-09-21",
           "value": 7
         },
@@ -499,6 +475,30 @@
         {
           "date": "2026-12-03",
           "value": 7
+        },
+        {
+          "date": "2026-12-04",
+          "value": 7
+        },
+        {
+          "date": "2026-12-07",
+          "value": 7
+        },
+        {
+          "date": "2026-12-08",
+          "value": 7
+        },
+        {
+          "date": "2026-12-09",
+          "value": 7
+        },
+        {
+          "date": "2026-12-10",
+          "value": 7.25
+        },
+        {
+          "date": "2026-12-11",
+          "value": 7.25
         }
       ]
     },
@@ -841,7 +841,7 @@
   "filings": [
     {
       "symbol": "AAPL",
-      "retrievedAt": "2026-12-12T22:58:11.108Z",
+      "retrievedAt": "2026-12-15T12:48:34.878Z",
       "data": [
         {
           "id": "sec:0000320193:0001140361-26-047716",
@@ -927,7 +927,7 @@
     },
     {
       "symbol": "MSFT",
-      "retrievedAt": "2026-12-12T22:58:11.332Z",
+      "retrievedAt": "2026-12-15T12:48:35.125Z",
       "data": [
         {
           "id": "sec:0000789019:0000789019-26-000286",
@@ -1013,8 +1013,18 @@
     },
     {
       "symbol": "NVDA",
-      "retrievedAt": "2026-12-12T22:58:11.567Z",
+      "retrievedAt": "2026-12-15T12:48:35.337Z",
       "data": [
+        {
+          "id": "sec:0001045810:0001921094-26-001326",
+          "company": "NVIDIA CORP",
+          "cik": "0001045810",
+          "form": "144",
+          "filedAt": "2026-12-14",
+          "reportDate": null,
+          "url": "https://www.sec.gov/Archives/edgar/data/1045810/000192109426001326/xsl144X01/primary_doc.xml",
+          "description": "144 filing"
+        },
         {
           "id": "sec:0001045810:0001243821-26-000011",
           "company": "NVIDIA CORP",
@@ -1084,22 +1094,12 @@
           "reportDate": "2026-12-08",
           "url": "https://www.sec.gov/Archives/edgar/data/1045810/000124382126000009/xslF345X06/wk-form4_1796940724.xml",
           "description": "FORM 4"
-        },
-        {
-          "id": "sec:0001045810:0001696841-26-000018",
-          "company": "NVIDIA CORP",
-          "cik": "0001045810",
-          "form": "4",
-          "filedAt": "2026-12-10",
-          "reportDate": "2026-12-08",
-          "url": "https://www.sec.gov/Archives/edgar/data/1045810/000169684126000018/xslF345X06/wk-form4_1796940679.xml",
-          "description": "FORM 4"
         }
       ]
     },
     {
       "symbol": "WMT",
-      "retrievedAt": "2026-12-12T22:58:11.794Z",
+      "retrievedAt": "2026-12-15T12:48:35.798Z",
       "data": [
         {
           "id": "sec:0000104169:0001579299-26-000031",

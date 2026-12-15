@@ -2,6 +2,26 @@
 
 ## December 15 checks
 
+### Tick archives and capture dates
+
+[Refinitiv's U.S. equity packet sample](https://aws.amazon.com/marketplace/pp/prodview-wwjx7cze6ijaq) includes Nasdaq TotalView. [Its SIP sample](https://aws.amazon.com/marketplace/pp/prodview-dzly5ytgtt77i) covers CTA and UTP. Both describe one sample day. Neither listing establishes coverage on November 27 or a release licence for the missing QQQ and TLT trades.
+
+An indexed [CuteMarkets trade reference](https://cutemarkets.com/docs/trades) mentions optional trade IDs and corrections. On December 15 the publisher could not resolve the hostname. The current service, complete correction history and reuse terms remain unverified. No key, payment or export was requested.
+
+### Actual stock-minute coverage and data-use limits
+
+The [Syncster source manifest](https://huggingface.co/datasets/syncster-data/historical-market-data/blob/eff0dac55d843b3b83caec819efa213021a3e3e5/README.md) includes all five ETFs. Read the final 65,536 bytes of each stock file at that revision and check the Parquet row-group timestamp statistics. All five run from January 4, 2016 through October 23, 2026. Each file contains a UTC timestamp, symbol, OHLC and volume. None can resolve November 27 or the December observations. The source specifies education and research only. No underlying trade or public-use rights were inferred.
+
+| ETF | Reported one-minute rows |
+| --- | ---: |
+| SPY | 1,114,594 |
+| QQQ | 1,115,162 |
+| IWM | 1,101,067 |
+| DIA | 1,075,347 |
+| TLT | 1,096,233 |
+
+[DepthFeed](https://depthfeed.com/stock-historical-data) describes venue-specific bars. Its [subscription terms](https://depthfeed.com/terms) do not grant an offline archive by default. [AstraEye’s terms](https://astraeyelabs.io/terms) limit viewing of Tiingo equity data to personal research. Neither supplied the missing listing executions or a public model entitlement.
+
 ### Limits of the additional trade and author archives
 
 - [Microverse's UTP decoder](https://microversesystems.com/feeds/utp-sip.html) omits trade cancellations and corrections from its published output. [QuantShare](https://www.quantshare.com/item-1703-opening-and-closing-crosses-share-volume) lists cross share volumes only. Neither closes the remaining listing trade review.
