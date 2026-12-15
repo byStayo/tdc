@@ -2,6 +2,8 @@
 
 import { INTERNATIONAL_FUNDS, INTERNATIONAL_TREND } from "@/lib/consensus/international-identity";
 import { technicalPage } from "@/lib/consensus/etfiq-technical-panel";
+import FilingSubjects from "./FilingEvents";
+import { isDisclosureCount, type DisclosureFund } from "@/lib/consensus/fund-current-reports";
 import ClosingMoves from "./ClosingMoves";
 import ReaderChoice from "./ReaderChoice";
 import ReaderInput, { ReaderSelect } from "./ReaderInput";
@@ -439,6 +441,8 @@ function SourceDrawer({
                 ))}
               </dl>
             )}
+            {snapshot.filingEvents && isDisclosureCount(signal) &&
+              <FilingSubjects panel={snapshot.filingEvents} fund={signal.instruments[0] as DisclosureFund}/>}
             <dl className={styles.sourceFacts}>
               <div>
                 <dt>{signal.issuerAdjusted ? "Latest quarter end" : "Observed"}</dt>

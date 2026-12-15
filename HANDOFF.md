@@ -1,3 +1,9 @@
+## December 15 at 3:14 p.m. New York · SEC reports by subject
+
+The morning preparation now checks the subjects of the current-report filings already counted for the four equity funds. The private review board links to the original reports. The reader gets only aggregate counts over two adjacent five-session windows when the evidence matches the exact source bulletin and predates the issue. TLT has no equity basket. No new vote or price label. The afternoon capture is ineligible for the morning issue. Edition 68 remains intact.
+
+All 34 distinct filings from 26 companies matched the SEC company submissions independently for time, filing date, period and items. The four baskets produced 45 assignments. The publisher replay returned 165 of 186 inputs and no errors. All 19 focused tests, focused type checks, 45 study pins and the input browser check passed. The report table and private links were checked at 320, 390, 768 and 1360 pixels. See web/docs/FUND_CURRENT_REPORTS.md for the replay and verification commands.
+
 ## December 15 at 2:51 p.m. New York · Regional data and social coverage
 
 - The [international slot](web/docs/CONSENSUS_OPERATIONS.md#international-equity-funds) now prefers the five original return records, then accepts a separately named ETFIQ indicator comparison if the return packet is absent. Captured all five December 14 dates. Independent verification reproduced every displayed count and horizon and matched the five page hashes. Four regional funds count once each. VXUS stays separate. No price substitute, research admission or extra vote.

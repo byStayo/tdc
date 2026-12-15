@@ -1,5 +1,10 @@
 # The Daily Consensus completion plan
 
+### December 15 at 3:14 p.m. New York · Current reports
+
+- [x] Connect 8-K subjects to the daily basket counts, check all 34 against independent SEC submissions, and link the filings on the private board. Verify the public aggregate display at four widths.
+- [ ] Verify the first eligible morning aggregate in a witnessed issue. This evidence describes filing subjects. It cannot establish market direction on its own.
+
 ### December 15 at 2:51 p.m. New York
 
 - [x] Capture a separate international comparison during a late price delivery. Recheck five dated fund pages independently, use the existing source drawer and reproduce all five links at four widths. Read-only availability rose by one.

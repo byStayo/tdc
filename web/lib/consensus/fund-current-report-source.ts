@@ -14,6 +14,7 @@ import { rangeInstant } from "./regular-session-range.ts";
 import { readResearchReceipt } from "./research-price-capture.ts";
 import { sharedIndex } from "./sec-earnings-archive.ts";
 import { filingUrl } from "./sec-filing-counts.ts";
+import { filingAggregates,type FilingEvents } from "./filing-events.ts";
 import type { Signal } from "./types.ts";
 
 type Issue = {method: string; date: string; days: string[]; verifiedAt: string; proof: string};
@@ -63,13 +64,13 @@ async function collectDay(root: string, day: string, following: string): Promise
   return {day, index, master: await fetchIndex(filingUrl(day), 4_000_000)};
 }
 
-async function fromOriginals(root: string, cutoff: string, collect: boolean) {
+export async function disclosureBundle(root: string, cutoff: string, collect: boolean) {
   const window = disclosureWindow(cutoff);
-  if (!window) return [];
+  if (!window) return null;
   const dir = base(root), indexes = join(dir, "indexes"), issues = join(dir, "issues");
   const path = join(issues, window.date + ".json");
   const saved = await readResearchReceipt<Issue>(path);
-  if (!saved && !collect) return [];
+  if (!saved && !collect) return null;
   if (saved && (!rangeInstant(saved.verifiedAt) || saved.verifiedAt > cutoff || saved.verifiedAt > now() ||
       saved.method !== disclosureMethod || saved.date !== window.date || !isDeepStrictEqual(window.days, saved.days)))
     throw Error("Changed or late issuer sample for this issue");
@@ -99,15 +100,22 @@ async function fromOriginals(root: string, cutoff: string, collect: boolean) {
     const issue: Issue = {method: disclosureMethod, date: window.date, days: window.days, verifiedAt, proof};
     await durableJSON(path,issue,true);
   }
-  return signals;
+  return {signals, cohort, checked, proof, verifiedAt};
 }
 
-export const prepareDisclosureCounts = (root: string) => fromOriginals(root,now(),true);
-export const loadDisclosureCounts = (root: string, cutoff: string) => fromOriginals(root,cutoff,false);
+export type DisclosureBundle = NonNullable<Awaited<ReturnType<typeof disclosureBundle>>>;
+export const prepareDisclosureCounts = async (root:string) => (await disclosureBundle(root,now(),true))?.signals ?? [];
+export const loadDisclosureCounts = async (root:string, cutoff:string) => (await disclosureBundle(root,cutoff,false))?.signals ?? [];
 
-export async function verifyDisclosureOriginals(root: string, signals: Signal[], cutoff: string) {
+export async function verifyDisclosureOriginals(root: string, signals: Signal[], cutoff: string, events?: FilingEvents) {
   const actual = signals.filter(isDisclosureCount);
-  if (!actual.length) return;
-  const expected = await loadDisclosureCounts(root,cutoff);
-  if (!isDeepStrictEqual(actual,expected)) throw Error("Company disclosure counts differ from SEC originals");
+  if (!actual.length && events===undefined) return;
+  const bundle = await disclosureBundle(root,cutoff,false);
+  if (!bundle || !actual.length || !isDeepStrictEqual(actual,bundle.signals))
+    throw Error("Company disclosure counts differ from SEC originals");
+  if(events!==undefined){
+    const {readFilingEvents}=await import("./filing-event-source.ts");
+    if(!isDeepStrictEqual(events,filingAggregates(await readFilingEvents(root,bundle,cutoff),bundle.signals)))
+      throw Error("Filing topics differ from the issuer roster and dated EDGAR originals");
+  }
 }

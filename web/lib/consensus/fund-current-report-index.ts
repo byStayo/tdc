@@ -15,16 +15,22 @@ export type IndexFile = {
   url: string; sha256: string; modifiedAt: string; receivedAt: string; original: string;
 };
 export type IndexDay = {day: string; master: IndexFile; index: IndexFile};
-export type CheckedDay = {day: string; proof: string; releasedAt: string; issuers: Set<number>};
+export type ReportListing = {day: string; cik: number; company: string; accession: string};
+export type CheckedDay = {day: string; proof: string; releasedAt: string; issuers: Set<number>; reports?: ReportListing[]};
 
 export function indexFile(url: string, bytes: Buffer, modifiedAt: string, receivedAt: string): IndexFile {
   return {url, modifiedAt, receivedAt, sha256: digest(bytes), original: gzipSync(bytes).toString("base64")};
 }
 
 function unpack(item: IndexFile, path: string, day: string, at: string, limit: number) {
-  if (item.url !== path || !rangeInstant(item.receivedAt) || item.receivedAt > at ||
-      !rangeInstant(item.modifiedAt) || item.modifiedAt > item.receivedAt || item.modifiedAt < nightlyIndexAfter(day))
-    throw Error("Missing nightly SEC release or wrong index delivery");
+  if (item.modifiedAt < nightlyIndexAfter(day)) throw Error("Missing nightly SEC release or wrong index delivery");
+  return unpackReceipt(item,path,at,limit);
+}
+
+export function unpackReceipt(item:IndexFile,path:string,at:string,limit:number){
+  if (item.url !== path || !rangeInstant(item.receivedAt) || !rangeInstant(at) || item.receivedAt > at ||
+      !rangeInstant(item.modifiedAt) || item.modifiedAt > item.receivedAt)
+    throw Error("Invalid SEC delivery clock or URL");
   const buf = Buffer.from(item.original, "base64");
   const bytes = gunzipSync(buf, {maxOutputLength: limit});
   if (!bytes.length || digest(bytes) !== item.sha256 || buf.toString("base64") !== item.original)
@@ -42,7 +48,8 @@ export function checkedDay(item: IndexDay, day: string, at: string): CheckedDay 
   const master = unpack(item.master, filingUrl(day), day, at, 4_000_000);
   const json = unpack(item.index, iwmIndexUrl(day), day, at, 12_000_000);
   countReports(day, master); // Validates the date in the EDGAR header and every row.
-  const rows = JSON.parse(json.toString("utf8"));
+  const rows: {cik:string; companyName:string; formType:string; dateFiled:string; fileName:string}[] =
+    JSON.parse(json.toString("utf8"));
   if (!Array.isArray(rows) || !rows.length || rows.length > 80_000) throw Error("Incomplete SEC index");
   const target = day.replaceAll("-", "");
   const left = new Set<string>(), right = new Set<string>();
@@ -70,7 +77,9 @@ export function checkedDay(item: IndexDay, day: string, at: string): CheckedDay 
     throw Error("Missing or conflicting SEC 8-K index on " + day);
   const releasedAt = [item.index.modifiedAt, item.master.modifiedAt].sort()[1];
   const proof = digest(JSON.stringify([day, ...[item.master,item.index].map(d => [d.url,d.sha256,d.modifiedAt,d.receivedAt])]));
-  return {day, proof, releasedAt, issuers};
+  const reports = rows.filter(r => r.formType === "8-K" && r.dateFiled === target)
+    .map(r => ({day, cik:Number(r.cik), company:r.companyName, accession:r.fileName.split("/").at(-1)!.slice(0,-4)}));
+  return {day, proof, releasedAt, issuers, reports};
 }
 
 export function buildDisclosureCounts(cohort: Cohort, days: CheckedDay[], verifiedAt: string) {

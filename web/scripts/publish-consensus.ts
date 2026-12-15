@@ -76,7 +76,9 @@ import {loadIssuerMargin,loadIssuerEps,loadAdjustedPanel} from "../lib/consensus
 import {isFundReport,replaceFundReports} from "../lib/consensus/fund-reports.ts";
 import {loadFundReports} from "../lib/consensus/fund-report-source.ts";
 import { isDisclosureCount, replaceDisclosureCounts } from "../lib/consensus/fund-current-reports.ts";
-import { loadDisclosureCounts } from "../lib/consensus/fund-current-report-source.ts";
+import { filingAggregates } from "../lib/consensus/filing-events.ts";
+import { readFilingEvents } from "../lib/consensus/filing-event-source.ts";
+import { disclosureBundle } from "../lib/consensus/fund-current-report-source.ts";
 import { etfEvidence,replaceEtfEvidence } from "../lib/consensus/etf-evidence.ts";
 import { hasTechnical, replaceTechnicals } from "../lib/consensus/etfiq-technicals.ts";
 import { loadTechnicals } from "../lib/consensus/etfiq-technical-source.ts";
@@ -523,12 +525,20 @@ if (!scoped || sessionInputs || snapshot.signals.some(etfEvidence)) {
   });
   if (rows.length || snapshot.signals.some(etfEvidence)) snapshot=replaceEtfEvidence(snapshot,rows);
 }
-if (!scoped || sessionInputs || snapshot.signals.some(isDisclosureCount)) {
-  const rows = await loadDisclosureCounts(root,snapshot.cutoff).catch(() => {
+if (!scoped || checkCurrent || sessionInputs || snapshot.signals.some(isDisclosureCount)) {
+  const filingData = await disclosureBundle(root,snapshot.cutoff,false).catch(() => {
     sourceProblem("Company filings unavailable. Verify the SEC originals for both five-session periods.");
-    return [];
+    return null;
   });
+  const rows=filingData?.signals ?? [];
   if (rows.length || snapshot.signals.some(isDisclosureCount)) snapshot = replaceDisclosureCounts(snapshot,rows);
+  delete snapshot.filingEvents;
+  if (filingData && rows.length) {
+    const events=await readFilingEvents(root,filingData,snapshot.cutoff).catch(()=>{
+      sourceProblem("8-K subjects unavailable. Keep the verified company counts and inspect the filing detail pages.");
+    });
+    if(events)snapshot.filingEvents=filingAggregates(events,rows);
+  }
 }
 if (!scoped || sessionInputs || snapshot.signals.some(hasProfiles)) {
   optionProofs = await readOptionEvidence(root,snapshot.cutoff).catch(()=>{
@@ -590,6 +600,7 @@ if (process.argv.includes("--publish")) {
       ...(treasuryPacket ? { preparedTreasury: treasuryDocuments ? "replayed-original" : "independently-collected" } : {}),
       earlyHours: snapshot.matchedHours?.map(r => r.fund) ?? [],
       morningIntervals: snapshot.preopenHours?.map(r => [r.fund,r.movesBp.filter(n => n !== null).length]) ?? [],
+      filingGroups: snapshot.filingEvents?.groups.map(g=>({fund:g.fund,reports:g.recent.total})) ?? [],
       cashComparisons: snapshot.morningDistributions?.map(r => r.fund) ?? [],
       regularComparisons: snapshot.regularComparisons?.map(r => r.fund) ?? [],
       regularSessionRanges: snapshot.regularSessionRanges?.rows.map(row => ({

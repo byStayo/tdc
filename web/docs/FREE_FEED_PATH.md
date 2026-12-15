@@ -2,6 +2,12 @@
 
 ## December 15 checks
 
+### Trade corrections and financial headlines
+
+[OHLC's trade operation](https://ohlc.io/docs/trades) reports execution venue and conditions but leaves the correction reference empty and the cancellation flag false. It cannot establish later corrections to the November 27 Nasdaq crosses. The [terms](https://ohlc.io/terms) also limit free use to personal work.
+
+A [GDELT raw article count](https://blog.gdeltproject.org/gdelt-2-0-api-now-supports-raw-result-counts/) for the Russell 2000 and IWM over the five trading dates through December 14 returned one match and discontinuous coverage. The Dow request was rate limited. Four consecutive [GKG files](https://www.gdeltproject.org/data.html) in the hour after the close produced 5,073 web records, with no matching IWM or Russell 2000 title or name in the sample. Neither a missing interval nor no mentions measures sentiment. [SEC filing topics](FUND_CURRENT_REPORTS.md#sec-topics-inside-each-period) are separately verified corporate events.
+
 ### Computed indicators, source dates and raw prices
 
 [ETFIQ](https://etfiq.com/license/) allows attributed reuse of its computed indicators. On December 15 all five [technical pages](https://etfiq.com/funds/spy/technical/) agreed with their respective [trend files](https://etfiq.com/data/trend/SPY.json) through December 14. The [daily reader](../lib/consensus/etfiq-technical-reader.ts) checks 252 session dates and the 17 classifications per fund. It discards the price arrays. This supports observations and a separate historical check, with no new rights to redistribute underlying exchange prices.

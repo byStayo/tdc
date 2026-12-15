@@ -525,6 +525,10 @@ For the four equity funds, validate the full holdings-weighted rating distributi
 
 Keep `.consensus/private-sentisense/etf-evidence-v1` local. Under the [API terms](https://sentisense.ai/agreement/api-terms/), use only the transformed comparisons and attribution. No source URLs for individual articles, provider IDs, holdings or individual tags enter the public archive. The publisher reopens and hashes the exact originals. Previously issued target changes and Treasury payroll comparisons take priority in the panel. All nine new measurements have empty forecast scores.
 
+### What did the portfolio companies report?
+
+The [filing topic check](FUND_CURRENT_REPORTS.md#sec-topics-inside-each-period) lists the types of events disclosed by companies in the existing four equity samples. The reader gets grouped counts. The [private board](../.consensus/private-research/study-progress.html#filing-events) provides the original SEC links. Check the dated receipt before comparing the report totals with the distinct company counts. The TLT mandate and the registered news trial stay separate.
+
 ### SEC company news test
 
 `npm run consensus:research-sec-current-reports -- --inputs` replays the original daily indexes in `.consensus/private-sec-ownership-flow` without opening prices. The [protocol](SEC_CURRENT_REPORTS_STUDY.md) was fixed at `8966e3e` before pairing. On the enrolled publisher `npm run consensus:research-sec-current-reports` repeats the sealed comparison. The first run used `-- --seal`. Repeating the flag verifies the same result. `python3 -B scripts/verify-sec-current-reports.py` independently rebuilds the release and price calendars, counts and fitted probabilities. Both are offline. The historical test section of the owner board displays only the verified result hash.

@@ -213,6 +213,8 @@ export interface Snapshot {
   regularComparisons?: import("./regular-comparison").RegularComparison[];
   /** Ex-date context for the as-traded gap. No settlement or vote. */
   matchedHours?: import("./matched-hour").MatchedHour[];
+  /** Original filing topics for the verified ten-session comparison. No additional score. */
+  filingEvents?: import("./filing-events").FilingEvents;
   preopenHours?: import("./matched-hour").PreopenHours[];
   morningDistributions?: import("./morning-distributions").MorningDistribution[];
 }

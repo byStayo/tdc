@@ -72,6 +72,7 @@ import {BUYBACK_ID,validateBuyback} from "./treasury-buybacks.ts";
 import {JGB_ID,validateJapanLongBonds} from "./japan-long-bonds.ts";
 import {hasEarningsComparison, validateIssuerMargin} from "./issuer-margin.ts";
 import {isFundReport,validateFundReports} from "./fund-reports.ts";
+import { validateFilingEvents } from "./filing-events.ts";
 import { isDisclosureCount, validateDisclosureCounts } from "./fund-current-reports.ts";
 import { hasTechnical, validateTechnicals } from "./etfiq-technicals.ts";
 import { etfEvidence, validateEtfEvidence } from "./etf-evidence.ts";
@@ -275,6 +276,7 @@ export function validateSnapshot(snapshot: Snapshot, mode: "candidate" | "archiv
   validateEtfEvidence(snapshot.signals,snapshot.cutoff);
   validateTechnicals(snapshot.signals,snapshot.cutoff,snapshot.issuedAt);
   validateDisclosureCounts(snapshot.signals,snapshot.cutoff,snapshot.issuedAt);
+  validateFilingEvents(snapshot.filingEvents,snapshot.signals,snapshot.cutoff,snapshot.issuedAt);
   validateFundReports(snapshot.signals,snapshot.cutoff);
   validateIssuerMargin(snapshot.signals,snapshot.cutoff);
   validateJapanLongBonds(snapshot.signals,snapshot.cutoff);
@@ -534,6 +536,7 @@ export function observationDigest(snapshot: Snapshot): string {
     catalysts: snapshot.catalysts,
     forecasts: snapshot.forecasts ?? [],
     news: snapshot.news ?? null,
+    ...(snapshot.filingEvents ? {filingEvents: snapshot.filingEvents.groups} : {}),
     ...(snapshot.weeklyTargets ? { weeklyTargets: snapshot.weeklyTargets.map(({group,from,through,higher,lower,unchanged,uncertain}) =>
       ({group,from,through,higher,lower,unchanged,uncertain})) } : {}),
     ...(snapshot.tltFxTranslation ? { tltFxTranslation:{...snapshot.tltFxTranslation,
@@ -855,9 +858,9 @@ export async function verifyCollectedSources(root: string, snapshot: Snapshot) {
     const {verifyFundReportOriginals}=await import("./fund-report-source.ts");
     await verifyFundReportOriginals(root,snapshot.signals,snapshot.cutoff);
   }
-  if (snapshot.signals.some(isDisclosureCount)) {
+  if (snapshot.filingEvents!==undefined || snapshot.signals.some(isDisclosureCount)) {
     const {verifyDisclosureOriginals} = await import("./fund-current-report-source.ts");
-    await verifyDisclosureOriginals(root,snapshot.signals,snapshot.cutoff);
+    await verifyDisclosureOriginals(root,snapshot.signals,snapshot.cutoff,snapshot.filingEvents);
   }
   if (snapshot.signals.some(hasTechnical)) {
     const { verifyTechnicalOriginals } = await import("./etfiq-technical-source.ts");

@@ -23,7 +23,8 @@ import {collectDanishHouseholds} from "../lib/consensus/danish-household-source.
 import {collectSavings} from "../lib/consensus/treasury-savings-source.ts";
 import {collectForeignDuration} from "../lib/consensus/foreign-duration-source.ts";
 import {prepareListedIncome} from "../lib/consensus/listed-income-source.ts";
-import { prepareDisclosureCounts } from "../lib/consensus/fund-current-report-source.ts";
+import { readFilingEvents } from "../lib/consensus/filing-event-source.ts";
+import { disclosureBundle } from "../lib/consensus/fund-current-report-source.ts";
 import {prepareIwmStatements} from "../lib/consensus/iwm-statement-source.ts";
 import {prepareIwmEarnings} from "../lib/consensus/iwm-earnings-source.ts";
 import { dailyRevisions } from "../lib/consensus/daily-revisions.ts";
@@ -242,9 +243,16 @@ try {
   const iwmEarnings=await prepareIwmEarnings(PROJECT_ROOT).catch(()=>({status:"iwm_earnings_unavailable"}));
   const listedIncome=await prepareListedIncome(PROJECT_ROOT).catch(()=>({status:"listed_income_unavailable"}));
   const iwmStatements=await prepareIwmStatements(PROJECT_ROOT).catch(()=>({status:"iwm_statements_unavailable"}));
-  const companyFilings = await prepareDisclosureCounts(PROJECT_ROOT)
-    .then(rows => ({status: rows.length === 4 ? "verified" : rows.length ? "partial" : "no_comparison",
-      through: rows[0]?.source.observedAt, funds: rows.map(s => s.instruments[0]), receipt: rows[0]?.source.sha256}))
+  const companyFilings = await disclosureBundle(PROJECT_ROOT,new Date().toISOString(),true)
+    .then(async bundle => {
+      const rows=bundle?.signals ?? [];
+      const detail=bundle && rows.length ? await readFilingEvents(PROJECT_ROOT,bundle,new Date().toISOString(),fetch)
+        .then(p=>({status:"checked",reports:p.reports.length,issuers:new Set(p.reports.map(r=>r.cik)).size,
+          through:p.verifiedAt,proof:p.proof}))
+        .catch(()=>({status:"check_filing_pages"})) : undefined;
+      return {status: rows.length === 4 ? "verified" : rows.length ? "partial" : "no_comparison",
+        through: rows[0]?.source.observedAt, funds: rows.map(s => s.instruments[0]), receipt: rows[0]?.source.sha256,detail};
+    })
     .catch(() => ({status: "company_filings_unavailable"}));
   if (companyFilings.status === "company_filings_unavailable")
     console.error("Company disclosures withheld. Check consensus:fund-current-reports and the SEC holdings archive.");
