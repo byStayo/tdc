@@ -1,5 +1,11 @@
 # Visual Daily Consensus — active build
 
+## December 14, 11:51 p.m. New York · Connection report
+
+The [Connection report](https://thedailyconsensus.com/research/connections.html) opens with the daily vote and a separate count of current readings. Readers can follow the voters to the daily scores or open any linked measurement from a source. The report works offline without JavaScript. The display sorts voting groups first without changing the order in the published data.
+
+Live interface `fcbf81acaf7035ba80b5efe356242eab6a462965`, deployment `dpl_8T6LnXTCwD7PviXCDsC51YoLrY1p`. The public report on both hostnames matched the reviewed file for edition `2026-12-14T13-27-52-107Z`. It preserved 1,038 table rows, 7,051 dated observations, all 702 source and measurement links and the original publication and evaluation times. Chrome and touch WebKit checks covered the voting groups, the section menu and links to individual readings. Mobile checks used browser emulation.
+
 ## December 14, 10:50 p.m. New York · Fund charts and History
 
 The [fund chart](https://thedailyconsensus.com/research-desk?section=market&symbol=SPY) includes a dated $100 example while TradingView loads or is unavailable. Readers can switch views without restarting the chart. The example uses the same rounded closing returns as Today. Keep the matching fund, date and availability checks. Technical analysis and profiles load when scrolled into view.

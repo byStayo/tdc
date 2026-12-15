@@ -81,6 +81,25 @@ test("the offline chart keeps original values, source clocks and the archived ho
   const html = renderConnectionChart(edition, snapshot, [{ id: "one", status: "available", providerLabel: "Example" }],
     [{ label: "Example", signals: ["one"] }], [view]);
   assert.match(html, /1 of 1 families vote/);
+  assert.match(html, /<h1><span>1<\/span> of 1 group voted<\/h1>/);
+  assert.match(html, /No daily forecast\.\s*<\/strong> The vote was neutral\./);
+  assert.match(html, /1 of 1<\/strong><span>reading was current/);
+  assert.doesNotMatch(html, /at least 5 groups/);
+  assert.match(html, /<div class="body" id="signal-one">/);
+  assert.doesNotMatch(html, /0 unavailable|id="family-status"|id="product"|href="#context"/);
+  const incomplete = { ...view, reasons: ["Fewer than five independent families provide directional readings."], families: [
+    ...view.families,
+    { ...view.families[0], label: "Observed", score: null, contributors: [] },
+    { ...view.families[0], label: "Missing", available: 0, score: null, contributors: [] },
+  ] };
+  const sampled = renderConnectionChart(edition, snapshot, [{ id:"one", status:"unavailable", providerLabel:null }], [], [incomplete]);
+  assert.match(sampled, /<i class="voting"><\/i><i class="context"><\/i><i class="empty"><\/i>/);
+  assert.match(sampled, /<b>1<\/b> context only/);
+  assert.match(sampled, /<b>1<\/b> no current data/);
+  assert.match(sampled, /A forecast needs at least 5 groups to vote\./);
+  assert.match(sampled, /<b>0%<\/b>/);
+  assert.match(sampled, /<small>1 unavailable<\/small>/);
+  assert.doesNotMatch(sampled, /NaN|Infinity/);
   assert.match(html, /Supply &lt;checked&gt;/);
   assert.match(html, /Original &lt;credited&gt; source/);
   assert.match(html, /Bonds &amp; funds/);
@@ -90,7 +109,14 @@ test("the offline chart keeps original values, source clocks and the archived ho
   assert.match(html, /4.25 %/);
   assert.doesNotMatch(html, /directional coverage|<script\b|<checked>/i);
   assert.match(html, /id="sections" aria-label="Report sections"/);
-  assert.match(html, /class="jump"[^>]*><a href="#sections">↑ Sections<\/a>/);
+  assert.match(html, /class="jump"[^>]*><a href="#sections"><svg[^>]*aria-hidden="true".*?<\/svg>Sections<\/a>/);
+  assert.match(html, /class="action" href="#MARKET-daily"/);
+  const original = [...incomplete.families].reverse();
+  const sorted = renderConnectionChart(edition, snapshot, [{ id:"one", status:"available", providerLabel:"Example" }],
+    [{ label: "Example", signals:["one"] }], [{ ...incomplete, families: original }]);
+  assert.ok(sorted.indexOf('scope="row">Rates<') < sorted.indexOf('scope="row">Observed<'));
+  assert.ok(sorted.indexOf('scope="row">Observed<') < sorted.indexOf('scope="row">Missing<'));
+  assert.deepEqual(original.map(f => f.label), ["Missing", "Observed", "Rates"]);
   snapshot.regularSessionRanges = { method: RANGE_POLICY, url: RANGE_SOURCE,
     attribution: RANGE_ATTRIBUTION, rows: [{ fund: "TLT", session: "2026-11-20", closeFifth: 4,
       observedAt: "2026-11-20T21:00:00.000Z", verifiedAt: edition.issuedAt, receiptSha256: "b".repeat(64) }] };
