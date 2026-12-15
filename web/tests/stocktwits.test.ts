@@ -1353,3 +1353,28 @@ nodeTest("depth comparisons end at seven days and withhold all counts on partial
   assert.equal(stopped.attempts,1);
   assert.ok(!("comparison" in stopped));
 });
+
+nodeTest("the optional yield check uses only the TLT stream, a fixed start and the existing one-visit budget",async t=>{
+  const start="2026-12-15T23:35:00.000Z";
+  t.mock.timers.enable({apis:["Date"],now:Date.parse(start)+10_000});
+  const load:typeof fetch=async url=>{
+    const page=fixture(url,20);
+    for(const [i,row] of page.messages.entries()){
+      row.created_at=new Date(Date.parse(start)-2000-i*1000).toISOString().replace(".000Z","Z");
+      if(page.symbol.symbol==="TLT"){
+        const time=[""," today"," tomorrow"," this week"," next week"][Math.floor(i/2)%5];
+        row.body="$TLT "+(i>=10?"30y":"20yr")+" yields will "+(i%2?"rise":"fall")+time;
+      }
+    }
+    return response(page);
+  };
+  const old=await compareStocktwitsDepth("2026-12-15T23:34:59.000Z",load,new Map());
+  assert.equal(old.status,"ok");
+  assert.ok(old.comparison.every(r=>!("bondWording" in r)));
+  const read=await compareStocktwitsDepth(start,load,new Map());
+  assert.equal(read.status,"ok");
+  assert.equal(read.attempts,5);
+  assert.deepEqual(read.comparison.filter(r=>"bondWording" in r).map(r=>r.fund),["TLT"]);
+  assert.equal(read.comparison.at(-1)?.bondWording?.matched,20);
+  assert.doesNotMatch(JSON.stringify(read),/30y|20yr|yields|9400|private-name|created_at/);
+});

@@ -18,6 +18,7 @@ import { authorTagCheck } from "./author-tag-check.ts";
 import { compareTagged, nativeTagCounts, taggedCheck, taggedStart } from "./stocktwits-tagged.ts";
 import { fundLanguageCheck } from "./stocktwits-views.ts";
 import { currentFixedSample, fixedDelivery } from "./stocktwits-reader.ts";
+import { bondWordingComparison, bondWordingStart } from "./bond-wording.ts";
 import {contextCheck,contextStart,contextTag} from "./fund-context.ts";
 import { readResearchReceipt } from "./research-price-capture.ts";
 
@@ -293,15 +294,18 @@ function originalOwners(frame:Frame){
   return byText;
 }
 
+function score(r: Omit<Contribution,"author"|"id"|"at"|"tag">, dictionary: Polarity) {
+  return languageViews({
+    strict:r.cue,claim:r.claim,outlook:r.outlook.cue,position:r.position,tone:r.tone,
+    finance:financeLanguage(r.text,dictionary),affect:r.affect ?? "neutral"
+  });
+}
+
 function summarize(frame:Frame, compare?: {cutoff:string; dictionary:Polarity}, byText=originalOwners(frame)) {
   const perFund=compare ? fundLanguageCheck(frame.symbol,compare.cutoff) : null;
   const state=frame.state ?? "skipped";
   const complete=state==="window" || state==="end";
   const usable=complete || state==="page_limit";
-  const score = (r: Omit<Contribution,"author"|"id"|"at"|"tag">, dictionary: Polarity) => languageViews({
-    strict:r.cue,claim:r.claim,outlook:r.outlook.cue,position:r.position,tone:r.tone,
-    finance:financeLanguage(r.text,dictionary),affect:r.affect ?? "neutral"
-  });
   const taggedSample = complete && compare && compare.cutoff >= taggedStart
     ? taggedCheck(frame.symbol, compare.cutoff, frame.observations, byText,
         body => score(body,compare.dictionary).sentiment) : null;
@@ -614,6 +618,9 @@ export async function compareStocktwitsDepth(cutoff:string,fetcher:typeof fetch,
       tagged:language?.selected??null, nativeTags:nativeTagCounts(frame.observations,owners),
       strict:strict?.agreement??null, language:language?.agreement??null,
       context:context?.context??null, common:context?.common??null,
+      ...(frame.symbol==="TLT" && cutoff>=bondWordingStart ? {
+        bondWording:bondWordingComparison(frame.observations,owners,body=>score(body,dictionary).sentiment)
+      } : {}),
     };
   });
   return {status:"ok",method:"stocktwits-distinct-author-depth-v1",strictMethod:X_STANCE_METHOD,privateOnly:true,cutoff,
