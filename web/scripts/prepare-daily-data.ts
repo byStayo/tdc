@@ -37,6 +37,7 @@ import {collectJapanLongBonds} from "../lib/consensus/japan-long-bonds-source.ts
 import { collectWholesale } from "../lib/consensus/wholesale-source.ts";
 import { prepareEtfEvidence } from "../lib/consensus/etf-evidence-report.ts";
 import { prepareIssuerAnalysis } from "../lib/consensus/holding-target-source.ts";
+import { collectRegionalTrends } from "../lib/consensus/international-trend-source.ts";
 import { collectInternationalFunds } from "../lib/consensus/international-equity-source.ts";
 import { preparePriceTables } from "../lib/consensus/trading-commodity-delivery.ts";
 import { sessionDeliveryGap } from "../lib/consensus/market-history-health.ts";
@@ -81,6 +82,7 @@ let failure: { error: unknown } | undefined;
 const rangeAbort = new AbortController();
 // Join the independent price-indicator packet before the draft sets its cutoff.
 const technicalJob = prepareTechnicals(PROJECT_ROOT).catch(()=>({status:"technical_readings_unavailable"}));
+let regionalJob: Promise<{status:string}> | undefined;
 const freeFeeds = mode.weekday
   ? weekdayFreeFeeds(PROJECT_ROOT,true).catch(error=>({
       mode:"free_sources", status:error instanceof Error && error.message==="Publication lock is busy" ? "busy" : "lock_error",
@@ -188,6 +190,11 @@ try {
   const internationalEquities = await collectInternationalFunds(PROJECT_ROOT)
     .then(s => ({status: s.status, session: s.series[0].date, funds: s.metrics.length, receipt: s.source.sha256}))
     .catch(() => ({status: "unavailable"}));
+  // Share the provider's time slot. A complete prior-day return packet always takes priority.
+  if (internationalEquities.status === "unavailable") regionalJob = technicalJob
+    .then(() => collectRegionalTrends(PROJECT_ROOT))
+    .then(s => ({status:s.status, session:s.series[0].date, funds:s.metrics.length, receipt:s.source.sha256}))
+    .catch(() => ({status:"regional_trends_unavailable"}));
   const tltCoreRange = mode.freePriceAccount ?
     await prepareTltCoreRange(PROJECT_ROOT).catch(()=>({status:"unverified"})) : {status:"skipped_public_only"};
   // Batch official closing executions once per completed week. Never feed the comparison to settlement or scoring.
@@ -261,6 +268,7 @@ try {
   const [wholesaleMarketOrders,treasuryBuybacks,japanLongYields,dealerOutlook,germanLongYields,savingsPurchases,twInstitutions,twMargins,euroPrivateEquity,irishHouseholds,danishHouseholds,realYields,projections,jolts]=await Promise.all(
     [wholesaleJob,buybackJob,japanLongJob,dealerJob,foreignDurationJob,savingsJob,twInstitutionsJob,twMarginsJob,euroEquityJob,irishJob,danishJob,realYieldsJob,projectionsJob,joltsJob]);
   const etfiqTechnicals = await technicalJob;
+  const regionalTrends = await regionalJob ?? {status:"primary_available"};
   if(etfiqTechnicals.status!=="checked")console.error("Check the dated ETFIQ technical readings for all five funds.");
   const federalTransfers = await federalTransfersJob;
   const taiwanClose = await taiwanCloseJob;
@@ -353,6 +361,7 @@ try {
     managerFunds,
     fundOptions,
     internationalEquities,
+    regionalTrends,
     issuerAnalysts,
     earningsReleases: await earningsReleaseJob,
     iwmEarnings,
@@ -396,6 +405,6 @@ try {
   throw error;
 } finally {
   rangeAbort.abort();
-  await Promise.all([technicalJob, earningsReleaseJob, federalTransfersJob, taiwanCloseJob, morningJob, monthlyReturnJob, joltsJob, projectionsJob, rangeJob, tltPremarketJob, freeFeeds, analystJob, wholesaleJob, japanLongJob, buybackJob, dealerJob, foreignDurationJob,savingsJob,twInstitutionsJob,twMarginsJob,euroEquityJob,irishJob,danishJob,realYieldsJob]);
+  await Promise.all([regionalJob, technicalJob, earningsReleaseJob, federalTransfersJob, taiwanCloseJob, morningJob, monthlyReturnJob, joltsJob, projectionsJob, rangeJob, tltPremarketJob, freeFeeds, analystJob, wholesaleJob, japanLongJob, buybackJob, dealerJob, foreignDurationJob,savingsJob,twInstitutionsJob,twMarginsJob,euroEquityJob,irishJob,danishJob,realYieldsJob]);
   await finishPublicationLock(release, failure);
 }

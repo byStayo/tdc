@@ -1,5 +1,11 @@
 # The Daily Consensus completion plan
 
+### December 15 at 2:51 p.m. New York
+
+- [x] Capture a separate international comparison during a late price delivery. Recheck five dated fund pages independently, use the existing source drawer and reproduce all five links at four widths. Read-only availability rose by one.
+- [x] Test a deeper current Stocktwits sample on all five symbols in memory. Keep the original daily digest unchanged.
+- [ ] Check the next premarket packet and the actual preceding session as new dates arrive. The regional indicator balance cannot settle prices. Social remains current-only.
+
 ### December 15 at 2:32 p.m. New York
 
 - [x] Require two matching copies of the two completed week ends for the shared SPY/QQQ companies, IWM and DIA. Pass only the signed group comparisons, dated independently of the draft. Replay unchanged archives and test expiry and uncertainty.

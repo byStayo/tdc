@@ -1,3 +1,9 @@
+## December 15 at 2:51 p.m. New York · Regional data and social coverage
+
+- The [international slot](web/docs/CONSENSUS_OPERATIONS.md#international-equity-funds) now prefers the five original return records, then accepts a separately named ETFIQ indicator comparison if the return packet is absent. Captured all five December 14 dates. Independent verification reproduced every displayed count and horizon and matched the five page hashes. Four regional funds count once each. VXUS stays separate. No price substitute, research admission or extra vote.
+- Read-only replay on edition 68 moved from 164 to 165 available out of 186 with no problems. Passed 22 focused tests, focused types and 45 study pins. Rendered the source drawer from the receipt at 320, 390, 768 and 1,360 pixels. All five links fit. No publication or live archive changes.
+- Stocktwits depth check in e3bb8d6 reached the tagged author minimum on all five funds. Only four met the separate text threshold. No persistent post copy, publication or vote. Preserve the morning expiry.
+
 ## December 15 at 2:32 p.m. New York · Weekly analyst comparison
 
 - Added the [weekly comparison](web/docs/WEEKLY_ANALYSTS.md) to daily preparation and source verification. It requires the same endpoint records in two previously witnessed morning editions. Current daily estimates take priority, including neutral readings. Withheld on a disagreement and expired by the final exchange close of the week.

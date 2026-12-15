@@ -89,7 +89,8 @@ import { hasProfiles, replaceOptionProfiles } from "../lib/consensus/option-prof
 import { readOptionEvidence, type OptionEvidence } from "../lib/consensus/option-profile-source.ts";
 import { issuerPanel } from "../lib/consensus/issuer-analyst-source.ts";
 import { INTERNATIONAL_ID, replaceInternationalFunds } from "../lib/consensus/international-equity.ts";
-import { loadInternationalFunds } from "../lib/consensus/international-equity-source.ts";
+import { INTERNATIONAL_TREND } from "../lib/consensus/international-identity.ts";
+import { loadInternationalForIssue } from "../lib/consensus/international-trend-source.ts";
 import {attachWeeklyTargets} from "../lib/consensus/weekly-target-source.ts";
 import {attachTranslation} from "../lib/consensus/tlt-fx-translation-source.ts";
 import {attachChartCurrency} from "../lib/consensus/tlt-chart-currency-source.ts";
@@ -234,9 +235,9 @@ if (updateSessions) {
 }
 // Reuse one verified regular delivery. An older session cannot follow a
 // scoped refresh into a later day under the previous session's label.
-const international = snapshot.signals.find(s => s.id === INTERNATIONAL_ID);
-if (!scoped || sessionInputs || international) {
-  const funds = await loadInternationalFunds(root, snapshot.cutoff).catch(() => null);
+const international = snapshot.signals.find(s => s.id === INTERNATIONAL_ID || s.id === INTERNATIONAL_TREND);
+if (!scoped || checkCurrent || sessionInputs || international) {
+  const funds = await loadInternationalForIssue(root, snapshot.cutoff).catch(() => null);
   if (!scoped || sessionInputs || funds?.source.sha256 !== international?.source.sha256)
     snapshot = replaceInternationalFunds(snapshot, funds);
 }

@@ -93,6 +93,7 @@
     "consensus:prepare-morning-tape": "node --experimental-strip-types scripts/prepare-morning-tape.ts",
     "consensus:earnings-releases": "python3 -B scripts/wmr-results.py",
     "consensus:prepare-issuer-analysts": "node --experimental-strip-types scripts/prepare-issuer-analysts.ts",
+    "consensus:international-trends": "node --experimental-strip-types scripts/check-international-trends.ts",
     "consensus:prepare-international-funds": "node --experimental-strip-types scripts/prepare-international-funds.ts",
     "consensus:prepare-regular-charts": "node --experimental-strip-types scripts/prepare-regular-charts.ts",
     "consensus:prepare-tlt-auction": "node --experimental-strip-types scripts/prepare-tlt-auction.ts",

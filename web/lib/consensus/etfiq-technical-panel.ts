@@ -5,11 +5,13 @@ import {isPriorExchangeSession} from "./option-activity-clock.ts";
 import {RANGE_FUNDS,rangeInstant,type RangeFund} from "./regular-session-range.ts";
 import type {Signal} from "./types.ts";
 
-export type TechnicalRow={fund:RangeFund;bullish:number;neutral:number;bearish:number;rsi:number;
+import type {InternationalFund} from "./international-identity.ts";
+export type TrendFund=RangeFund|InternationalFund;
+export type TechnicalRow<F extends TrendFund=RangeFund>={fund:F;bullish:number;neutral:number;bearish:number;rsi:number;
   short:number;intermediate:number;long:number};
 type Stamp={sha256:string;retrievedAt:string};
 const prefix="etfiq-technical-";
-export const technicalPage=(fund:RangeFund)=>"https://etfiq.com/funds/"+fund.toLowerCase()+"/technical/";
+export const technicalPage=(fund:TrendFund)=>"https://etfiq.com/funds/"+fund.toLowerCase()+"/technical/";
 export const hasTechnical=(s:Signal)=>s.id.startsWith(prefix);
 export const trendMethod="https://etfiq.com/methodology/technical-analysis";
 const label=(value:number)=>["bearish","neutral","bullish"][value+1];
@@ -21,7 +23,7 @@ export function technicalExpiry(day:string){
   return next.closeAt;
 }
 
-export function validTechnical(row:TechnicalRow,fund:RangeFund){
+export function validTechnical<F extends TrendFund>(row:TechnicalRow<F>,fund:F){
   return row?.fund===fund&&JSON.stringify(Object.keys(row).sort())===JSON.stringify(expected)&&
     [row.bullish,row.neutral,row.bearish].every(n=>Number.isSafeInteger(n)&&n>=0)&&
     row.bullish+row.neutral+row.bearish===17&&[row.short,row.intermediate,row.long].every(n=>[-1,0,1].includes(n))&&

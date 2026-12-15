@@ -13,7 +13,7 @@ export const internationalIds: Readonly<Record<InternationalFund, number>> = Obj
 export const internationalReturn = (open: number, close: number) => Number((100 * (close / open - 1)).toFixed(1)) || 0;
 const method = "international-equities-v1";
 const folder = (root: string) => join(root, ".consensus/private-market-history", method);
-const file = (root: string, session: string) => join(folder(root), session + ".json");
+export const internationalFile = (root: string, session: string) => join(folder(root), session + ".json");
 const now = () => new Date().toISOString();
 type Delivery = DailyDelivery<InternationalFund>;
 type Packet = {method: string; session: string; deliveries: Delivery[]};
@@ -40,7 +40,7 @@ function replay({packet, sha256}: Receipt, cutoff: string) {
 }
 
 export async function loadInternationalFunds(root: string, cutoff = now()) {
-  const record = await readResearchReceipt<Receipt>(file(root, priorRegularDay(cutoff)));
+  const record = await readResearchReceipt<Receipt>(internationalFile(root, priorRegularDay(cutoff)));
   if (!record) throw Error("Missing international fund receipt for " + priorRegularDay(cutoff));
   return replay(record, cutoff);
 }
@@ -59,7 +59,7 @@ export async function preserveInternationalOriginals(root: string, deliveries: D
   replay(record, cutoff);
   await durableDirectory(folder(root), 0o700);
   try {
-    await durableJSON(file(root, session), record, true);
+    await durableJSON(internationalFile(root, session), record, true);
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
   }
@@ -68,7 +68,7 @@ export async function preserveInternationalOriginals(root: string, deliveries: D
 
 export async function collectInternationalFunds(root: string, fetcher: typeof fetch = fetch) {
   const cutoff = now(), session = priorRegularDay(cutoff);
-  const existing = await readResearchReceipt<Receipt>(file(root, session));
+  const existing = await readResearchReceipt<Receipt>(internationalFile(root, session));
   if (existing) return replay(existing, cutoff);
   const deliveries: Delivery[] = [];
   // One request per fund. Stop the group on throttling or a malformed reply.

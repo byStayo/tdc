@@ -79,6 +79,7 @@ import { RETAIL_AUCTION_ID, validateRetailAuction } from "./treasury-retail.ts";
 import { WHOLESALE_ID, validateWholesale } from "./wholesale-activity.ts";
 import { hasProfiles, validateOptionProfiles } from "./option-profile.ts";
 import { isIssuerObservation, validateAnalystPanel } from "./issuer-analyst.ts";
+import { INTERNATIONAL_TREND } from "./international-identity.ts";
 import { INTERNATIONAL_ID, validateInternationalFunds } from "./international-equity.ts";
 import {validateCurrencyEffect} from "./tlt-currency.ts";
 import {validateWeeklyTargets} from "./weekly-targets.ts";
@@ -254,7 +255,7 @@ export function validateSnapshot(snapshot: Snapshot, mode: "candidate" | "archiv
   validateChartCurrency(snapshot);
   validateWeeklyTargets(snapshot);
   validateTranslation(snapshot);
-  validateInternationalFunds(snapshot.signals, snapshot.cutoff);
+  validateInternationalFunds(snapshot.signals, snapshot.cutoff, snapshot.issuedAt);
   validateAnalystPanel(snapshot);
   validateFederalTransfers(snapshot.signals, snapshot.cutoff);
   validateEuroEquity(snapshot.signals,snapshot.cutoff);
@@ -883,6 +884,10 @@ export async function verifyCollectedSources(root: string, snapshot: Snapshot) {
   if (snapshot.signals.some(s => s.id === INTERNATIONAL_ID)) {
     const { verifyInternationalOriginals } = await import("./international-equity-source.ts");
     await verifyInternationalOriginals(root, snapshot.signals, snapshot.cutoff);
+  }
+  if (snapshot.signals.some(s => s.id === INTERNATIONAL_TREND)) {
+    const { verifyRegionalOriginals } = await import("./international-trend-source.ts");
+    await verifyRegionalOriginals(root, snapshot.signals, snapshot.cutoff);
   }
   if (snapshot.signals.some(s => s.id===TLT_AUCTION_TREND)) {
     const { verifyTltAuctionOriginals } = await import("./tlt-auction-source.ts");

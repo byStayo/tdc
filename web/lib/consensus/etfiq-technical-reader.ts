@@ -5,7 +5,8 @@ import {historicalResearchSessions} from "./research-session-calendar.ts";
 import {technicalPage,validTechnical,type TechnicalRow} from "./etfiq-technicals.ts";
 import type {RangeFund} from "./regular-session-range.ts";
 
-export type TrendReading={row:TechnicalRow;rsi:number[]};
+import type {TrendFund} from "./etfiq-technical-panel.ts";
+export type TrendReading<F extends TrendFund=RangeFund>={row:TechnicalRow<F>;rsi:number[]};
 export const technicalRule="2026-11-19 v1";
 const words=["Bearish","Neutral","Bullish"];
 const names=["RSI 14","Stochastic 14,3,3","MACD 12,26,9","ADX 14","CCI 20","ROC 12","Bollinger %b 20,2"];
@@ -37,7 +38,7 @@ function tally(votes:string[]){
   return {bullish,neutral,bearish,n,net:+score.toFixed(4),band:band(score)};
 }
 
-export function readTechnicalFund(text:string,fund:RangeFund,day:string):TrendReading{
+export function readTechnicalFund<F extends TrendFund>(text:string,fund:F,day:string):TrendReading<F>{
   const doc=JSON.parse(text),d=doc?.tf?.daily,s=d?.series;
   check(doc?.ticker===fund&&doc.asOf===day&&doc.rules===technicalRule&&doc.adjusted===true&&doc.adjustedWhy===null&&
     doc.basis==="daily closes adjusted for distributions"&&isDeepStrictEqual(doc.badPrints,[])&&d?.unit==="day"&&
@@ -90,7 +91,7 @@ export function readTechnicalFund(text:string,fund:RangeFund,day:string):TrendRe
   return {row,rsi};
 }
 
-export function validateTechnicalPage(text:string,row:TechnicalRow,day:string){
+export function validateTechnicalPage(text:string,row:TechnicalRow<TrendFund>,day:string){
   const doc=JSON.parse(text),url=technicalPage(row.fund);
   const date=new Intl.DateTimeFormat("en-US",{dateStyle:"medium",timeZone:"UTC"}).format(new Date(day));
   check(doc?.url===url&&doc.section==="funds"&&doc.publisher?.name==="ETFIQ"&&doc.publisher.url==="https://etfiq.com"&&

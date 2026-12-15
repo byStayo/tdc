@@ -1,4 +1,6 @@
 import {createHash} from "node:crypto";
+import {INTERNATIONAL_FUNDS} from "./international-identity.ts";
+import type {TrendFund} from "./etfiq-technical-panel.ts";
 import {lstat} from "node:fs/promises";
 import {dirname,join} from "node:path";
 import {setTimeout as pause} from "node:timers/promises";
@@ -10,16 +12,17 @@ import {etfiqLicenseSha,etfiqPolicyText} from "./paired-flow-source.ts";
 import {publicBytes,type Fetcher} from "./public-source.ts";
 import {regularChartExpiry} from "./regular-chart.ts";
 import {priorRegularDay} from "./regular-daily-delivery.ts";
-import {RANGE_FUNDS,rangeInstant,type RangeFund} from "./regular-session-range.ts";
+import {RANGE_FUNDS,rangeInstant} from "./regular-session-range.ts";
 import {readResearchReceipt} from "./research-price-capture.ts";
 import type {Signal} from "./types.ts";
 
 const version="etfiq-daily-technical-v1";
-const dataURL=(fund:RangeFund)=>"https://etfiq.com/data/trend/"+fund+".json";
-export const technicalSources=["https://etfiq.com/license/",trendMethod,
-  ...RANGE_FUNDS.flatMap(f=>[dataURL(f),technicalPage(f)+"index.json"])];
+const dataURL=(fund:TrendFund)=>"https://etfiq.com/data/trend/"+fund+".json";
+export const trendURLs=(funds:readonly TrendFund[])=>["https://etfiq.com/license/",trendMethod,
+  ...funds.flatMap(f=>[dataURL(f),technicalPage(f)+"index.json"])];
+export const technicalSources=trendURLs(RANGE_FUNDS);
 export const technicalMethodHash="42ebe2dc4719d650a4f1db65057affbcad75740c15252db851ec6ddde42c1631";
-type Proof={url:string;sha256:string;at:string};
+export type Proof={url:string;sha256:string;at:string};
 type Inputs={version:typeof version;session:string;license:string;policy:string;sources:Proof[];readings:TrendReading[]};
 export type TechnicalReceipt={data:Inputs;sha256:string};
 const hash=(s:string)=>createHash("sha256").update(s).digest("hex");
@@ -31,18 +34,23 @@ export function technicalFile(root:string,session:string){
   return join(root,".consensus/private-research",version,session+".json");
 }
 
-export function checkTrendReceipt(record:TechnicalReceipt,session:string,cutoff:string){
-  const d=record.data;
+export function validTrendSources(d:Pick<Inputs,"license"|"policy"|"session"|"sources">,
+  urls:readonly string[],session:string,cutoff:string){
   trendDates(session);
-  if(!rangeInstant(cutoff)||!keys(record,["data","sha256"])||record.sha256!==digest(d)||
-    !keys(d,["license","policy","readings","session","sources","version"])||d.version!==version||
-    d.license!==etfiqLicenseSha||d.policy!==technicalMethodHash||d.session!==session||
-    !Array.isArray(d.sources)||d.sources.length!==technicalSources.length||
+  return !(!rangeInstant(cutoff)||d.license!==etfiqLicenseSha||d.policy!==technicalMethodHash||d.session!==session||
+    !Array.isArray(d.sources)||d.sources.length!==urls.length||
     new Set(d.sources.map(x=>x.sha256)).size!==d.sources.length||
-    !d.sources.every((s,i)=>keys(s,["at","sha256","url"])&&s.url===technicalSources[i]&&
+    !d.sources.every((s,i)=>keys(s,["at","sha256","url"])&&s.url===urls[i]&&
       typeof s.sha256==="string"&&/^[a-f0-9]{64}$/.test(s.sha256)&&rangeInstant(s.at)&&s.at<=cutoff&&
       priorRegularDay(s.at)===session&&s.at<regularChartExpiry(session)&&(!i||s.at>=d.sources[i-1].at))||
-    Date.parse(d.sources.at(-1)!.at)-Date.parse(d.sources[0].at)>60_000||
+    Date.parse(d.sources.at(-1)!.at)-Date.parse(d.sources[0].at)>60_000);
+}
+
+export function checkTrendReceipt(record:TechnicalReceipt,session:string,cutoff:string){
+  const d=record.data;
+  if(!keys(record,["data","sha256"])||record.sha256!==digest(d)||
+    !keys(d,["license","policy","readings","session","sources","version"])||d.version!==version||
+    !validTrendSources(d,technicalSources,session,cutoff)||
     !Array.isArray(d.readings)||d.readings.length!==RANGE_FUNDS.length||
     !d.readings.every((r,i)=>keys(r,["row","rsi"])&&validTechnical(r.row,RANGE_FUNDS[i])&&
       Array.isArray(r.rsi)&&r.rsi.length===252&&r.rsi.at(-1)===r.row.rsi&&
@@ -66,11 +74,25 @@ export async function collectTechnicals(root:string,fetcher:Fetcher=fetch){
   if(start>=regularChartExpiry(session))throw Error("Previous technical reading expired");
   const existing=await savedTechnicals(root,session,start);
   if(existing)return existing;
-  const sources:Proof[]=[],readings:TrendReading[]=[];
+  const {sources,readings}=await captureTrendBasket(RANGE_FUNDS,session,fetcher);
+  const data:Inputs={version,session,license:etfiqLicenseSha,policy:technicalMethodHash,sources,readings};
+  const receipt=checkTrendReceipt({data,sha256:digest(data)},session,now());
+  const file=technicalFile(root,session);
+  await durableDirectory(dirname(file),0o700);
+  await durableJSON(file,receipt,true);
+  return receipt;
+}
+
+export async function captureTrendBasket<F extends TrendFund>(funds:readonly F[],session:string,fetcher:Fetcher){
+  const at=now();
+  if(!(isDeepStrictEqual(funds,RANGE_FUNDS)||isDeepStrictEqual(funds,INTERNATIONAL_FUNDS))||
+      priorRegularDay(at)!==session||at>=regularChartExpiry(session))throw Error("Invalid technical group or clock");
+  const urls=trendURLs(funds);
+  const sources:Proof[]=[],readings:TrendReading<F>[]=[];
   const signal=AbortSignal.timeout(48_000);
   async function next(limit:number){
     if(sources.length)await pause(550,undefined,{signal});
-    const url=technicalSources[sources.length];
+    const url=urls[sources.length];
     const {bytes,sha256,retrievedAt}=await publicBytes(url,(path,init)=>fetcher(path,{...init,signal}),limit);
     const text=new TextDecoder("utf-8",{fatal:true}).decode(bytes);
     if(hash(text)!==sha256)throw Error("Technical source encoding changed");
@@ -81,17 +103,12 @@ export async function collectTechnicals(root:string,fetcher:Fetcher=fetch){
   const policy=etfiqPolicyText(await next(600_000));
   const from=policy.indexOf("Prices ETFIQ"),to=policy.indexOf("Key levels");
   if(from<0||to<=from||hash(policy.slice(from,to))!==technicalMethodHash)throw Error("Review ETFIQ methodology");
-  for(const fund of RANGE_FUNDS){
+  for(const fund of funds){
     const reading=readTechnicalFund(await next(225_000),fund,session);
     validateTechnicalPage(await next(225_000),reading.row,session);
     readings.push(reading);
   }
-  const data:Inputs={version,session,license:etfiqLicenseSha,policy:technicalMethodHash,sources,readings};
-  const receipt=checkTrendReceipt({data,sha256:digest(data)},session,now());
-  const file=technicalFile(root,session);
-  await durableDirectory(dirname(file),0o700);
-  await durableJSON(file,receipt,true);
-  return receipt;
+  return {sources,readings};
 }
 
 export async function loadTechnicals(root:string,cutoff:string){

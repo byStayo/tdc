@@ -1,5 +1,7 @@
 "use client";
 
+import { INTERNATIONAL_FUNDS, INTERNATIONAL_TREND } from "@/lib/consensus/international-identity";
+import { technicalPage } from "@/lib/consensus/etfiq-technical-panel";
 import ClosingMoves from "./ClosingMoves";
 import ReaderChoice from "./ReaderChoice";
 import ReaderInput, { ReaderSelect } from "./ReaderInput";
@@ -50,7 +52,7 @@ const prepareHistory = () => { void import("./HistorySection").catch(() => {}); 
 
 const visibleAttribution = new Set([
   "holding-adjusted-eps-spy", "holding-adjusted-eps-dia", "holding-adjusted-eps-iwm",
-  "taiwan-semiconductor-relative",
+  "taiwan-semiconductor-relative", INTERNATIONAL_TREND,
   "nyfed-sce-stock-outlook", "nyfed-desk-year-end-policy-expectations", "nyfed-dealer-policy-revision", "japan-mof-equity-flows",
   "bls-payroll-revision-news", "nyfed-dealer-long-treasury-positions",
   "pmp-core-cpi-yoy", "pmp-fed-decision", "irish-household-us-listed-share",
@@ -425,7 +427,10 @@ function SourceDrawer({
               <dl className={styles.sourceFacts}>
                 {signal.metrics.map((metric, i) => (
                   <div key={metric.label + metric.date + i}>
-                    <dt>{metric.label}</dt>
+                    <dt>{signal.id === INTERNATIONAL_TREND && INTERNATIONAL_FUNDS[i]
+                      ? <a className={styles.regionalLink} href={technicalPage(INTERNATIONAL_FUNDS[i])}
+                          target="_blank" rel="noopener noreferrer">{metric.label}<ExternalLink aria-hidden size={12}/></a>
+                      : metric.label}</dt>
                     <dd>
                       {signalMetricLabel(metric, signal.family)} ·{" "}
                       {datedYear(metric.date)}
