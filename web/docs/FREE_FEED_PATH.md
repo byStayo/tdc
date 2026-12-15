@@ -2,6 +2,12 @@
 
 ## December 15 checks
 
+### Prior-day amendments and the final listing close
+
+The [CTA archive](https://ftp.nyse.com/cts_summary_files/) labels prior-day cancellations and corrections with `Cancel` and `Corr`. The [CTS specification, sections 6.5 and 6.6](https://www.ctaplan.com/publicdocs/ctaplan/CTS_Pillar_Input_Specification.pdf) distinguishes the two trade times on corrections and identifies cancel and error actions. Preserve both times and check the scheduled session on either side of a change. A participant alone cannot pair a trade to a cancellation.
+
+The December 14 file had 4,436 records. Of the 17 for the three reviewed ETFs, two concerned December 11, both outside regular hours. On December 11 an early post-close IWM field cited Nasdaq. The last IWM update matched the final Arca participant mark. All three latest fields matched on both December 11 and 14. This compares records from one tape. It does not establish auction execution times, support a Nasdaq-listed ETF or supply an independent outcome source.
+
 ### Stock archives and exchange records
 
 - The [20,070-file daily dataset](https://huggingface.co/datasets/AYUSHKHAIRE/all-stock-market-data-daily-updates/tree/dc4df435e36997f37023dd40f9da809dfe35d526) omitted all five ETF tickers in its file list. All five direct file requests returned 404 at 07:47 UTC on December 15. The [Qlib universe](https://github.com/akane-cooo/us-stock-data/blob/main/us_stock_list.csv) at blob `96f2678f30db3a933f615ab288058c37da61a200` also omitted all five. A screen of 32 GitHub repositories located 25 readable project descriptions. A licence for downloader code cannot settle the conditions for the upstream data.

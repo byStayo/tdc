@@ -1,5 +1,10 @@
 # The Daily Consensus completion plan
 
+### December 15 at 3:28 a.m. New York
+
+- [x] Reproduce the three earlier CTA reviews, parse the live 4,436-row prior-day file and compare the final Arca summary for six fund-days. All latest fields agreed, including one intervening change of venue.
+- [ ] Check December 14 again with the next completed CTA prior-day file when available. Do not treat two reports on the same tape as independent evidence.
+
 ### December 15 at 3:24 a.m. New York
 
 - [x] Collect and replay a completed subset independently. Distinguish a failed minute job from missing Kibot sessions and from expired premarket evidence. All 26 focused tests passed.

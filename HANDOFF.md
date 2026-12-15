@@ -1,3 +1,9 @@
+## December 15 at 3:28 a.m. New York · Repair the prior-day exchange review
+
+The [CTA check](web/docs/FREE_FEED_PATH.md#prior-day-amendments-and-the-final-listing-close) handles both prior-day record formats, a trade corrected across session boundaries, declared row totals and the optional final participant field. The new `--compare-final` option reads the existing local file and keeps the earlier reviews intact. Eight focused tests and scoped type checking passed.
+
+The December 11 review completed with the December 14 follow-up. Neither of the two Friday SPY reports affected regular hours. All six last post-close fields agreed with the respective Arca summary across the two sessions. One earlier IWM field came from Nasdaq. All seven Monday fields agreed. The December 14 follow-up was not yet due. No independent model evidence was created.
+
 ## December 15 at 3:24 a.m. New York · Isolate independent price deliveries
 
 `consensus:evaluate-kibot-private -- --after-close 2026-12-14 --collect-available` can settle a verified subset as soon as its own inputs arrive. Retained results still replay against their original evidence. The existing all-five option is unchanged. On a gap the private checks also report the provider’s minute job separately from website health. See [operations](web/docs/CONSENSUS_OPERATIONS.md).

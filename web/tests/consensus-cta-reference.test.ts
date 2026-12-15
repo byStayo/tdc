@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import test from "node:test";
-import { collectCtaReference, parseCtaReference } from "../lib/consensus/cta-reference.ts";
+import { compareCtaUpdates, collectCtaReference, parseCtaReference, ctaPriorReportsForSession, parseCtaCorrectionReport } from "../lib/consensus/cta-reference.ts";
 import { exchangeSession } from "../lib/consensus/exchange-calendar.ts";
 
 const header = "Msg Cat/Type,TransTime,SeqNum,Symbol,instrumentType,partiId,prevClosePriceDate,lastClosePrice,highPrice,lowPrice,openPrice,totalVolume,shortSaleRestrictionInd,primaryListingMarketPartiId,financialStausInd,numberOfParticipants";
@@ -85,4 +85,92 @@ test("fetches one fixed archive or reads the previous verified bytes without net
   await assert.rejects(collectCtaReference(full.session, {
     fetcher: async () => new Response(bytes, { headers: { "Content-Length": String(bytes.byteLength + 9) } }),
   }), /archive is incomplete/);
+});
+
+const priorHeader = "Msg Cat/Type,ParticipandID,TransTime,SeqNum,Symbol,instrumentType,saleCondition,tradePrice,tradeVolume,saleDays,stopStockInd,tradeThroughExemptInd,shortSaleRestrictionInd,priorDay/Time,trfId,origSaleCondition,origTradePrice,origTradeVolume,origSaleDays,origStopStockInd,origTradeThroughExemptInd,origShortSaleRestrictionInd,origPriorDay,cancelErrorAction";
+const dated = exchangeSession("2026-12-11")!;
+const late = "_12/11/2026 16:11:07";
+const closeStamp = "_12/11/2026 16:00:00";
+const earlier = "_12/10/2026 10:00:00";
+function priorLine(message: string, at: string, action = "", original = "", seq = 1) {
+  return [message, "ARCA", "_08:01:45.123", "_" + seq, "IWM", "Equity", "", "100", "2", "", "", "", "", at,
+    "", "", "", "", "", "", "", "", original, action].join(",");
+}
+function priorReport(lines: string[], count = lines.length) {
+  const data = ["Mon Dec 14 21:25:31 EDT 2026 prod", priorHeader, ...lines, "total " + count, ""].join("\r\n");
+  return parseCtaCorrectionReport(Buffer.from(data), "2026-12-14", "PRIORDAY");
+}
+
+test("reads actual legacy and fractional prior-day cancel names without netting trades by participant", () => {
+  const { rows } = priorReport([
+    priorLine("PriorDayTrade", late),
+    priorLine("FractionalPriorDayTradeCancel", late, "1", "", 2),
+    priorLine("PriorDayTradeCancel", closeStamp, "2", "", 3),
+    priorLine("FractionalPriorDayTrade", earlier, "", "", 4),
+  ]);
+  assert.deepEqual(rows.map(row => row.action), ["", "1", "2", ""]);
+  assert.equal(rows[1].priorTradeAt, "2026-12-11T21:11:07.000Z");
+  assert.deepEqual(ctaPriorReportsForSession(rows, dated).map(row => row.core), [false, false, true]);
+});
+
+test("counts either side of a prior-day time change once and applies the actual early close", () => {
+  const { rows } = priorReport([
+    priorLine("FractionalPriorDayTradeCorr", closeStamp, "", earlier),
+    priorLine("PriorDayTradeCorr", late, "", closeStamp, 2),
+    priorLine("PriorDayTradeCorr", closeStamp, "", closeStamp, 3),
+    priorLine("PriorDayTradeCorr", "_11/27/2026 13:00:00.001", "", "_11/27/2026 13:01:00", 4),
+    priorLine("PriorDayTradeCorr", "_11/27/2026 13:00:00", "", "_11/27/2026 13:01:00", 5),
+  ]);
+  assert.equal(rows[0].priorTradeAt, "2026-12-10T15:00:00.000Z");
+  assert.equal(rows[0].correctedTradeAt, dated.closeAt);
+  assert.deepEqual(ctaPriorReportsForSession(rows, dated).map(row => row.core), [true, true, true]);
+  assert.deepEqual(ctaPriorReportsForSession(rows, short).map(row => row.core), [false, true]);
+});
+
+test("rejects incomplete files, unknown actions, same-date reports and missing or invalid trade clocks", () => {
+  const entry = priorLine("PriorDayTrade", late);
+  assert.throws(() => priorReport([entry], 2), /Incomplete/);
+  assert.throws(() => priorReport([entry, entry]), /Duplicate/);
+  for (const line of [
+    entry.replace(",IWM,", ",IWM ,"), entry.replace(",IWM,", ",,"), entry.replace(",IWM,", ",IBM,").slice(0, -1),
+    priorLine("PriorDayTradeCancel", late), priorLine("PriorDayTradeCancel", late, "9"),
+    priorLine("PriorDayTrade", late, "1"), priorLine("PriorDayTradeCorr", closeStamp),
+    priorLine("PriorDayTradeCorr", "", "", earlier), priorLine("PriorDayTrade", late, "", earlier),
+    priorLine("PriorDayTradeCorr", "_12/14/2026 01:03:00", "", earlier),
+    priorLine("PriorDayTradeCorr", closeStamp, "", "_12/15/2026 08:01:44"),
+    priorLine("PriorDayTrade", "_11/31/2026 14:11:00"),
+  ]) assert.throws(() => priorReport([line]), /CTA/);
+});
+
+const sameDayHeader = "Msg Cat/Type,ParticipandID,TransTime,SeqNum,Prn,Symbol,instrumentType,saleCondition,lastTradePrice,tradeVolume,saleDays,stopStockInd,trfInd,tradeThroughExemptInd,shortSaleRestrictionInd,origPrn,origSaleCondition,origTradePrice,origTradeVolume,origSaleDays,origStopStockInd,origTradeThroughExemptInd,origShortSaleRestrictionInd,ts2,cancelErrorAct,primaryListingMarketPartiId,financialStatusInd,cons prevClosePriceDate,cons lastPartiId,cons lastPrice,cons highPrice,cons lowPrice,cons totalVolume,cons tick,cons lastHighLowInd,parti prevClosePriceDate,parti lastPrice,parti highPrice,parti lowPrice,parti openPrice,parti totalVolume,parti tick,parti lastHighLowInd";
+function sameDayLine(seq: number, time: string, lastVenue = "ARCA", price = "103.065") {
+  const values: Record<string, string> = {
+    "Msg Cat/Type": "FractionalTradeCancelError", TransTime: "_" + time, ParticipandID: "FINRA",
+    SeqNum: "_" + seq, Symbol: "IWM", instrumentType: "Equity", primaryListingMarketPartiId: "ARCA",
+    cancelErrorAct: "1", "cons lastPartiId": lastVenue, "cons lastPrice": price,
+  };
+  return sameDayHeader.split(",").slice(0, -1).map(key => values[key] ?? "").join(",");
+}
+function sameDayReport(...lines: string[]) {
+  const file = ["Tue Nov 17 22:03:29 EDT 2026 prod", sameDayHeader, ...lines, "total " + lines.length];
+  return parseCtaCorrectionReport(Buffer.from(file.join("\n")), full.session, "CXE");
+}
+
+test("retains intervening venues, ties and updates after the final summary", () => {
+  const ref = { ...parseCtaReference(Buffer.from(fixture()), full), capturedAt: "2026-11-18T05:00:00.000Z" };
+  const first = sameDayLine(1, "16:04:59", "NASDAQ", "103.02");
+  const last = sameDayLine(2, "16:15:00");
+  const compare = (...lines: string[]) => compareCtaUpdates(sameDayReport(...lines), ref, full, Date.parse(ref.capturedAt));
+  const other = sameDayLine(3, "16:15:00", "ARCA", "103");
+  assert.deepEqual(compare(last, first, sameDayLine(6, "16:00:00"))[1],
+    { symbol: "IWM", updates: 2, matchingArca: 1, otherVenue: 1, afterSummary: 0, latestMatchesArca: true });
+  assert.equal(compare(last)[0].latestMatchesArca, null);
+  assert.equal(compare(last, other)[1].latestMatchesArca, false);
+  assert.equal(compare(other, last)[1].latestMatchesArca, false);
+  assert.equal(compare(last, sameDayLine(4, "20:00:20.121"))[1].afterSummary, 1);
+  assert.throws(() => sameDayReport(first.slice(0, -1)), /field count/);
+  assert.throws(() => sameDayReport(first.replace("CancelError", "Correction")), /Invalid/);
+  assert.throws(() => compareCtaUpdates(sameDayReport(first), ref, short), /matching/);
+  assert.throws(() => compareCtaUpdates(sameDayReport(first), ref, full, 0), /matching/);
+  assert.throws(() => compareCtaUpdates(sameDayReport(first), { ...ref, capturedAt: full.closeAt }, full), /clock/);
 });

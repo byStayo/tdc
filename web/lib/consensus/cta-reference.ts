@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import type { SessionPrice } from "./evaluation.ts";
 import { exchangeSession, hasReviewedCalendar } from "./exchange-calendar.ts";
 import { sourceChunk, SourceMissingError, sourceResponse } from "./source-failure.ts";
-import { newYorkTimestamp } from "./time.ts";
+import { newYorkDate, newYorkTimestamp } from "./time.ts";
 
 export const CTA_REFERENCE_SYMBOLS = ["SPY", "IWM", "DIA"] as const;
 type ReferenceSymbol = (typeof CTA_REFERENCE_SYMBOLS)[number];
@@ -79,10 +79,45 @@ type CtaCorrectionEvent = {
   symbol: ReferenceSymbol; message: string; sequence: string; eventAt: string; participant: string;
   condition: string; originalCondition: string; action: string;
   listing: string | null; lastVenue: string | null; consolidatedLast: number | null; priorTradeAt: string | null;
+  correctedTradeAt?: string;
 };
 
 function correctionUrl(date: string, kind: CtaCorrectionKind) {
   return `${ARCHIVE}CTA.Summary.${kind}.${date.replaceAll("-", "")}.csv`;
+}
+
+/**
+ * Inspect the post-close path against the final listing-participant mark.
+ * These are two views of one tape, never a second independent price source.
+ */
+export function compareCtaUpdates(
+  current: ReturnType<typeof parseCtaCorrectionReport>,
+  reference: CtaReference & { capturedAt: string }, bounds: Session, now = Date.now(),
+) {
+  checkSession(bounds);
+  const captured = Date.parse(reference.capturedAt);
+  if (current.kind !== "CXE" || current.reportDate !== bounds.session ||
+      current.source !== correctionUrl(bounds.session, "CXE") ||
+      reference.source !== ctaReferenceUrl(bounds.session) || !Number.isFinite(captured) || captured > now ||
+      reference.rows.length !== CTA_REFERENCE_SYMBOLS.length)
+    throw new Error("CTA review needs matching dated correction and summary files");
+  return CTA_REFERENCE_SYMBOLS.map(symbol => {
+    const mark = reference.rows.find(row => row.symbol === symbol);
+    if (!mark || mark.session !== bounds.session || mark.openAt !== bounds.openAt || mark.closeAt !== bounds.closeAt ||
+        !Number.isFinite(Date.parse(mark.summaryAt)) || Date.parse(mark.summaryAt) > captured ||
+        Date.parse(mark.summaryAt) < Date.parse(mark.closeAt) + CTA_FINAL_DELAY)
+      throw new Error("Invalid final CTA comparison clock or symbol");
+    const updates = current.rows.filter(row => row.symbol === symbol && row.eventAt > mark.closeAt)
+      .sort((a, b) => a.eventAt.localeCompare(b.eventAt));
+    const matches = (row: CtaCorrectionEvent) => row.lastVenue === "ARCA" && row.consolidatedLast === mark.close;
+    // Tied clocks can occur across venues. Do not rely on CSV order to break the tie.
+    const latestAt = updates.at(-1)?.eventAt;
+    const latest = updates.filter(row => row.eventAt === latestAt);
+    return { symbol, updates: updates.length, matchingArca: updates.filter(matches).length,
+      otherVenue: updates.filter(row => row.lastVenue !== "ARCA").length,
+      afterSummary: updates.filter(row => row.eventAt > mark.summaryAt).length,
+      latestMatchesArca: latest.length ? latest.every(matches) : null };
+  });
 }
 
 function priorTradeTime(raw: string) {
@@ -92,20 +127,41 @@ function priorTradeTime(raw: string) {
   return summaryTime(`${year}-${month}-${day}`, `_${time}`);
 }
 
+/** A report can affect either trade clock. Count it at most once per reviewed session. */
+export function ctaPriorReportsForSession(rows: readonly CtaCorrectionEvent[], bounds: Session) {
+  return rows.flatMap(row => {
+    const stamps = [row.priorTradeAt, row.correctedTradeAt]
+      .filter((at): at is string => typeof at === "string" && newYorkDate(at) === bounds.session);
+    return stamps.length ? [{ symbol: row.symbol, core: stamps.some(at => at >= bounds.openAt && at <= bounds.closeAt) }] : [];
+  });
+}
+
 /** Correction messages provide reported conditions and revised statistics, not execution timestamps for official marks. */
 export function parseCtaCorrectionReport(bytes: Uint8Array, reportDate: string, kind: CtaCorrectionKind) {
   if (!bytes.byteLength || bytes.byteLength > MAX_CORRECTION_BYTES) throw new Error("Invalid CTA correction file size");
   const [preamble, header, ...lines] = new TextDecoder("utf-8", { fatal: true }).decode(bytes).split(/\r?\n/);
   if (header !== correctionHeaders[kind] || archiveDay(preamble) !== reportDate) throw new Error("CTA correction schema or date differs");
+  if (lines.at(-1) === "") lines.pop();
+  const trailer = lines.pop();
+  if (trailer !== `total ${lines.length}`) throw new Error("Incomplete CTA correction file");
   const columns = header.split(",");
+  const type = kind === "CXE"
+    ? /^(?:Fractional)?Trade(?:CancelError|Correction)$/
+    : /^(?:Fractional)?PriorDayTrade(?:Cancel(?:Error)?|Corr(?:ection)?)?$/;
   const rows = lines.flatMap<CtaCorrectionEvent>(line => {
     const fields = line.split(",");
+    // The same-day CSV omits the last optional participant indicator.
+    if (fields.length !== columns.length && !(kind === "CXE" && fields.length === columns.length - 1))
+      throw new Error("Invalid CTA correction field count");
     const value = (name: string) => fields[columns.indexOf(name)] ?? "";
-    const symbol = CTA_REFERENCE_SYMBOLS.find(ticker => ticker === value("Symbol"));
+    const ticker = value("Symbol");
+    if (!ticker || ticker !== ticker.trim()) throw new Error("Invalid CTA correction symbol");
+    const symbol = CTA_REFERENCE_SYMBOLS.find(name => name === ticker);
     if (!symbol) return [];
     const message = value("Msg Cat/Type");
-    const type = kind === "CXE" ? /^(?:Fractional)?Trade(?:CancelError|Correction)$/ : /^(?:Fractional)?PriorDayTrade(?:CancelError|Correction)?$/;
-    if (!type.test(message) || value("instrumentType") !== "Equity" || !/^_\d+$/.test(value("SeqNum")) || !value("ParticipandID"))
+    const action = value(kind === "CXE" ? "cancelErrorAct" : "cancelErrorAction");
+    if (!type.test(message) || (message.includes("Cancel") ? !/^[12]$/.test(action) : action !== "") ||
+        value("instrumentType") !== "Equity" || !/^_\d+$/.test(value("SeqNum")) || !value("ParticipandID"))
       throw new Error(`Invalid CTA correction row for ${symbol}`);
     const eventAt = summaryTime(reportDate, value("TransTime"));
     const condition = value("saleCondition").trim();
@@ -116,12 +172,19 @@ export function parseCtaCorrectionReport(bytes: Uint8Array, reportDate: string, 
       // The reference ETFs all list on Arca. A FINRA correction carries FINRA's
       // participant open. It cannot answer what the primary listing opened at.
       if (listing !== "ARCA" || !value("cons lastPartiId")) throw new Error("Missing CTA listing or consolidated trade venue");
-      return [{ ...event, action: value("cancelErrorAct"), listing, lastVenue: value("cons lastPartiId"),
+      return [{ ...event, action, listing, lastVenue: value("cons lastPartiId"),
         consolidatedLast: positivePrice(value("cons lastPrice")), priorTradeAt: null }];
     }
-    const priorTradeAt = priorTradeTime(value("origPriorDay") || value("priorDay/Time"));
-    if (priorTradeAt >= eventAt) throw new Error("Prior-day CTA trade date follows its report");
-    return [{ ...event, action: value("cancelErrorAction"), listing: null, lastVenue: null, consolidatedLast: null, priorTradeAt }];
+    // A cancel carries the affected time in priorDay/Time. A correction
+    // can move the trade to a different day or across the core boundary.
+    const correction = message.includes("Corr");
+    if (correction !== Boolean(value("origPriorDay"))) throw new Error("Invalid CTA original trade time");
+    const stamp = priorTradeTime(value("priorDay/Time"));
+    const priorTradeAt = correction ? priorTradeTime(value("origPriorDay")) : stamp;
+    if ([stamp, priorTradeAt].some(at => newYorkDate(at) >= reportDate))
+      throw new Error("Prior-day CTA trade must precede its report date");
+    return [{ ...event, action, listing: null, lastVenue: null, consolidatedLast: null, priorTradeAt,
+      ...(correction ? { correctedTradeAt: stamp } : {}) }];
   });
   const duplicateKey = (event: typeof rows[number]) => `${event.symbol}/${event.participant}/${event.sequence}/${event.eventAt}`;
   if (new Set(rows.map(duplicateKey)).size !== rows.length) throw new Error("Duplicate target CTA correction record");
