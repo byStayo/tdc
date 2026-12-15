@@ -4,7 +4,7 @@ import { exchangeSession } from "./exchange-calendar.ts";
 import { RANGE_FUNDS, rangeInstant, type RangeFund } from "./regular-session-range.ts";
 import { nextPremarketOpen, TLT_PREMARKET_ID } from "./tlt-premarket-signal.ts";
 import { newYorkDate } from "./time.ts";
-import { loadFreeRegularDaily } from "./free-regular-daily.ts";
+import { readSessionDirections } from "./regular-direction-collection.ts";
 import { loadPriorPremarketEvidence } from "./prior-premarket-evidence.ts";
 import type { Signal } from "./types.ts";
 
@@ -103,7 +103,7 @@ export function validateSessionSignals(signals: Signal[], cutoff: string) {
  * tape, the multi-day technical setup or a registered study's native receipt. */
 export async function sessionSignals(root: string, cutoff: string) {
   const [daily, early] = await Promise.all([
-    loadFreeRegularDaily(root, cutoff).catch(() => null),
+    readSessionDirections(root, cutoff).catch(() => null),
     loadPriorPremarketEvidence(root, cutoff).catch(() => []),
   ]);
   const rows: Signal[] = [];

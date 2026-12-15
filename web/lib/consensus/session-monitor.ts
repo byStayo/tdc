@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { durableJSON } from "../publication-storage.ts";
 import { exchangeSession } from "./exchange-calendar.ts";
-import { collectFreeRegularDaily } from "./free-regular-daily.ts";
+import { collectSessionDirections } from "./regular-direction-collection.ts";
 import { collectPriorPremarketEvidence } from "./prior-premarket-evidence.ts";
 import { RANGE_FUNDS, rangeInstant, type RangeFund } from "./regular-session-range.ts";
 import { newYorkDate } from "./time.ts";
@@ -17,7 +17,7 @@ export type SessionMonitor = {
   }>;
 };
 
-const sources = { regular: collectFreeRegularDaily, premarket: collectPriorPremarketEvidence };
+const sources = { regular: collectSessionDirections, premarket: collectPriorPremarketEvidence };
 
 function previousSession(at: string) {
   const midnight = Date.parse(newYorkDate(at));

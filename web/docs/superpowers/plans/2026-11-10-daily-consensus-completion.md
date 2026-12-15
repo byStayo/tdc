@@ -1,5 +1,10 @@
 # The Daily Consensus completion plan
 
+### December 15 at 5:34 p.m. New York · Handle partial regular delivery
+
+- [x] Isolate fund delivery failures, resume missing requests, preserve the five-fund controls, verify all availability combinations against real originals and confirm registration exclusions.
+- [ ] On the next weekday verify the actual prior day at the provider, recheck all current readings and record the count of comparisons admitted before the opening. Today's interruption affected all five deliveries.
+
 ### December 15 at 5:25 p.m. New York · Independent close verification
 
 - [x] Recover all six missing historical hourly checks under `c19ca0f`. Reconstruct all 375 verified family cells and separate private checks from public daily settlement in the [seven-day comparison](../../CONSENSUS_OPERATIONS.md#how-to-compare-checked-closes-with-the-morning-readings).

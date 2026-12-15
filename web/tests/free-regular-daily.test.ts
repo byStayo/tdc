@@ -4,6 +4,8 @@ import {mkdtemp, readFile, rm, stat, writeFile} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {collectFreeRegularDaily, loadFreeRegularDaily, loadFreeRegularDailyHistory} from "../lib/consensus/free-regular-daily.ts";
+import {collectSessionDirections} from "../lib/consensus/regular-direction-collection.ts";
+import {sessionSignals,verifySessionOriginals} from "../lib/consensus/session-signals.ts";
 import {MARKET_HISTORY_ETF_IDS} from "../lib/consensus/market-history-boundaries.ts";
 import {RANGE_FUNDS, type RangeFund} from "../lib/consensus/regular-session-range.ts";
 
@@ -145,4 +147,99 @@ test("identity, chronology, gap, clock and OHLC failures remain unavailable", as
   ];
   for (const edit of edits) await assert.rejects(collectFreeRegularDaily(root,sample(edit)));
   await assert.rejects(stat(path), {code:"ENOENT"});
+});
+
+test("one unavailable fund still leaves four independently replayable directions and no five-fund prices",async t=>{
+  const {root,path}=await setup(t);
+  const get=sample(), requests:string[]=[];
+  const fetcher:typeof fetch=async (url,init)=>{
+    requests.push(String(url).split("/").at(-2)!);
+    if(String(url).includes("/TLT/") && requests.length<=5)return new Response("",{status:503});
+    return get(url,init);
+  };
+  const observed=await collectSessionDirections(root,fetcher);
+  assert.deepEqual(observed.rows.map(r=>r.fund),["SPY","QQQ","IWM","DIA"]);
+  await assert.rejects(stat(path),{code:"ENOENT"});
+  await assert.rejects(loadFreeRegularDaily(root),/No verified/);
+  const first=await sessionSignals(root,at);
+  assert.equal(first.length,5);
+  assert.equal(first.at(-1)!.id,"mh-session-regular-MARKET");
+  await verifySessionOriginals(root,first,at);
+  assert.equal((await sessionSignals(root,"2026-11-30T15:59:59.999Z")).length,0);
+  assert.equal((await sessionSignals(root,"2026-12-01T13:00:00.000Z")).length,0);
+  t.mock.timers.tick(1250);
+  const full=await collectSessionDirections(root,fetcher);
+  assert.deepEqual(requests,["SPY","QQQ","IWM","DIA","TLT","TLT"]);
+  assert.deepEqual(full,await loadFreeRegularDaily(root));
+  assert.equal(full.rows.length,5);
+  assert.deepEqual(full.rows.map(r=>r.retrievedAt),[at,at,at,at,new Date().toISOString()]);
+  assert.deepEqual(await sessionSignals(root,at),first);
+  await verifySessionOriginals(root,first,at);
+  assert.equal((await sessionSignals(root,new Date().toISOString())).length,6);
+  assert.deepEqual(await collectSessionDirections(root,async()=>assert.fail()),full);
+  const packet=JSON.parse(await readFile(path,"utf8"));
+  packet.packet.deliveries[0].text+=" ";
+  await writeFile(path,JSON.stringify(packet));
+  await assert.rejects(collectSessionDirections(root,async()=>assert.fail()));
+  assert.deepEqual(await sessionSignals(root,new Date().toISOString()),[]);
+});
+
+test("a bad equity blocks breadth, but not its three peers or TLT, and tampering cannot pass replay",async t=>{
+  const {root}=await setup(t),get=sample();
+  const data=await collectSessionDirections(root,async(url,init)=>{
+    const r=await get(url,init);
+    if(String(url).includes("/IWM/"))r.headers.set("x-feed","iex");
+    return r;
+  });
+  assert.deepEqual(data.rows.map(r=>r.fund),["SPY","QQQ","DIA","TLT"]);
+  const rows=await sessionSignals(root,at);
+  assert.equal(rows.length,4);
+  assert.ok(rows.every(r=>!r.id.endsWith("MARKET")));
+  await verifySessionOriginals(root,rows,at);
+  const path=join(root,".consensus/private-market-history/regular-directions-v1",day,"SPY.json");
+  assert.equal((await stat(path)).mode&0o077,0);
+  const p=JSON.parse(await readFile(path,"utf8"));
+  p.delivery.text+=" ";
+  await writeFile(path,JSON.stringify(p));
+  await assert.rejects(verifySessionOriginals(root,rows,at));
+  await assert.rejects(collectSessionDirections(root,async()=>assert.fail()));
+});
+
+test("complete connections retain the exact original five-fund packet and issue no extra requests",async t=>{
+  const {root,path}=await setup(t);
+  const original=await collectFreeRegularDaily(root,sample());
+  const other=join(root,"separate");
+  const fresh=await collectSessionDirections(other,sample());
+  assert.deepEqual(fresh,original);
+  assert.deepEqual(await readFile(path),await readFile(path.replace(root,other)));
+  await assert.rejects(stat(join(other,".consensus/private-market-history/regular-directions-v1")),{code:"ENOENT"});
+  const lost=await collectSessionDirections(join(root,"lost"),sample(undefined,503));
+  assert.deepEqual(lost,{session:day,rows:[]});
+});
+
+test("several partial visits preserve the first verified original and the exact earlier subset",async t=>{
+  const {root,path}=await setup(t);
+  const get=sample(),requests:string[]=[];
+  for(const accepted of [["QQQ"],["TLT","DIA"],["IWM","SPY"]]){
+    await collectSessionDirections(root,async(input,init)=>{
+      const fund=String(input).split("/").at(-2)!;
+      requests.push(fund);
+      return accepted.includes(fund)?get(input,init):new Response("",{status:404});
+    });
+    t.mock.timers.tick(1500);
+  }
+  assert.equal(requests.length,5+4+2);
+  assert.equal(requests.filter(s=>s==="QQQ").length,1);
+  const first=await sessionSignals(root,at);
+  assert.deepEqual(first.map(s=>s.id),["mh-session-regular-QQQ"]);
+  const second=await sessionSignals(root,"2026-11-30T16:00:01.500Z");
+  assert.equal(second.length,3);
+  assert.deepEqual(first[0].source,second[0].source);
+  const full=await loadFreeRegularDaily(root);
+  assert.equal(full.rows.length,5);
+  assert.equal(full.rows[1].retrievedAt,at);
+  const packet=JSON.parse(await readFile(path,"utf8"));
+  packet.packet.deliveries[0].retrievedAt="2026-12-01T16:00:01.000Z";
+  await writeFile(path,JSON.stringify(packet));
+  await assert.rejects(verifySessionOriginals(root,first,at));
 });
