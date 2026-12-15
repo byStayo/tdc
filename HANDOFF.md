@@ -1,3 +1,8 @@
+## December 15 at 1:44 p.m. New York · Five options comparisons
+
+- The isolated [sign test](web/docs/OPTION_MOVE_TEST.md) used the 195 original mornings and was frozen at `2b63d4d` before evaluating the standalone change. It failed to establish incremental benefit for any fund. This is reused history, ineligible for promotion.
+- Reproduced all 975 ETF mornings and the 15 lower bounds independently against agency tables, annual files and the original raw and split-only controls. A second deterministic replay matched. Added the owner comparison with source checks. All 15 focused tests and the type check passed. The offline board opened all five rows with no overflow or network requests at 320, 390, 768 and 1280 pixels. Public edition unchanged.
+
 ## December 15 at 1:36 p.m. New York · Dated options on futures
 
 - Wired [CFTC comparisons](web/docs/CFTC_OPTION_CHANGE.md) into panel v16 as a final fallback for options. This shares a positioning source and earns no extra vote. The weekly pair expires at the December 16 scheduled transition. New reports require observed delivery evidence.

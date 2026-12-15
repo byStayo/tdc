@@ -1,9 +1,14 @@
 # The Daily Consensus completion plan
 
+### December 15 at 1:44 p.m. New York
+
+- [x] Test the raw leveraged option change against the same group's futures-only sign and two simple controls. Independently reproduce all results and show them in the owner view.
+- [x] Keep every failed sign out of the vote. A favorable comparison on one subset cannot clear this test or provide fresh forward evidence.
+
 ### December 15 at 1:36 p.m. New York
 
 - [x] Reconcile all five futures options exposures to printed reports and use the dated change only in uncovered views. Respect the CFTC transition and enforce publication clocks.
-- [ ] Measure incremental evidence beyond the futures-only position. Preserve the independent validation and forward gates.
+- [x] Measure incremental evidence beyond the futures-only position. Preserve the independent validation and forward gates.
 
 ### December 15 at 1:28 p.m. New York
 

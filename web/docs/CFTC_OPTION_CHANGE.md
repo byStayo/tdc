@@ -27,3 +27,9 @@ For the market, count increases less decreases among the four equity contracts. 
 ## Independent replay
 
 From `web` run `python3 scripts/verify-cftc-options.py --edition 2026-12-15T12-53-18-971Z` with the original private captures. Omit the edition to verify the latest one. This reconstructs all 14 positioning fields and open interest for two sets of five contracts on two dates, checks source clocks, and rebuilds all five account groups independently. It does not edit or issue anything. The December 15 morning issue verifies the source inputs only. Its original panel remains unchanged.
+
+## Direct sign comparison
+
+[The diagnostic](OPTION_MOVE_TEST.md) was fixed in commit `2b63d4d` before checking the standalone rule against prices. It uses the same 195 release mornings as the earlier exposure study. It gives equal credit to a correct up or down call and reports abstentions separately. No ETF passed every comparison. Keep the observations outside the registered directional vote.
+
+From `web`, use `npm run consensus:research-option-move` to reproduce the sealed private comparison, then `python3 -B scripts/verify-option-move.py` to rebuild it independently. If reconstructing a missing comparison from the exact original inputs, use `-- --seal` once. The script checks the fixed output digest and cannot overwrite existing results. `npm run consensus:evaluate-directions -- --board` shows the checked aggregate in the owner's local progress view. A missing or altered result never supplies score data.
