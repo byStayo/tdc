@@ -5,13 +5,16 @@ import { ArrowRight, ChevronDown, RefreshCw } from "lucide-react";
 import { publicationNotice } from "@/lib/display-format";
 import { instrumentReport } from "@/lib/instrument-reports";
 import type { ResearchResponse } from "@/lib/contracts";
+import type { QuickRead } from "@/lib/quick-read";
+import { StoryHelp, Takeaways } from "./StoryGuide";
 import { ExternalLink, timestamp } from "./ui";
 
 type Clock = { id: string; name: string; url: string };
 
-export default function ResearchBriefPanel({ symbol, brief, busy, onGenerate, instrumentEdition, figure, clocks }: {
+export default function ResearchBriefPanel({ symbol, brief, overview, busy, onGenerate, instrumentEdition, figure, clocks }: {
   symbol: string;
   brief: ResearchResponse | null;
+  overview: QuickRead | null;
   busy: boolean;
   onGenerate: () => void;
   instrumentEdition: boolean;
@@ -29,7 +32,7 @@ export default function ResearchBriefPanel({ symbol, brief, busy, onGenerate, in
       : <button className="button button-secondary" onClick={onGenerate} disabled={busy}>Try again</button>}
   </section>;
 
-  return <article className="desk-story" aria-label={instrumentEdition
+  return <article className="desk-story" data-market={instrumentEdition ? symbol : undefined} aria-label={instrumentEdition
     ? `Published ${symbol} instrument research` : "Latest published market research"}>
     <div className={figure ? "desk-lead" : "desk-lead text-only"}>
       <div className="desk-copy">
@@ -37,10 +40,24 @@ export default function ResearchBriefPanel({ symbol, brief, busy, onGenerate, in
           <span>{instrumentEdition ? symbol + " · " + fund?.name : "Market brief"}</span>
           {brief.createdAt && <time dateTime={brief.createdAt}>Published {timestamp(brief.createdAt)}</time>}
         </div>
-        <h2>{research.headline}</h2>
-        <p>{research.summary}</p>
+        <fieldset className="reading-depth">
+          <legend className="sr-only">Report length</legend>
+          <label><input type="radio" name="depth" value="short" defaultChecked/>Quick read</label>
+          <label><input type="radio" name="depth" value="full"/>Full report</label>
+        </fieldset>
+        {overview && <div className="story-summary">
+          <h2>{overview.title} <em>{overview.emphasis}</em></h2>
+          <p>{overview.summary}</p>
+        </div>}
+        {/* A new issue already has an approved summary. Show it in both
+            modes until an edition-specific illustrated reading is ready. */}
+        <div className={overview ? "story-original" : "story-shared"}>
+          <h2>{research.headline}</h2>
+          <p>{research.summary}</p>
+        </div>
         {brief.status === "stale" && <p className="story-stale">{publicationNotice(brief.message || "Historical context only.")}</p>}
-        <div className="desk-story-actions">
+        {figure && <StoryHelp topic={instrumentEdition ? "futures" : "yields"}/>}
+        <div className="desk-story-actions story-original">
           <Link href={instrumentEdition ? "/?view=signals&scope="+symbol : "/?view=signals"}>
             See {instrumentEdition ? symbol : "market"} signals <ArrowRight size={16} aria-hidden="true" />
           </Link>
@@ -51,7 +68,8 @@ export default function ResearchBriefPanel({ symbol, brief, busy, onGenerate, in
       </div>
       {figure}
     </div>
-    <div className="desk-findings">
+    {overview && <Takeaways read={overview}/>}
+    <div className="desk-findings story-original">
       {([
         ["What supports it", research.bull],
         ["The other side", research.bear],

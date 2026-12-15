@@ -1,6 +1,8 @@
 "use client";
 
 import { Star } from "lucide-react";
+import { type closingMoves, periods, signedReturn } from "@/lib/market-moves";
+import { dateLabel } from "@/lib/date-format";
 import TradingViewWidget from "./TradingViewWidget";
 import { PanelHeader } from "./ui";
 import { INSTRUMENTS } from "@/lib/consensus/types";
@@ -8,6 +10,7 @@ import { CommunityLinks } from "./CommunityPanel";
 
 export default function PublicMarket({
   symbol,
+  close,
   theme,
   compact = false,
   storageReady,
@@ -15,6 +18,7 @@ export default function PublicMarket({
   onWatch,
 }: {
   symbol: string;
+  close?: ReturnType<typeof closingMoves>[number];
   theme: "dark" | "light";
   compact?: boolean;
   storageReady: boolean;
@@ -40,6 +44,18 @@ export default function PublicMarket({
             <span>{isWatched ? "Watching" : "Watch"}</span>
           </button>
         </PanelHeader>
+        {close?.symbol === symbol && <section className="chart-returns" aria-label="Published closing returns">
+          <div>
+            <h3>{close.name}</h3>
+            <a href={close.source}>Close · <time dateTime={close.session}>{dateLabel(close.session)}</time></a>
+          </div>
+          <dl>
+            {periods.map((day,index) => <div key={day}>
+              <dt>{day} {day === 1 ? "day" : "days"}</dt>
+              <dd data-move={Math.sign(close.values[index])}>{signedReturn(close.values[index])}</dd>
+            </div>)}
+          </dl>
+        </section>}
         <TradingViewWidget kind="chart" symbol={symbol} theme={theme} lazy={compact} />
         {fund && <CommunityLinks instrument={fund} review={false} />}
       </section>

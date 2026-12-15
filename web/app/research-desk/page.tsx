@@ -1,6 +1,8 @@
 import { notFound } from "next/navigation";
 import { getPublicWorkspace } from "@/lib/public-market";
 import { getPublishedBrief } from "@/lib/published-brief";
+import { quickRead } from "@/lib/quick-read";
+import { closingMoves } from "@/lib/market-moves";
 import { getPublishedInstrumentBrief } from "@/lib/published-instrument-reports";
 import { publishedSnapshot } from "@/lib/consensus/published-snapshot";
 import { deskSelection, deskUrl, treasuryContext } from "@/lib/desk";
@@ -13,6 +15,7 @@ import StructuredData from "@/components/StructuredData";
 import ResearchDesk from "@/components/ResearchDesk";
 import "./panels.css";
 import "./desk.css";
+import "./reading.css";
 
 type Props = { searchParams: Promise<Parameters<typeof deskSelection>[0]> };
 
@@ -62,6 +65,7 @@ export default async function Page({ searchParams }: Props) {
   const { archive, filings, positioning, macro } = workspace;
   const desk = {
     symbol,
+    close: view === "market" ? closingMoves(publishedSnapshot()).find(row => row.symbol === symbol) : undefined,
     fetchedAt: workspace.fetchedAt,
     quotes: rail || view === "watchlist" ? workspace.quotes.data : [],
     sources: rail ? workspace.sources : [],
@@ -90,7 +94,7 @@ export default async function Page({ searchParams }: Props) {
       publisher: { "@type": "Organization", name: "The Daily Consensus", url: siteUrl },
       citation: brief.sources?.map(source => source.url),
     }}/>}
-    <ResearchDesk clocks={clocks} view={view} workspace={desk} brief={brief}
+    <ResearchDesk clocks={clocks} view={view} workspace={desk} brief={brief} overview={quickRead(brief)}
       yields={view === "brief" ? treasuryContext(publishedSnapshot().signals) : []} />
   </>;
 }

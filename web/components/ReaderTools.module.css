@@ -22,7 +22,9 @@
 .result{border-top:1px solid var(--border-subtle);gap:6px}
 .result a{flex:1;padding:12px 4px;min-height:56px;justify-content:space-between;gap:10px;font-weight:650;color:var(--text);font-size:16px;line-height:1.4;overflow-wrap:anywhere;border-radius:8px}
 .result a:focus-visible{outline-offset:-2px}
-.result a svg{flex:none;color:var(--text-muted)}
+.result a>svg{flex:none;color:var(--text-muted)}
+.result a>span{flex:1;min-width:0}
+.result a>i{--mark-size:30px}
 .result small{display:block;font-size:13px;color:var(--text-muted);font-weight:480;margin-top:3px}
 .sheet button:hover,.result a:hover,.actions button:hover{background:var(--panel-hover)}
 .browse{display:flex;width:fit-content;align-items:center;min-height:44px;font-weight:640;color:var(--accent)}

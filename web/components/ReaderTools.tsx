@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "./PublicationLink";
+import MarketMark from "./MarketMark";
 import { usePathname } from "next/navigation";
 import { flushSync } from "react-dom";
 import { ArrowUpRight, Bookmark, Check, Link2, Search, X } from "lucide-react";
@@ -179,6 +180,7 @@ export function ReaderProvider({ articles, children }: { articles: ArticleLink[]
             : !found.length ? "Use the bookmark on an article or report to save it here." : temporary ? "Storage is unavailable. Saved for this visit." : "Saved on this device. Report links open the latest version."}</p>
           {found.map((item,i)=><div key={item.href} className={s.result}>
             <Link {...resultProps(i)} href={item.href} onClick={()=>dialog.current?.close()}>
+              {item.market && <MarketMark symbol={item.market}/>}
               <span>{item.title}<small>{item.note}</small></span>{searching&&<ArrowUpRight size={16} aria-hidden="true"/>}
             </Link>
             {!searching && <button aria-label={"Remove "+item.title+" from saved"} onClick={()=>remove(item.href,item.title)}><X size={17}/></button>}

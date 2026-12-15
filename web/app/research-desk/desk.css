@@ -252,7 +252,8 @@
 }
 .watchlist-suggestions strong{min-width:46px}
 .watchlist-suggestions span,.watchlist-undo{color:var(--text-muted)}
-.watchlist-undo button,.watchlist-suggestions svg{margin-left:auto;color:var(--accent);font-weight:700}
+.watchlist-undo button,.watchlist-suggestions button > svg{margin-left:auto;color:var(--accent);font-weight:700}
+.reader-watchlist .market-mark {--mark-size:28px;}
 .watchlist-undo button{min-height:44px;min-width:48px}
 .watchlist-suggestions button:hover{color:var(--accent);background:var(--panel-hover)}
 .contract-matches{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 var(--desk-gap);min-height:44px;font-size:14px;color:var(--text-secondary)}
@@ -357,7 +358,7 @@
   .desk-shell {
     --desk-gap:clamp(26px,3vw,44px);
     display:grid;
-    grid-template-columns:clamp(187px,16.8vw,214px) minmax(0,1fr);
+    grid-template-columns:clamp(190px,17.8vw,232px) minmax(0,1fr);
     grid-template-rows:auto 1fr;
     align-items:start;
     column-gap:var(--desk-gap);
@@ -368,7 +369,7 @@
     min-height:76px;border-bottom:1px solid var(--border-subtle);
   }
   .desk-mast h1 {margin-right:0;font-size:clamp(20px,1.7vw,23px);min-width:0;overflow-wrap:anywhere;}
-  .desk-shell .desk-menu,.desk-compact-name,.desk-next,.desk-back,.desk-story .story-byline {display:none;}
+  .desk-shell .desk-menu,.desk-compact-name,.desk-back,.desk-story .story-byline {display:none;}
   .desk-reading-name {display:block;}
   .desk-published {display:block;margin-right:auto;color:var(--text-muted);font-size:13px;}
   .desk-layout {

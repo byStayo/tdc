@@ -182,21 +182,21 @@ export default function RoadmapBoard({ data, monitor }: { data: Roadmap; monitor
         </div>
       </div>
     </div>
-    <p className={s.deck}>See which signals count toward the forecast, which are still being tested and how past calls turned out.</p>
+    <p className={s.deck}>See which groups of signals count toward a forecast, which are still being tested and how past forecasts turned out.</p>
     <nav className={s.jump} aria-label="On this roadmap">
       <a href="#compare" onClick={() => document.getElementById("compare")?.setAttribute("open", "")}>Compare ETFs</a>
       <a href="#families">Signal families</a><a href="#connections">Feed checks</a><a href="#validation">Model validation</a><a href="#outcomes">Outcomes</a>
     </nav>
     <section className={s.overview} aria-label="Progress for selected forecast">
       <div>
-        <div className={s.total} aria-live="polite"><strong>{view.voting}<span> / {view.families.length}</span></strong> families voting</div>
+        <div className={s.total} aria-live="polite"><strong>{view.voting}<span> / {view.families.length}</span></strong> groups voting</div>
         <div className={s.rail} aria-hidden="true">{states.flatMap(stage => view.families.filter(f => f.stage === stage).map(f =>
           <span className={s[stage]} title={f.label + " · " + labels[stage]} key={f.id}/>))}</div>
         <div className={s.legend}>{states.map(stage => <span key={stage}><i className={s[stage]} />{count(stage)} {labels[stage].toLowerCase()}</span>)}</div>
       </div>
-      <div className={s.summary}><h2>{view.abstain ? "Call withheld" : "Call issued"}</h2>
+      <div className={s.summary}><h2>{view.abstain ? "No forecast" : "Forecast issued"}</h2>
         <p>{inputs.filter(i => i.status === "available").length} of {inputs.length} inputs were current.
-          {" "}{count("context")} families had data without an eligible directional rule for this view.
+          {" "}{count("context")} {count("context") === 1 ? "group had" : "groups had"} data for context only.
           {changed.length > 0 && <> Since the previous issue, {new Intl.ListFormat("en-US").format(changed.map(f => f.label))} changed status.</>}</p>
         <details><summary>How this was decided</summary>
           <p>Each family gets one equal vote. A score of zero is a neutral vote. A missing score carries no vote.

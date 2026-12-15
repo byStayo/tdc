@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowDownRight, ArrowRight, ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import type { YieldSeries } from "@/lib/desk";
 import type { Envelope, Positioning } from "@/lib/contracts";
 import { instrumentReport } from "@/lib/instrument-reports";
@@ -35,6 +35,7 @@ export function TreasuryChart({ series }: { series: YieldSeries[] }) {
   const shown = preview !== null && points[preview] ? preview : index;
   const end = points[shown];
   const delta = shown>0 ? Math.round((end.value-points[shown-1].value)*100) : null;
+  const Direction = delta && delta < 0 ? ArrowDownRight : delta && delta > 0 ? ArrowUpRight : ArrowRight;
   const values = points.map(p => p.value);
   const min = Math.min(...values), max = Math.max(...values);
   const coordinates = values.map((v, i) => [
@@ -42,18 +43,23 @@ export function TreasuryChart({ series }: { series: YieldSeries[] }) {
     max === min ? 54 : 98 - ((v - min) / (max - min)) * 88,
   ].map(n => n.toFixed(2)));
   const line = "M" + coordinates.map(point => point.join(",")).join(" L");
-  return <figure className="desk-figure">
+  return <figure className="desk-figure rates-figure">
     <div className="figure-heading">
       <h3>US Treasury yields</h3>
-      <div role="group" aria-label="Treasury maturity">
+      <time dateTime={end.date}>{dateLabel(end.date)}</time>
+    </div>
+    <div className="yield-terms" role="group" aria-label="Treasury maturity">
         {series.map(s => <ReaderChoice key={s.years} aria-pressed={s.years === years}
-          aria-label={s.years + "Y · " + s.years + "-year yield"} onClick={() => { setPreview(null); setTerm(s.years); }}>{s.years}Y</ReaderChoice>)}
-      </div>
+          onClick={() => { setPreview(null); setTerm(s.years); }}>{s.years} years</ReaderChoice>)}
     </div>
     <div className="yield-value" aria-live={preview === null ? "polite" : "off"}>
       <span className="sr-only">{years}-year yield on {end.date}</span>
       <strong>{end.value.toFixed(2)}%</strong>
-      <span>{delta!==null?signed(delta)+" bp":"First reading"} <span>· {dateLabel(end.date)}</span></span>
+      {delta === null ? <span>First reading</span> : <span className="yield-change">
+        <Direction size={21} aria-hidden="true"/>
+        <span>{delta < 0 ? "Down" : delta > 0 ? "Up" : "Flat"} from {points[shown-1].value.toFixed(2)}%</span>
+        <span>{dateLabel(points[shown-1].date,true)} · {signed(delta)} bp</span>
+      </span>}
     </div>
     <div className="yield-chart">
       <div className="yield-scale" aria-hidden="true">
@@ -70,14 +76,16 @@ export function TreasuryChart({ series }: { series: YieldSeries[] }) {
     <svg className="yield-plot" viewBox="0 0 364 112" role="img"
       aria-label={`${years}-year yield. ${points.length} published observations from ${points[0].date} through ${points.at(-1)!.date}, ranging from ${min.toFixed(2)} to ${max.toFixed(2)} percent.`}>
       <defs><linearGradient id={fill} x2="0" y2="1">
-        <stop stopColor="currentColor" stopOpacity=".28" />
-        <stop offset="1" stopColor="currentColor" stopOpacity=".01" />
+        <stop stopColor="currentColor" stopOpacity=".48" />
+        <stop offset=".7" stopColor="var(--plot-mid)" stopOpacity=".28" />
+        <stop offset="1" stopColor="var(--plot-mid)" stopOpacity="0" />
       </linearGradient></defs>
       {[10,54,98].map(y => <path key={y} d={`M4 ${y}H356`} stroke="var(--border)" strokeDasharray="3 4" />)}
       <path d={line + " V112 H4 Z"} fill={`url(#${fill})`} />
-      <path d={line} stroke="currentColor" fill="none" strokeWidth="2.4" strokeLinejoin="round" />
+      <path d={line} stroke="currentColor" fill="none" strokeWidth="2.7" strokeLinejoin="round" strokeLinecap="round" />
       {(match>=0 || preview!==null)&&<path d={"M"+coordinates[shown][0]+" 0 V112"} stroke="currentColor" opacity=".55" strokeDasharray="3 3"/>}
-      <circle cx={coordinates[shown][0]} cy={coordinates[shown][1]} r="5" fill="currentColor" stroke="var(--panel)" strokeWidth="2"/>
+      <circle cx={coordinates[shown][0]} cy={coordinates[shown][1]} r="11" fill="currentColor" opacity=".22"/>
+      <circle cx={coordinates[shown][0]} cy={coordinates[shown][1]} r="5" fill="currentColor" stroke="var(--text)" strokeWidth="2"/>
     </svg>
     <ReaderInput type="range" min={0} max={points.length-1} step={1} value={index}
       aria-label="Inspect Treasury yield by date" aria-valuetext={dateLabel(points[index].date)+", "+points[index].value.toFixed(2)+" percent"}
@@ -91,7 +99,7 @@ export function TreasuryChart({ series }: { series: YieldSeries[] }) {
     <div className="yield-hint" role="group" aria-label="Explore yield dates">
       <ReaderChoice aria-label="Previous yield reading" disabled={!index} onClick={()=>move(index-1)}><ChevronLeft size={20}/></ReaderChoice>
       {date === null ? <span><span className="yield-touch">Drag or tap the chart</span><span className="yield-mouse">Hover to preview · Click to keep</span><span className="yield-keys">Use ← or → to change date</span></span> :
-        <button type="button" aria-label="Back to latest reading" onClick={()=>move(points.length-1)}>Back to latest</button>}
+        <button type="button" aria-label="Back to latest reading" onClick={()=>{setPreview(null);setDate(null)}}>Back to latest</button>}
       <button type="button" aria-label="Next yield reading" disabled={index===points.length-1} onClick={()=>move(index+1)}><ChevronRight size={20}/></button>
     </div>
     <div className="figure-source">
@@ -121,13 +129,16 @@ export function PositionFigure({ symbol, positions }: { symbol: string; position
   ] as const).map(([label, long, short]) => ({ label, net: long === null || short === null ? null : long - short }));
   const limit = Math.max(1, ...groups.map(group => Math.abs(group.net ?? 0)));
   return <figure className="desk-figure positions-figure">
-    <div className="figure-heading"><h3>Net futures positions</h3><time dateTime={row.reportDate}>{dateLabel(row.reportDate)}</time></div>
-    <p>{row.market} · Contracts</p>
+    <div className="figure-heading"><h3>Futures by group</h3><time dateTime={row.reportDate}>{dateLabel(row.reportDate)}</time></div>
+    <p>{row.market} · Net contracts</p>
+    <div className="position-key" aria-hidden="true"><span>← Sell (short)</span><span>Buy (long) →</span></div>
     {groups.map(({label, net}) => <div key={label} className="position-line">
-      <span>{label}</span><strong>{net === null ? "Unavailable" : signed(net)}</strong>
+      <span>{label}</span><strong data-side={net ? (net<0 ? "sell" : "buy") : undefined}>
+        {net === null ? "Unavailable" : net === 0 ? "Even" : Math.abs(net).toLocaleString("en-US")+(net < 0 ? " short" : " long")}
+      </strong>
       <div aria-hidden="true">{net !== null && <i data-negative={net < 0} style={{width: Math.abs(net) * 50 / limit + "%"}} />}</div>
     </div>)}
-    <p>Long minus short. Related futures positions are separate from ETF flows.</p>
+    <p>Buy (long) minus sell (short). These are futures contracts, separate from money moving in or out of {symbol}.</p>
     <a href="https://publicreporting.cftc.gov/Commitments-of-Traders/TFF-Futures-Only/gpe5-46if">CFTC futures report <ArrowUpRight size={15}/></a>
   </figure>;
 }

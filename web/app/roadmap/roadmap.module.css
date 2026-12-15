@@ -59,7 +59,7 @@
 .rail { display: flex; margin: 16px 0; gap: 5px; }
 .rail span { flex: 1; height: 18px; border-radius: 3px; }
 .voting { background: var(--positive); }
-.context { background: var(--warning); }
+.context { background: color-mix(in srgb,var(--iris) 72%,var(--panel)); }
 .missing { background: var(--muted-bar); }
 .legend { flex-wrap: wrap; gap: 6px 22px; }
 .legend, .status { font-size: 13px; color: var(--text-secondary); }

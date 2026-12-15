@@ -2,9 +2,12 @@
 
 import { useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
-import ReaderInput from "./ReaderInput";
+import ReaderInput, { ReaderSelect } from "./ReaderInput";
+import { lookupTicker } from "@/lib/reader-search";
 import ReaderChoice from "./ReaderChoice";
-import { ChevronRight, Search } from "lucide-react";
+import MarketMark from "./MarketMark";
+import { TraderGroups } from "./StoryGuide";
+import { ChevronDown, ChevronRight, Search } from "lucide-react";
 import type { Envelope, Filing, Positioning } from "@/lib/contracts";
 import { INSTRUMENT_REPORTS } from "@/lib/instrument-reports";
 import { contractsForSymbol, hasRelatedContract } from "@/lib/public-normalization";
@@ -22,12 +25,18 @@ import {
   StatusBadge,
 } from "./ui";
 
-function positioningCategories(item: Positioning) {
-  return [
+function positioningCategories(item: Positioning, firstColumn = "2") {
+  const categories = [
     { name: "Asset managers", long: item.assetManagerLong, short: item.assetManagerShort },
     { name: "Leveraged funds", long: item.leveragedLong, short: item.leveragedShort },
     { name: "Dealers / intermediaries", long: item.dealerLong, short: item.dealerShort },
   ].map(category => ({ ...category, net: category.long !== null && category.short !== null ? category.long - category.short : null }));
+  // On a phone, lead with the group that the reader was comparing.
+  // Column 5 is open interest, already shown above the group breakdown.
+  if (firstColumn === "3" || firstColumn === "4") {
+    categories.unshift(...categories.splice(Number(firstColumn)-2,1));
+  }
+  return categories;
 }
 
 function relatedSymbol(code: string) {
@@ -35,13 +44,42 @@ function relatedSymbol(code: string) {
   return fund?.symbol ?? (contractsForSymbol("IEF").includes(code) ? "IEF" : code);
 }
 
-function ContractComparison({rows, onSelect}: {rows: Positioning[]; onSelect: (symbol:string)=>void}) {
+function marketName(item: Positioning) {
+  const report = INSTRUMENT_REPORTS.find(fund=>fund.contractCode===item.contractCode);
+  if (report?.symbol==="TLT") return "Treasury bond";
+  if (contractsForSymbol("IEF").includes(item.contractCode)) return "10-year Treasury note";
+  return report?.name ?? item.market.split(" - ")[0];
+}
+
+// Keep unlike contracts on the same scale. A bar can extend from the
+// midpoint to an edge only if the net equals the market's open interest.
+function ContractBalance({ net, open }: {net:number|null; open:number|null}) {
+  const share = net == null || !open || Math.abs(net) > open ? null : net / open;
+  return <span className="contract-net" data-side={net ? net < 0 ? "sell" : "buy" : undefined}>
+    {net!==null && net>0 ? "+" : ""}{number(net,0)}
+    {share!==null && <i aria-hidden="true"><span style={{width:Math.abs(share)*50+"%"}}/></i>}
+  </span>;
+}
+
+function ContractComparison({rows, onSelect, group, setGroup}: {
+  rows: Positioning[]; onSelect: (symbol:string)=>void; group:string; setGroup:(value:string)=>void;
+}) {
   const oneDate = rows.every(item=>item.reportDate===rows[0].reportDate);
-  return <div className="contract-comparison">
+  return <div className="contract-comparison" data-column={group}>
+    <label className="contract-picker">Compare
+      <ReaderSelect value={group} onValue={setGroup}>
+        <option value="2">Asset managers</option>
+        <option value="3">Leveraged funds</option>
+        <option value="4">Dealers</option>
+        <option value="5">Open interest</option>
+      </ReaderSelect>
+    </label>
     <table>
       <caption>
-        <strong>Net contracts{oneDate && " · "+dateLabel(rows[0].reportDate)}</strong>
-        Long minus short. Select a market to see both counts.
+        <strong>Contracts{oneDate && " · "+dateLabel(rows[0].reportDate)}</strong>
+        <span className="contract-sell">← Sell (short)</span>
+        <span className="contract-buy">Buy (long) →</span>
+        <span className="contract-hint">Select a market to see both counts.</span>
       </caption>
       <thead><tr>
         <th scope="col">Futures market</th>
@@ -52,21 +90,24 @@ function ContractComparison({rows, onSelect}: {rows: Positioning[]; onSelect: (s
       </tr></thead>
       <tbody>{rows.map(item=>{
         const ticker = relatedSymbol(item.contractCode);
+        const fund = INSTRUMENT_REPORTS.find(report=>report.symbol===ticker);
         return <tr key={item.id}>
           <th scope="row"><ReaderChoice onClick={()=>onSelect(ticker)}>
-            <span>{item.market.split(" - ")[0]}<small>
+            {fund ? <MarketMark symbol={fund.symbol}/> : ticker==="IEF" ? <MarketMark symbol="IEF"/> : null}
+            <span>{marketName(item)}<small>
               {ticker === item.contractCode ? "Contract " + ticker : "Related ETF · " + ticker}
               {!oneDate && " · "+dateLabel(item.reportDate)}
             </small></span>
             <span className="sr-only">Show long and short positions</span>
             <ChevronRight size={15} aria-hidden="true"/>
           </ReaderChoice></th>
-          {positioningCategories(item).map(({net,name})=><td key={name}>{net!==null && net>0 ? "+" : ""}{number(net,0)}</td>)}
+          {positioningCategories(item).map(({net,name})=><td key={name}><ContractBalance net={net} open={item.openInterest}/></td>)}
           <td>{number(item.openInterest,0)}</td>
         </tr>;
       })}</tbody>
     </table>
-    <p>Contract sizes differ by market. Open interest counts all outstanding contracts. A dash means the figure is unavailable.</p>
+    <p>Each group’s net is its buy contracts minus its sell contracts. The bar shows that gap as a share of all open contracts in the market. Open interest is the total still open. Contract sizes vary. A dash means no data.</p>
+    <details className="story-help"><summary>Who are these groups? <ChevronDown size={15} aria-hidden="true"/></summary><TraderGroups/></details>
   </div>;
 }
 
@@ -81,18 +122,21 @@ export function PositioningPanel({
 }) {
   const specified = useSearchParams().has("symbol");
   const [query, setQuery] = useState(specified ? initialFilter : "");
+  const [group,setGroup] = useState("2");
   const field = useRef<HTMLInputElement>(null);
   function selectMarket(ticker: string) {
     setQuery(ticker);
-    field.current?.focus({preventScroll:true});
+    if (window.matchMedia("(pointer:fine)").matches) field.current?.focus({preventScroll:true});
+    else field.current?.blur();
     field.current?.scrollIntoView({block:"nearest"});
   }
   const needle = query.trim().replace(/^\$/, "").toLowerCase();
-  const ticker = needle.toUpperCase();
+  const ticker = lookupTicker(query);
   const rows = (positioning?.data ?? []).filter(item => {
     if (hasRelatedContract(ticker)) return contractsForSymbol(ticker).includes(item.contractCode);
     const fund = INSTRUMENT_REPORTS.find(report => report.contractCode === item.contractCode);
-    return [item.market, item.contractCode, fund?.symbol, fund?.name].join(" ").toLowerCase().includes(needle);
+    if (query.trim().startsWith("$") && needle) return false;
+    return [marketName(item),item.market,item.contractCode,fund?.symbol,fund?.name].join(" ").toLowerCase().includes(needle);
   });
   return (
     <section className="panel positioning-panel">
@@ -103,14 +147,14 @@ export function PositioningPanel({
         <StatusBadge status={positioning?.status} label={positioning?.status==="ok" ? "Published" : undefined} />
       </PanelHeader>
       <p className="panel-intro">
-        Compare reported futures positions by group. ETF searches show the related futures contract.
+        Compare the buy side (long) and sell side (short) for each group. Search by fund to find its related futures market.
       </p>
       <div className="panel-toolbar">
         <label className="field-search">
           <Search size={15} />
           <span className="sr-only">Filter futures markets</span>
           <ReaderInput
-            type="search" placeholder="ETF, market or contract code" inputRef={field}
+            type="search" placeholder="Fund, market or code" inputRef={field}
             enterKeyHint="done" autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete="off"
             onKeyDown={event=>{if(event.key==="Enter"&&!event.nativeEvent.isComposing) event.currentTarget.blur()}}
             value={query}
@@ -119,17 +163,18 @@ export function PositioningPanel({
         </label>
       </div>
       {needle && <div className="contract-matches" role="status">
-        {rows.length} {rows.length===1?"contract":"contracts"}
+        {rows.length} {rows.length===1?"market":"markets"}
         <ReaderChoice onClick={()=>selectMarket("")}>Show all</ReaderChoice>
       </div>}
-      {rows.length > 1 && <ContractComparison rows={rows} onSelect={selectMarket}/>}
+      {rows.length > 1 && <ContractComparison rows={rows} onSelect={selectMarket} group={group} setGroup={setGroup}/>}
       {rows.length ? (
         <div className="positioning-list">
           {rows.map((item) => (
             <article className="positioning-card" key={item.id}>
               <div className="positioning-heading">
                 <div>
-                  <h3>{item.market}</h3>
+                  <h3>{marketName(item)}</h3>
+                  <p className="exchange-name">{item.market}</p>
                   <p>
                     Report date · {dateLabel(item.reportDate)}
                     <span>Contract {item.contractCode}</span>
@@ -189,12 +234,12 @@ export function PositioningPanel({
                 </table>
               </div>
               <div className="positioning-mobile">
-                {positioningCategories(item).map(category => <div className="positioning-category" key={category.name}>
+                {positioningCategories(item,group).map(category => <div className="positioning-category" key={category.name}>
                   <h4>{category.name}</h4>
                   <dl>
-                    <div><dt>Long</dt><dd>{number(category.long, 0)}</dd></div>
-                    <div><dt>Short</dt><dd>{number(category.short, 0)}</dd></div>
-                    <div><dt>Net</dt><dd>{category.net !== null && category.net > 0 ? "+" : ""}{number(category.net, 0)}</dd></div>
+                    <div><dt>Buy (long)</dt><dd>{number(category.long, 0)}</dd></div>
+                    <div><dt>Sell (short)</dt><dd>{number(category.short, 0)}</dd></div>
+                    <div><dt>Net</dt><dd><ContractBalance net={category.net} open={item.openInterest}/></dd></div>
                   </dl>
                 </div>)}
               </div>

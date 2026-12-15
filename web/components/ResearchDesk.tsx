@@ -11,6 +11,9 @@ import { INSTRUMENT_REPORTS, instrumentReport } from "@/lib/instrument-reports";
 import { hasRelatedContract, isPublicSymbol as validSymbol } from "@/lib/public-normalization";
 import { lookupTicker, positioningUrl } from "@/lib/reader-search";
 import type { ResearchResponse, Workspace } from "@/lib/contracts";
+import type { QuickRead } from "@/lib/quick-read";
+import type { closingMoves } from "@/lib/market-moves";
+import MarketMark from "./MarketMark";
 import PublicationHeader from "./PublicationHeader";
 import ReaderInput from "./ReaderInput";
 import { ReadingActions } from "./ReaderTools";
@@ -31,6 +34,7 @@ const PublicNews = dynamic(() => import("./PublicEvidencePanels").then(m => m.Pu
 
 type DeskWorkspace = Pick<Workspace, "symbol" | "fetchedAt" | "archive" | "sources" | "filings" | "positioning" | "macro"> & {
   quotes: Workspace["quotes"]["data"];
+  close?: ReturnType<typeof closingMoves>[number];
 };
 
 const labels = {
@@ -40,10 +44,11 @@ const labels = {
 };
 const toolLabels = { ...labels, market: "Charts", positioning: "Futures positioning", news: "News" };
 
-export default function ResearchDesk({ view, workspace, brief, yields, clocks }: {
+export default function ResearchDesk({ view, workspace, brief, overview, yields, clocks }: {
   view: View;
   workspace: DeskWorkspace;
   brief: ResearchResponse | null;
+  overview: QuickRead | null;
   yields: YieldSeries[];
   clocks: { id: string; name: string; url: string }[];
 }) {
@@ -209,19 +214,19 @@ export default function ResearchDesk({ view, workspace, brief, yields, clocks }:
     {desktop && <strong className="desk-group">Research tools</strong>}
     {NAVIGATION.filter(item=>!desktop||!["brief","reports","archive"].includes(item.id)).map(item => {
       const href = toolLink(item.id);
-      const link = <Link prefetchOnIntent key={item.id} href={href}
+      const link = <Link prefetchOnIntent key={item.id} href={href} data-tool={item.id}
         aria-current={view === item.id && !(desktop && inFilings) ? "page" : undefined}
         onClick={() => { if (menu.current) menu.current.open = false; }}>
         <item.icon size={desktop ? 17 : 16} aria-hidden="true" />{(desktop ? toolLabels : labels)[item.id]}
       </Link>;
       if (!desktop || item.id !== "news") return link;
-      return [link, <Link key="filings" prefetchOnIntent href={href+"&panel=filings"}
+      return [link, <Link key="filings" prefetchOnIntent data-tool="filings" href={href+"&panel=filings"}
         aria-current={inFilings ? "page" : undefined}>
         <FileText size={17} aria-hidden="true" />SEC filings
       </Link>];
     })}
   </nav>;
-  const market = <PublicMarket key={symbol} symbol={symbol} theme={theme} compact={reading}
+  const market = <PublicMarket key={symbol} symbol={symbol} theme={theme} compact={reading} close={workspace.close}
     storageReady={storageReady} isWatched={watchlist.includes(symbol)} onWatch={() => toggleWatch(symbol)} />;
   const quickCharts = new Set([...INSTRUMENT_REPORTS.map(fund=>fund.symbol), ...watchlist.slice(0,6), symbol]);
   const tickerSearch = (view==="market" || view==="news") && <>
@@ -232,8 +237,8 @@ export default function ResearchDesk({ view, workspace, brief, yields, clocks }:
       {view==="news" && <input type="hidden" name="panel" value="headlines" />}
       <ReaderInput id="ticker-search" type="search" name="symbol" inputRef={searchRef} value={search}
         onValue={value => { setSearch(value); setSearchError(""); }}
-        placeholder={view==="news" ? "Find news by ticker" : "Find a chart by ticker"} autoComplete="off" autoCapitalize="characters" spellCheck={false} autoCorrect="off" enterKeyHint="search"
-        aria-describedby={searchError ? "search-error" : undefined} aria-invalid={!!searchError} maxLength={16} />
+        placeholder={view==="news" ? "Company, fund or ticker" : "Chart a fund, company or ticker"} autoComplete="off" autoCapitalize="characters" spellCheck={false} autoCorrect="off" enterKeyHint="search"
+        aria-describedby={searchError ? "search-error" : undefined} aria-invalid={!!searchError} maxLength={48} />
       <button type="submit" className="search-submit" aria-label="Load ticker"><ArrowRight size={17}/></button>
     </form>
     {view==="news" && searchError && <p className="desk-error" id="search-error" role="alert">{searchError}</p>}
@@ -275,12 +280,13 @@ export default function ResearchDesk({ view, workspace, brief, yields, clocks }:
         <strong className="desk-identity">Research Desk</strong>
         <nav className="report-switch" aria-label="Published research">
           <Link prefetchOnIntent href="/research-desk" aria-current={view === "brief" ? "page" : undefined}>
-            <BookOpen className="desk-brief-icon" size={17} aria-hidden="true"/>Market<span className="desk-long-label"> brief</span>
+            <BookOpen className="desk-brief-icon" size={17} aria-hidden="true"/><span className="desk-long-label">Market brief</span>
           </Link>
           <strong className="desk-group">ETF reports</strong>
-          {INSTRUMENT_REPORTS.map(fund => <Link prefetchOnIntent key={fund.symbol}
+          {INSTRUMENT_REPORTS.map(fund => <Link prefetchOnIntent key={fund.symbol} data-market={fund.symbol}
             href={deskUrl("reports", fund.symbol)} aria-current={view === "reports" && fund.symbol === symbol ? "page" : undefined}
-            title={fund.name+" · "+fund.symbol+" report"}><b>{fund.symbol}</b><span>{fund.name}</span></Link>)}
+            title={fund.name+" · "+fund.symbol+" report"}>
+            <MarketMark symbol={fund.symbol}/><b>{fund.symbol}</b><span>{fund.name}</span></Link>)}
         </nav>
         {navigation(true)}
       </div>
@@ -290,7 +296,7 @@ export default function ResearchDesk({ view, workspace, brief, yields, clocks }:
         {!report && view === "market" && <div className="notice ticker-coverage-notice" role="status">
           <p>No published report for <strong>{symbol}</strong>. The chart below depends on TradingView coverage. <Link href="/research-desk">Read the market brief</Link>.</p>
         </div>}
-        {reading && <ResearchBriefPanel symbol={symbol} clocks={clocks} brief={brief} busy={pending}
+        {reading && <ResearchBriefPanel key={brief?.createdAt+"-"+(brief?.symbol ?? "market")} symbol={symbol} clocks={clocks} brief={brief} overview={overview} busy={pending}
           onGenerate={refresh} instrumentEdition={view === "reports"}
           figure={view === "brief" && yields.length ? <TreasuryChart series={yields} />
             : view === "reports" && report && workspace.positioning?.data.some(row => row.contractCode === report.contractCode)
@@ -304,10 +310,13 @@ export default function ResearchDesk({ view, workspace, brief, yields, clocks }:
           ← {report&&view==="market"?"Read the "+symbol+" report":"Market brief"}
         </Link>}
         {view==="market" && <nav className="desk-chart-links" aria-label="Switch chart">
-          {Array.from(quickCharts,ticker=><Link key={ticker} prefetchOnIntent href={deskUrl("market",ticker)}
+          {Array.from(quickCharts,ticker=>{
+            const fund=instrumentReport(ticker);
+            return <Link key={ticker} prefetchOnIntent data-market={ticker} href={deskUrl("market",ticker)}
             aria-label={ticker+" chart"} aria-current={ticker===symbol ? "page" : undefined}>
+            {fund && <MarketMark symbol={fund.symbol}/>}
             {watchlist.includes(ticker) && <Star size={13} fill="currentColor" aria-hidden="true"/>}{ticker}
-          </Link>)}
+          </Link>})}
           <Link href={deskUrl("watchlist",symbol)}>Watchlist <ArrowRight size={14} aria-hidden="true"/></Link>
         </nav>}
         {view!=="reports" && <div className={view === "watchlist" || reading ? "desk-columns desk-wide" : "desk-columns"}>

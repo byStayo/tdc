@@ -49,6 +49,27 @@ try {
   assert.equal(await reports.locator("a[aria-current]").textContent(),"Market brief");
   const reportRows=()=>reports.locator("a").evaluateAll(items=>new Set(items.map(item=>item.getBoundingClientRect().top)).size);
   assert.equal(await reportRows(),6);
+  const quick=page.getByRole("radio",{name:"Quick read",exact:true});
+  const fullReport=page.getByRole("radio",{name:"Full report",exact:true});
+  if (await page.locator(".desk-story").count()) {
+    const illustrated=await page.locator(".story-summary").count()>0;
+    const headline=illustrated ? ".story-original h2" : ".story-shared h2";
+    assert.ok(await quick.isChecked());
+    const top=await quick.evaluate(e=>e.getBoundingClientRect().top+scrollY);
+    const quickText=await page.locator(".desk-copy h2:visible").innerText();
+    await quick.focus();
+    await quick.press("ArrowRight");
+    assert.ok(await fullReport.isChecked());
+    assert.ok(Math.abs(await quick.evaluate(e=>e.getBoundingClientRect().top+scrollY)-top)<2);
+    assert.equal(await page.locator(".story-summary").isVisible(),false);
+    await visible(headline);
+    await visible(".story-original .desk-source");
+    await fullReport.press("ArrowLeft");
+    if(illustrated) await visible(".story-takeaways h3");
+    assert.equal(await page.locator(".desk-copy h2:visible").innerText(),quickText);
+    assert.equal(await page.locator(".desk-findings.story-original").isVisible(),false);
+    assert.ok(await quick.isChecked());
+  }
 
   const range=page.getByRole("slider",{name:"Inspect Treasury yield by date"});
   const rect=await range.boundingBox();
@@ -79,7 +100,7 @@ try {
   assert.equal(Number(await range.inputValue()),chosen+1);
   await range.press("Escape");
   assert.equal(await amount.innerText(),latest);
-  await page.getByRole("button",{name:/^30Y /}).click();
+  await page.getByRole("group",{name:"Treasury maturity"}).getByRole("button",{name:"30 years",exact:true}).click();
   await page.locator(".figure-source summary").click();
   const rows=page.locator(".figure-source tbody tr");
   assert.equal(await rows.count(), Number(await range.getAttribute("max"))+1);
@@ -209,6 +230,11 @@ try {
   await charts.getByRole("link",{name:"QQQ chart"}).click();
   await urlIs(desk+"?section=market&symbol=QQQ");
   await page.getByRole("heading",{name:/QQQ · Market view/}).waitFor();
+  const closing=page.getByRole("region",{name:"Published closing returns"});
+  if (await closing.count()) {
+    assert.equal(await closing.locator("dd").count(),3);
+    assert.match(await closing.innerText(),/Nasdaq-100/);
+  }
   await tools.getByText("Watchlist").click();
   await page.locator(".watchlist-symbol-button").filter({hasText:"QQQ"}).click();
   await urlIs(desk+"?report=QQQ");
@@ -241,6 +267,31 @@ try {
   assert.equal(await button("Headlines").getAttribute("aria-pressed"),"true");
   assert.equal(await page.locator("main article").count(),1);
   console.log("Passed sticky chapter navigation, unobscured target, and return with the archive search intact.");
+
+  await openPage("/");
+  const example=page.getByRole("switch",{name:"$100 example",exact:true});
+  if (await example.count()) {
+    for(const period of ["1 day","5 days","20 days"]) {
+      const days=page.getByRole("group",{name:"Trading days"}).getByRole("button",{name:period,exact:true});
+      await days.click();
+      await page.getByRole("button",{name:period,exact:true,pressed:true}).waitFor();
+      const returns=page.locator('[id^="fund-return-"]');
+      const values=await returns.allTextContents();
+      await example.press("Space");
+      await page.locator('[role="switch"][aria-checked="true"]').waitFor();
+      const amounts=await returns.allTextContents();
+      assert.equal(amounts.length,values.length);
+      for(let i=0;i<amounts.length;i++){
+        if (values[i]==="No data") {assert.equal(amounts[i],"No data");continue;}
+        const change=parseFloat(values[i].replace("−","-"));
+        assert.ok(amounts[i].includes("$"+(100+change).toFixed(2)),values[i]+" → "+amounts[i]);
+      }
+      await example.press("Space");
+      await page.locator('[role="switch"][aria-checked="false"]').waitFor();
+      assert.deepEqual(await returns.allTextContents(),values);
+    }
+    console.log("Passed dollar examples and exact return restoration for all funds and periods.");
+  }
 
   await openPage("/?view=history");
   const jumps=page.getByRole("navigation",{name:"In History"});

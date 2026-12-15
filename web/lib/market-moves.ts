@@ -21,6 +21,9 @@ export function closingMoves(snapshot: Pick<Snapshot, "signals" | "regularCompar
 }
 
 export const signedReturn = (n: number) => (n < 0 ? "−" : n > 0 ? "+" : "") + Math.abs(n).toFixed(1) + "%";
+// A $100 starting amount changes by exactly one dollar per percentage point.
+// Use the same rounded return readers see on the chart.
+export const hundredDollars = (n: number) => "$" + (100 + Number(n.toFixed(1))).toFixed(2);
 export const periods = [1,5,20] as const;
 export function moveCaption(rows:ReturnType<typeof closingMoves>, selected:string, period:0|1|2) {
   const fund = rows.find(r=>r.symbol===selected);
@@ -35,19 +38,21 @@ export function moveCaption(rows:ReturnType<typeof closingMoves>, selected:strin
   const unchanged = count - gain - loss;
   const periodText = period===0?"the last trading day":"the last "+periods[period]+" trading days";
   const words=["No", "One", "Two", "Three", "Four", "Five"];
-  const balance=[gain && words[gain]+" rose", loss && words[loss]+" fell", unchanged && words[unchanged]+" finished flat"].filter(Boolean);
-  const breadth = count===1?"One fund had a verified return.":"Of the "+count+" funds, "+new Intl.ListFormat("en-US").format((balance as string[]).map(part=>part.toLowerCase()))+".";
+  const balance = [[gain,"rose"],[loss,"fell"],[unchanged,"finished flat"]] as const;
+  const breadth = new Intl.ListFormat("en-US").format(balance.filter(([n])=>n>0).map(([n,verb],i)=>{
+    const subject = i>0 ? "" : n===1 ? " fund" : " funds";
+    return words[n].toLowerCase()+subject+" "+verb;
+  }));
   const number = Math.abs(n).toFixed(1)+"%";
-  const title = tied ? "Funds at the close" : n===0 ? first.symbol+" finished flat" :
-    first.symbol+(n>0?" rose ":" fell ")+number;
+  const action = n===0 ? "finished flat" : (n>0?"rose ":"fell ")+number;
+  const title = tied ? "Funds at the close" : first.symbol+" "+action;
+  const fundName = (row: typeof first) => row.symbol === "TLT" ? "Long-term Treasury fund" : row.name+" fund";
   const other = sorted.at(-1)!;
   const comparison = loss>0 && gain>0 && other.values[period]!==sorted.at(-2)?.values[period]
-    ? " "+other.symbol+" fell the most, down "+Math.abs(other.values[period]).toFixed(1)+"%." : "";
-  const periodLabel = period===0?"the last session":periods[period]+" trading days";
-  const description = fund ? fund.name+" · "+periodText+". "+breadth :
-    tied ? "The highest return was shared over "+periodLabel+". "+breadth :
-    gain===0 ? "No fund gained over "+periodLabel+". "+breadth :
-    count===1 ? "The only reported move over "+periodLabel+"." :
-    words[gain]+" of "+words[count].toLowerCase()+" ETFs gained over "+periodLabel+"."+comparison;
-  return {title,description};
+    ? " The "+(other.symbol === "TLT" ? "long-term Treasury fund" : fundName(other))+" fell the most, down "+Math.abs(other.values[period]).toFixed(1)+"%." : "";
+  const description = count===1 ? "Only one fund had a verified return over "+periodText+"." :
+    fund || tied || gain===0 ? "Over "+periodText+", "+breadth+"." :
+    words[gain]+" of "+words[count].toLowerCase()+" funds rose over "+periodText+"."+comparison;
+  const focus = tied ? null : { symbol:first.symbol, name:fundName(first), action, change:n };
+  return {title,description,focus};
 }

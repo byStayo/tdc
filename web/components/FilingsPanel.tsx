@@ -124,7 +124,7 @@ export function FilingsPanel({
         <div className="filings-list">
           {shown.map((filing) => (
             <article className="filing-item" key={filing.id}>
-              <span className="filing-form">
+              <span className="filing-form" data-form={filing.form}>
                 <FileText size={15} />
                 <span className="filing-form-label">Form</span>
                 {filing.form}
