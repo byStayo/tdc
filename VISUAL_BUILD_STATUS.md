@@ -1,5 +1,13 @@
 # Visual Daily Consensus — active build
 
+## December 14, 10:00 p.m. New York
+
+The [Research Desk](https://thedailyconsensus.com/research-desk) now pairs the market brief and five ETF reports with a visual Quick read. Full report keeps the original text and sources. Each illustrated summary in `web/lib/quick-read.ts` is tied to the exact publication and sources. A new issue or correction shows its own published summary until a matching reading is prepared.
+
+[Today](https://thedailyconsensus.com/) loads evidence by section. Shared work uses immutable release data only. Community status and source age keep their own clocks. The original eight issues load their recorded engines after the archive integrity check. All 1,206 comparisons across 67 editions, six scopes and three horizons matched. The first edition now explains the missing ETF flow data and offers a return to the latest issue.
+
+Live interface `b1c3f6701144a520dd0981df0b86a9ea0be575c8`, deployment `dpl_DCqepCGWa8hSKw3Rb6jLxLvp5SSa`. Both hosts served the same [published edition](https://thedailyconsensus.com/consensus/2026-12-14T13-27-52-107Z.json). The release verified 218 signals, 615 outcomes, six reports and 18 market views. Checks passed for 67 canonical URLs, 41 permanent redirects, 68 distinct social images and 103 article image files. Phone layouts were tested in browsers. No physical iPhone was used.
+
 ## December 14, 7:54 p.m. New York · Desktop reading and navigation
 
 The [Research Desk](https://thedailyconsensus.com/research-desk) opens on the market brief. At desktop widths the sidebar pairs the five markets with their ETF tickers, separates the tools and links directly to SEC filings. **Wide view** moves these links above the brief or report. **Show sidebar** puts them back. Switching layouts keeps the selected Treasury reading, and the wide layout carries across fund switches in the same visit. The phone layout keeps its existing report tabs and Tools menu.
