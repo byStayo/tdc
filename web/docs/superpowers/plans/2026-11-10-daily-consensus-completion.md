@@ -1,5 +1,10 @@
 # The Daily Consensus completion plan
 
+### December 15 at 1:19 p.m. New York
+
+- [x] Compare the original and subject-specific self-tag readers on the same authors in a complete five-stream visit. Leave the pre-open sample and expiry intact. Integrate the check into the existing private digest.
+- [ ] Independent annotations are still needed. Self-tags and estimated sentiment remain ineligible for the production vote. Do not count an insufficient common sample as a successful test.
+
 ### December 15 at 1:05 p.m. New York
 
 - [x] Verify daily ETFIQ trend files and fund pages for all five funds, replay every prior-session classification and include the results in preparation, review and the private board.

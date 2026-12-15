@@ -4,7 +4,7 @@ import { AUTHOR_CHECK } from "./private-author-language.ts";
 import { comparisonSize } from "./stocktwits-discussion.ts";
 
 type Side = "upward" | "downward";
-type Original = { author: number; id: number; at: number; text: string; tag: Side | null };
+export type Original = { author: number; id: number; at: number; text: string; tag: Side | null };
 type Group = { paired: number; matched: number };
 type Result = {
   selected: number;
@@ -19,14 +19,19 @@ const seal = (symbol: string, cutoff: string, result: Result) =>
 // All other comparisons keep the latest eligible author regardless of tag.
 // This sample selects by presence first. The classifier receives no identity,
 // ordering metadata or reference tag. An abstention consumes its one slot.
-export function taggedCheck<T extends Original>(symbol: string, cutoff: string, originals: readonly T[],
-  owner: ReadonlyMap<string,number>, predict: (body: Omit<T, "author" | "at" | "id" | "tag">) => LanguageCue) {
+export function latestTagged<T extends Original>(originals: readonly T[], owner: ReadonlyMap<string,number>) {
   const selected = new Map<number,T>();
   for (const row of originals) {
     if (row.tag === null || owner.get(row.text) !== row.author) continue;
     const last = selected.get(row.author);
     if (!last || row.at > last.at || (row.at === last.at && row.id > last.id)) selected.set(row.author,row);
   }
+  return selected;
+}
+
+export function taggedCheck<T extends Original>(symbol: string, cutoff: string, originals: readonly T[],
+  owner: ReadonlyMap<string,number>, predict: (body: Omit<T, "author" | "at" | "id" | "tag">) => LanguageCue) {
+  const selected=latestTagged(originals,owner);
   const upward = {paired:0, matched:0}, downward = {paired:0, matched:0};
   for (const {author: _author, at: _at, id: _id, tag, ...body} of selected.values()) {
     const estimate = predict(body);

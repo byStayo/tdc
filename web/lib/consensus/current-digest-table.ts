@@ -53,6 +53,18 @@ export function currentDigestTable(d: Digest, now: string) {
         "Bullish and bearish show agreement with self-tags when both sides have",
         "ten scored authors. A dash means insufficient data. No price outcomes.");
     }
+    if(fixed.contextFunds&&fixed.taggedFunds){
+      const old=fixed.taggedFunds;
+      result.push("", "Stocktwits   ·   Does identifying the subject help?",
+        table(["Fund","Original","Context","Same people","Original hits","Context hits","Majority"],
+          fixed.contextFunds.map(({fund,result},i)=>{
+            const both=result?.common;
+            return [fund,String(old[i].result?.agreement?.paired??"—"),String(result?.context.paired??"—"),
+              String(both?.paired??"—"),String(both?.original??"—"),String(both?.matched??"—"),String(both?.majority??"—")];
+          })),
+        "The first two counts show how many authors each method scored.",
+        "Hits and majority compare self-tags on the shared authors only.");
+    }
   }
   const x = d.sentisenseX;
   const accounts = d.accounts;

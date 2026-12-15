@@ -1,3 +1,9 @@
+## December 15 at 1:19 p.m. New York · Compare fund wording on a common sample
+
+- The [tag comparison](web/docs/FUND_CONTEXT.md) identifies the subject of a financial statement. Separate the bond ETF from long yields and exclude derivative, reported and conditional views. The original method and the alternative use the same eligible authors and the same complete API visit. The private digest shows the two sample sizes and tag matches on the overlap, alongside the most frequent tag. Never infer a price prediction from the comparison.
+- Completed a separate live visit for all five streams. Verified the earlier pre-open receipt was byte-identical afterward. The new comparison did not establish an improvement. Keep both methods diagnostic and current-only. No posts, author records, scores or labels entered the repository. No extra call in the morning run.
+- 58 focused tests, the scoped type check and 45 registrations passed. Rechecked the three relevant tests and types after restricting the manual comparison to the local vocabulary. No new edition, deployment, trial or vote.
+
 ## December 15 at 1:05 p.m. New York · Daily technical readings for five funds
 
 - Wired [ETFIQ technicals](web/docs/ETFIQ_TECHNICALS.md) into daily preparation, draft creation and source verification. Verified the December 14 close for each ETF against all ten fund resources. Checked all six resulting observations in a read-only publisher replay. Across the 18 views all 270 family scores and weights were unchanged. The capture followed the morning issue and cannot be added to it.

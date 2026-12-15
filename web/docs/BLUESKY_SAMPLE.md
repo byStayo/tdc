@@ -40,6 +40,12 @@ The existing weekday collector and `npm run editorial:feeds -- --free-only` now 
 
 Both commands share a 65-minute wait between starts. The 210-second visit allows at most 100 requests across all funds. Any unfinished stream prevents the new comparison. Only a complete visit can replace the private sample, which expires 24 hours after cutoff. No author IDs or text are written. Discussion, self-tags and language comparisons each have their own minimum of ten people. A missing result must stay missing. `npm run consensus:stocktwits-sample` checks the current file without making a request. The [owner board](../.consensus/private-research/study-progress.html#discussion-sample) displays its age and coverage. Author tags cannot stand in for independent interpretation labels.
 
+### Which words refer to the ETF?
+
+The private [subject comparison](FUND_CONTEXT.md) uses the same latest tagged author selection for each fund. The digest’s **Does identifying the subject help?** table shows the original and revised sample sizes. It then gives matches against self-tags for the common sample alongside the most frequent self-tag. An insufficient sample remains blank. A table generated before the comparison was introduced remains readable with its original expiry.
+
+For an optional one-time online comparison after the shared allowance resets, run `npm run --silent consensus:stocktwits-sample -- --context`. This uses the existing local financial vocabulary, spends the same single visit as the normal collector and discards both the texts and the results when it finishes. It cannot replace the morning input or extend its expiry. Use the normal digest to inspect an already saved morning comparison offline. The [developer API](https://github.com/stocktwits/stocktwits-mcp) and [terms](https://stocktwits.com/about/legal/terms/) apply. No posts, authors, individual labels, private counts or trading directions enter Git.
+
 ### Private position and target comparison
 
 The next complete fixed sample also runs `stocktwits-language-comparison-v1`. Inspect it without network traffic using `npm run consensus:stocktwits-sample`. The reference is an author's own tag. A match is neither an independent annotation nor evidence of a correct market forecast.

@@ -1249,3 +1249,46 @@ test("aggregate comparisons admit exactly the possible agreements for ten paired
     }
   }
 });
+
+nodeTest("a complete fixed visit compares ETF context without changing earlier tags or exposing words",async t=>{
+  const at="2026-12-15T18:17:00.000Z";
+  t.mock.timers.enable({apis:["Date"],now:Date.parse(at)+5_000});
+  const root=await mkdtemp(join(tmpdir(),"tdc-fund-context-"));
+  t.after(()=>rm(root,{recursive:true,force:true}));
+  const file=join(root,".editorial","stocktwits-sample.json");
+  const visit=await collectStocktwitsSample(at,async url=>{
+    const page=fixture(url,22);
+    const index=funds.findIndex(([fund])=>fund===page.symbol.symbol);
+    for(const [i,msg] of page.messages.entries()){
+      msg.id+=index*1000;
+      msg.user.id+=index*1000;
+      msg.created_at=new Date(Date.parse(at)-i*1000).toISOString().replace(".000Z","Z");
+      msg.body="$"+page.symbol.symbol+" at 100, my target is "+(i%2?95-i:102+i);
+    }
+    page.cursor.max=page.messages.at(-1)!.id;
+    return response(page);
+  },new Map());
+  assert.equal(visit.status,"ok");
+  const saved=fixedDelivery(visit);
+  assert.doesNotMatch(JSON.stringify(saved),/my target|private-name|94002/);
+  for (const r of visit.readings)assert.equal(r.fundContext?.result?.common?.paired,22);
+  assert.equal(currentFixedSample(visit,at)?.contextFunds,undefined);
+  const now=new Date().toISOString();
+  assert.equal(currentFixedSample(saved,now)?.contextFunds?.length,5);
+  assert.equal(currentFixedSample(saved,visit.expiresAt),null);
+  const damaged=structuredClone(visit);
+  damaged.readings[2].fundContext=damaged.readings[1].fundContext;
+  assert.equal(currentFixedSample(damaged,now),null);
+  delete damaged.readings[2].fundContext;
+  assert.equal(currentFixedSample(damaged,now),null);
+  await durableJSON(file,saved);
+  const table=currentDigestTable(await currentDigest(root,now),now);
+  assert.match(table,/Original hits\s+Context hits/);
+  assert.doesNotMatch(table,/my target|private-name|94002/);
+  const bytes=await readFile(file);
+  let calls=0;
+  const result=await privateStocktwitsSample(root,async()=>{calls++;throw Error("unexpected traffic")},"context");
+  assert.equal(result.status,"vocabulary_unavailable");
+  assert.equal(calls,0);
+  assert.deepEqual(await readFile(file),bytes);
+});

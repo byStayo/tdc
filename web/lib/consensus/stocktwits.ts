@@ -5,7 +5,7 @@ import { durableJSON } from "../publication-storage.ts";
 import { marketInstruments, MINIMUM_PARTICIPANTS, X_STANCE_METHOD, xStanceAnalysis,
   type CueCounts, type LanguageCue, type XAbstentionReason } from "./bluesky.ts";
 import { CLAIM_METHOD, directFundClaim } from "./direct-fund-claims.ts";
-import { financialLexicon, type Polarity } from "./financial-lexicon.ts";
+import { cachedFinancialLexicon, financialLexicon, type Polarity } from "./financial-lexicon.ts";
 import { financeLanguage, financeComparison, EARLIER_TAG_METHOD, type EarlierTagResult } from "./fund-finance-language.ts";
 import { AFFECT_METHOD, fundAffect } from "./fund-affect.ts";
 import { fundTone, FUND_TONE_METHOD, toneCheck } from "./fund-tone.ts";
@@ -17,7 +17,8 @@ import { AUTHOR_CHECK, authorLanguageCheck, languageViews, type LanguageTrial } 
 import { authorTagCheck } from "./author-tag-check.ts";
 import { taggedCheck, taggedStart } from "./stocktwits-tagged.ts";
 import { fundLanguageCheck } from "./stocktwits-views.ts";
-import { fixedDelivery } from "./stocktwits-reader.ts";
+import { currentFixedSample, fixedDelivery } from "./stocktwits-reader.ts";
+import {contextCheck,contextStart,contextTag} from "./fund-context.ts";
 import { readResearchReceipt } from "./research-price-capture.ts";
 
 // The provider's public MCP uses /streams/symbol/{symbol}.json with
@@ -297,6 +298,11 @@ function summarize(frame:Frame, compare?: {cutoff:string; dictionary:Polarity}) 
   const taggedSample = complete && compare && compare.cutoff >= taggedStart
     ? taggedCheck(frame.symbol, compare.cutoff, frame.observations, byText,
         body => score(body,compare.dictionary).sentiment) : null;
+  const fundContext = complete && compare && compare.cutoff >= contextStart
+    ? contextCheck(frame.symbol,compare.cutoff,frame.observations,byText,body=>{
+        const {direct,words,sentiment}=score(body,compare.dictionary);
+        return {original:sentiment,context:contextTag(frame.symbol,body.text,{direct,words,tone:body.tone})};
+      }) : null;
   const people=new Set<number>();
   const tone=toneCheck();
   const predicted=counts(), cross={upward:counts(),downward:counts()};
@@ -344,6 +350,7 @@ function summarize(frame:Frame, compare?: {cutoff:string; dictionary:Polarity}) 
   return { instrument:frame.symbol,state,complete,pages:frame.pages,received:frame.received,...diagnostic(frame),
     ...(perFund && complete ? { fundCheck:perFund.finish() } : {}),
     ...(taggedSample ? { taggedSample } : {}),
+    ...(fundContext ? { fundContext } : {}),
     withinWindow:usable ? frame.inside : null,originals:usable ? frame.observations.length : null,
     copied:usable ? duplicates : null,participants:usable ? people.size : null,
     text:people.size>=MINIMUM_PARTICIPANTS ? predicted : null,
@@ -547,7 +554,7 @@ export async function collectStocktwitsVisit(cutoff:string,fetcher:typeof fetch=
 
 // Call only with the following-digest lock held. A crashed or aborted visit
 // also consumes the allowance. Both scopes share one cooldown and request cap.
-async function visit<T>(folder:string,cutoff:string,collect:(dictionary:Polarity|null)=>Promise<T>) {
+async function visit<T>(folder:string,cutoff:string,collect:(dictionary:Polarity|null)=>Promise<T>,cachedOnly=false) {
   const end=Date.parse(cutoff), now=Date.now();
   if (!Number.isFinite(end) || end>now || now-end>300_000) return {status:"outside_current_window"} as const;
   const file=join(folder,"stocktwits-attempt.json");
@@ -556,7 +563,7 @@ async function visit<T>(folder:string,cutoff:string,collect:(dictionary:Polarity
     if (last && (!Number.isSafeInteger(last.at) || last.at<=0 || now-last.at<65*60_000))
       return {status:"cooldown"} as const;
     await durableJSON(file,{at:now});
-    const dictionary=await financialLexicon(folder).catch(()=>null);
+    const dictionary=await (cachedOnly?cachedFinancialLexicon(folder):financialLexicon(folder)).catch(()=>null);
     return await collect(dictionary);
   } catch { return {status:"unavailable"} as const; }
 }
@@ -576,19 +583,28 @@ export function privateStocktwits(folder:string,cutoff:string) {
   });
 }
 
-export async function privateStocktwitsSample(root:string,fetcher:typeof fetch=fetch) {
+export async function privateStocktwitsSample(root:string,fetcher:typeof fetch=fetch,mode:"save"|"context"="save") {
   const release=await acquirePublicationLock(root,"stocktwits-sample","following-digest.lock");
   let failure:{error:unknown}|undefined;
   try {
     const folder=join(root,".editorial");
     const cutoff=new Date(Date.now()-15_000).toISOString();
     return await visit(folder,cutoff,async dictionary=>{
+      if(mode==="context"&&!dictionary)return {status:"vocabulary_unavailable"} as const;
       const sample=await collectStocktwitsSample(cutoff,fetcher,dictionary);
       if (sample.status==="incomplete")return sample;
+      if(mode==="context"){
+        // A manual comparison must leave the pre-open sample and its original expiry intact.
+        const checked=currentFixedSample(fixedDelivery(sample),new Date().toISOString());
+        if(!checked?.contextFunds||!checked.taggedFunds)return {status:"context_unavailable"} as const;
+        return {status:"ok",privateOnly:true,cutoff:sample.cutoff,expiresAt:sample.expiresAt,attempts:sample.attempts,
+          comparison:checked.contextFunds.map(({fund,result},i)=>({fund,selected:checked.taggedFunds![i].result?.selected??null,
+            original:checked.taggedFunds![i].result?.agreement?.paired??null,...result}))} as const;
+      }
       await durableJSON(join(folder,"stocktwits-sample.json"),fixedDelivery(sample));
       return {status:sample.status,cutoff:sample.cutoff,expiresAt:sample.expiresAt,attempts:sample.attempts,
         funds:sample.rows.map(({fund,stop,summary})=>({fund,stop,discussion:!!summary,tags:!!summary?.tags}))};
-    });
+    },mode==="context");
   } catch (error) {
     failure={error};
     throw error;
