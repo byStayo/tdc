@@ -13,7 +13,12 @@ export type MatchedHour = {
   retrievedAt: string;
   sha256: string;
 };
-export type HourView = Pick<Snapshot, "cutoff" | "issuedAt" | "signals" | "matchedHours">;
+// Session-local changes only. No raw prices or cross-session gap can be
+// deduced from an hour with a missing quarter.
+export type PreopenHours = Pick<MatchedHour,"fund"|"session"|"retrievedAt"|"sha256"> & {
+  movesBp: [number | null, number | null, number | null];
+};
+export type HourView = Pick<Snapshot, "cutoff" | "issuedAt" | "signals" | "matchedHours" | "preopenHours">;
 
 export function chartAnchor(view: HourView, fund: RangeFund) {
   const matches = (prefix:string) => view.signals.filter(s => s.id === prefix + fund);
@@ -34,13 +39,14 @@ const move = (n: number) => integer(n) && n > -10_000 && n < 10_000;
 
 export function validateMatchedHours(view: HourView) {
   const rows = view.matchedHours;
-  if (rows === undefined) return;
+  const hours = view.preopenHours;
+  if (rows === undefined && hours === undefined) return;
   const w = morningWindow(view.cutoff), p = priorHourWindow(view.cutoff);
-  if (!w || !p || !Array.isArray(rows) || !rows.length || rows.length > RANGE_FUNDS.length ||
+  if (!w || !p || [rows,hours].some(a => a !== undefined && (!Array.isArray(a) || !a.length || a.length > RANGE_FUNDS.length)) ||
       view.cutoff < w.earliest || !rangeInstant(view.issuedAt) || view.issuedAt < view.cutoff || view.issuedAt >= w.opensAt)
     throw Error("Invalid morning comparison window");
   let last = -1;
-  for (const row of rows) {
+  for (const row of rows ?? []) {
     const index = RANGE_FUNDS.indexOf(row.fund);
     const anchor = chartAnchor(view, row.fund);
     if (!anchor || index <= last || Object.keys(row).sort().join() !==
@@ -54,4 +60,24 @@ export function validateMatchedHours(view: HourView) {
       throw Error("Invalid linked morning comparison");
     last = index;
   }
+
+  // Older editions contain just the last-hour comparison. When the full
+  // panel is present its last slot must exactly reproduce that comparison.
+  if (!hours) return;
+  last = -1;
+  for (const row of hours) {
+    const index = RANGE_FUNDS.indexOf(row.fund);
+    const anchor = chartAnchor(view, row.fund);
+    const final = rows?.find(x => x.fund === row.fund);
+    if (index <= last || !anchor || Object.keys(row).sort().join() !== "fund,movesBp,retrievedAt,session,sha256" ||
+        row.session !== w.session || !rangeInstant(row.retrievedAt) || row.retrievedAt < w.earliest ||
+        row.retrievedAt > view.cutoff || row.retrievedAt !== anchor.source.retrievedAt ||
+        typeof row.sha256 !== "string" || !/^[a-f0-9]{64}$/.test(row.sha256) || row.sha256 !== anchor.source.sha256 ||
+        !Array.isArray(row.movesBp) || row.movesBp.length !== 3 || Object.keys(row.movesBp).join() !== "0,1,2" ||
+        row.movesBp.some(n => n !== null && !move(n)) || row.movesBp.every(n => n === null) ||
+        row.movesBp[2] !== (final?.moveBp ?? null))
+      throw Error("Invalid current morning hours");
+    last = index;
+  }
+  if (rows?.some(row => !hours.some(h => h.fund === row.fund))) throw Error("Missing linked last hour");
 }

@@ -25,6 +25,16 @@
 .block tbody th { font-weight: 650; }
 .block [data-sign="1"] { color: var(--positive); }
 .block [data-sign="-1"] { color: var(--negative); }
+.moveCell { display: inline-grid; gap: 4px; width: min(92%, 9em); }
+.scale {
+  position: relative;
+  display: block;
+  height: 3px;
+  background: var(--border-subtle);
+  border-radius: 3px;
+}
+.scale::after { content: ""; position: absolute; inset: -1px auto -1px 50%; width: 1px; background: var(--text-muted); }
+.scale > span { position: absolute; top: 0; height: 100%; background: currentColor; border-radius: 3px; }
 .bond:not(:first-child) { border-top: 3px double var(--border); }
 .block p { color: var(--text-secondary); max-width: 82ch; font-size: 14px; line-height: 1.6; margin: 9px 0 0; }
 .block summary { width: fit-content; cursor: pointer; color: var(--text); padding: 12px 0; font-size: 14px; font-weight: 550; }

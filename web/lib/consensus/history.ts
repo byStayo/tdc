@@ -527,6 +527,9 @@ export function observationDigest(snapshot: Snapshot): string {
     news: snapshot.news ?? null,
     ...(snapshot.tltCurrencyEffect ? { tltCurrencyEffect: { ...snapshot.tltCurrencyEffect,
       verifiedAt:null, archiveHash:null, auctionHash:null } } : {}),
+    ...(snapshot.preopenHours ? {
+      preopenHours: snapshot.preopenHours.map(({ fund, session, movesBp }) => ({ fund, session, movesBp })),
+    } : {}),
     ...(snapshot.matchedHours ? {
       matchedHours: snapshot.matchedHours.map(({ fund, session, previous, moveBp, previousMoveBp, volumeHundredths }) =>
         ({ fund, session, previous, moveBp, previousMoveBp, volumeHundredths })),
@@ -696,7 +699,7 @@ export async function verifyCollectedSources(root: string, snapshot: Snapshot) {
     const { verifyPriorHours } = await import("./prior-hour-source.ts");
     await verifyPriorHours(root, snapshot);
   }
-  if (snapshot.matchedHours !== undefined) {
+  if (snapshot.matchedHours !== undefined || snapshot.preopenHours !== undefined) {
     const { verifyMatchedHours } = await import("./matched-hour-source.ts");
     await verifyMatchedHours(root, snapshot);
   }

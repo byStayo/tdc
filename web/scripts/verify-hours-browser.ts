@@ -39,6 +39,24 @@ try{
    const rows=table.locator('tbody tr');
    const scoped=set.filter(r=>fund==='All markets'||r.instruments[0]===fund);
    await page.waitForFunction(n=>document.querySelectorAll('table[aria-label="Rising intervals out of four"] tbody tr').length===n,scoped.length);
+   const hourly=page.getByRole('region',{name:'Early trading by hour',exact:true});
+   const strip=(data.preopenHours??[]).filter(x=>fund==='All markets'||x.fund===fund);
+   assert.equal(await hourly.count(),strip.length?1:0);
+   if(strip.length){
+     const table=hourly.getByRole('table',{name:'Fund moves by hour before the open'});
+     await table.waitFor();
+     assert.equal(await table.locator('tbody tr').count(),strip.length);
+     assert.equal(await hourly.locator('time').getAttribute('datetime'),strip[0].session);
+     for(const [i,r] of strip.entries()){
+       const line=table.locator('tbody tr').nth(i);
+       const moves=r.movesBp.map(b=>b===null?'—':(b<0?'−':b>0?'+':'')+(Math.abs(b)/100).toFixed(2)+'%');
+       assert.deepEqual(await line.locator('th,td').allTextContents(),[r.fund,...moves]);
+       assert.equal(await line.locator('td[aria-label="Incomplete hour"]').count(),r.movesBp.filter(n=>n===null).length);
+       assert.equal(await line.locator('td [aria-hidden="true"]').count(),r.movesBp.filter(n=>n!==null).length);
+     }
+     await hourly.locator('summary').click();
+     assert.equal(await hourly.getByRole('link').getAttribute('href'),'https://sentisense.ai/docs/api/stocks/#get-chart');
+   }
    const current=page.getByRole('region',{name:'Morning comparison',exact:true});
    const matched=(data.matchedHours??[]).filter(x=>fund==='All markets'||x.fund===fund);
    assert.equal(await current.count(),matched.length?1:0);
@@ -87,11 +105,11 @@ try{
    for(const width of [320,375,768,1280]){
      await page.setViewportSize({width,height:900});
      await page.evaluate(()=>document.fonts.ready);
-     for(const block of [panel,current]) if(await block.count()) assert(await block.evaluate(el=>[el,...el.querySelectorAll('th,td,p,h3')].every(n=>{const r=n.getBoundingClientRect();return r.left>=-1&&r.right<=innerWidth+1&&n.scrollWidth<=n.clientWidth+1})),fund+' width '+width);
+     for(const block of [panel,current,hourly]) if(await block.count()) assert(await block.evaluate(el=>[el,...el.querySelectorAll('th,td,p,h3')].every(n=>{const r=n.getBoundingClientRect();return r.left>=-1&&r.right<=innerWidth+1&&n.scrollWidth<=n.clientWidth+1})),fund+' width '+width);
      layouts++;
    }
    await summary.click();
  }
  assert.deepEqual(errors,[]);
- console.log({id,checked,compared,layouts,blocked});
+ console.log({id,checked,compared,currentHours:data.preopenHours?.reduce((n,r)=>n+r.movesBp.filter(x=>x!==null).length,0)??0,layouts,blocked});
 }finally{await browser.close()}

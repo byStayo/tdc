@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { validateMatchedHours, type HourView } from "../lib/consensus/matched-hour.ts";
-import { compareMorningHour, readMatchedHours, verifyMatchedHours } from "../lib/consensus/matched-hour-source.ts";
+import { comparePreopenHours, readMorningComparisons, compareMorningHour, readMatchedHours, verifyMatchedHours } from "../lib/consensus/matched-hour-source.ts";
 import { hoursFromChart } from "../lib/consensus/prior-hour-source.ts";
 import { priorHourSignals } from "../lib/consensus/prior-hours.ts";
 import { TAPE_PREFIX } from "../lib/consensus/morning-tape.ts";
@@ -83,4 +83,54 @@ test("saved chart survives missing daily feed, never replaces a failed two-chart
   await assert.rejects(readMatchedHours(root,{...view,signals:[...view.signals,two]}),/Missing paired charts/);
   await writeFile(path,JSON.stringify(chart(bars.slice(1))));
   await assert.rejects(verifyMatchedHours(root,view));
+});
+
+// The reference close is deliberately absent. No prior-session price is
+// needed to measure separate moves within the current morning.
+const threeHours=[...bars.slice(0,-4),...Array.from({length:12},(_,i)=>bar(1,i-8))];
+threeHours.at(-9)!.close=40.01;
+threeHours.at(-5)!.close=40;
+const stripDoc=chart(threeHours);
+const strip=comparePreopenHours(stripDoc,"IWM",cutoff,stripDoc.sha256)!;
+const hourly:HourView={cutoff,issuedAt:cutoff,preopenHours:[strip],
+  matchedHours:[compareMorningHour(stripDoc,"IWM",cutoff,stripDoc.sha256)!],
+  signals:priorHourSignals([hoursFromChart(stripDoc,"IWM",cutoff)],cutoff)};
+
+test("check each of the three hours including a real zero, using no previous close",()=>{
+  assert.deepEqual(strip,{fund:"IWM",session:dates[1],movesBp:[3,0,-3],retrievedAt:cutoff,sha256:stripDoc.sha256});
+  validateMatchedHours(hourly);
+  for(let i=0;i<12;i++){
+    const sparse=chart(threeHours.filter((_,j)=>j!==threeHours.length-12+i));
+    const expected=[3,0,-3] as (number|null)[];
+    expected[Math.floor(i/4)]=null;
+    assert.deepEqual(comparePreopenHours(sparse,"IWM",cutoff,sparse.sha256)?.movesBp,expected);
+  }
+  const none=chart(threeHours.slice(0,-12));
+  assert.equal(comparePreopenHours(none,"IWM",cutoff,none.sha256),null);
+  assert.equal(comparePreopenHours(stripDoc,"IWM","2026-12-14T14:30:00.000Z",stripDoc.sha256),null);
+  assert.throws(()=>comparePreopenHours({...stripDoc,base64:"broken"},"IWM",cutoff,stripDoc.sha256));
+});
+
+test("hourly moves bind to one dated receipt and agree with the same 6 to 7 reading",()=>{
+  for (const set of [[],[strip,strip],...[{fund:"TLT"},{sha256:"0".repeat(64)},{session:dates[0]},
+    {movesBp:[0,-3]},{movesBp:[0,1,-2]},{movesBp:[0,0,null]},{movesBp:[null,null,null]},
+    {movesBp:[-0,0,-3]},{movesBp:[null,10000,-3]},{movesBp:[1.5,0,-3]},{open:123}].map(v=>[{...strip,...v}])])
+    assert.throws(()=>validateMatchedHours({...hourly,preopenHours:set as typeof hourly.preopenHours}));
+  assert.throws(()=>validateMatchedHours({...hourly,matchedHours:undefined}));
+  assert.throws(()=>validateMatchedHours({...hourly,signals:[]}));
+  assert.throws(()=>validateMatchedHours({...hourly,issuedAt:"2026-12-14T14:30:00.000Z"}));
+});
+
+test("the locked replay reads the same file once for the hourly view and the prior comparison",async t=>{
+  const root=await mkdtemp(join(tmpdir(),"tdc-hourly-"));
+  t.after(()=>rm(root,{recursive:true,force:true}));
+  const folder=join(root,".consensus/private-sentisense/intraday-review");
+  await mkdir(folder,{recursive:true,mode:0o700});
+  const path=join(folder,"IWM-5D-"+dates[1]+".json");
+  await writeFile(path,JSON.stringify(stripDoc),{mode:0o600});
+  assert.deepEqual(await readMorningComparisons(root,hourly),{matchedHours:hourly.matchedHours,preopenHours:[strip]});
+  await verifyMatchedHours(root,hourly);
+  await assert.rejects(verifyMatchedHours(root,{...hourly,preopenHours:[{...strip,movesBp:[2,0,-3]}]}));
+  await writeFile(path,JSON.stringify(doc));
+  await assert.rejects(verifyMatchedHours(root,hourly));
 });

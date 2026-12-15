@@ -1,3 +1,9 @@
+## December 15 at 7 a.m. New York · Check each premarket hour independently
+
+The [current morning comparison](web/docs/CONSENSUS_OPERATIONS.md#how-did-each-fund-move-from-4-to-7-am) can now read the 4 and 5 a.m. windows from the existing dated five-day chart when Market History has not delivered a prior close. The same reader verifies 6 a.m. against the existing comparison with yesterday. A missing quarter withholds only its hour. No change to the full gap, registered inputs, prices, model or requests.
+
+27 tests and scoped TypeScript passed. The private replay of Monday’s originals matched Decimal on 12 hours across SPY, QQQ, IWM and TLT with no receipt for DIA. The new panel changed the observation digest and left the forecasts intact in memory. A deliberate disagreement with the last hour was rejected. Checked 40 Chrome views at 320, 375, 768 and 1280 pixels across both themes. Earlier editions were left intact.
+
 ## December 15 at 6:44 a.m. New York · Fix the transition to twice-weekly futures reports
 
 The [CFTC announcement](https://www.cftc.gov/PressRoom/PressReleases/9336-26) resolves the first observation and release dates. The collector had dropped the December 8 to 14 option comparison because six days fit neither interval. Reproduced three failures, verified all 20 old creation clocks and required the actual new release and matching printed changes. The scheduled December 16 release is still ahead. The signed seven-day study stays unchanged.

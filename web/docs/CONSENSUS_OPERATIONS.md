@@ -16,6 +16,12 @@ The same [five-day charts](https://sentisense.ai/docs/api/stocks/#get-chart) pro
 
 Morning and Roadmap can use these figures only where the existing Market History and FirstRate comparisons are missing. This never supplies a minute, price observation, adjusted return, registered daily trial or directional vote. The first replay matched the original signs for all twelve comparisons on December 11. It identified 21 reported premarket intervals for DIA. The other four funds had 22. The complete previous premarket and its final hour can move in opposite directions.
 
+## How did each fund move from 4 to 7 a.m.?
+
+The daily price section uses the [same dated SentiSense chart](https://sentisense.ai/docs/api/stocks/#get-chart) as the comparison below. It splits the current morning into three independent hours starting at 4, 5 and 6 a.m. New York time. Within each hour compare the first open with the fourth close, rounding to the nearest basis point with halves away from zero. A gap in the four quarter-hours withholds just that hour. A printed zero requires four observations. The bars share the largest absolute move in the selected table as their scale.
+
+The issue and the offline [decimal check](../scripts/verify-prior-hours.py) must agree on every slot and receipt. The last slot must reproduce the 6–7 figure below, even when the earlier day's volume comparison is unavailable. Invalid source identity, clocks or chart structure withhold the affected fund. The collector never requests another file for this view. It cannot create a gap from yesterday’s close, a registered study observation, a price label or a vote. Verify the original chart and all six instrument views using the same commands as for prior hours.
+
 ## How does the same hour compare across two sessions?
 
 The daily price section also compares movement and relative trading volume from 6 to 7 a.m. New York time. A valid two-chart receipt takes precedence. If the independent previous close was missing and the separate five-day chart qualified for the prior hours, its morning intervals can stand alone. No extra provider request is made. The original paired study and the overnight gap still require their normal references.

@@ -1,5 +1,10 @@
 # The Daily Consensus completion plan
 
+### December 15 at 7 a.m. New York
+
+- [x] Derive the three current premarket hours independently from the saved chart, without an additional request or a substitute for the prior close. Check each slot on a real earlier receipt in two implementations.
+- [ ] Reconcile issued hours and the live charts on the first eligible pre-open release. Keep the previous-close test separate.
+
 ### December 15 at 6:44 a.m. New York
 
 - [x] Cover the CFTC transition without accepting arbitrary six-day reports. Both original delivery clocks and adjacent printed changes remain mandatory.

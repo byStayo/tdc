@@ -60,18 +60,18 @@ def matched(snapshot):
     day = issued.date()
     check(cutoff.date() == day and time(7, 20) <= cutoff.time() <= issued.time() < time(9, 30))
     candidates = {s["id"]: s for s in snapshot["signals"]}
-    required = (360, 375, 390, 405)
 
     def nearest(value):
         return int(value.quantize(Decimal("1"), rounding=ROUND_HALF_UP))
 
-    def hour(data):
+    def hour(data, start=360):
+        required = range(start, start+60, 15)
         if any(k not in data for k in required):
             return None
-        start, finish = data[360][0], data[405][3]
-        return nearest((finish-start)*10000/start), sum(data[k][4] for k in required)
+        opening, finish = data[start][0], data[start+45][3]
+        return nearest((finish-opening)*10000/opening), sum(data[k][4] for k in required)
 
-    reads = []
+    reads, hours = [], []
     for fund in m.FUNDS:
         pair = candidates.get("morning-tape-" + fund)
         anchor = pair or candidates.get(PREFIX + "regular-" + fund)
@@ -95,7 +95,12 @@ def matched(snapshot):
         check(previous < day)
         current, regular = m.series(doc, fund, 15, day, previous)
         check(set(regular) == set(range(570, 960, 15)))
-        now = hour(current)
+        blocks = [hour(current, start) for start in (240, 300, 360)]
+        if any(blocks):
+            hours.append({"fund": fund, "session": day.isoformat(),
+                          "movesBp": [group[0] if group else None for group in blocks],
+                          "retrievedAt": source["retrievedAt"], "sha256": source["sha256"]})
+        now = blocks[-1]
         if not now:
             continue
         earlier = hour(m.series(doc, fund, 15, previous, None)[0])
@@ -103,7 +108,7 @@ def matched(snapshot):
                       "moveBp": now[0], "previousMoveBp": earlier[0] if earlier else None,
                       "volumeHundredths": nearest(now[1]*100/earlier[1]) if earlier else None,
                       "retrievedAt": source["retrievedAt"], "sha256": source["sha256"]})
-    return reads
+    return reads, hours
 
 
 def verify(snapshot):
@@ -159,11 +164,16 @@ def verify(snapshot):
                 compare(kind, "MARKET", aggregate, source, received)
     check(expected == signals.keys())
     comparisons = snapshot.get("matchedHours", [])
-    if comparisons:
-        check(comparisons == matched(snapshot))
+    hours = snapshot.get("preopenHours", [])
+    if "matchedHours" in snapshot or "preopenHours" in snapshot:
+        last, expected_hours = matched(snapshot)
+        check(comparisons == last and ("matchedHours" not in snapshot or bool(last)))
+        if "preopenHours" in snapshot:
+            check(bool(hours) and hours == expected_hours)
     return {"session": next(iter(dates), None), "counts": verified, "verifiedSignals": len(expected),
             "verifiedWindows": sum(w is not None for pair in moves.values() for w in pair.values()),
             "matchedHourFunds": [r["fund"] for r in comparisons],
+            "currentHours": {r["fund"]: sum(x is not None for x in r["movesBp"]) for r in hours},
             "verifiedHours": sum(v is not None for counts in verified.values() for v in counts)}
 
 
