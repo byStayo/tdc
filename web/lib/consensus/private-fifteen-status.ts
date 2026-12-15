@@ -1,4 +1,5 @@
 import { join } from "node:path";
+import {privateWalkStatus,renderWalkSummary,type WalkView} from "./private-fifteen-walk.ts";
 import { privateStudyPacket } from "./private-study-packet.ts";
 import { featureNames, signed } from "./private-confluence-status.ts";
 import type { FifteenSummary } from "./fifteen-study.ts";
@@ -14,6 +15,7 @@ type View=Pick<FifteenSummary,"aggregate"|"results"|"exclusions">&{
   samples:number;
   periods:number[];
   overlap:number;
+  walk?:WalkView;
 };
 export type PrivateFifteen=View|"review"|null;
 type Row=View["results"][number]|View["aggregate"];
@@ -23,7 +25,7 @@ export async function privateFifteenStatus(root:string):Promise<PrivateFifteen>{
   const saved=await privateStudyPacket<FifteenSummary>(folder,pins);
   if(!saved||saved==="review")return saved;
   const {aggregate,results,manifest}=saved;
-  return {aggregate,results,exclusions:saved.exclusions,samples:manifest.eligible,periods:manifest.periods,
+  return {aggregate,results,walk:await privateWalkStatus(root),exclusions:saved.exclusions,samples:manifest.eligible,periods:manifest.periods,
     overlap:manifest.edgeMatches!.flat().reduce((n,v)=>n+v,0)};
 }
 
@@ -82,7 +84,7 @@ export function renderFifteen(data:PrivateFifteen){
   const details=groups.map((row,i)=>`<section class="cf-plot cf-control" id="ft-breakdown-${i}" aria-label="${label(row)} historical results">
     ${comparison(row,i?split.test:total,i?results[i-1].testUp:up)}
     ${contribution(row,extent)}</section>`).join("");
-  return `<section class="confluence fifteen" aria-labelledby="fifteen">${heading}
+  return `${renderWalkSummary(data.walk??null)}<section class="confluence fifteen" aria-labelledby="fifteen">${heading}
     <p><b>${samples} of 398 dates had all 75 readings.</b> We tested the final ${split.test} shared dates from ${date(split.testStarts)} to ${date(split.testEnds)}.
     ${results.filter(r=>r.pass).length} of 5 funds passed. Historical results add no live votes.</p>
     <div class="cf-top">${[["15 inputs",aggregate.brier],["12 inputs",aggregate.controls[0].brier],["50% forecast",aggregate.controls[4].brier]]

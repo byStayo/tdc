@@ -1,0 +1,435 @@
+<!doctype html>
+<!-- Private Daily Consensus replay -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'unsafe-inline'; script-src 'sha256-%%HASH%%'">
+<meta name="referrer" content="no-referrer">
+<title>Signal replay · The Daily Consensus</title>
+<style>
+:root{color-scheme:light dark;--paper:#f5f6f5;--card:#fff;--ink:#16201f;--quiet:#586462;--line:#dce3df;--wash:#eef2f0;--forest:#096357;--green:#0a6c5d;--mint:#d6ede5;--rust:#9e452e;--coral:#fbe8e0;--accent:#1950a3;--faint:#a7b6b1;--dark:#0c322e;--bright:#adf6d5;--white:#f6fffb;--r:19px;--pad:clamp(16px,2.5vw,30px)}
+@media(prefers-color-scheme:dark){
+ :root{--paper:#0e1414;--card:#171e1e;--ink:#f3f7f6;--quiet:#b1bfbc;--line:#30403e;--wash:#202d2c;--forest:#95dfc9;--green:#96e1c8;--mint:#1b4439;--rust:#ffb298;--coral:#422a25;--accent:#99c9ff;--faint:#647e77;--dark:#123b36}
+}
+*{box-sizing:border-box}html{scroll-padding-top:18px}
+body{margin:0;background:var(--paper);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color:var(--ink);letter-spacing:-.012em;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+main,header,footer{max-width:1216px;width:94%;margin:auto}
+main{padding:35px 0 24px}header,footer,nav,.row,.title-row,.field,.numbers,.tools,.funds,.switch{display:flex;align-items:center;justify-content:space-between;gap:14px}
+header{padding:21px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.brand{display:inline-flex;align-items:center;gap:11px;font:600 21px/1.2 Georgia,serif;letter-spacing:-.05em}
+.brand svg{color:var(--forest);width:30px;height:30px}
+a{color:var(--forest);text-underline-offset:.22em}nav{gap:25px}nav a,footer a{font-size:13px;font-weight:570;text-decoration:none}nav a:hover,footer a:hover{text-decoration:underline}
+h1,h2,h3,p{margin:0;text-wrap:pretty}h1,h2,h3{line-height:1.1;letter-spacing:-.046em;font-weight:610}h1{font-size:clamp(38px,5vw,62px)}h2{font-size:clamp(25px,3vw,34px)}h3{font-size:19px;letter-spacing:-.03em}
+h1+p,h2+p,h3+p{margin-top:8px}p,small,.small{color:var(--quiet);max-width:74ch}
+small,.small{font-size:13px}.eyebrow{font-size:11px;line-height:1.3;letter-spacing:.12em;text-transform:uppercase;color:var(--quiet);font-weight:650;margin-bottom:10px}
+.privacy{color:var(--forest);display:inline-flex;align-items:center;gap:6px}
+.title-row{align-items:end;margin-bottom:28px}.title-row>div:last-child{text-align:right}
+.title-row .range{font-size:18px;font-weight:570;letter-spacing:-.03em}
+button,select{cursor:pointer;font:inherit;letter-spacing:inherit;color:inherit;border:1px solid transparent;background:var(--card);border-radius:10px;min-height:40px;padding:7px 12px;font-weight:550;touch-action:manipulation}
+button:disabled{opacity:.42;cursor:default}button:hover:enabled,select:hover{border-color:var(--faint)}
+button:focus-visible,select:focus-visible,summary:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+button[aria-pressed=true]{background:var(--ink);color:var(--card)}.tools{margin:10px 0 17px;gap:12px;flex-wrap:wrap}
+.funds,.switch{padding:4px;border-radius:13px;gap:2px;background:var(--wash);border:1px solid var(--line)}
+.funds button,.switch button{background:transparent;padding:7px 19px;min-height:36px;font-size:14px}
+.funds button[aria-pressed=true],.switch button[aria-pressed=true]{background:var(--ink)}
+.field{gap:6px}.field button,select{border-color:var(--line);min-height:44px}
+.field button{width:44px;padding:0;display:grid;place-items:center}.field select{min-width:162px;text-align:center;font-size:16px}
+svg{display:block;flex-shrink:0}
+.card{background:var(--card);border-radius:var(--r);border:1px solid var(--line);padding:var(--pad);min-width:0}
+.two{display:grid;grid-template-columns:minmax(310px,.87fr) minmax(0,1.43fr);gap:18px;align-items:start}
+.stack{display:grid;gap:18px;min-width:0}
+.hero{background:var(--dark);color:var(--white);border-color:transparent}
+.hero .eyebrow,.hero p,.hero small{color:#bdd5ce}.hero h2{font-size:35px;letter-spacing:-.05em}
+.hero .vote-n{font-size:clamp(53px,6vw,78px);line-height:1;letter-spacing:-.065em;margin:20px 0 8px;font-weight:590}
+.vote-n span{font-weight:400;color:#bad4cd;font-size:.49em;letter-spacing:-.035em}
+.votes{display:grid;grid-template-columns:repeat(15,minmax(0,1fr));gap:5px;margin:20px 0 10px}.votes i{height:39px;border-radius:4px;background:#ffbea0}.votes i.yes{background:var(--bright)}
+.hero .row{gap:8px}.hero .row strong{font-size:14px;font-weight:520}.hero .row strong:first-child{color:var(--bright)}.hero .row strong:last-child{color:#ffbea0}
+.outcome{border-top:1px solid #ffffff40;margin-top:24px;padding-top:19px;display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.outcome strong{display:block;font-size:22px;line-height:1.2;font-weight:550;letter-spacing:-.04em;margin:5px 0 8px}
+.detail{font-size:13px;color:var(--quiet);line-height:1.52}
+.caption{display:block;font-size:12px;font-weight:530;color:var(--quiet)}
+.sr-only{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.signals h2{font-size:25px}.s-row,.s-legend{display:grid;grid-template-columns:minmax(130px,1.18fr) minmax(70px,1.36fr) minmax(59px,.47fr) minmax(62px,.52fr);align-items:center;gap:12px}
+.s-legend{padding:22px 0 6px;font-size:12px;color:var(--quiet);font-weight:550}
+.s-row{padding:10px 0;border-top:1px solid var(--line);font-size:14px}
+.s-row .name{font-weight:550}.s-row .value,.s-legend>span:nth-child(3){text-align:right}.s-row .value{font-weight:570}
+.s-row .call,.s-legend>span:last-child{text-align:right}.call{font-size:13px;font-weight:580}
+.ind{position:relative;height:6px;border-radius:4px;background:var(--wash);display:block}
+.ind:after{content:"";height:16px;width:1px;position:absolute;left:50%;top:-5px;background:var(--faint)}
+.ind i{height:100%;position:absolute;top:0;background:currentColor;border-radius:3px;min-width:1px}
+.ind b{height:8px;width:8px;top:-1px;transform:translateX(-50%);position:absolute;border-radius:50%;background:currentColor;z-index:1;box-shadow:0 0 0 1px var(--card)}
+.positive{color:var(--green)}.negative{color:var(--rust)}.flat{color:var(--quiet)}
+.s-legend .row{gap:0;font-size:11px}.note{margin-top:15px}.result-row{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:13px;padding:11px 0;border-bottom:1px solid var(--line)}
+.result-row:last-child{border:0;padding-bottom:0}.result-row b{font-weight:570}.result-row .tally{font-size:13px;background:var(--wash);border-radius:6px;padding:3px 7px;text-align:center;min-width:56px}
+.sweep{width:100%;margin:6px 0 9px;accent-color:var(--forest);height:22px;cursor:ew-resize}.strip{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:13px 0 4px}.strip button{border:0;border-radius:7px;min-height:35px;background:var(--wash);font-size:13px;padding:5px 0}
+.strip button[aria-pressed=true]{background:var(--mint);color:var(--green);box-shadow:inset 0 0 0 1px var(--green)}
+.section{margin-top:46px}.section>.row{align-items:end;margin-bottom:18px;flex-wrap:wrap}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);background:var(--card);border-radius:var(--r);margin-bottom:18px}
+.metric{padding:var(--pad);min-width:0}.metric+.metric{border-left:1px solid var(--line)}.metric strong{font-size:clamp(27px,3.3vw,43px);letter-spacing:-.05em;font-weight:560;display:block;margin:5px 0;line-height:1.15}
+.metric small{display:block}.metric b{font-weight:560;font-size:14px}
+table{border-collapse:collapse;width:100%;font-size:14px;text-align:right;line-height:1.35}
+th,td{border-bottom:1px solid var(--line);padding:13px 6px;font-weight:450}
+th:first-child,td:first-child{text-align:left;padding-left:0}th:last-child,td:last-child{padding-right:0}tr:last-child>*{border-bottom:0}
+thead tr:last-child th{border-bottom:1px solid var(--line);font-size:12px;font-weight:530;color:var(--quiet)}
+tr.emphasis th,tr.emphasis td{font-weight:620}.performance{display:grid;grid-template-columns:1.2fr 1fr;gap:18px}
+.controls{margin-top:20px}.performance .row{flex-wrap:wrap}.switch button{padding:5px 11px;font-size:13px;min-height:32px}
+.graph{height:142px;display:grid;grid-template-columns:repeat(6,1fr);gap:9px;margin:18px 0}
+.bar-block{display:flex;align-items:center;justify-content:end;flex-direction:column;color:var(--quiet);font-size:12px;gap:4px;min-width:0}
+.bar-block .bar{width:68%;border-radius:5px 5px 2px 2px;background:var(--faint)}.bar-block.active .bar{background:var(--forest)}
+.bar-block b{font-size:13px;font-weight:530;line-height:1.2;color:var(--ink)}
+.map-wrap{display:grid;grid-template-columns:1.67fr 1fr;align-items:start;gap:18px}
+.heatmap{table-layout:fixed;border-spacing:4px 4px;border-collapse:separate;margin:-4px;width:calc(100% + 8px)}
+.heatmap col:first-child{width:26%}.heatmap th,.heatmap td{padding:0;border:none;font-size:13px}.heatmap thead tr:last-child th{border:0;text-align:center;padding-bottom:6px}
+.heatmap thead tr:last-child th:first-child{text-align:left}.heatmap th:first-child{font-weight:540}.heatmap button{font-size:12px;font-weight:540;display:block;border-radius:6px;min-height:36px;width:100%;padding:5px 0;background:var(--wash)}
+.heatmap button.positive{background:var(--mint)}.heatmap button.negative{background:var(--coral)}
+.heatmap button.selected{box-shadow:inset 0 0 0 2px var(--ink);color:var(--ink)}
+.heatmap button:hover{border-color:var(--quiet)}
+.panel h3{font-size:25px}.panel .badge{display:inline-block;font-size:13px;width:max-content;max-width:100%;background:var(--wash);font-weight:570;border-radius:7px;padding:5px 9px;margin-top:12px}
+details{padding:17px 0;border-top:1px solid var(--line);margin-top:18px}summary{cursor:pointer;font-weight:570}details p,details li{margin-top:10px;line-height:1.55;font-size:14px;color:var(--quiet)}
+details ul{padding-left:20px}.method{margin-top:24px}.method details:first-child{margin-top:0;border:0;padding-top:0}.method details:last-child{padding-bottom:0}
+footer{padding:7px 0 35px;flex-wrap:wrap;color:var(--quiet);font-size:13px}
+@media(min-width:941px){.panel{position:sticky;top:15px}}
+@media(max-width:1020px){
+ .map-wrap{grid-template-columns:1.5fr 1fr}.two{grid-template-columns:minmax(280px,.84fr) minmax(0,1.3fr)}
+ .s-row,.s-legend{grid-template-columns:minmax(123px,1.3fr) minmax(60px,1fr) 54px 56px;gap:8px}
+ .heatmap th:first-child{font-size:12px}.heatmap button{font-size:11px}
+ .heatmap col:first-child{width:25%}.card{--pad:20px}
+}
+@media(max-width:940px){
+ .map-wrap,.performance{grid-template-columns:1fr}.heatmap button{font-size:13px}.heatmap th:first-child{font-size:14px}
+ .metric{padding:19px}.hero h2{font-size:28px}.funds button{padding:7px 15px}
+ .outcome strong{font-size:18px}.outcome{gap:6px}.hero .row strong{font-size:13px}
+}
+@media(max-width:770px){
+ .two{grid-template-columns:1fr}.stack{grid-template-columns:1fr 1fr}.stack>.hero{grid-column:1/-1}
+ .title-row>div:last-child{text-align:left}.title-row{align-items:start;flex-direction:column;gap:10px}
+ .title-row .range{font-size:14px}.title-row .small{font-size:13px}.title-row>div:last-child{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+ .title-row>div:last-child .eyebrow{display:none}
+ .s-row,.s-legend{grid-template-columns:minmax(132px,1.3fr) minmax(75px,1.4fr) 64px 62px}.outcome strong{font-size:22px}
+ .metric{padding:16px}.funds button{padding:7px 12px}.hero .vote-n{font-size:58px;margin-top:16px}
+ main{padding-top:25px}
+}
+@media(max-width:650px){
+ main,header,footer{width:92%}header{padding:16px 0 13px;gap:11px}.brand{font-size:20px}.brand svg{width:25px;height:25px}
+ nav{width:100%;gap:8px;justify-content:space-between}nav a{font-size:13px}
+ .funds,.field{width:100%}.funds button{flex:1;min-width:0;padding:7px 4px;min-height:38px}
+ .field select{flex:1}.stack{grid-template-columns:1fr;gap:12px}.two{gap:12px}.tools{gap:10px}
+ .title-row{margin-bottom:19px}.title-row>div:last-child{gap:3px 10px}.title-row>div:last-child .small{display:block}
+ .hero .vote-n{margin-top:11px}.votes{margin-top:15px}.votes i{height:29px}.outcome{margin-top:17px;padding-top:13px}
+ .metrics{grid-template-columns:1fr 1fr;margin-bottom:12px}.metric:nth-child(3){border-left:none}.metric:nth-child(n+3){border-top:1px solid var(--line)}.metric small{font-size:12px}
+ .map-wrap,.performance{gap:12px}.heat-card{padding:14px 10px}.heatmap{border-spacing:3px 4px}.heatmap button{font-size:11px;min-height:39px}
+ .heatmap th:first-child{font-size:12px}.heatmap thead tr:last-child th{font-size:11px}.heatmap col:first-child{width:27%}
+ .s-row,.s-legend{grid-template-columns:minmax(105px,1.3fr) minmax(35px,1fr) 52px 55px;gap:6px}
+ .s-legend .row span:first-child,.s-legend .row span:last-child{display:none}.s-legend .row{justify-content:center}
+ .s-row{font-size:13px}.call{font-size:12px}.section{margin-top:31px}th,td{font-size:13px;padding:12px 3px}
+ .card:not(.heat-card){padding:18px}.graph{gap:5px}.switch{max-width:100%;width:auto}.switch button{padding:6px 9px}
+}
+@media(max-width:420px){
+ .heatmap button{font-size:10px;letter-spacing:-.04em}.heatmap th:first-child{font-size:11px;overflow-wrap:anywhere}
+ .s-row,.s-legend{grid-template-columns:minmax(90px,1.2fr) minmax(29px,1fr) 47px 52px}.s-row .name{line-height:1.3}.s-row .value{font-size:12px}
+ .metric b{font-size:13px}.metric{padding:14px}.heat-card{padding:13px 8px}.s-legend{font-size:11px}.card:not(.heat-card){padding:16px}
+}
+@media(max-width:365px){
+ .s-row,.s-legend{grid-template-columns:minmax(80px,1.2fr) minmax(26px,.64fr) 46px 50px;gap:5px}
+ .heatmap button{font-size:9px;letter-spacing:-.05em}.heatmap th:first-child{font-size:10px}.heatmap col:first-child{width:24%}
+ .hero .row strong{font-size:12px}.hero .vote-n{font-size:50px}.votes{gap:3px}.outcome strong{font-size:20px}
+ .metric{padding:12px}.metric b{font-size:12px}.metric strong{font-size:25px}th,td{font-size:12px}.row{gap:8px}
+}
+@media print{button,select{color:inherit}body{background:white}nav,footer,.sweep,.field button{display:none}.card,.hero,section{break-inside:avoid}*{print-color-adjust:exact}}
+</style>
+</head>
+<body>
+<header id="top">
+ <div class="brand"><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="8" fill="currentColor"/><path d="M8 10h6m4 0h6M8 16h16M8 22h3m4 0h9" stroke="var(--card)" stroke-width="2.5" stroke-linecap="round"/></svg>The Daily Consensus</div>
+ <nav aria-label="Report"><a href="#replay">Replay</a><a href="#results">Results</a><a href="#families">Families</a><a href="#method">Method</a></nav>
+</header>
+<main>
+ <noscript>This private replay needs JavaScript to read the data stored inside the file.</noscript>
+ <section id="replay" aria-labelledby="headline">
+  <div class="title-row">
+   <div><div class="eyebrow privacy">Private research · Historical simulation</div>
+    <h1 id="headline">Signal replay</h1>
+    <p>Which families expected a higher close, and how often were they right?</p></div>
+   <div><div class="eyebrow">Test dates</div><div class="range" id="range"></div><div class="small" id="coverage"></div></div>
+  </div>
+  <div class="tools">
+   <div class="funds" aria-label="ETF" role="group" id="funds"></div>
+   <div class="field">
+    <button id="previous" aria-label="Previous test date"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></button>
+    <select id="date" aria-label="Test date"></select>
+    <button id="next" aria-label="Next test date"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></button>
+   </div>
+  </div>
+  <div class="two">
+   <div class="stack">
+    <article class="card hero" aria-live="polite" aria-atomic="true" id="outcome"></article>
+    <article class="card"><div class="row"><h3>Three approaches</h3><span class="caption" id="fundId"></span></div>
+      <div id="comparison"></div><p class="detail note">The majority counts calls. The mean averages their probabilities. The joint model fits all 15 inputs together.</p>
+    </article>
+    <article class="card">
+     <div class="row"><h3>Test window</h3><span class="caption" id="index"></span></div>
+     <div id="windows" class="strip" role="group" aria-label="Jump to a test window"></div>
+     <input class="sweep" type="range" min="0" max="149" id="sweep" aria-label="Move through dates">
+     <p id="dates" class="detail"></p>
+    </article>
+   </div>
+   <article class="card signals" aria-labelledby="calls-title">
+    <h2 id="calls-title">All 15 calls</h2><p id="explain" class="detail">Each family estimates the chance of a close above the open. A rise needs more than 50%.</p>
+    <div role="table" aria-describedby="explain" aria-label="Single-family predictions">
+     <div role="row" class="s-legend"><span role="columnheader">Family</span><span class="row" role="columnheader"><span>0</span>50%<span>100</span></span><span role="columnheader">Chance</span><span role="columnheader">Call</span></div>
+     <div id="signals" role="rowgroup"></div>
+    </div>
+    <p class="detail note">“No rise” includes a flat close. Very close calls use the unrounded probability. The X input measures participation, without inferring what an author meant.</p>
+   </article>
+  </div>
+ </section>
+ <section id="results" class="section" aria-labelledby="results-title">
+  <div class="row"><div><h2 id="results-title">How did they do?</h2><p id="summary"></p></div>
+   <div role="group" aria-label="Results to display" class="switch" id="scope">
+    <button data-scope="one" id="one"></button><button data-scope="all">All five</button>
+   </div>
+  </div>
+  <div class="metrics" id="metrics"></div>
+  <article class="card" style="margin-bottom:18px">
+   <h3>Did the majority ever change sides?</h3>
+   <p class="note" id="balance"></p>
+   <div class="note" id="directions"></div>
+   <p class="detail note">Every family trained on the same fund history. Shared tendencies can make many forecasts agree even when the inputs differ. The last two columns show how often each outcome was identified correctly.</p>
+  </article>
+  <div class="performance">
+   <article class="card">
+    <div class="row"><h3>Benchmark test</h3>
+     <div class="switch" id="recipe" role="group" aria-label="Model to compare">
+      <button data-recipe="joint">Joint</button><button data-recipe="equal">Mean</button>
+     </div>
+    </div>
+    <p id="verdict" class="note"></p>
+    <div id="controls" class="controls"></div>
+    <p class="detail note">Lower Brier error means more accurate probabilities. A positive gain means the selected model beat that comparison. The bound accounts for testing multiple comparisons.</p>
+   </article>
+   <article class="card">
+    <h3 id="periods-title">Correct calls over time</h3><p class="detail" id="periods-note"></p>
+    <div id="accuracy" class="graph"></div>
+    <details><summary>Probability calibration</summary><p>Each forecast falls into one band. Compare the predicted chance of a rise with how often a rise actually happened.</p>
+      <div id="calibration"></div>
+    </details>
+   </article>
+  </div>
+ </section>
+ <section id="families" class="section" aria-labelledby="families-title">
+  <div class="row">
+   <div><h2 id="families-title">Which inputs helped?</h2><p id="passed"></p></div>
+   <div class="switch" role="group" id="measure" aria-label="Family table measure">
+    <button data-measure="omission">Contribution</button>
+    <button data-measure="hits">Hit rate</button>
+    <button data-measure="gain">vs. 50%</button>
+   </div>
+  </div>
+  <div class="map-wrap">
+   <article class="card heat-card">
+    <div id="heat"></div>
+    <p id="legend" class="detail note"></p>
+   </article>
+   <article id="family-info" class="card panel" aria-live="polite"></article>
+  </div>
+ </section>
+ <section id="method" class="card method" aria-label="Evidence and limits">
+  <details open>
+   <summary>What the test can establish</summary>
+   <p>Each forecast concerns a regular close strictly above that session’s regular open. A tie counts as no rise. The test used 275 dates with all 75 inputs from 398 possible dates. Only the last 150 count toward the scores. The same day across five funds counts once for uncertainty.</p>
+   <p>Each window starts with at least 100 earlier dates to fit the model and another 25 to select its penalty. The model then uses all earlier dates to refit. It stays fixed for the next 25 test dates. The next window can learn from those finished dates.</p>
+   <p>Some source records were revised or compiled later. The assumed 8 a.m. New York cutoff cannot establish delivery at that time. Other studies used these dates. Live calls require separately recorded forecasts and outcomes.</p>
+  </details>
+  <details>
+   <summary>How a result passes</summary>
+   <p>For each comparison the reduction in average squared probability error must exceed 0.01, and its lower bound must be positive. The joint model and the mean each face five controls. A single family must beat both the historical rise rate and a 50% estimate, and improve the joint model when included.</p>
+   <p>We used 50,000 resamples of ten consecutive matched dates with wraparound, preserving shared ETF dates. The simultaneous lower bounds account for 60 model comparisons and a separate group of 276 family and paired comparisons. Correlation and overlapping training periods still limit the conclusions.</p>
+   <p id="shared"></p>
+  </details>
+  <details>
+   <summary>Sources and attribution</summary>
+   <p>Select a cell in the family table for the definition used in this test. Government and central bank inputs include the Japan Ministry of Finance, New York Fed, European Central Bank, CFTC, Federal Reserve, BLS, US Treasury and SEC.</p>
+   <p>Premarket estimates use Market History for the previous US trading date. We derived market-wide upgrade ratios from Quantisnow’s Analyst Sentiment Index. We calculated each fund’s share of author counts from TwitterAPI.io’s X Cashtag Mentions 2024–2026. The last two sources are licensed under CC BY 4.0. Coverage of X changed during the study.</p>
+   <p>Full provider references and transformations are in the project’s local <a href="../../../docs/FIFTEEN_STUDY.md">source notes</a>, <a href="../../../docs/FIFTEEN_EXTENSION.md">extension</a>, <a href="../../../docs/FIFTEEN_INTEREST.md">options amendment</a>, <a href="../../../docs/CONFLUENCE_STUDY.md">underlying definitions</a> and <a href="../../../docs/FIFTEEN_WALK_FORWARD.md">test protocol</a>. Keep this file private.</p>
+  </details>
+ </section>
+</main>
+<footer><a href="../study-progress.html">← Open the progress board</a><span>Private historical analysis</span><a href="#top">Back to top ↑</a></footer>
+<script id="data" type="application/json">%%DATA%%</script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const {funds,keys,periods,summary}=JSON.parse($("data").textContent);
+const names={
+ rates:["Rates","Japan Ministry of Finance","Change in the average 20- and 30-year Japanese government bond yield, with the sign reversed."],
+ liquidity:["Liquidity","New York Fed","Width of the middle half of effective federal funds rates, with a narrower range scored higher."],
+ fx:["Currencies","European Central Bank","Change in dollars per euro between the two most recent eligible daily fixes."],
+ technicals:["Price trend","Previous ETF session","The fund’s regular open-to-close log return on the previous session."],
+ international:["International","VXUS","Previous US session return of the broad international equity fund."],
+ institutions:["Institutions","CFTC · Futures","Weekly change in net asset manager positions divided by futures open interest."],
+ options:["Options","CFTC · Combined and futures reports","Weekly change in total options open interest in futures equivalents, scaled by futures open interest. Shares a source with institutions."],
+ events:["Scheduled events","Federal Reserve","Whether the session immediately precedes a scheduled interest rate decision."],
+ news:["Economic news","Bureau of Labor Statistics","Net revisions to the prior two months of payrolls in the latest eligible employment release."],
+ capital:["Capital flows","US Treasury · TIC","Net Treasury purchases by private and official foreign investors in the latest eligible release."],
+ retail:["Households","New York Fed · Consumer expectations","Average household probability of higher stock prices in twelve months."],
+ earnings:["Earnings","SEC filings","Net count of year-over-year earnings per share increases and decreases over five sessions, scaled by 93 covered companies."],
+ premarket:["Premarket","Market History","Return between the first and last recorded trade in the previous trading day’s 4–9:29 a.m. New York window."],
+ analysts:["Analyst actions","Quantisnow","Market-wide upgrades minus downgrades as a share of all changes. The calculation leaves a full intervening month."],
+ social:["X participation","TwitterAPI.io · X cashtags","Log share of the five funds’ combined author counts on the previous trading date. Every fund needs ten authors. This measures attention only."]
+};
+const baseline={twelve:"12 inputs",macro:"Three macro inputs","only-technicals":"Prior return",prevalence:"Past rise rate",coin:"50% forecast"};
+const state={fund:0,date:summary.dates-1,scope:"one",recipe:"joint",family:0,column:0,measure:"omission"};
+const num=(v,n=1)=>(100*v).toFixed(n)+"%";
+const signed=(v,n=5)=>Math.abs(v)<.5*10**-n?"0":(v<0?"−":"+")+Math.abs(v).toFixed(n);
+const integer=n=>n.toLocaleString("en-US");
+const calendar=new Intl.DateTimeFormat("en-US",{month:"short",day:"numeric",year:"numeric",timeZone:"UTC"});
+const pretty=day=>calendar.format(new Date(day.slice(0,10)+"T12:00:00Z"));
+const tint=n=>n>0?"positive":n<0?"negative":"flat";
+const pressed=(id,key,value)=>$(id).querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset[key]===String(value))));
+const mark=(hit)=>hit?"Correct":"Miss";
+const direction=rise=>rise?"Rise":"No rise";
+const grid=(label,heading,rows)=>`<table aria-label="${label}"><thead><tr>${heading.map(n=>`<th scope="col">${n}</th>`).join("")}</tr></thead><tbody>${rows.map(row=>`<tr><th scope="row">${row[0]}</th>${row.slice(1).map(x=>`<td>${x}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+const result=()=>summary.rows[state.scope==="one"?state.fund:funds.length];
+const recipeName=()=>state.recipe==="joint"?"Joint model":"Mean probability";
+const makeRow=(label,amount,hit)=>`<div class="result-row"><span>${label}</span><b>${amount}</b><span class="tally">${mark(hit)}</span></div>`;
+$("range").textContent=pretty(summary.first)+" – "+pretty(summary.last);
+$("coverage").textContent=summary.dates+" dates · "+funds.length+" ETFs · "+integer(summary.dates*funds.length*keys.length)+" calls";
+$("funds").innerHTML=funds.map(({fund},i)=>`<button data-fund="${i}">${fund}</button>`).join("");
+$("date").innerHTML=funds[0].days.map(({day},i)=>`<option value="${i}">${pretty(day)}</option>`).join("");
+$("windows").innerHTML=periods.map(({first,last},i)=>`<button data-window="${i}" aria-label="Window ${i+1}, ${pretty(first)} through ${pretty(last)}">${i+1}</button>`).join("");
+$("sweep").max=summary.dates-1;
+function showDay(i){
+ if(i<0||i>=summary.dates)return;
+ state.date=i;
+ const {fund,days}=funds[state.fund],{day,up,tie,votes,probabilities,joint,mean}=days[i];
+ const majority=votes>=8,windowIndex=Math.floor(i/25),window=periods[windowIndex];
+ $("date").value=i;
+ $("previous").disabled=i===0;
+ $("next").disabled=i===summary.dates-1;
+ $("sweep").value=i;
+ $("sweep").setAttribute("aria-valuetext",pretty(day));
+ $("index").textContent=(i+1)+" of "+summary.dates;
+ $("fundId").textContent=fund;
+ $("dates").textContent=pretty(window.first)+" – "+pretty(window.last)+". Trained on "+window.start+" earlier dates through "+pretty(window.selectEnds)+".";
+ pressed("windows","window",windowIndex);
+ $("outcome").innerHTML=`<div class="eyebrow">${fund} · ${pretty(day)}</div><h2>${majority?"Most expected a rise":"Most expected no rise"}</h2>
+ <div class="vote-n" id="vote-count">${votes}<span> / 15 for a rise</span></div>
+ <div class="votes" aria-hidden="true">${probabilities.map(p=>`<i class="${p>.5?"yes":""}"></i>`).join("")}</div>
+ <div class="row"><strong>${votes} rise</strong><strong>${15-votes} no rise</strong></div>
+ <div class="outcome"><div><small>Actual close</small><strong id="actual">${tie?"At open":up?"Above open":"Below open"}</strong></div>
+ <div><small>Majority call</small><strong id="majority">${mark(+majority===up)}</strong></div></div>`;
+ $("comparison").innerHTML=makeRow("Majority",direction(majority),+majority===up)+makeRow("Mean",num(mean),+(mean>.5)===up)+makeRow("Joint model",num(joint),+(joint>.5)===up);
+ $("signals").innerHTML=probabilities.map((p,index)=>{
+   const color=tint(p-.5),len=Math.abs(100*p-50);
+   return `<div class="s-row" role="row" data-key="${keys[index]}">
+    <span class="name" role="rowheader">${names[keys[index]][0]}</span>
+    <span role="cell"><span class="ind ${color}" aria-hidden="true"><i style="left:${Math.min(50,p*100)}%;width:${len}%"></i><b style="left:${100*p}%"></b></span></span>
+    <span role="cell" class="value">${num(p)}</span>
+    <span role="cell" class="call ${color}">${direction(p>.5)}</span></div>`;
+ }).join("");
+ $("accuracy").querySelectorAll(".bar-block").forEach((b,i)=>b.classList.toggle("active",i===windowIndex));
+}
+function showResults(){
+ const r=result(),measure=r.measures.find(x=>x.id===state.recipe);
+ const [joint,mean]=r.measures;
+ $("one").textContent=funds[state.fund].fund;
+ pressed("scope","scope",state.scope);pressed("recipe","recipe",state.recipe);
+ $("summary").textContent=`${r.fund==="ALL"?"All five ETFs":r.fund} · ${r.n} outcomes, including ${r.up} rises and ${r.ties} ${r.ties===1?"tie":"ties"}. The joint model and the majority disagreed ${r.majority.disagreed} times.`;
+ const metric=(label,hits,line)=>`<div class="metric"><b>${label}</b><strong>${num(hits/r.n)}</strong><small>${line}</small></div>`;
+ $("metrics").innerHTML=[["Majority",r.majority.hits],["Joint model",joint.hits],["Mean probability",mean.hits],["Always predict rise",r.up]].map(([name,h])=>metric(name,h,h+" of "+r.n+" correct")).join("");
+ const sets=state.scope==="one"?[funds[state.fund]]:funds;
+ const observations=sets.flatMap(f=>f.days);
+ const calls=[["Majority",d=>d.votes>=8],["Joint model",d=>d.joint>.5],["Mean",d=>d.mean>.5]];
+ const counts=calls.map(([name,call])=>{
+  const positives=observations.filter(d=>call(d)),yes=positives.filter(d=>d.up).length;
+  const no=observations.filter(d=>!call(d)&&!d.up).length;
+  return [name,positives.length,observations.length-positives.length,yes+" / "+r.up,no+" / "+(r.n-r.up)];
+ });
+ $("directions").innerHTML=grid("Correct by outcome",["Forecast","Rise","No rise","Rises<br>caught","Non-rises<br>caught"],counts);
+ const fixed=sets.filter(f=>f.days.every(d=>(d.votes>=8)===(f.days[0].votes>=8)));
+ $("balance").textContent=fixed.length?fixed.map(f=>f.fund+" called "+(f.days[0].votes>=8?"a rise":"no rise")+" on all "+f.days.length+" dates.").join(" "):
+  "The majority called a rise "+r.majority.up+" times in "+r.n+" forecasts. The actual number of rises was "+r.up+".";
+ const passed=measure.controls.filter(c=>c.gain>.01&&c.lower>0).length;
+ $("verdict").textContent=recipeName()+" passed "+passed+" of 5 comparisons. All five are required.";
+ $("controls").innerHTML=grid("Brier error against five controls",["Forecast","Brier","Gain","Lower"],[[recipeName(),measure.brier.toFixed(5),"—","—"],...measure.controls.map(c=>[baseline[c.id],c.brier.toFixed(5),signed(c.gain),signed(c.lower)])]);
+ $("periods-note").textContent=recipeName()+" · "+r.folds[0].count+" forecasts per window. Each bar shows the percentage correct.";
+ $("accuracy").innerHTML=r.folds.map(({first,last,count,measures},i)=>{
+  const hit=measures.find(row=>row.id===state.recipe).hits;
+  return `<div class="bar-block ${i===Math.floor(state.date/25)?"active":""}" title="${pretty(first)} – ${pretty(last)} · ${hit} of ${count}">
+    <b>${num(hit/count,0)}</b><span class="bar" style="height:${100*hit/count}px"></span><span>${i+1}</span></div>`;
+ }).join("");
+ $("calibration").innerHTML=grid("Estimated and actual rise rates",["Band","Count","Estimated","Actual"],measure.bins.map(({n,estimated,observed},i)=>[`${i*20}–${(i+1)*20}%`,n,n?num(estimated):"—",n?num(observed):"—"]));
+ const t=r.noCftc;
+ $("shared").textContent=`Removing institutions and options together changed ${t.changed} of ${r.n} joint directions for ${r.fund==="ALL"?"all funds":r.fund}. Including the two CFTC features changed the error by ${signed(-t.gain)}.`;
+}
+function showFamily(scroll=false){
+ const r=summary.rows[state.column],f=r.families[state.family],[name,source,description]=names[f.id];
+ const values=[["Past rise rate",f.frequency],["50% probability",f.coin],["In joint model",f.omission]];
+ const why=values.filter(([,x])=>x.gain<=.01||x.lower<=0).map(([label,x])=>label+" "+(x.gain<=.01?"needs a larger gain":"has a nonpositive lower bound"));
+ const buttons=$("heat").querySelectorAll("button");
+ for(const b of buttons){
+  const active=+b.dataset.family===state.family&&+b.dataset.col===state.column;
+  b.classList.toggle("selected",active);
+  b.setAttribute("aria-pressed",String(active));
+ }
+ $("family-info").innerHTML=`<div class="eyebrow">${r.fund} · ${source}</div>
+  <h3>${name}</h3><p class="detail">${description}</p>
+  <div class="badge">${f.pass?"Passed all three checks":"Passed "+(3-why.length)+" of 3 checks"}</div>
+  <p class="note"><b>${f.hits} of ${r.n} correct</b> · ${num(f.hits/r.n)}<br>${f.up} calls for a rise · ${f.brier.toFixed(5)} Brier error</p>
+  <div class="note">${grid("Paired family tests",["Comparison","Gain","Lower"],values.map(([label,x])=>[label,signed(x.gain),signed(x.lower)]))}</div>
+  <p class="detail note">Removing this input changed ${f.omission.changed} of ${r.n} joint calls. A gain above 0.01 and a positive lower bound are required on each row.</p>
+  <p class="detail note">${why.length?why.join(". ")+".":"This historical result merits further study."}</p>
+  <a href="#replay" id="showFund" style="display:inline-block;margin-top:18px">Replay ${r.fund} on the selected date ↑</a>`;
+ $("showFund").onclick=()=>selectFund(state.column);
+ if(scroll&&matchMedia("(max-width:940px)").matches)$("family-info").scrollIntoView({block:"nearest"});
+}
+function showHeat(){
+ pressed("measure","measure",state.measure);
+ const rows=summary.rows.slice(0,-1),n=rows.flatMap(r=>r.families).filter(f=>f.pass).length;
+ $("passed").textContent=`${n} of ${keys.length*funds.length} family tests passed all three checks. Select a cell to see why.`;
+ const legend={
+  omission:"Brier error without the family minus error with it. Positive values favor including the input.",
+  gain:"Brier error at a constant 50% minus the family’s error. Positive values favor the family.",
+  hits:"Share of correct decisions for each fund. The color changes at 50%. Correct calls alone cannot establish a gain."
+ };
+ $("legend").textContent=legend[state.measure]+" Zero can reflect rounding. Select a cell for more precision.";
+ $("heat").innerHTML=`<table class="heatmap" aria-label="All fund and family results"><colgroup><col><col span="5"></colgroup>
+  <thead><tr><th scope="col">Family</th>${rows.map(r=>`<th scope="col">${r.fund}</th>`).join("")}</tr></thead>
+  <tbody>${keys.map((key,i)=>`<tr><th scope="row">${names[key][0]}</th>${rows.map((r,j)=>{
+   const f=r.families[i],hit=state.measure==="hits",v=hit?f.hits/r.n:state.measure==="gain"?f.coin.gain:f.omission.gain;
+   const str=hit?num(v):signed(v,3);
+   return `<td><button class="${tint(hit?v-.5:Math.abs(v)<.0005?0:v)}" aria-label="${r.fund}, ${names[key][0]}, ${str}" data-family="${i}" data-col="${j}">${str}</button></td>`;
+  }).join("")}</tr>`).join("")}</tbody></table>`;
+ showFamily();
+}
+function selectFund(i){
+ state.column=state.fund=i;
+ state.scope="one";
+ pressed("funds","fund",i);
+ showDay(state.date);showResults();showFamily();
+}
+function group(id,key,action){
+ $(id).addEventListener("click",e=>{
+  const b=e.target.closest("button");
+  if(b&&!b.disabled)action(b.dataset[key],b);
+ });
+}
+group("funds","fund",v=>selectFund(+v));
+group("windows","window",v=>showDay(+v*25));
+group("scope","scope",v=>{state.scope=v;showResults()});
+group("recipe","recipe",v=>{state.recipe=v;showResults()});
+group("measure","measure",v=>{state.measure=v;showHeat()});
+group("heat","family",(v,b)=>{state.family=+v;state.column=+b.dataset.col;showFamily(true)});
+$("date").onchange=e=>showDay(+e.target.value);
+$("sweep").oninput=e=>showDay(+e.target.value);
+$("previous").onclick=()=>showDay(state.date-1);
+$("next").onclick=()=>showDay(state.date+1);
+document.addEventListener("keydown",e=>{
+ if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.target.matches("select,input,summary"))return;
+ if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();showDay(state.date+(e.key==="ArrowLeft"?-1:1));}
+});
+showHeat();selectFund(0);
+</script>
+</body>
+</html>

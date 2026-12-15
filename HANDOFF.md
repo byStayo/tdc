@@ -1,3 +1,9 @@
+## December 15 at 11:52 a.m. New York · Test each family through six expanding windows
+
+- Reconstructed the private [15-family historical replay](web/docs/FIFTEEN_REPLAY.md) for SPY, QQQ, IWM, DIA and TLT. The pre-scoring definition is in `1eb119f`. All 275 common dates and 123 exclusions matched. Models trained on earlier dates only and issued 15 separate estimates on each of 150 later dates for every ETF. Historical vintages can include revisions.
+- The independent Python implementation matched all 5,100 fits, 25,500 model probabilities and 336 paired uncertainty comparisons. The owner viewer has a date selector, per-fund probabilities, decision counts, controls and all 75 tests. It reproduced the checked calls at five widths in offline Chrome. No numerical performance, raw evidence or individual forecast files enter Git.
+- None qualified for promotion. This test cannot qualify a live vote. The [new diagnostic](web/docs/FIFTEEN_SIGNAL_LIFT.md) was specified separately after seeing fixed majority directions. The live edition remains 68. Strict audit verified 615 settled targets, 170 overdue, 235 future and zero unaccounted. Three market voting families and no active fitted cohort. No release, reservation change, paid source or schedule.
+
 ## December 15 at 10:12 a.m. New York · Verify the FINRA connection before requesting data
 
 - Replaced a dead path and stale account instructions with [the local connection command](web/scripts/connect-finra.command) and a public availability check. The live catalog matched eight required fields of 17. The latest weeks were November 23 for Tier 1 and November 9 for Tier 2. No publisher credential or local receipt was present. The authenticated route exited before any network request.
