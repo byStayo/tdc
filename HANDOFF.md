@@ -1,3 +1,7 @@
+## December 14 at 7:59 p.m. New York · Production reader synchronized
+
+The publication branch includes the live Research Desk changes through `6814fda6c98bae2db730c9dba15062773366e192`, served by `dpl_FnD663pFYgJgfjAK8gzfCVDP4eRp` and verified against the public alias. Preserved the order size, adjusted earnings and publication-specific community checks. No consensus, archive or community data changed during integration. The 18 reader, desk publication and intake tests and scoped 612-module type check passed. The earlier `1aed8e4d` reader is also in this history. The Instagram reader at `873a641` runs only on the authorized publisher Mac.
+
 ## December 14 at 7:58 p.m. New York · Optional read-only Instagram connection
 
 The [second owner route](web/docs/EDITORIAL.md#optional-instagram-reader-through-zernio) uses Zernio's current v2 account reads and Instagram profile lookups. Public v2 schema revision `2.20261215.4401` confirmed these GET operations. The existing Meta route remains available. New setup uses Keychain, checks the entire panel and pins public profile identities privately. A partial response, changed account, new write permission or expired grant leaves no usable reading. Rollback of a failed weekday switch was tested. No scope or key grants social redistribution or model use.

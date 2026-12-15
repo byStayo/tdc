@@ -223,11 +223,10 @@ export function PositioningPanel({
               "No current CFTC records were returned. No positions are inferred.")}
         </EmptyState>
       )}
-      <SourceNote envelope={positioning} />
+      <SourceNote envelope={positioning && { ...positioning, coverage: "Weekly financial futures report" }} />
       <Notice>
-        These categories do not cover every participant or position type. A free
-        public options-chain or dark-pool feed is not connected; CFTC futures
-        reports are a separate source.
+        These three groups cover part of the futures market. ETF labels help you
+        find a related contract. The figures exclude ETF holdings, options and dark-pool trades.
       </Notice>
     </section>
   );
