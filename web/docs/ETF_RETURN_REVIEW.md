@@ -1,0 +1,16 @@
+# Comparing dividend-adjusted closing paths
+
+Define this private price diagnostic before joining the two series. A December 15 field check found the ten expected ProShares identities, an agreed November 13 to December 14 window and agreement between the screener and the two benchmark fields. It did not compare those fields to the private closing history.
+
+## Fixed inputs
+
+- Use the [ETFIQ file](https://etfiq.com/data/leverage.json) for the prior completed session. Apply its [licence](https://etfiq.com/license/) to the computed `windows` only. Retain the original file digest, the verified permission and method references and a projection of the computed fields. Discard issuer and vendor fields and all prices. Attribute ETFIQ (etfiq.com).
+- The [calculation](https://etfiq.com/methodology/leverage) uses Tiingo adjusted closes. Check `1M.bench` and `1M.ideal` for the existing [ten 497K-verified funds](OPPOSING_FUND_FLOWS.md). Require both daily objectives, +2 and −2, to map to the same proxy and agree on the benchmark return and dates. Use the latest trading date on or before the 30-day boundary. Reject a nonconsecutive or different window. This checks ETFIQ's hypothetical daily reset. It does not use the realized leveraged ETF performance or try to value futures.
+- Reopen the local Market History chart sources with the [regular-session checks](CONSENSUS_OPERATIONS.md#opening-hour-and-20-session-technicals). Validate original raw and split-only daily bars, distribution events and the post-close issuer originals. Cover all dates including the starting close. For more than 20 changes require an earlier verified chart from the same provider and exact agreement on overlaps, including cash events. Withhold an incomplete fund. Never substitute exchange auctions, a later month, an adjusted proxy, a different provider or a partial window.
+
+## Fixed calculation
+
+1. Apply the existing adjustment for each ex-date after the starting close through the final close. Each earlier price is multiplied by the prior regular close less issuer cash divided by that prior close. No adjustment for an event on the starting date. Calculate the ratio of adjusted closes at the endpoints, less one.
+2. For the two daily resets, form the daily adjusted returns and compound one plus each return times the signed multiplier. Subtract one. Never multiply a monthly return by two. Repeat all calculations ignoring cash as a diagnostic. Use the same dates and same raw series throughout.
+3. Report the absolute differences to 0.01 basis point. Each of the three differences must be less than 0.005 basis point to count as a match. Include the number of ex-dates, whether omitting cash changes the result, whether the signs agree and whether the base move matches at the reader's 0.1 percentage point precision. Do not optimize dates, price convention or tolerance from the results. Missing inputs do not count as agreement.
+4. Check the calculations separately with decimal arithmetic from the original receipts. A match can support a distribution check. The three numbers share the same source. They do not establish each individual open or close, the exchange's correction record, the trading rule's entry price, a validated outcome or a directional vote. Do not convert these comparisons into daily prices or backfill the ledger.
