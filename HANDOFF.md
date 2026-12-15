@@ -1,3 +1,9 @@
+## December 15 at 3:40 p.m. New York · IEX provider and closing-hour comparison
+
+The private [IEX comparison](web/docs/CONSENSUS_OPERATIONS.md#iex-delivery-and-closing-hour-comparison) validated the regular trading hours of all five ETFs for December 14. The historical protocol was fixed in 0fa663f before acquisition. Of the 825 prior closing hours, 824 were available. DIA’s June 3 gap excludes that fund and the combined panel. Probability error rose on all four complete funds. No daily quota is allocated to this failed candidate.
+
+TypeScript and Python agreed on the 400 reconstructed probabilities, control forecasts and simultaneous bounds. The two reads used 9,000 free units combined and zero paid units. A local replay used zero units. Verified 15 tests, eight focused type entries, 45 method pins and Chrome at 320, 390, 768 and 1360 pixels. No production change.
+
 ## December 15 at 3:27 p.m. New York · Recheck exits with closing executions
 
 The [offline closing comparison](web/docs/CONSENSUS_OPERATIONS.md#did-the-listing-close-change-the-result) checked the 125 forecasts that were pending in the first 62 editions through December 11. TypeScript and a separate Python calculation reproduced the same 33 sets of entry and exit dates. For the 47 forecasts crossing TLT’s December 1 distribution, both used the chosen close on the previous session in the dividend adjustment. Neither implementation reads predicted values.

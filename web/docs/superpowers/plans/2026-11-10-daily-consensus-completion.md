@@ -1,5 +1,10 @@
 # The Daily Consensus completion plan
 
+### December 15 at 3:40 p.m. New York · One venue’s last hour
+
+- [x] Check actual IEX delivery and compare a new closing-hour feature against the original four controls. Account for all 825 required observations. Show the independently reproduced results and the missing DIA date on the private board.
+- [ ] A five-fund comparison would need a verified IEX record of the missing June 3, 2024 hour. The four completed comparisons failed independently. Keep this candidate out of production.
+
 ### December 15 at 3:27 p.m. New York · Closing auctions
 
 - [x] Compare all 33 distinct trading windows in the archived pending set against executed auction closes and adjust TLT’s pre-distribution close consistently. Verify the counts in two languages and inspect each set of windows on the private board.

@@ -723,6 +723,14 @@ Each instrument still needs exact agreement on all 61 regular-session closes. Fa
 
 Daily preparation checks [the five Trading-Commodity tables](TRADING_COMMODITY_REVIEW.md) after verifying source identity and terms, even if Market History is late. The [dated private replay](TRADING_COMMODITY_REVIEW.md#when-the-other-feed-is-delayed) preserves the first delivery, checks revisions and compares the last session with any sealed native study. Read `tradingCommodity` in the private preparation receipt or the [owner comparison](../.consensus/private-research/study-progress.html#etf-history). Receipt timestamps and hashes remain private. When a prior-day capture is incomplete, preserve it for review. Continue with the other sources. This check grants no authority to replace, settle or publish a price.
 
+### IEX delivery and closing-hour comparison
+
+The [private test](IEX_LAST_HOUR.md) measures a single venue. Use `npm run consensus:iex-hours -- YYYY-MM-DD` to check the saved closing-hour delivery offline, or `history` for the fixed historical intake. Adding `--free-only` permits first collection for that historical packet or the previous trading session on an existing zero-paid account. Each original is immutable. A source gap returns status 2. Replaying the same packet consumes no units. Never use an IEX bar to settle a listing auction or replace consolidated tape coverage.
+
+The December 14 run checked all 35 hourly buckets across SPY, QQQ, IWM, DIA and TLT. The historical intake had 8,227 of the expected 8,230 buckets across 236 trading dates. DIA lacked the three final hours on June 3, 2024. The consolidated map showed 60 of 60 final minutes, which cannot supply the IEX reading.
+
+Use `npm run consensus:research-iex` and `python3 -B scripts/verify-iex-hours.py` for the paired replays against the 165 fixed training dates. Only the initial TypeScript run needs `--score`. Both implementations reproduced the 824 eligible observations, 400 forecasts and all probability comparisons. Each complete fund had higher squared error after adding this feature. Keep the close test off the daily collector and out of the vote. The [owner view](../.consensus/private-research/study-progress.html#iex-hours) reads only the verified digests. Data provided for free by IEX. By accessing or using IEX Historical Data, you agree to the [IEX Historical Data Terms of Use](https://www.iex.io/legal/hist-data-terms).
+
 ### Did the listing close change the result?
 
 Use the private board’s [closing comparison](../.consensus/private-research/study-progress.html#auction-exits) for the forecasts pending in the original 62-edition review through December 11. This fixed sample stays separate from the current number due.
