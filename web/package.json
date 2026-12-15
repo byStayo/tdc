@@ -9,6 +9,7 @@
     "prebuild": "node --experimental-strip-types scripts/verify-consensus.ts && sh scripts/build-connection-chart.sh",
     "start": "next start --hostname 127.0.0.1 --port 3107",
     "typecheck": "tsc --noEmit",
+    "typecheck:focus": "python3 -B scripts/typecheck_focus.py",
     "test": "node --experimental-strip-types --import ./tests/fixtures/legacy-publisher.ts --test tests/*.test.ts",
     "consensus:rehearse-daily-rule": "node --experimental-strip-types --import ./tests/fixtures/legacy-publisher.ts --test --test-isolation=none tests/acceptance/daily-rule-rehearsal.ts",
     "consensus:federal-transfers": "node --experimental-strip-types scripts/check-federal-transfers.ts",
