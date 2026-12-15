@@ -1,5 +1,13 @@
 # Visual Daily Consensus — active build
 
+## December 14, 10:50 p.m. New York · Fund charts and History
+
+The [fund chart](https://thedailyconsensus.com/research-desk?section=market&symbol=SPY) includes a dated $100 example while TradingView loads or is unavailable. Readers can switch views without restarting the chart. The example uses the same rounded closing returns as Today. Keep the matching fund, date and availability checks. Technical analysis and profiles load when scrolled into view.
+
+[History](https://thedailyconsensus.com/?view=history) keeps the published results visible as controls start up. The History code loads separately. Its tab prepares the code on hover or focus. The desktop browser test now checks that the original results survive startup.
+
+Live interface `55200b223103b011de433b154d9bdcfdfd3ddeab`, deployment `dpl_91xENqQWWrPpJwwZMw2moHGzkgQF`. Both hostnames served edition `2026-12-14T13-27-52-107Z`. The 67 archived issues and 18 consensus views matched. Chrome found no lost results on direct visits at 390, 1366 and 1440 pixels. Chrome and WebKit also covered keyboard and browser navigation, the script-free table, a simulated chart outage, retry with the chart provider, and switching back to a company. Mobile checks used browser emulation.
+
 ## December 14, 10:00 p.m. New York
 
 The [Research Desk](https://thedailyconsensus.com/research-desk) now pairs the market brief and five ETF reports with a visual Quick read. Full report keeps the original text and sources. Each illustrated summary in `web/lib/quick-read.ts` is tied to the exact publication and sources. A new issue or correction shows its own published summary until a matching reading is prepared.
