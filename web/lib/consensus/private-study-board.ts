@@ -7,6 +7,7 @@ import { pairStyles, privatePairs, renderPairs, type PairProgress } from "./priv
 import { readSharedProgress, renderSharedProgress, sharedStyles, type SharedProgress } from "./private-x-shared.ts";
 import { readXArchive, renderXArchive, xArchiveStyles, type ArchiveCoverage } from "./private-x-archive.ts";
 import { issuerSchedules, issuerSummary, latestIssuerDates, type IssuerCheck } from "./private-distributions.ts";
+import { prepareArchiveControls, type ReferenceReadiness } from "./private-archive-controls.ts";
 import { readPrivatePriceQueue, type PrivatePriceQueue } from "./private-price-queue.ts";
 import { marketParquetDailyPolicy } from "./marketparquet-daily.ts";
 import { privateAdditionStatus, privateSensitivityStatus, renderAdditions, additionStyles, type PrivateAdditions, type SourceSensitivity } from "./private-addition-status.ts";
@@ -369,7 +370,7 @@ export function renderDistributions(review: IssuerCheck) {
     <p>${links}</p></section>`;
 }
 
-type PriceQueue = PrivatePriceQueue | "review" | null;
+type PriceQueue = (PrivatePriceQueue & { controls?: ReferenceReadiness }) | "review" | null;
 
 export function renderPriceQueue(queue: PriceQueue) {
   if (!queue) return "";
@@ -389,9 +390,17 @@ export function renderPriceQueue(queue: PriceQueue) {
     ["prior", "No prior selection", "Use an eligible original source. A later daily registration cannot cover these dates."],
     ["subscriber", "Subscriber", "Use the Kibot account selected before these trades opened and verify each independent control."],
   ] as const;
-  const comparisons = jobs.length ? `<table class="delta" aria-label="Daily comparisons in newest first order">
-    <thead><tr><th scope="col">Fund</th><th scope="col">Session</th><th scope="col">Editions</th></tr></thead>
-    <tbody>${jobs.map(job => `<tr><th scope="row">${text(job.symbol)}</th><td>${text(job.day)}</td><td>${job.editions}</td></tr>`).join("")}</tbody></table>
+  const controls = queue.controls;
+  const detail = { verified: "Verified", missing: "No receipt", catalogue: "Not posted",
+    issuer: "Check issuers", review: "Review", deferred: "Queued" } as const;
+  const ready = controls ? `<p><strong>Independent checks · ${controls.verified} of ${jobs.length}</strong> · ${controls.coveredTargets} of ${counts.archive}
+    overdue forecasts have a verified reference. Each still needs a separate licensed price match.</p>` : "";
+  const comparisons = jobs.length ? `${ready}<table class="delta" aria-label="Daily comparisons in newest first order">
+    <thead><tr><th scope="col">Fund</th><th scope="col">Session</th><th scope="col">Editions</th>${controls ? '<th scope="col">Reference</th>' : ""}</tr></thead>
+    <tbody>${jobs.map(job => {
+      const check = controls?.jobs.find(j => j.day === job.day && j.symbol === job.symbol);
+      return `<tr><th scope="row">${text(job.symbol)}</th><td>${text(job.day)}</td><td>${job.editions}</td>${controls ? `<td>${check ? detail[check.state] : "Review"}</td>` : ""}</tr>`;
+    }).join("")}</tbody></table>
     <p>The collector checks up to two dates per fund per pass, starting with the latest. Each comparison requires archive access,
     matching controls and an approved record before it can settle any forecasts.</p>` : "";
   return `<section id="price-queue">${title}<p>Checked ${asOf(queue.asOf)} ET · Evaluated ${asOf(queue.evaluatedAt)} ET</p>
@@ -1167,6 +1176,7 @@ async function saveStudyBoard(root: string, pin?: CollectionPin, witness?: Openi
   const provider = await privateProviderUsage(root,replay.asOf);
   const priceQueue = await marketParquetDailyPolicy(root)
     .then(p => readPrivatePriceQueue(root, replay.asOf, p?.registeredAt ?? null, replay.edition))
+    .then(async q => ({ ...q, controls: await prepareArchiveControls(root, q) }))
     .catch(() => "review" as const);
   const distributions = priceQueue && priceQueue !== "review"
     ? await latestIssuerDates(root, replay.asOf, priceQueue.distributions).catch(() => "review" as const)

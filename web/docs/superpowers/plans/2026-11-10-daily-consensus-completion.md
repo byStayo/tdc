@@ -1,5 +1,10 @@
 # The Daily Consensus completion plan
 
+### December 15 at 2:17 p.m. New York
+
+- [x] Reuse existing issuer histories and the free verified controls independently of paid archive access. Reopen the native receipts offline and show verified comparisons and affected forecasts on the owner board.
+- [ ] Check all five December 14 funds on the next confirmed consolidated delivery. Only an entitled, matching second source can settle the registered archive jobs.
+
 ### December 15 at 1:59 p.m. New York
 
 - [x] Separate the previous full session's 5D capture from live morning pairs. Guard the early path by session, free access, receipt identity and existing cooldowns.

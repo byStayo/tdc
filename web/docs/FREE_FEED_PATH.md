@@ -100,6 +100,12 @@ Access and trade definitions are separate. Require the full SDK comparison befor
 - [Signal Yield](https://www.signalyieldai.com/data-api) describes ETF returns as derived metrics with a sample on request. Its [commercial plan](https://www.signalyieldai.com/pricing?plan=dapi_business) starts at $249 a month. No evidence of raw opens, split basis and listing executions for all required fund-days was supplied.
 - The [Market History close](https://getmarkethistory.com/docs/auction-close/) is independent of the definition of the last minute’s close but shares its upstream data. A closing price alone cannot authenticate the opening execution or the entire corrected tape. Keep raw prices private under the [data license](https://getmarkethistory.com/docs/terms).
 
+### Second source for the ordinary trading days
+
+The [Market History bar API](https://getmarkethistory.com/docs/bars/) supplied both bases and both session boundaries for TLT on November 24 and 25. The accompanying corporate-action checks agreed with the issuer for both dates. The five December 14 sessions were still absent from the consolidated catalogue at 2:13 p.m. New York on December 15. The [private collector](../scripts/prepare-archive-controls.ts) only handles the independent side of each registered comparison.
+
+The [Daru reproduction](https://daru.finance/alpha/tick-data-vs-ohlc/reproducibility) uses AlgoSeek inputs. The reproduction does not provide the underlying Nasdaq auction messages. [FinaQuotes](https://finaquotes.com/docs/rest/) documents candles. They cannot identify both executions and subsequent corrections. A check of 23 public GitHub repositories for Nasdaq ITCH data found example files for other sessions and no verified November 27, 2026 execution pair for QQQ and TLT.
+
 ### Other free API and file sources
 
 [FinancialMD permits personal and commercial analysis](https://financial.md/terms). Its daily bars use IEX executions. A separate venue cannot identify a closing execution on Nasdaq or verify a consolidated US opening price. The provider limits bulk duplication.

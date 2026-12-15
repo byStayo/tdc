@@ -1,3 +1,9 @@
+## December 15 at 2:17 p.m. New York · Independent daily references
+
+- Added a locked, free-only [reference capture](web/scripts/prepare-archive-controls.ts) and offline replay to the owner price queue. The original queue still controls eligible fund days. No change to source registration, licensing, holdouts, or public results.
+- Verified two of seven required dates. Two raw and split-only TLT pairs and the corporate-action receipts replayed for November 24 and 25. The guest comparison agreed on all 14 affected entries and exits. The five December 14 sessions still lack the consolidated delivery, affecting another 45 entries. No paid access or approvals. The registered primary archive check remains outstanding.
+- Verified 26 focused Node tests, eight issuer tests, focused types and all 45 study pins. The private board showed seven rows and 14 of 59 targets in Chrome at 320, 390, 768 and 1280 pixels without external calls or overflow.
+
 ## December 15 at 1:59 p.m. New York · Save prior-session charts separately
 
 - Added a bounded [completed session capture](web/docs/CONSENSUS_OPERATIONS.md#save-a-completed-day-before-the-next-premarket) before the next premarket. It writes only private originals and reuses existing receipts, request markers and the publication lock. It cannot satisfy the same-day comparison or create an opening price. No schedule changed.

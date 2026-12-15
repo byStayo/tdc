@@ -106,6 +106,29 @@ class IssuerDates(unittest.TestCase):
         return ("2026-12-14", review.instant("2026-12-14T21:00:00.000Z"),
                 review.instant("2026-12-14T22:00:00.000Z"))
 
+    def test_archive_controls_use_verified_past_ex_dates_and_never_capture(self):
+        compare = importlib.import_module("archive-control-issuers")
+        day, close, cutoff = "2026-12-14", "2026-12-14T21:00:00.000Z", "2026-12-14T22:00:00.000Z"
+        calendar = [["TLT", "2026-12-01", "2026-12-04", False], ["TLT", "2026-11-02", "2026-11-05", False]]
+        with TemporaryDirectory() as tmp, patch.object(compare, "issuers", review), \
+                patch.object(review, "ROOT", Path(tmp)/"prices"/"captures"), \
+                patch.object(review, "SECONDARY", Path(tmp)/"checks"), patch.object(review, "SYMBOLS", ("SPY","TLT","QQQ")), \
+                patch.object(review, "capture_issuer", side_effect=AssertionError("No capture")) as fetch:
+            stage = review.SECONDARY / day
+            stage.mkdir(parents=True)
+            for symbol in review.SYMBOLS:
+                self.staged_receipt(symbol, stage)
+            result = compare.archive_cash(day, close, cutoff, calendar)
+            self.assertEqual(result["TLT"], [{"session": "2026-11-02", "amount": 0.343177},
+                                             {"session": "2026-12-01", "amount": 0.325283}])
+            self.assertEqual(result["QQQ"][0]["amount"], 0.75143)
+            with self.assertRaises(ValueError):
+                compare.archive_cash(day, close, cutoff, calendar[1:])
+            (stage/"TLT"/"issuer-TLT.bin").unlink()
+            with self.assertRaises((FileNotFoundError, ValueError)):
+                compare.archive_cash(day, close, cutoff, calendar)
+            fetch.assert_not_called()
+
     def test_only_absent_receipts_can_be_fetched_and_updated_native_agreement_is_required(self):
         day, close, at = self.date_pair()
         calendar = [["TLT", "2026-12-01", "2026-12-04", False], ["TLT", "2026-11-02", "2026-11-05", False]]

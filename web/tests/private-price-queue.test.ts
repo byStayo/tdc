@@ -90,6 +90,14 @@ test("the private board keeps comparison dates distinct from forecast counts and
   assert.match(rendered, /10 daily comparisons for 15 overdue forecasts/);
   assert.match(rendered, /TLT<\/th><td>2026-11-24<\/td><td>2<\/td>/);
   assert.doesNotMatch(rendered, /Pending|sha256|returnPct|\.json|credential|openAt|priceDigest/i);
+  const controls = renderPriceQueue({ ...p, controls: {
+    through: "2026-12-14", jobs: p.jobs.map(j => ({ ...j, state: j === p.jobs[0] ? "verified" : "missing" })),
+    verified: 1, coveredTargets: p.jobs[0].editions,
+  } });
+  assert.match(controls, /Independent checks · 1 of 10/);
+  assert.match(controls, /of 15\s+overdue forecasts have a verified reference/);
+  assert.equal(controls.match(/<td>Verified<\/td>/g)?.length, 1);
+  assert.equal(controls.match(/<td>No receipt<\/td>/g)?.length, 9);
   assert.equal(renderPriceQueue(null), "");
   assert.match(renderPriceQueue("review"), /Recheck the edition/);
   const p2 = planPrivatePrices(history, [], performance, asOf, null, null);
