@@ -35,14 +35,24 @@ def measure(doc, fund, day, cutoff):
         check(row["session"] == ("pre" if 16 <= index < 38 else "regular") and 16 <= index < 64)
         check(0 < row["low"] <= min(row["open"], row["close"]) <= max(row["open"], row["close"]) <= row["high"])
         check(type(row["volume"]) is int and row["volume"] > 0)
-        slots[index] = row["close"] > row["open"]
+        slots[index] = row
     session = max(dated)
     check(received >= datetime.combine(session, time(16, 20), m.NY))
     slots = dated[session]
     check(set(range(38, 64)) <= slots.keys())
-    counts = [sum(slots[k] for k in range(i, i + 4)) if set(range(i, i + 4)) <= slots.keys() else None
+    counts = [sum(slots[k]["close"] > slots[k]["open"] for k in range(i, i + 4)) if set(range(i, i + 4)) <= slots.keys() else None
               for i in (34, 38, 60)]
-    return session.isoformat(), counts
+    def sign(x):
+        return int(x > 0) - int(x < 0)
+    before = None
+    if (counts[0] is not None and 16 in slots and
+            all(any(k in slots for k in range(h * 4, h * 4 + 4)) for h in (5, 6, 7))):
+        opening = Decimal(slots[16]["open"])
+        end = Decimal(slots[37]["close"])
+        if all(x == x.quantize(Decimal("1e-8")) and x * 10**8 < 2**53 for x in (opening, end)):
+            move = ((end - opening) * 100 / opening).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)
+            before = [sign(move), len(set(range(16, 38)).intersection(slots))]
+    return session.isoformat(), counts, before, [sign(slots[63]["close"] - slots[38]["open"])]
 
 
 def matched(snapshot):
@@ -103,7 +113,7 @@ def verify(snapshot):
     rows = [r for r in snapshot["signals"] if r["id"].startswith(PREFIX)]
     signals = {r["id"]: r for r in rows}
     check(len(signals) == len(rows))
-    verified, expected, sources = {}, set(), {}
+    verified, expected, sources, moves = {}, set(), {}, {}
     dates = set()
 
     def compare(kind, fund, values, source, received):
@@ -126,25 +136,33 @@ def verify(snapshot):
         date = m.stamp(received).astimezone(timezone.utc).date()
         doc = m.read(m.CHARTS / "intraday-review" / f"{fund}-5D-{date}.json")
         check(doc["retrievedAt"] == received)
-        session, counts = measure(doc, fund, issued.date(), cutoff)
+        session, counts, pre, regular = measure(doc, fund, issued.date(), cutoff)
+        moves[fund] = {"before": pre, "regular": regular}
         dates.add(session)
         sources[fund] = (doc["sha256"], received)
         verified[fund] = counts
         if counts[0] is not None:
-            compare("before", fund, counts[:1], *sources[fund])
-        compare("regular", fund, counts[1:], *sources[fund])
+            compare("before", fund, counts[:1] + (pre or []), *sources[fund])
+        compare("regular", fund, counts[1:] + regular, *sources[fund])
     stocks = [f for f in m.FUNDS if f != "TLT"]
     if set(stocks) <= verified.keys():
         source = m.digest([[f, sources[f][0]] for f in stocks])
         received = max(sources[f][1] for f in stocks)
         for kind, positions in [("before", [0]), ("regular", [1, 2])]:
             if all(verified[f][i] is not None for f in stocks for i in positions):
-                compare(kind, "MARKET", [sum(verified[f][i] for f in stocks) for i in positions], source, received)
+                aggregate = [sum(verified[f][i] for f in stocks) for i in positions]
+                windows = [moves[f][kind] for f in stocks]
+                if all(windows):
+                    aggregate.extend(sum(w[0] == side for w in windows) for side in (-1, 0, 1))
+                    if kind == "before":
+                        aggregate.append(sum(w[1] for w in windows))
+                compare(kind, "MARKET", aggregate, source, received)
     check(expected == signals.keys())
     comparisons = snapshot.get("matchedHours", [])
     if comparisons:
         check(comparisons == matched(snapshot))
     return {"session": next(iter(dates), None), "counts": verified, "verifiedSignals": len(expected),
+            "verifiedWindows": sum(w is not None for pair in moves.values() for w in pair.values()),
             "matchedHourFunds": [r["fund"] for r in comparisons],
             "verifiedHours": sum(v is not None for counts in verified.values() for v in counts)}
 

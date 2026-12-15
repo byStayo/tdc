@@ -35,7 +35,7 @@ try{
    if(!await summary.evaluate(el=>el.parentElement?.hasAttribute('open')))await summary.click();
    const panel=page.getByRole('region',{name:'Rising intervals by hour'});
 
-   const table=panel.locator('table');
+   const table=panel.getByRole('table',{name:'Rising intervals out of four'});
    const rows=table.locator('tbody tr');
    const scoped=set.filter(r=>fund==='All markets'||r.instruments[0]===fund);
    await page.waitForFunction(n=>document.querySelectorAll('table[aria-label="Rising intervals out of four"] tbody tr').length===n,scoped.length);
@@ -64,7 +64,7 @@ try{
      const symbol=regular.instruments[0];
      assert.equal(await rows.nth(i).locator('th').textContent(),symbol);
      const early=data.signals.find(s=>s.id==='prior-hour-before-'+symbol);
-     const values=[early?.metrics[0]?.value,...regular.metrics.map(m=>m.value)];
+     const values=[early?.metrics[0]?.value,...regular.metrics.slice(0,2).map(m=>m.value)];
      const cells=rows.nth(i).locator('td');
      assert.deepEqual(await cells.allTextContents(),values.map(n=>n===undefined?'—':String(n)));
      for(let j=0;j<3;j++)assert.equal(await cells.nth(j).locator('[data-up="true"]').count(),values[j]??0);
@@ -72,6 +72,16 @@ try{
    }
    const more=panel.locator('summary');
    if(!await more.evaluate(el=>el.parentElement?.hasAttribute('open')))await more.click();
+   const moves=panel.getByRole('table',{name:'Direction across the prior session'}).locator('tbody tr');
+   const dir=(v?:number)=>v===undefined?'—':v<0?'Down':v>0?'Up':'Flat';
+   assert.equal(await moves.count(),scoped.length);
+   for(const [i,s] of scoped.entries()) {
+     const fund=s.instruments[0];
+     const pre=data.signals.find(r=>r.id==='prior-hour-before-'+fund);
+     const intervals=pre?.metrics[2]?.value;
+     assert.deepEqual(await moves.nth(i).locator('th,td').allTextContents(),
+       [fund,dir(pre?.metrics[1]?.value),intervals===undefined?'—':intervals+' / 22',dir(s.metrics[2].value)]);
+   }
    assert((await panel.getByRole('link').getAttribute('href'))?.startsWith('https://sentisense.ai/docs/api/stocks/'));
    }else assert.equal(await panel.count(),0);
    for(const width of [320,375,768,1280]){

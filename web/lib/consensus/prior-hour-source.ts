@@ -32,7 +32,27 @@ export function hoursFromChart(doc: ChartDocument, fund: RangeFund, cutoff: stri
   const before = count(Date.parse(w.openAt) - hour, "pre");
   const first = count(Date.parse(w.openAt), "regular"), last = count(Date.parse(w.closeAt) - hour, "regular");
   if (first === null || last === null || w.session !== session) throw Error("Incomplete prior regular hours");
-  return { session, fund, retrievedAt, sha256, before, first, last };
+  // Only compare the prior day with itself. The regular chart verifier
+  // requires all 26 bars. A premarket comparison needs the first bar, the
+  // entire final hour and activity in every earlier New York clock hour.
+  const open=Date.parse(w.openAt), start=open-330*60_000;
+  const regular=bars.filter(b=>b.timestamp>=open && b.timestamp<Date.parse(w.closeAt));
+  const regularDirection=Math.sign(regular.at(-1)!.close-regular[0].open);
+  const pre=bars.filter(b=>b.timestamp>=start && b.timestamp<open);
+  let premarket: HourCounts["premarket"]=null;
+  if (before!==null && pre[0]?.timestamp===start &&
+      [1,2,3].every(h=>pre.some(b=>b.timestamp>=start+h*hour && b.timestamp<start+(h+1)*hour))) {
+    // Report only the sign at one decimal percent precision, like the
+    // primary comparison. Use exact decimal arithmetic at the 5 bp edge.
+    const base=pre[0].open, end=pre.at(-1)!.close;
+    const ticks=(n:number)=>Math.round(n*100_000_000);
+    if ([base,end].every(n=>Number.isSafeInteger(ticks(n)) && ticks(n)/100_000_000===n)) {
+      const move=BigInt(ticks(end)-ticks(base))*2000n;
+      const bound=BigInt(ticks(base));
+      premarket={direction:move>=bound ? 1 : move<=-bound ? -1 : 0,intervals:pre.length};
+    }
+  }
+  return { session, fund, retrievedAt, sha256, before, first, last, regularDirection, premarket };
 }
 
 export async function readPriorHours(root: string, cutoff: string) {

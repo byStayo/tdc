@@ -1,6 +1,7 @@
 .hours { margin-top: 12px; }
-.hours tr th:first-child { padding-left: 8px; }
-.hours tr :is(th, td):last-child { padding-right: 8px; }
+.moves { margin: 2px 0 14px; font-variant-numeric: tabular-nums; }
+:is(.hours, .moves) tr th:first-child { padding-left: 8px; }
+:is(.hours, .moves) tr :is(th, td):last-child { padding-right: 8px; }
 .times { text-wrap: pretty; }
 .times span { white-space: nowrap; }
 .value {

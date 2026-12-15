@@ -1,3 +1,11 @@
+## December 15 at 4:53 a.m. New York · Restore missing session comparisons from the actual chart
+
+The [prior-session chart](web/docs/CONSENSUS_OPERATIONS.md#which-direction-did-the-full-session-move) supplies a separate comparison for late feeds with no new request. The regular move requires all 26 bars. The premarket window requires its opening bar, activity every clock hour and a complete final hour. It discloses how many intervals were reported. Only the existing price feeds can enter the registered trials. There is no vote or settlement change.
+
+- Verified all 67 older issues. All 5,310 supported family readings remained identical. The earliest 48 views still declined the unsupported engine. The December 11 private replay matched all 12 previous comparisons and all 15 hours. DIA reported 21 of 22 premarket intervals.
+- 46 targeted tests, a final 5-test run including 12 explicit trial exclusions, scoped TypeScript and 30 isolated browser layouts passed. Verify the next actual issue with the two prior-hours checks.
+- At 09:45 UTC, the December 14 private research ledger admitted SPY, IWM and DIA after the delayed Kibot update. QQQ and TLT still need the independent regular hours. There is no public price release from these receipts.
+
 ## December 15 at 4:37 a.m. New York · Check revised option histories
 
 The [private comparison](web/docs/CONSENSUS_OPERATIONS.md#etf-option-turnover-and-relative-pricing) runs on the weekday capture and the as-issued study board. It uses retained records only. It checks for changes to earlier observations, their ranks and the sensitivity of the latest ETF and equity-market directions to earlier revisions. A complete earlier history can reveal benchmark drift even if the last row did not change. A single retained row supports a comparison against the later benchmark only. No adjustment, score, outcome or vote was changed.

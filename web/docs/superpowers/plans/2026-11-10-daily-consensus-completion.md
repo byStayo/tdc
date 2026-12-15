@@ -1,5 +1,11 @@
 # The Daily Consensus completion plan
 
+### December 15 at 4:53 a.m. New York
+
+- [x] Retain the prior premarket and regular direction when the primary delivery is late. Confirm all 12 December 11 readings against the issued sources and preserve the 5,310 prior readings, price contract and trial eligibility.
+- [x] Qualify SPY, IWM and DIA for the December 14 private ledger. Two independent hourly controls are pending.
+- [ ] Review the same comparisons in the next public issue. A private outcome never satisfies public price acceptance.
+
 ### December 15 at 4:37 a.m. New York
 
 - [x] Compare the saved option sessions with each new one-year delivery. Separate changed fields from changed ranks and changed study direction. Replay the issued history privately. The first 15 comparisons found one changed row and no changed directions.

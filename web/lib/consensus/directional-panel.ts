@@ -1,3 +1,4 @@
+import { HOUR_PREFIX, HOUR_SOURCE } from "./prior-hour-labels.ts";
 import {latestFlow} from "./etf-flow-window.ts";
 import {sampleId} from "./analyst-holdings.ts";
 import {optionDailyInput,optionMarketAnchor} from "./daily-option-point.ts";
@@ -33,7 +34,9 @@ import { INSTRUMENTS, type Family, type Instrument, type Signal, type Snapshot }
 // verified equity profiles and their explicit, reproducible breadth.
 // v11 fills a missing IWM or DIA comparison only when the original
 // issue also contains the five-company, fund-specific evidence.
-export const PANEL_VERSION = "daily-evidence-balance-v11";
+// v12 accepts a verified chart window only when the two
+// standard sources are absent. It cannot substitute for a daily trial.
+export const PANEL_VERSION = "daily-evidence-balance-v12";
 export type PanelScore = -1 | 0 | 1 | null;
 export type PanelRow = {
   id: Family;
@@ -197,6 +200,27 @@ export function directionalPanel(snapshot: Snapshot, instrument: Instrument, ent
           if (finite(n) && (early || !session || [-1,0,1].includes(n))) return measured(early ? "prior-premarket" : "prior-regular",n,
             early ? "The previous premarket move was " + format(n) + "%." :
               "The fund closed " + (n===0 ? "level with" : n>0 ? "above" : "below") + " its regular-session open.",s);
+        }
+        // An invalid primary reading never triggers a search for a different sign.
+        const chart=!s && read(HOUR_PREFIX+(early?"before-":"regular-")+instrument);
+        if (chart && chart.source.url===HOUR_SOURCE) {
+          const slots=metric(chart,"Reported intervals");
+          const count=market?4:1;
+          const usable=!early || (finite(slots) && Number.isInteger(slots) && slots>=8*count && slots<=22*count);
+          const period=early ? "4–9:30 a.m. ET" : "the full regular session";
+          const provenance=early ? " The chart reported "+slots+" of "+(22*count)+" quarter-hours. Flat uses 0.1% precision."
+            : " Each fund has all 26 quarter-hours.";
+          const rule=early?"chart-prior-premarket":"chart-prior-regular";
+          if (usable && market) {
+            const up=metric(chart,"Advancing"), flat=metric(chart,"Flat"), down=metric(chart,"Declining");
+            if (finite(up) && finite(flat) && finite(down) && up+down+flat===4 &&
+                [up,flat,down].every(v=>Number.isInteger(v) && v>=0))
+              return measured(rule,up-down,up+" equity funds rose and "+down+" fell over "+period+"."+provenance,chart);
+          }
+          const direction=metric(chart,"Window direction");
+          if (usable && !market && finite(direction) && [-1,0,1].includes(direction))
+            return measured(rule,direction,"The fund "+(direction===0?"was flat":direction>0?"rose":"fell")+
+              " over "+period+"."+provenance,chart);
         }
         return pending(early ? "Needs a verified previous premarket window." : "Needs a verified completed session.");
       }

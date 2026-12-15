@@ -12,6 +12,8 @@ export { HOUR_PREFIX, HOUR_SOURCE };
 export type HourCounts = {
   fund: RangeFund; session: string; retrievedAt: string; sha256: string;
   before: number | null; first: number; last: number;
+  regularDirection: number;
+  premarket: {direction:number; intervals:number} | null;
 };
 
 export function priorHourWindow(at: string) {
@@ -34,6 +36,11 @@ export function priorHourSignals(rows: HourCounts[], cutoff: string, issuedAt = 
       new Set(rows.map(r => r.fund)).size !== rows.length)
     throw Error("Prior-hour comparison needs a single pre-open issue");
   for (const r of rows) {
+    const side=(n:number)=>[-1,0,1].includes(n) && !Object.is(n,-0);
+    if (!side(r.regularDirection) || (r.premarket!==null && (!r.premarket || r.before===null ||
+        !side(r.premarket.direction) || !Number.isInteger(r.premarket.intervals) ||
+        r.premarket.intervals<8 || r.premarket.intervals>22)))
+      throw Error("Invalid prior-session movement");
     if (!RANGE_FUNDS.includes(r.fund) || r.session !== w.session || !rangeInstant(r.retrievedAt) ||
         r.retrievedAt > cutoff || Date.parse(r.retrievedAt) < Date.parse(w.closeAt) + 20 * 60_000 ||
         !/^[a-f0-9]{64}$/.test(r.sha256) ||
@@ -60,24 +67,46 @@ export function priorHourSignals(rows: HourCounts[], cutoff: string, issuedAt = 
       const summary = early
         ? `${values[0]} of ${total} intervals rose from 8:30 to 9:30 a.m. ET.`
         : `${values[0]} of ${total} intervals rose in the first hour and ${values[1]} of ${total} in the last hour.`;
+      const directions=group.map(r=>early ? r.premarket?.direction : r.regularDirection);
+      const extra:Signal["metrics"]=[];
+      let moveText="";
+      if (directions.every(n=>n!==undefined)) {
+        const period=early?"Premarket":"Regular session";
+        if (market) {
+          for (const [i,label] of ["Declining","Flat","Advancing"].entries())
+            extra.push({label,date:w.session,value:directions.filter(n=>n===i-1).length,unit:"funds"});
+          moveText=` ${period} · ${extra[2].value} rose, ${extra[0].value} fell and ${extra[1].value} were flat.`;
+        } else {
+          extra.push({label:"Window direction",date:w.session,value:directions[0],unit:"direction"});
+          moveText=` ${period} · ${directions[0]===0?"flat":directions[0]>0?"up":"down"}.`;
+        }
+        if (early) {
+          const active=group.reduce((sum,row)=>sum+row.premarket!.intervals,0);
+          extra.push({label:"Reported intervals",date:w.session,value:active,unit:"intervals"});
+          moveText+=` ${active} of ${group.length*22} premarket intervals reported.`;
+        }
+      }
       signals.push({
         id: HOUR_PREFIX + (early ? "before-" : "regular-") + instrument,
         family: early ? "premarket" : "technicals", title, shortLabel: label, instruments: [instrument],
         directionalInstruments: [], scores: { daily: null, weekly: null, monthly: null }, status: "available",
         staleAfterDays: (Date.parse(w.expires) - Date.parse(observedAt) - 1) / 86_400_000,
-        unit, summary: w.session + " · " + summary,
+        unit, summary: w.session + " · " + summary + moveText,
         methodology: "Count each complete 15-minute interval that closed above its own open. " +
-          (market ? "Sum four intervals each for SPY, QQQ, IWM and DIA." : "Each hour requires all four intervals."),
+          (market ? "Sum four intervals each for SPY, QQQ, IWM and DIA." : "Each hour requires all four intervals.") +
+          (extra.length ? early
+            ? " Compare the opening trade of the 4 a.m. interval with the last trade of the 9:15 a.m. interval at 0.1% precision. Require activity in each clock hour and the full final hour. Skip unreported intervals."
+            : " Compare the regular open and close across 26 complete intervals." : ""),
         limitation: "A count gives no weight to move size. It describes the preceding session and has no forecast weight.",
         series: [{ date: w.session, value: values.at(-1)! }],
-        metrics: values.map((value, i) => ({ label: labels[i], date: w.session, value, unit })),
+        metrics: [...values.map((value, i) => ({ label: labels[i], date: w.session, value, unit })), ...extra],
         source: {
           name: "SentiSense · Five-day charts", url: HOUR_SOURCE, observedAt, releasedAt: null,
           retrievedAt: group.map(r => r.retrievedAt).sort().at(-1)!,
           sha256: market ? hash(group.map(r => [r.fund, r.sha256])) : group[0].sha256,
           frequency: "Previous full trading session",
           attribution: "The Daily Consensus calculations from SentiSense split-adjusted charts.",
-          usage: "Publish interval counts only. Original bars stay private.",
+          usage: "Publish interval counts and derived directions only. Original bars stay private.",
         },
       });
     }
@@ -94,7 +123,10 @@ export function validatePriorHours(signals: Signal[], cutoff: string, issuedAt =
     if (!regular) return [];
     return [{ fund, session: regular.metrics[0]?.date, sha256: regular.source.sha256!,
       retrievedAt: regular.source.retrievedAt, before: early ? early.metrics[0]?.value : null,
-      first: regular.metrics[0]?.value, last: regular.metrics[1]?.value }];
+      first: regular.metrics[0]?.value, last: regular.metrics[1]?.value,
+      regularDirection: regular.metrics[2]?.value,
+      premarket: early && early.metrics.length>1
+        ? {direction:early.metrics[1]?.value,intervals:early.metrics[2]?.value} : null }];
   });
   if (!isDeepStrictEqual(selected, priorHourSignals(rows, cutoff, issuedAt)))
     throw Error("Incorrect prior-hour signal, aggregate or source");

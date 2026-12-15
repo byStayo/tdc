@@ -4,6 +4,9 @@ import { createHash } from "node:crypto";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { dailyPoint } from "../lib/consensus/daily-rule-features.ts";
+import { directionalPanel } from "../lib/consensus/directional-panel.ts";
+import type { Snapshot } from "../lib/consensus/types.ts";
 import { hoursFromChart, readPriorHours, verifyPriorHours } from "../lib/consensus/prior-hour-source.ts";
 import { HOUR_PREFIX, HOUR_SOURCE, priorHourSignals, priorHourWindow, replacePriorHours, validatePriorHours } from "../lib/consensus/prior-hours.ts";
 import { RANGE_FUNDS } from "../lib/consensus/regular-session-range.ts";
@@ -35,7 +38,7 @@ function chart(data = bars, fund = "IWM") {
 test("four real intervals are needed per hour, flat is not up, missing never becomes flat", () => {
   const doc = chart();
   assert.deepEqual(hoursFromChart(doc, "IWM", cutoff),
-    { fund: "IWM", session, retrievedAt: cutoff, sha256: doc.sha256, before: 0, first: 4, last: 0 });
+    { fund: "IWM", session, retrievedAt: cutoff, sha256: doc.sha256, before: 0, first: 4, last: 0, regularDirection:-1, premarket:null });
   assert.equal(hoursFromChart(chart(bars.slice(1)), "IWM", cutoff).before, null);
   assert.equal(hoursFromChart(chart(bars.filter((_, i) => i !== 1)), "IWM", cutoff).first, 4);
   for (const data of [bars.slice(0, -1), bars.filter((_, i) => i !== 16), [...bars, bars[29]], [...bars].reverse(),
@@ -59,7 +62,7 @@ test("keeps all four equities separate from TLT, validates immutable counts, clo
   validateSourceCitation(HOUR_SOURCE);
   assert.doesNotMatch(JSON.stringify(all), /base64|timeframe|volume|timestamp|low":/);
   assert.equal(all.find(s => s.id === HOUR_PREFIX + "before-MARKET")!.metrics[0].value, 0);
-  assert.deepEqual(all.find(s => s.id === HOUR_PREFIX + "regular-MARKET")!.metrics.map(m => m.value), [16, 0]);
+  assert.deepEqual(all.find(s => s.id === HOUR_PREFIX + "regular-MARKET")!.metrics.map(m => m.value), [16, 0, 4, 0, 0]);
   const partial = replacePriorHours(all, data.map(r => r.fund === "DIA" ? { ...r, before: null } : r), cutoff);
   assert.equal(partial.length, 10);
   assert.equal(partial.some(s => s.id === HOUR_PREFIX + "before-MARKET"), false);
@@ -85,6 +88,76 @@ test("keeps all four equities separate from TLT, validates immutable counts, clo
     edit(copy[0]);
     assert.throws(() => validatePriorHours(copy, cutoff));
   }
+});
+
+function fullMorning(open=100,end=101) {
+  const early=Array.from({length:22}, (_,i)=>{
+    const timestamp=stamp+(i-22)*900_000;
+    return {...bars[0],timestamp,date:"Fri "+new Date(timestamp-18_000_000).toISOString().slice(11,16),
+      open,high:110,low:90,close:i===21?end:open};
+  });
+  return [...early,...bars.slice(4)];
+}
+
+test("the first and last trades set the premarket sign, with half-tenths, interior gaps and missing edges checked separately",()=>{
+  for(const [price,direction] of [[100.05,1],[100.0499,0],[99.95,-1],[99.9501,0],[100,0]]) {
+    const current=hoursFromChart(chart(fullMorning(100,price)), "IWM", cutoff);
+    assert.deepEqual(current.premarket,{direction,intervals:22});
+    assert.equal(current.regularDirection,-1);
+  }
+  const remove=(from:number,through:number)=>hoursFromChart(
+    chart(fullMorning().filter((_,i)=>i<from||i>through)), "IWM", cutoff);
+  assert.deepEqual(remove(6,6).premarket,{direction:1,intervals:21});
+  for(const [from,through] of [[0,0],[4,7],[12,15],[19,19],[21,21]])assert.equal(remove(from,through).premarket,null);
+  assert.equal(remove(0,0).before,1);
+  const data=RANGE_FUNDS.map(f=>hoursFromChart(chart(fullMorning(),f),f,cutoff));
+  const signals=priorHourSignals(data,cutoff);
+  validatePriorHours(signals,cutoff);
+  const market=signals.find(s=>s.id==="prior-hour-before-MARKET")!;
+  assert.deepEqual(market.metrics.map(m=>m.value),[4,0,0,4,88]);
+  market.metrics[1].value=1;
+  assert.throws(()=>validatePriorHours(signals,cutoff));
+  assert.throws(()=>priorHourSignals([{...data[0],regularDirection:2}],cutoff));
+  assert.throws(()=>priorHourSignals([{...data[0],premarket:{direction:1,intervals:23}}],cutoff));
+  assert.throws(()=>priorHourSignals([{...data[0],before:null}],cutoff));
+});
+
+test("a delayed primary tape can use a real chart comparison but cannot change a vote or hide a source conflict",async()=>{
+  const snap:Snapshot=JSON.parse(await readFile(new URL("../public/consensus/2026-12-14T13-27-52-107Z.json",import.meta.url),"utf8"));
+  const data=RANGE_FUNDS.map(f=>hoursFromChart(chart(fullMorning(100,f==="TLT"?101:99),f),f,cutoff));
+  const sessions=snap.signals;
+  snap.signals=replacePriorHours(sessions,data,snap.cutoff);
+  const panel=(scope:"SPY"|"TLT"|"MARKET",early=true)=>directionalPanel(snap,scope)
+    .find(r=>r.id===(early?"premarket":"technicals"))!;
+  const target="2026-12-14";
+  assert(dailyPoint(snap,"fund-premarket","SPY",target));
+  assert(dailyPoint(snap,"market-session","MARKET",target));
+  assert.equal(panel("SPY").rule,"prior-premarket");
+  assert.equal(panel("SPY").score,1);
+  assert.equal(panel("SPY",false).score,1);
+  const main=snap.signals.find(r=>r.id==="mh-session-premarket-SPY")!;
+  const label=main.metrics[0].label;
+  main.metrics[0].label="Invalid";
+  assert.equal(panel("SPY").score,null);
+  main.metrics[0].label=label;
+  snap.signals=snap.signals.filter(r=>!r.id.startsWith("mh-session-") && !r.id.startsWith("firstrate-"));
+  for(const r of ["fund-session","fund-premarket"] as const)
+    for(const f of RANGE_FUNDS) assert.equal(dailyPoint(snap,r,f,target),null);
+  for(const r of ["market-session","market-premarket"] as const)
+    assert.equal(dailyPoint(snap,r,"MARKET",target),null);
+  assert.equal(panel("SPY").rule,"chart-prior-premarket");
+  assert.equal(panel("SPY",false).rule,"chart-prior-regular");
+  assert.equal(panel("SPY",false).score,-1);
+  assert.equal(panel("MARKET").score,-1);
+  assert.equal(panel("TLT").score,1);
+  assert.equal(panel("MARKET",false).score,-1);
+  assert.equal(panel("MARKET").kind,"observed");
+  assert.deepEqual(directionalPanel(snap,"SPY").filter(r=>r.kind==="issued").map(r=>r.id),["liquidity","rates","fx"]);
+  data[1].premarket=null;
+  snap.signals=replacePriorHours(snap.signals,data,snap.cutoff);
+  assert.equal(panel("MARKET").score,null);
+  assert.equal(panel("SPY").score,-1);
+  assert.equal(panel("MARKET",false).score,-1);
 });
 
 test("a missing primary close preserves independent charts once, isolates damage and leaves the morning study empty", async t => {
