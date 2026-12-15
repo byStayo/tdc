@@ -211,7 +211,9 @@ try {
   assert.equal(await contractsField.inputValue(),"/");
   await contractsField.press("Control+k");
   await searchAndOpen("TLT positioning");
-  await page.waitForFunction(()=>document.querySelector<HTMLInputElement>('input[placeholder^="ETF, market"]')?.value==="TLT");
+  await urlIs(desk+"?section=positioning&symbol=TLT");
+  await page.waitForFunction(()=>document.querySelector<HTMLInputElement>('.positioning-panel input[type="search"]')?.value==="TLT");
+  assert.equal(await contractsField.inputValue(),"TLT");
   assert.equal(await page.locator(".positioning-card").count(),1);
   console.log("Passed "+contracts+" net position comparisons to their underlying contract tables and TLT direct entry.");
 
@@ -221,6 +223,10 @@ try {
   await input.fill("Apple");
   await button("Add symbol").click();
   await button("Remove AAPL from watchlist").waitFor();
+  // The dated example must work before the hosted chart arrives and after
+  // a fund change. Interrupt only this browser's chart request.
+  const chartRequest="**/widgets/chart?**";
+  await page.route(chartRequest, route=>route.abort("internetdisconnected"));
   await page.getByRole("link",{name:"Open QQQ chart",exact:true}).click();
   await urlIs(desk+"?section=market&symbol=QQQ");
   const charts=page.getByRole("navigation",{name:"Switch chart"});
@@ -234,12 +240,23 @@ try {
   if (await closing.count()) {
     assert.equal(await closing.locator("dd").count(),3);
     assert.match(await closing.innerText(),/Nasdaq-100/);
+    const example=page.getByRole("figure",{name:/QQQ closing returns/});
+    await example.waitFor();
+    const returns=await closing.locator("dd").allTextContents();
+    const amounts=returns.map(n=>"$"+(100+Number.parseFloat(n.replace("−","-"))).toFixed(2));
+    assert.deepEqual(await example.locator("dd").allTextContents(),amounts);
+    assert.equal(await example.locator("time").getAttribute("datetime"),
+      await closing.locator("time").getAttribute("datetime"));
+    assert.equal(await example.evaluate(e=>e.scrollWidth<=e.clientWidth),true);
+  } else {
+    assert.equal(await page.locator(".chart-preview").count(),0);
   }
+  await page.unroute(chartRequest);
   await tools.getByText("Watchlist").click();
   await page.locator(".watchlist-symbol-button").filter({hasText:"QQQ"}).click();
   await urlIs(desk+"?report=QQQ");
   await visible('.desk-story[aria-label*="QQQ"]');
-  console.log("Passed company name lookup, report versus chart and direct chart switching.");
+  console.log("Passed company lookup, chart switching and the closing example without a hosted chart.");
 
   await openPage("/research");
   const archive=page.getByRole("searchbox",{name:"Search the archive"});
@@ -293,9 +310,26 @@ try {
     console.log("Passed dollar examples and exact return restoration for all funds and periods.");
   }
 
+  // A direct visit must not remove the server-rendered results while the
+  // client loads. Capture the first results node before application startup.
+  await page.addInitScript(() => {
+    if (location.pathname !== "/" || new URLSearchParams(location.search).get("view") !== "history") return;
+    const observer = new MutationObserver(() => {
+      const results = document.querySelector("#history-panel #history-results");
+      if (!results) return;
+      observer.disconnect();
+      Object.assign(window, { initialHistoryResults: results });
+    });
+    observer.observe(document, { childList:true, subtree:true });
+  });
   await openPage("/?view=history");
   const jumps=page.getByRole("navigation",{name:"In History"});
   await jumps.waitFor();
+  assert.ok(await page.evaluate(() => {
+    const initial = (window as Window & { initialHistoryResults?: Element }).initialHistoryResults;
+    return initial?.isConnected && initial === document.querySelector("#history-results") &&
+      initial.getBoundingClientRect().height > 0;
+  }), "History replaced its initial results during startup");
   for (const anchor of await jumps.locator("a").all()) {
     const hash=await anchor.getAttribute("href");
     await anchor.click();

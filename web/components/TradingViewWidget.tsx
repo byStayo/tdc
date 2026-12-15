@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ExternalLink as ExternalLinkIcon, RefreshCw } from "lucide-react";
 import { ExternalLink } from "./ui";
 import {
@@ -21,6 +21,7 @@ export default function TradingViewWidget({
   newsScope = "symbol",
   horizon = "daily",
   lazy = false,
+  preview,
 }: {
   kind: WidgetKind;
   symbol: string;
@@ -28,12 +29,16 @@ export default function TradingViewWidget({
   newsScope?: "symbol" | "market";
   horizon?: WidgetHorizon;
   lazy?: boolean;
+  preview?: ReactNode;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const activateChart = useRef<HTMLButtonElement>(null);
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");
   const [retry, setRetry] = useState(0);
   const [chartInteractive, setChartInteractive] = useState(false);
+  const [showExample, setShowExample] = useState(false);
+  const hasExample = kind === "chart" && !!preview;
+  const showing = hasExample && (state !== "ready" || showExample);
   // The parent reads the saved color scheme on mount. Batch visibility with
   // that read so a light visit doesn't first request a dark embed.
   const [visible, setVisible] = useState(false);
@@ -60,11 +65,13 @@ export default function TradingViewWidget({
           observer.disconnect();
         }
       },
-      { rootMargin: "250px" },
+      // Centering the chart on a phone can bring the next panel close
+      // enough to fetch a second embed before any of it is visible.
+      { rootMargin: kind === "technical" || kind === "profile" ? "0px" : "250px" },
     );
     observer.observe(host.current);
     return () => observer.disconnect();
-  }, [lazy, visible]);
+  }, [kind, lazy, visible]);
 
   useEffect(() => {
     const root = host.current;
@@ -132,18 +139,19 @@ export default function TradingViewWidget({
   }, [chartInteractive]);
 
   return (
-    <div className={`provider-widget provider-widget-${kind}`} data-state={state}>
+    <div className={`provider-widget provider-widget-${kind}`} data-state={state} data-preview={showing || undefined}>
       <div className="provider-widget-stage">
         <div ref={host} className="provider-widget-host"
           inert={kind === "chart" && !chartInteractive}
           aria-hidden={kind === "chart" && !chartInteractive ? true : undefined} />
-        {kind === "chart" && state === "ready" && !chartInteractive && <button
+        {kind === "chart" && state === "ready" && !showing && !chartInteractive && <button
           ref={activateChart}
           className="chart-interaction-shield"
           aria-label={`Interact with chart for ${symbol}`}
           onClick={() => setChartInteractive(true)}>
           <span>Interact with chart</span>
         </button>}
+        {showing && <div className="chart-preview">{preview}</div>}
         {state !== "ready" && (
           <div
             className={`provider-widget-status ${state === "error" ? "provider-widget-error" : ""}`}
@@ -151,13 +159,13 @@ export default function TradingViewWidget({
           >
             {state === "loading" ? (
               <>
-                <span className="spinner" />
+                {!showing && <span className="spinner" />}
                 <p>
-                  Loading{" "}
+                  {showing ? "Loading TradingView chart…" : <>Loading{" "}
                   {broadNews
                     ? "broad-market headlines"
                     : EMBEDS[kind].label.toLowerCase()}{" "}
-                  from TradingView…
+                  from TradingView…</>}
                 </p>
                 <ExternalLink href={providerLink} className="provider-direct">
                   Open TradingView
@@ -165,11 +173,11 @@ export default function TradingViewWidget({
               </>
             ) : (
               <>
-                <ExternalLinkIcon size={22} />
-                <h3>Couldn’t load {widgetTitle}.</h3>
-                <p>
+                {!showing && <ExternalLinkIcon size={22} />}
+                <h3>{showing ? "TradingView chart unavailable." : `Couldn’t load ${widgetTitle}.`}</h3>
+                {!showing && <p>
                   Try again or open {kind === "news" ? "the headlines" : symbol} on TradingView.
-                </p>
+                </p>}
                 <div>
                   <ExternalLink
                     href={providerLink}
@@ -191,9 +199,14 @@ export default function TradingViewWidget({
         )}
       </div>
       {kind === "chart" && state !== "error" && <p className="chart-interaction-note">
-        {chartInteractive ? "Chart interaction is on. Finish to return to page scrolling." : "Scroll through the page freely. Select the chart to explore its controls."}
+        {showing ? "Bars show the gain or loss from $100 over each period." :
+          chartInteractive ? "Chart interaction is on. Finish to return to page scrolling." : "Scroll through the page freely. Select the chart to explore its controls."}
       </p>}
       <div className="tradingview-widget-copyright">
+        {hasExample && state === "ready" && !chartInteractive && <button type="button"
+          className="chart-interaction-done" onClick={() => setShowExample(value => !value)}>
+          {showing ? "Back to chart" : "Show $100 example"}
+        </button>}
         {kind === "chart" && chartInteractive && <button className="chart-interaction-done"
           onClick={() => {
             setChartInteractive(false);
@@ -202,7 +215,7 @@ export default function TradingViewWidget({
         <ExternalLink href={providerLink}>
           {widgetTitle} by TradingView
         </ExternalLink>
-        {state !== "error" && <button
+        {state !== "error" && !(state === "ready" && showing) && <button
           className="provider-widget-reload"
           onClick={() => setRetry((value) => value + 1)}
           aria-label={`Reload view for ${widgetTitle.toLowerCase()}`}
