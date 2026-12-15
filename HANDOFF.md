@@ -1,3 +1,8 @@
+## December 15 at 9:25 a.m. New York · Verify past release checks
+
+- Compared the live [Monday](https://thedailyconsensus.com/consensus/2026-12-14T13-27-52-107Z.json) and [Tuesday](https://thedailyconsensus.com/consensus/2026-12-15T12-53-18-971Z.json) files with the retained archives and pre-open records. Rechecked the original Taiwan, SEC, issuer, hourly and currency evidence. The [checklist](web/docs/superpowers/plans/2026-11-10-daily-consensus-completion.md) now links 22 prior verification tasks to their results. They overlap across releases and do not measure model completion.
+- November 19 has five eligible public same-day outcomes. November 23 has four and still lacks TLT. The previous-close comparison is absent on all five December 15 charts, separately from the 15 complete hourly moves. Keep December 14 private results separate from approved outcomes. No changes to the archive, labels, model or schedule.
+
 ## December 15 at 9:17 a.m. New York · Reproduce the latest private sample
 
 - Added a [single-session comparison](web/docs/MARKETPARQUET_SAMPLE_REPLAY.md#compare-one-completed-day-without-a-download) of the MarketParquet evaluation, pre-open evidence, native and split-only receipts and post-close issuer records. It prints the exact replay arguments without raw prices. No public settlement, holdout or production authorization results from a sample.

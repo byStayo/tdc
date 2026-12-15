@@ -1,5 +1,9 @@
 # The Daily Consensus completion plan
 
+### December 15 at 9:25 a.m. New York
+
+- [x] Match the December 14 and 15 files, pre-open timestamps, original evidence and rendered comparisons to the release tasks below. Confirm private sample expiry separately. The previous-close test, blind annotations and delayed price checks remain open.
+
 ### December 15 at 9:17 a.m. New York
 
 - [x] Bind the private sample to its exact evaluation run and verify five same-day outcomes from the witnessed issue without another network call. Exercise both the working and frozen replay paths. Do not change the published settlement criteria.
@@ -45,12 +49,12 @@
 ### December 15 at 7:11 a.m. New York
 
 - [x] Verify the TLT chart currency comparison without activating a second source for the signed auction study. Eliminate the synchronous input pipe stall and check a 2.5 MB test, invalid permissions and a changed original.
-- [ ] If selected, independently confirm the new issue’s chart, seven conversions and issuer after witnessing the archive.
+- [x] If selected, independently confirm the new issue’s chart, seven conversions and issuer after witnessing the archive. Edition 68 passed the TLT source, chart and seven currency checks.
 
 ### December 15 at 7 a.m. New York
 
 - [x] Derive the three current premarket hours independently from the saved chart, without an additional request or a substitute for the prior close. Check each slot on a real earlier receipt in two implementations.
-- [ ] Reconcile issued hours and the live charts on the first eligible pre-open release. Keep the previous-close test separate.
+- [x] Reconcile issued hours and the live charts on the first eligible pre-open release. Keep the previous-close test separate. All 15 hourly moves matched. The separate previous-close calculation remains unavailable.
 
 ### December 15 at 6:44 a.m. New York
 
@@ -70,7 +74,7 @@
 ### December 15 at 5:57 a.m. New York
 
 - [x] Connect issuer-level SEC current reports and verify all ten EDGAR index pairs independently. Keep the filing comparison secondary to article tone. The preview filled the IWM and DIA news measurements.
-- [ ] Verify the exact issued sample. The fund-tone and four-fund news trials still require eligible articles on their own terms. Do not count a reporting change as a price prediction.
+- [x] Verify the exact issued sample. The fund-tone and four-fund news trials still require eligible articles on their own terms. Do not count a reporting change as a price prediction. Ten SEC index pairs matched 2,076 filings for the issued sample.
 
 ### December 15 at 5:33 a.m. New York
 
@@ -86,39 +90,39 @@
 ### December 15 at 5:04 a.m. New York
 
 - [x] Match each of 70 fund readings to its actual public calculation and source clocks. Show the separate study provider, observation and next step beside it. Keep the five private text checks limited to status.
-- [ ] Recheck delivery and source dates against the next verified issue.
+- [x] Recheck delivery and source dates against the next verified issue. Tuesday’s archive matched the input board. The trading page still dated TLT to December 11.
 
 ### December 15 at 4:57 a.m. New York
 
 - [x] Restore the registered Canadian policy price decoder. Validate all four historical QQQ dependencies against the original policy and reproduce all 36 comparisons. Preserve the new weekend downloader for current collection.
 - [x] Validate the December 14 bulk private update. There are 30 eligible model rows, six per ETF. No call or qualifying model.
-- [ ] Stage the verified aggregate for the next material public release and check the published totals.
+- [x] Stage the verified aggregate for the next material public release and check the published totals. The public aggregate matched 75 fund sessions, including 30 eligible observations, and 36 historical comparisons.
 
 ### December 15 at 4:53 a.m. New York
 
 - [x] Retain the prior premarket and regular direction when the primary delivery is late. Confirm all 12 December 11 readings against the issued sources and preserve the 5,310 prior readings, price contract and trial eligibility.
 - [x] Qualify SPY, IWM and DIA for the December 14 private ledger. Two independent hourly controls are pending.
-- [ ] Review the same comparisons in the next public issue. A private outcome never satisfies public price acceptance.
+- [x] Review the same comparisons in the next public issue. A private outcome never satisfies public price acceptance. Checked the 12 prior-session comparisons in edition 68. Delayed price controls remain open.
 
 ### December 15 at 4:37 a.m. New York
 
 - [x] Compare the saved option sessions with each new one-year delivery. Separate changed fields from changed ranks and changed study direction. Replay the issued history privately. The first 15 comparisons found one changed row and no changed directions.
-- [ ] Check the next complete history against its predecessor. Keep benchmark changes separate from a change to a single row. Preserve the original forecasts.
+- [x] Check the next complete history against its predecessor. Keep benchmark changes separate from a change to a single row. Preserve the original forecasts. Twenty comparisons through December 14 found one revision and no changes in band or direction.
 
 ### December 15 at 4:20 a.m. New York
 
 - [x] Keep the current hour usable during a late close. Require four complete intervals for each hour and calculate both movements and relative volume without crossing the overnight gap.
-- [ ] Verify the next actual morning against the publisher’s retained charts, the exact archive and all six rendered views. Check any omissions separately.
+- [x] Verify the next actual morning against the publisher’s retained charts, the exact archive and all six rendered views. Check any omissions separately. Checked all five charts, the issued data and 24 rendered layouts. No missing hours.
 
 ### December 15 at 4:03 a.m. New York
 
 - [x] Check six separate GAAP and adjusted comparisons for the QQQ and SPY holding, including the original release and three-month filings. Preserve the previous forecasts and existing study rules.
-- [ ] Confirm the six comparisons and all 12 citations in both applicable scopes after the next issue. Maintain the distinction between holding coverage and a fund-wide directional test.
+- [x] Confirm the six comparisons and all 12 citations in both applicable scopes after the next issue. Maintain the distinction between holding coverage and a fund-wide directional test. The Tesla comparisons and filing links appeared for SPY and QQQ only.
 
 ### December 15 at 3:42 a.m. New York
 
 - [x] Remove the early exit that lost prior chart evidence during a reference-feed delay. On five real charts verify the 15 displayed hours independently. Verify source isolation, missing intervals, short sessions, pre-open expiry and unchanged forecast weights.
-- [ ] Compare the next witnessed archive with the original five-day charts and inspect the deployed price section on all six scopes.
+- [x] Compare the next witnessed archive with the original five-day charts and inspect the deployed price section on all six scopes. All six scopes passed the archive and display checks on edition 68.
 
 ### December 15 at 3:28 a.m. New York
 
@@ -138,12 +142,12 @@
 ### December 15 at 2:53 a.m. New York
 
 - [x] Check long Treasury rates against the complete dated curves, reuse the same evidence for the editorial review and require nominal and real citations together.
-- [ ] Review the market and TLT against the actual next packet. Recheck all four equity briefs separately.
+- [x] Review the market and TLT against the actual next packet. Recheck all four equity briefs separately. Reviewed all six. The market brief and TLT changed. The four equity reports retained the earlier reference.
 
 ### December 15 at 2:30 a.m. New York
 
 - [x] Identify late or insufficient social evidence and fund-specific input losses on the exact draft, before issuance. Confirm the delivered stage of all 75 prior cells against the corresponding archive.
-- [ ] Match the next pre-open preview with the actual issue while the current private comparison remains valid.
+- [x] Match the next pre-open preview with the actual issue while the current private comparison remains valid. The 12:51 UTC preview and the issued archive matched all 75 input states before the open.
 
 ### December 15 at 2:20 a.m. New York
 
@@ -185,13 +189,13 @@
 
 - [x] Verify all 75 expected ETF inputs against a single edition. Check the latest private comparison’s actual completion, threshold and expiry in both the owner board and `consensus:inputs`. Reject a later window against the December 14 issue.
 - [x] Keep directional votes countable independently, 3 per equity ETF and 1 for TLT in the December 14 issue. Preserve private language and its expiry.
-- [ ] Recheck the next verified pre-open edition. A full input check still leaves price coverage, prospective trials and `consensus:audit -- --require-complete` as separate obligations.
+- [x] Recheck the next verified pre-open edition. A full input check still leaves price coverage, prospective trials and `consensus:audit -- --require-complete` as separate obligations. Verified Tuesday’s live archive and private cutoffs at 12:56 UTC. The strict audit still failed.
 
 ### December 14 at 11:25 p.m. New York
 
 - [x] Reconcile 25 ETF contracts across four original SEC N-PORT reports with the independently delivered filing tables. Verify all 13 June ETF positions in the SEC quarterly extract. Exclude 16 Mini-SPX lines.
 - [x] Add same-day collection, offline recalculation and a per-ETF filing comparison. Verify failures with altered originals and separate the observation, disclosure and collection times. Rehearse the next issue without publishing it.
-- [ ] Confirm the two reporting funds and all five comparisons in the next reviewed live archive. Their expired holdings cannot fill a current option chain or a directional test.
+- [x] Confirm the two reporting funds and all five comparisons in the next reviewed live archive. Their expired holdings cannot fill a current option chain or a directional test. The June and September SEC comparison passed the archived checks and 48 layouts.
 
 ### December 14 at 10:43 p.m. New York
 
@@ -239,7 +243,7 @@
 
 - [x] Add the two government-licensed Taiwan financing files to daily preparation, verify the four shared benchmarks, protect the first delivery, and independently reproduce the calculations.
 - [x] Check the public history for exact session dates. Exclude inferred dates and keep the comparisons outside scoring.
-- [ ] Review fresh Taiwan margin observations with Tuesday's draft. Verify both original downloads and the new archive. IWM has no matching local fund in this set.
+- [x] Review fresh Taiwan margin observations with Tuesday's draft. Verify both original downloads and the new archive. IWM has no matching local fund in this set. All four December 15 comparisons matched the TWSE and TPEx downloads.
 
 ### December 14 at 6:51 p.m. New York
 
@@ -249,7 +253,7 @@
 ### December 14 at 6:40 p.m. New York
 
 - [x] Reproduce the public reader omission. Verify the four historical rows, dialog scrolling, a delayed 5D tap and Escape in both mobile browser engines locally.
-- [ ] Verify the partial December 14 table and slow-start interactions on the next approved production build. Reconcile any new studio deployment before publication.
+- [x] Verify the partial December 14 table and slow-start interactions on the next approved production build. Reconcile any new studio deployment before publication. The Monday table had four funds as expected in ten layouts. Both mobile browser engines passed all eight startup checks.
 
 ### December 14 at 6:18 p.m. New York
 
@@ -272,7 +276,7 @@
 
 - [x] Test the fixed text rule against each author tag separately. Require both groups, a complete sample, recent timestamps and original method agreement. Check the exact random-pairing calculation independently.
 - [x] Check the tick sample layout and recent public archive candidates for the November 27 evidence.
-- [ ] Run the first fresh comparison under the shared request limit, retain only the expiring private aggregates and report any shortfall privately. Independent blind labels remain outstanding.
+- [x] Run the first fresh comparison under the shared request limit, retain only the expiring private aggregates and report any shortfall privately. Independent blind labels remain outstanding. Completed the registered fixed visit under the shared limit. The private check enforces suppression and expiry. The full-day sample remains partial.
 
 ### December 14 at 5:14 p.m. New York
 
@@ -286,7 +290,7 @@
 - [x] Test the post-close publisher, local timeout recovery, newsletter reconnect and per-fund delivery receipts. Compare the two Nasdaq coverage clocks and the CTA final file before collecting a private settlement.
 - [x] Verify the independent reader release and all four edition files. Verify the private board in light and dark mode at eleven widths.
 - [ ] After the provider deliveries, check December 14 entry and close evidence for five funds. Reconcile corporate actions before reviewing longer periods. Count repeated editions separately from independent tests.
-- [ ] Check the new EPS and smaller-order views on the next reviewed public issue. Preserve the existing three market votes until a study qualifies.
+- [x] Check the new EPS and smaller-order views on the next reviewed public issue. Preserve the existing three market votes until a study qualifies. Tuesday’s deployed build passed 30 earnings and 48 order layouts. Three market votes remain.
 
 ### December 14 at 2:32 p.m. New York
 
@@ -299,7 +303,7 @@
 
 - [x] Check 148 WMR results and calendar rows, then verify three adjusted EPS comparisons against dated previews, three SEC exhibits and both N-PORT filings. Include the attribution and preserve the exact scope, quarter and vintage.
 - [x] Replay the current edition through the publisher after the opening without changing the draft. Retain the last approved source originals if a collection fails.
-- [ ] Check the two new panels against the exact reviewed release, including the four excluded views. Keep the prospective earnings rule separate.
+- [ ] Check the two new panels against the exact reviewed release, including the four excluded views. Keep the prospective earnings rule separate. Later filings changed the eligible scopes. The current three adjusted EPS panels passed, pending a separate review of the original two-panel case.
 - [ ] Resolve 125 elapsed targets across 15 fund dates. Evaluate the December 14 cohorts only when eligible evidence arrives.
 
 ### December 14 at 12:48 p.m. New York
@@ -356,7 +360,7 @@
 - [x] Publish the [interactive price checklist](https://thedailyconsensus.com/roadmap#price-evidence) and check all 15 missing fund dates. Five of those dates would cover 77 forecasts.
 - [x] Validate all five X queries against the ticker, effective publication second and attributed source using existing SentiSense access. Verify the private digest expiry and preserve native account requirements.
 - [x] Verify all six existing reports, 63 retained archives, the exact new [edition](https://thedailyconsensus.com/consensus/2026-12-13T17-02-56-152Z.json), 18 API views, the current community panel and deployed layouts.
-- [ ] Verify the final Monday edition before the open on the correct New York date, including TWSE and issuer comparisons.
+- [x] Verify the final Monday edition before the open on the correct New York date, including TWSE and issuer comparisons. The December 14 archive was witnessed at 08:37:24 New York and the original comparison checks passed.
 - [ ] Resolve missing regular-session evidence, reach the author and independent review requirements for social, then qualify the outstanding directional tests. Of 960 targets, 615 are settled, 125 are past due and 220 have future exits.
 
 ### December 13 at 10:55 a.m. New York
@@ -364,7 +368,7 @@
 - [x] Issue and verify [the reviewed release](https://thedailyconsensus.com/consensus/2026-12-13T15-50-07-725Z.json). Confirm 180 current observations, 14 research comparisons in every view, 89 original checks and all 18 published views.
 - [x] Test the four ranked feeds with 6,858 entries. Recheck the expiring current aggregate, suppress small groups and verify the withdrawal procedure.
 - [x] Evaluate 945 targets. There are 615 settled, 125 missing price evidence and 205 awaiting their horizons. Confirm the exact public archive and the first pre-open witness.
-- [ ] Obtain eligible Monday data and record the opening-date witness. The first check preceded the session date.
+- [x] Obtain eligible Monday data and record the opening-date witness. The first check preceded the session date. The session-date witness is attached to the December 14 08:27 New York issue.
 - [ ] Resolve the missing price evidence and verify the remaining prospective, language and approval requirements. Strict acceptance still reports open gates.
 
 ### December 13 at 10:34 a.m. New York
@@ -373,7 +377,7 @@
 - [x] Check every one-, five- and 20-session implied move on 61 dates for five funds. Independently match the prior day’s option ranges with all 100 subsequent returns. Keep range misses out of accuracy scores.
 - [x] Require explicit exchange consent for website-based data verification. Keep previously published history unchanged.
 - [x] Match the IWM and DIA holdings with dated issuer analyst coverage. All ten histories and 290 snapshots replayed. Nine companies had stable analyst counts at both endpoints.
-- [ ] Confirm the reviewed issue, verify its public record before the target opens and check for any newly settled outcomes.
+- [x] Confirm the reviewed issue, verify its public record before the target opens and check for any newly settled outcomes. Confirmed the December 14 and 15 witnesses. Neither session had approved public outcomes at the Tuesday pre-open review.
 
 ### December 13 at 9:24 a.m. New York
 
@@ -383,7 +387,7 @@
 - [x] Compare social source availability for the prior day and two consecutive 14-day windows. Check real market and ETF Bluesky samples under the existing privacy rules.
 - [x] Test the revised protocol through 500 simulated dates including approval and withdrawal. Register all 30 policies at 09:46:52 Eastern and confirm 101 trials in training with zero settlements at enrollment.
 - [x] Reconcile all five first hours, adjusted chart returns and swing levels. Repair the SEC private equity listing and confirm 27 workbook cells against the paired report.
-- [ ] Issue the reviewed edition, check the live roadmap and record genuine preopen receipts.
+- [x] Issue the reviewed edition, check the live roadmap and record genuine preopen receipts. Both reports and the live roadmap were checked against their supporting records. See the edition 68 review.
 - [ ] Reconcile all outstanding listing and adjustment controls, obtain independent social labels, complete the forward tests and pass strict acceptance. Do not count an offline comparison, a rehearsal or an unpublished date as a settled prospective observation.
 
 ### December 13 at 4:53 a.m. New York
