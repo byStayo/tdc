@@ -1,5 +1,10 @@
 # The Daily Consensus completion plan
 
+### December 15 at 2:32 p.m. New York
+
+- [x] Require two matching copies of the two completed week ends for the shared SPY/QQQ companies, IWM and DIA. Pass only the signed group comparisons, dated independently of the draft. Replay unchanged archives and test expiry and uncertainty.
+- [ ] Verify the next opening with actual new sources. The weekly path cannot replace the daily analyst study or continue beyond the last close without new receipts.
+
 ### December 15 at 2:17 p.m. New York
 
 - [x] Reuse existing issuer histories and the free verified controls independently of paid archive access. Reopen the native receipts offline and show verified comparisons and affected forecasts on the owner board.

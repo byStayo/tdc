@@ -1,3 +1,4 @@
+import {weeklyGroup,weeklyTargetCitation} from "./weekly-targets.ts";
 import { localDateLabel, timestampWithYear } from "../date-format.ts";
 import { latestFlow } from "./etf-flow-window.ts";
 import { asIssuedSignals } from "./as-issued.ts";
@@ -29,6 +30,11 @@ export function inputReceipts(snapshot:Snapshot, rules?:DailyRuleBoard) {
         if (row && source && source.observedAt===ref.observed && source.url===ref.url &&
             source.retrievedAt<=cutoff && row.instruments.includes(fund))
           return {name:source.name,title:ref.title,observed:ref.observed,released:source.releasedAt??null,retrieved:source.retrievedAt};
+        const weekly=snapshot.weeklyTargets?.find(w=>w.group===weeklyGroup(fund));
+        if (cell.rule==="weekly-target-breadth" && weekly && ref.id===weeklyTargetCitation(weekly).id &&
+            ref.observed===weekly.observedAt && ref.url===weeklyTargetCitation(weekly).url &&
+            weekly.copies[1].confirmedAt<=cutoff)
+          return {name:"SentiSense",title:ref.title,observed:ref.observed,released:null,retrieved:weekly.copies[1].retrievedAt};
         const chart=snapshot.tltChartCurrency;
         if (cell.rule==="tlt-chart-currency" && fund==="TLT" && chart && ref.id===cashCheck &&
             ref.url===issuerCitation(chart).url && ref.observed===chart.through && chart.issuerAt<=cutoff)
@@ -45,7 +51,7 @@ export function inputReceipts(snapshot:Snapshot, rules?:DailyRuleBoard) {
       const trials=rules?.groups.filter(g=>g.scope===fund && g.family===cell.id).flatMap(g=>
         g.checks.filter(c=>c.instrument===fund).map(c=>({method:g.method,detail:c.detail,provider:g.provider,observed:g.sourceDate})))??[];
       return {id:cell.id,kind:cell.kind,reason:cell.reason,sources,trials,
-        fallback:cell.rule==="chart-prior-regular" || cell.rule==="chart-prior-premarket" || cell.rule==="tlt-chart-currency" || cell.rule==="tlt-usd-translation",
+        fallback:cell.rule==="weekly-target-breadth" || cell.rule==="chart-prior-regular" || cell.rule==="chart-prior-premarket" || cell.rule==="tlt-chart-currency" || cell.rule==="tlt-usd-translation",
         direction:cell.score===null ? null : cell.score<0?"Negative":cell.score>0?"Positive":"Neutral"};
     });
     return {fund,cells};

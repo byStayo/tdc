@@ -81,6 +81,7 @@ import { hasProfiles, validateOptionProfiles } from "./option-profile.ts";
 import { isIssuerObservation, validateAnalystPanel } from "./issuer-analyst.ts";
 import { INTERNATIONAL_ID, validateInternationalFunds } from "./international-equity.ts";
 import {validateCurrencyEffect} from "./tlt-currency.ts";
+import {validateWeeklyTargets} from "./weekly-targets.ts";
 import {validateTranslation} from "./tlt-fx-translation.ts";
 import {validateChartCurrency} from "./tlt-chart-currency.ts";
 import { TLT_AUCTION_TREND, validateAuctionTrend } from "./tlt-auction-trend.ts";
@@ -251,6 +252,7 @@ export function validateSnapshot(snapshot: Snapshot, mode: "candidate" | "archiv
   validateAuctionTrend(snapshot.signals, snapshot.cutoff);
   validateCurrencyEffect(snapshot);
   validateChartCurrency(snapshot);
+  validateWeeklyTargets(snapshot);
   validateTranslation(snapshot);
   validateInternationalFunds(snapshot.signals, snapshot.cutoff);
   validateAnalystPanel(snapshot);
@@ -531,6 +533,8 @@ export function observationDigest(snapshot: Snapshot): string {
     catalysts: snapshot.catalysts,
     forecasts: snapshot.forecasts ?? [],
     news: snapshot.news ?? null,
+    ...(snapshot.weeklyTargets ? { weeklyTargets: snapshot.weeklyTargets.map(({group,from,through,higher,lower,unchanged,uncertain}) =>
+      ({group,from,through,higher,lower,unchanged,uncertain})) } : {}),
     ...(snapshot.tltFxTranslation ? { tltFxTranslation:{...snapshot.tltFxTranslation,
       verifiedAt:null,archiveHash:null} } : {}),
     ...(snapshot.tltChartCurrency ? { tltChartCurrency:{...snapshot.tltChartCurrency,
@@ -708,6 +712,10 @@ export async function verifyCollectedSources(root: string, snapshot: Snapshot) {
   if (snapshot.signals.some(s => s.id.startsWith(HOUR_PREFIX))) {
     const { verifyPriorHours } = await import("./prior-hour-source.ts");
     await verifyPriorHours(root, snapshot);
+  }
+  if (snapshot.weeklyTargets !== undefined) {
+    const { verifyWeeklyTargetSources } = await import("./weekly-target-source.ts");
+    await verifyWeeklyTargetSources(root,snapshot);
   }
   if (snapshot.tltFxTranslation !== undefined) {
     const {verifyTranslation}=await import("./tlt-fx-translation-source.ts");

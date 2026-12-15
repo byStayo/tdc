@@ -1,3 +1,4 @@
+import {weeklyTargetReading} from "./weekly-targets.ts";
 import {translationInputs,validateTranslation} from "./tlt-fx-translation.ts";
 import {changeFromOptions} from "./cftc-option-change.ts";
 import {checkTechnicalSignals,technicalExpiry} from "./etfiq-technical-panel.ts";
@@ -48,7 +49,8 @@ import { INSTRUMENTS, type Family, type Instrument, type Signal, type Snapshot }
 // v15 uses the prior indicator balance only when every regular-session comparison is absent.
 // v16 adds a current leveraged futures-options comparison on otherwise uncovered issues.
 // v17 separates the ECB currency multiplier from a fund price change.
-export const PANEL_VERSION = "daily-evidence-balance-v17";
+// v18 checks two witnessed archives for a weekly equity analyst comparison only in gaps.
+export const PANEL_VERSION = "daily-evidence-balance-v18";
 export type PanelScore = -1 | 0 | 1 | null;
 export type PanelRow = {
   id: Family;
@@ -325,6 +327,8 @@ export function directionalPanel(snapshot: Snapshot, instrument: Instrument, ent
             return measured("sampled-target-breadth",revision.value,sample.summary+
               " A larger number of increases than decreases counts positively.",sample);
         }
+        const weekly=weeklyTargetReading(snapshot,instrument,entryAt);
+        if (weekly) return weekly;
         const s=read("quantisnow-monthly-ratings"), latest=s?.series.at(-1);
         return market && s && latest && latest.date.slice(0,7)<newYorkDate(at).slice(0,7) && latest.value>=0 && latest.value<=100 ?
           measured("ratings-breadth",latest.value-50,format(latest.value)+"% of upgrades and downgrades in " + latest.date.slice(0,7) + " were upgrades. Above half counts positively.",s)

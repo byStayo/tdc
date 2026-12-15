@@ -1,3 +1,9 @@
+## December 15 at 2:32 p.m. New York · Weekly analyst comparison
+
+- Added the [weekly comparison](web/docs/WEEKLY_ANALYSTS.md) to daily preparation and source verification. It requires the same endpoint records in two previously witnessed morning editions. Current daily estimates take priority, including neutral readings. Withheld on a disagreement and expired by the final exchange close of the week.
+- Replayed the original December 14 and 15 receipts. The Python reader reproduced all 60 company-date observations. An in-memory daily-source outage exercise recovered SPY, QQQ, IWM and DIA while preserving TLT and every consensus score. No public reissue.
+- Passed 47 focused tests, focused type checking, all 45 study pins and 5,400 unchanged historical comparisons. The publisher rehearsal had 164 of 186 available and zero review failures.
+
 ## December 15 at 2:17 p.m. New York · Independent daily references
 
 - Added a locked, free-only [reference capture](web/scripts/prepare-archive-controls.ts) and offline replay to the owner price queue. The original queue still controls eligible fund days. No change to source registration, licensing, holdouts, or public results.
