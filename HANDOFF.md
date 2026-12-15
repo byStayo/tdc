@@ -1,3 +1,9 @@
+## December 14 at 9:25 p.m. New York · Treasury bill demand
+
+After freezing [the protocol](web/docs/TREASURY_RETAIL_BILLS.md) in `6e1771e`, checked 1,318 Treasury results against 1,562 source records. Matched 745 sessions, excluding 14 on calendar grounds and eight for insufficient prior sales. The last 149 shared sessions ran January 8 to October 1, 2026. The retail model got 378 of 745 fund calls correct against 380 for the price and offering size control. Python reproduced the full source and feature sets, all five fits and 15 paired tests. Zero qualified. No prospective credit, protected observations or votes changed.
+
+The [routine collector](web/docs/CONSENSUS_OPERATIONS.md#checking-retail-participation-in-weekly-treasury-bill-sales) now checks recent retail awards privately. December 14's 13 and 26 week share comparison matched ten original results in two implementations. The owner board passed a keyboard check and 44 section and navigation layouts in Chrome with no network calls. All 34 focused tests passed, as did type checks for 632 modules plus dependencies. The separate website deployment `dpl_FgPjoh3JKfNfnty6KJeZcbFtMtxN` was ready on the production domain at `d9afc8f`. After both locks were released, a new Stocktwits sample reached all five funds with SPY and QQQ still capped. No publication from this study.
+
 ## December 14 at 8:31 p.m. New York · Taiwan options against all five ETFs
 
 The [prelaunch comparison](web/docs/TXO_TURNOVER_STUDY.md) and 82 commit references were frozen in `3106c4d` before matching prices. Ten reports were stale. On 72 dates from July 8 through October 30, the change in Taiwan option turnover reduced correct directions from 198 to 187 out of 360 and raised Brier error from 0.25423 to 0.25606. IWM and TLT showed small error reductions, neither sufficient. Fewer than 100 test dates were available. No prospective outcome was opened, no rule was promoted and no new routine fetch was added.

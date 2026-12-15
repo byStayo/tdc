@@ -19,6 +19,7 @@ import { MARKETPARQUET_SOURCE } from "./marketparquet.ts";
 import { verifyPreopenWithMorningConfirmation } from "./preopen-receipt.ts";
 import { publicText, type Fetcher } from "./public-source.ts";
 import { createSecondaryStudy, type StudyPoint } from "./secondary-study.ts";
+import { collectBillShares } from "./weekly-bill-source.ts";
 import { collectRetailSource, readRetailRelease } from "./treasury-retail-source.ts";
 import { treasuryAuctionObservation } from "./treasury-auction-observation.ts";
 import { newYorkDate } from "./time.ts";
@@ -137,6 +138,17 @@ export async function collectMarketCalendarsWithAuction(
       console.error("Treasury retail comparison withheld. Run consensus:treasury-retail to replay the originals.");
       return null;
     }) : null;
+  // The owner comparison reuses both public catalogues when available.
+  // Failure cannot change the public calendar or an enrolled auction result.
+  if (root && announced && calendar?.status==="available") {
+    const stop = AbortSignal.timeout(18_000);
+    const bounded: Fetcher = (url, init) => fetcher(url, { ...init,
+      signal: init?.signal ? AbortSignal.any([stop,init.signal]) : stop });
+    const billRead = (url:string) => url===TREASURY_AUCTIONED && results ? results : publicText(url,bounded);
+    await collectBillShares(root,announced,billRead,bounded).catch(()=>{
+      console.error("Weekly Treasury bill comparison withheld. Replay consensus:weekly-bills to check the last complete sale.");
+    });
+  }
   return { ...calendars, signals: [...calendars.signals, observation, ...(retail ? [retail] : [])] };
 }
 

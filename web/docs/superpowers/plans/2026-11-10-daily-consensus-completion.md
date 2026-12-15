@@ -1,5 +1,11 @@
 # The Daily Consensus completion plan
 
+### December 14 at 9:25 p.m. New York
+
+- [x] Match the Treasury retail share to 1,318 original releases, freeze 745 sessions, and run independent five-fund model checks. None beat every control. Keep forward samples sealed.
+- [x] Reuse the Treasury calendar for a bounded check of new retail awards. Verify ten current records and the owner board at 11 widths in both themes.
+- [ ] Obtain direct evidence for the remaining US prices. The latest alternative checks still lack auction definitions, rights, or both.
+
 ### December 14 at 8:31 p.m. New York
 
 - [x] Rebuild Taiwan’s two index option ratios from the contract-level report. Verify the specifically licensed copies and freeze dated inputs before the ETF comparison.

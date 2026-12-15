@@ -2,6 +2,12 @@
 
 ## December 14 checks
 
+### Treasury bill awards and other data checks
+
+The [US Treasury](https://www.treasurydirect.gov/auctions/announcements-data-results/) publishes [weekly bills](https://www.treasurydirect.gov/marketable-securities/treasury-bills/) with identifiable awards. We used Treasury releases under the [government works terms](https://www.treasurydirect.gov/legal-information/terms/) for the [private comparison](TREASURY_RETAIL_BILLS.md). All 1,318 historical results matched, as did both terms and all ten original reports needed on December 14. The historical test passed for zero of five funds. Keep retail participation out of directional totals.
+
+[TickerDB](https://tickerdb.com/docs/ohlcv) describes raw, split and dividend treatments. The [open](https://tickerdb.com/docs/ohlcv_open) does not guarantee original listing-venue opening and closing cross executions with corrections. The [plans](https://tickerdb.com/pricing) and [terms](https://tickerdb.com/terms) distinguish free personal use, $200 commercial internal use and $1,000 commercial customer-facing access. No paid request or change in evidence. [FastTrack exports](https://ftcloud.fasttrack.net/web/dataexport) do not supply the opening print. The [BCRP volatility series](https://estadisticas.bcrp.gob.pe/estadisticas/series/anuales/resultados/PD39734DA) is annual and cannot provide the required 61 daily readings.
+
 ### Taiwan option reports and a prelaunch check
 
 [Taiwan Futures Exchange ratios](https://data.gov.tw/en/datasets/11322) and [daily option contracts](https://data.gov.tw/en/datasets/11320) both carry [OGDL 1.0](https://data.gov.tw/en/license). Both official routes served CSV, including the [OpenAPI](https://openapi.taifex.com.tw/) route with a JSON Accept header. The December 14 files contained 21 dated ratios and 12,894 contract rows. Recalculation used only the 6,120 TXO rows. Count volume in both sessions and interest once from the regular report. All four counts matched, and the two ratios matched to a hundredth of a percent.
