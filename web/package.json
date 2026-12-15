@@ -196,6 +196,8 @@
     "consensus:research-events-private": "node --experimental-strip-types scripts/research-events-private.ts",
     "consensus:research-news-private": "node --experimental-strip-types scripts/research-news-private.ts",
     "consensus:research-kibot-issuer-prices": "node --experimental-strip-types scripts/research-kibot-issuer-prices.ts",
+    "consensus:pair-flows": "node --experimental-strip-types scripts/check-pair-flows.ts",
+    "consensus:pair-delivery": "node --experimental-strip-types scripts/check-pair-delivery.ts",
     "consensus:x-overlap": "python3 -B scripts/x_overlap.py",
     "consensus:research-x-attention": "node --experimental-strip-types scripts/research-x-attention.ts",
     "consensus:validate-social-private": "node --experimental-strip-types scripts/validate-social-private.ts",

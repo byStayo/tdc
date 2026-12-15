@@ -1,5 +1,10 @@
 # The Daily Consensus completion plan
 
+### December 15 at 12:41 a.m. New York
+
+- [x] Verify ten opposing funds against SEC prospectuses. Preserve the gap in the original 15-fund design. Test the separate 360-session panel and reproduce all 500 later directions independently.
+- [x] Show the results and issuer links on the private board. All five failed the added-value test, so keep them outside the vote.
+
 ### December 15 at 12:14 a.m. New York
 
 - [x] Measure duplicate ETF mentions on April X data twice, restrict local retention to daily totals, and make the overlap inspectable in the private board. Never infer signed calls from ticker counts.

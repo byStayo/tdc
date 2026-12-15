@@ -1,3 +1,9 @@
+## December 15 at 12:41 a.m. New York · Can opposing fund flows improve a next-day forecast?
+
+- The [paired fund study](web/docs/ETF_FLOWS.md) now checks the issuer objective of each of ten funds against its SEC prospectus and reconciles the reporting date with the NAV session. The original comparison in `5c1b146` has just 11 common sessions. It remains unscored. The separately specified comparison in `0bb809a` uses 360 earlier sessions, with the final 100 reserved for this historical comparison. Neither uses the live model holdouts.
+- Adding flows produced 238 correct directions in 500 attempts. The previous-session model alone got 244. Only IWM improved on the count, by one. None of the five passed the error tests. Do not promote these inputs or add ten downloads to the regular morning collection.
+- Offline replay and an independent Python reconstruction agreed on every prediction and all 15 comparisons. The 16 focused tests, scoped TypeScript check and 22 light and dark browser layouts passed. The private board refreshed with zero intake or review errors. No change to public prices, forecast votes, training rules or archives.
+
 ## December 15 at 12:14 a.m. New York · Distinct X posts and an ETF source check
 
 - [The April source comparison](web/docs/X_ATTENTION_RESEARCH.md) now measures cross-fund duplication. Two independent computations agreed on all 21 qualifying days. There were 77,944 mentions in 54,991 distinct posts including 36,346 originals. Only daily totals remain in the private SQLite file. Credit [TwitterAPI.io](https://huggingface.co/datasets/twitterapi-io/x-cashtag-mentions-2024-2026), CC BY 4.0. The source has no text. Use `#x-overlap` in the owner board for the individual counts. Keep these results out of live sentiment, the archive and model inputs.

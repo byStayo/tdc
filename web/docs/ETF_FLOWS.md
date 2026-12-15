@@ -1,5 +1,23 @@
 # ETFIQ daily fund-flow context
 
+## Opposite portfolios on one benchmark
+
+The [comparison design](OPPOSING_FUND_FLOWS.md) and [original plan](../scripts/pair-flow-plan.json) were recorded before joining the ETF outcomes. The [SEC directory](https://www.sec.gov/files/company_tickers_mf.json), [September filings](https://data.sec.gov/submissions/CIK0001174610.json) and ten prospectuses confirmed the exact ticker, class, index and multiplier. Each link below opens the original prospectus. The paired numbers are daily targets before expenses.
+
+| Reference | Benchmark | +2× | −2× |
+| --- | --- | --- | --- |
+| SPY | S&P 500 | [SSO](https://www.sec.gov/Archives/edgar/data/1174610/000117461026001012/f46053d1.htm) | [SDS](https://www.sec.gov/Archives/edgar/data/1174610/000117461026000995/f46125d1.htm) |
+| QQQ | Nasdaq-100 | [QLD](https://www.sec.gov/Archives/edgar/data/1174610/000117461026001007/f46054d1.htm) | [QID](https://www.sec.gov/Archives/edgar/data/1174610/000117461026001042/f46153d1.htm) |
+| IWM | Russell 2000 | [UWM](https://www.sec.gov/Archives/edgar/data/1174610/000117461026001041/f46138d1.htm) | [TWM](https://www.sec.gov/Archives/edgar/data/1174610/000117461026000977/f46142d1.htm) |
+| DIA | Dow Jones Industrial Average | [DDM](https://www.sec.gov/Archives/edgar/data/1174610/000117461026001006/f46059d1.htm) | [DXD](https://www.sec.gov/Archives/edgar/data/1174610/000117461026001004/f46148d1.htm) |
+| TLT | ICE U.S. Treasury 20+ Year Bond | [UBT](https://www.sec.gov/Archives/edgar/data/1174610/000117461026000994/f46025d1.htm) | [TBT](https://www.sec.gov/Archives/edgar/data/1174610/000117461026001055/f46036d1.htm) |
+
+From `web` on the publishing Mac, run `npm run --silent consensus:pair-flows` to reproduce the frozen comparison. Use `python3 -B scripts/verify-pair-flows.py` for the separate reconstruction of every date, issuer objective, model prediction, comparison score and block-bootstrap calculation. These are offline checks. The [private study board](../.consensus/private-research/study-progress.html#pair-flows) suppresses the results if the sealed comparison or source controls change.
+
+The histories of all ten products covered 360 eligible sessions. Only 11 also had valid flows for all five direct funds. That original control remains unscored. In the separate test with the previous session as control, the added flows gave 238 correct decisions versus 244 without them across five funds on the same 100 later dates. None passed all three error comparisons. There is no new vote, model or production label.
+
+The historical test uses [ETFIQ](https://etfiq.com/flows/) figures collected December 15, 2026. Each fund link on the owner board identifies its source. ETFIQ’s [full licence](https://etfiq.com/license/) applies to computed figures. Issuer levels, holdings and prices are excluded. `npm run --silent consensus:pair-delivery` reads the current morning’s optional coverage check. Only `-- --capture` can request the two policy pages and the 15 files on a new eligible date. The control expects the ETFIQ effective date two trading sessions before the opening, its preceding NAV date, and an identical printed date for the ten ProShares counts. Missing, held, multi-session, flagged, split and round-trip observations are never converted to zero. Exit 2 indicates incomplete or ineligible coverage. This failed test has no scheduled request, publisher dependency or holdout access.
+
 ## All five fund histories and their comparison groups
 
 ETFIQ revised its November 20, 2026 aggregate. Its earlier file omitted SPY and DIA. At 07:03 New York on November 24, all five net flows matched the individual fund histories exactly. The source NAV date was November 19. Each fund is compared with the other eligible ETFs in its provider category. [ETFIQ market file](https://etfiq.com/data/flows/daily/latest.json) · [Methodology](https://etfiq.com/methodology/flows) · [November 23 licence](https://etfiq.com/license/)
