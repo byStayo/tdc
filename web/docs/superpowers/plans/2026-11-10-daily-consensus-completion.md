@@ -1,5 +1,11 @@
 # The Daily Consensus completion plan
 
+### December 15 at 12:05 a.m. New York
+
+- [x] Verify all 75 expected ETF inputs against a single edition. Check the latest private comparison’s actual completion, threshold and expiry in both the owner board and `consensus:inputs`. Reject a later window against the December 14 issue.
+- [x] Keep directional votes countable independently, 3 per equity ETF and 1 for TLT in the December 14 issue. Preserve private language and its expiry.
+- [ ] Recheck the next verified pre-open edition. A full input check still leaves price coverage, prospective trials and `consensus:audit -- --require-complete` as separate obligations.
+
 ### December 14 at 11:25 p.m. New York
 
 - [x] Reconcile 25 ETF contracts across four original SEC N-PORT reports with the independently delivered filing tables. Verify all 13 June ETF positions in the SEC quarterly extract. Exclude 16 Mini-SPX lines.

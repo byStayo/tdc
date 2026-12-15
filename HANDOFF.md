@@ -1,3 +1,11 @@
+## December 15 at 12:05 a.m. New York · ETF delivery before the opening
+
+The publisher now has a [per-ETF delivery check](web/docs/CONSENSUS_OPERATIONS.md#verifying-the-75-etf-inputs). Use `cd web` then `npm run --silent consensus:inputs -- --require-inputs` and the private board’s `#input-delivery` section. Visit completion and the exact aggregate now share a digest. Do not count an unverified, late, incomplete, wrongly ordered or expired sample. An archived market-wide observation cannot stand in for an individual ETF.
+
+- The December 14 edition still supplies 70 of 75 measured public ETF inputs and 13 daily votes across the five funds. The first December 15 check completed after that issue. Exit 2 reproduced the missing timing evidence. No previous archive, publication or enrollment changed. Repeat the check after the next verified morning issue while the current private receipt is valid.
+- The private board refreshed with zero intake or review errors. The 52 relevant tests and scoped TypeScript check passed. Keep the existing forward requirements and the separate `consensus:audit -- --require-complete` command. Never add Stocktwits to a forecast or public archive.
+- The studio’s December 14 Connection report release `fcbf81a` was already brought into this publisher at `45cc523`. The update includes the live report work, preserves the SEC option comparison at `e69b4e0` and leaves the previous public edition intact.
+
 ## December 14 at 11:25 p.m. New York · Direct ETF option contracts
 
 Daily preparation and the publisher now check [four SEC fund filings](web/docs/CONSENSUS_OPERATIONS.md#etf-options-at-two-reporting-funds) with per-ETF inspection. Two quarter ends matched using the original XML and separate EDGAR tables. The Q3 SEC extract also reproduced all 13 relevant June positions. The September holdings became available as a complete set on November 24. All 25 underlying option positions had already expired by their respective filing dates. Exclude 16 Mini-SPX positions. These records supply historical context only.

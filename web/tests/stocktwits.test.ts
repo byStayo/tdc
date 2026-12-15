@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { test as nodeTest, type TestContext } from "node:test";
 import { createHash } from "node:crypto";
 import { fundLanguageCheck, validFundCheck } from "../lib/consensus/stocktwits-views.ts";
-import { currentFixedSample, currentStockDiscussion } from "../lib/consensus/stocktwits-reader.ts";
+import { currentFixedSample, currentStockDiscussion, fixedDelivery, fixedSampleStatus } from "../lib/consensus/stocktwits-reader.ts";
 import { currentDigestTable } from "../lib/consensus/current-digest-table.ts";
 import { currentDigest } from "../lib/consensus/current-digest.ts";
 import { renderFixedCoverage } from "../lib/consensus/private-study-board.ts";
@@ -829,6 +829,20 @@ test("independent fixed sample and day share one lock and one cooldown without r
   assert.equal(digest.stocktwits,null);
   assert.equal(digest.recentSample?.rows.length,5);
   assert.equal(digest.firstExpiry,tone.expiresAt);
+  const delivered=JSON.parse(await readFile(sample,"utf8"));
+  assert.equal(delivered.delivery.checkedAt,active);
+  assert.equal(fixedSampleStatus(delivered,active)?.verifiedAt,active);
+  assert.equal(currentFixedSample(delivered,delivered.cutoff),null);
+  assert.throws(()=>fixedDelivery(delivered));
+  for(const changed of [
+    {...delivered,delivery:{...delivered.delivery,checkedAt:delivered.cutoff}},
+    {...delivered,delivery:{...delivered.delivery,sha256:"0".repeat(64)}},
+    {...delivered,delivery:{...delivered.delivery,extra:"private"}},
+    {...delivered,pooledAgreement:null},
+  ]) assert.equal(currentFixedSample(changed,active),null);
+  const {delivery,...legacy}=delivered;
+  assert.ok(currentFixedSample(legacy,active));
+  assert.equal(fixedSampleStatus(legacy,active)?.verifiedAt,undefined);
   const html = renderFixedCoverage((await socialStatus(root,active)).fixed);
   assert.match(html,/Same message limit/);
   assert.doesNotMatch(html,/upward|downward|private-name|will rise|\.json|Example/);

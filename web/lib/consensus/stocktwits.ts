@@ -16,7 +16,7 @@ import { expressedPosition } from "./expressed-position.ts";
 import { AUTHOR_CHECK, authorLanguageCheck, languageViews, type LanguageTrial } from "./private-author-language.ts";
 import { authorTagCheck } from "./author-tag-check.ts";
 import { fundLanguageCheck } from "./stocktwits-views.ts";
-import { currentFixedSample } from "./stocktwits-reader.ts";
+import { fixedDelivery } from "./stocktwits-reader.ts";
 import { readResearchReceipt } from "./research-price-capture.ts";
 
 // The provider's public MCP uses /streams/symbol/{symbol}.json with
@@ -562,8 +562,7 @@ export function privateStocktwits(folder:string,cutoff:string) {
     let fixed:"ok"|"incomplete"|"unavailable"="incomplete";
     if (comparison.status==="ok") {
       try {
-        if(!currentFixedSample(comparison,new Date().toISOString()))throw Error("Inconsistent private comparison");
-        await durableJSON(join(folder,"stocktwits-sample.json"),comparison);
+        await durableJSON(join(folder,"stocktwits-sample.json"),fixedDelivery(comparison));
         fixed="ok";
       } catch { fixed="unavailable"; }
     }
@@ -580,8 +579,7 @@ export async function privateStocktwitsSample(root:string,fetcher:typeof fetch=f
     return await visit(folder,cutoff,async dictionary=>{
       const sample=await collectStocktwitsSample(cutoff,fetcher,dictionary);
       if (sample.status==="incomplete")return sample;
-      if(!currentFixedSample(sample,new Date().toISOString())) throw Error("Inconsistent current sample");
-      await durableJSON(join(folder,"stocktwits-sample.json"),sample);
+      await durableJSON(join(folder,"stocktwits-sample.json"),fixedDelivery(sample));
       return {status:sample.status,cutoff:sample.cutoff,expiresAt:sample.expiresAt,attempts:sample.attempts,
         funds:sample.rows.map(({fund,stop,summary})=>({fund,stop,discussion:!!summary,tags:!!summary?.tags}))};
     });

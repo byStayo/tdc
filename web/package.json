@@ -118,6 +118,7 @@
     "editorial:instagram": "node --experimental-strip-types scripts/collect-following-feeds.ts --instagram-only",
     "editorial:weekday-feeds": "node --experimental-strip-types scripts/collect-following-feeds.ts --weekday-feeds",
     "editorial:newsletters": "node --experimental-strip-types scripts/collect-following-feeds.ts --newsletters-only",
+    "consensus:inputs": "node --experimental-strip-types scripts/check-input-delivery.ts",
     "editorial:digest": "node --experimental-strip-types scripts/read-current-digest.ts",
     "editorial:feeds": "node --experimental-strip-types scripts/collect-following-feeds.ts",
     "editorial:publish": "node --experimental-strip-types scripts/publish-editorial-brief.ts",

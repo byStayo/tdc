@@ -2,6 +2,13 @@
 
 ## December 14 checks
 
+### Are the alternate API catalogs usable?
+
+- [MarketRelay](https://www.marketrelay.dev/developers) offers an X research feed and a seven-day trial. Its [working sample](https://api.marketrelay.dev/v1/demo/trending?limit=5) provided author breadth and the issuer names for five rows on December 13, spanning 23.75 hours. None was a target ETF. The [terms](https://www.marketrelay.dev/terms) do not establish a grant for a retained public backtest. No account or trial was opened.
+- [Findl](https://findl.com/) displays a closure notice. Its indexed pricing and ETF descriptions predate that notice. [AlphaSwarm’s published AlgoSeek schemas](https://alpha-swarm.ai/data-catalog/algoseek/us-equities-daily-ohlc) describe the data under license. The schemas neither supply executions nor establish an entitlement. The [primary exchange data](https://algoseek.com/dataset/us-equities-primary-exchange-daily-ohlc/) remain a separate product.
+- [Signal Yield](https://www.signalyieldai.com/data-api) describes ETF returns as derived metrics with a sample on request. Its [commercial plan](https://www.signalyieldai.com/pricing?plan=dapi_business) starts at $249 a month. No evidence of raw opens, split basis and listing executions for all required fund-days was supplied.
+- The [Market History close](https://getmarkethistory.com/docs/auction-close/) is independent of the definition of the last minute’s close but shares its upstream data. A closing price alone cannot authenticate the opening execution or the entire corrected tape. Keep raw prices private under the [data license](https://getmarkethistory.com/docs/terms).
+
 ### Other free API and file sources
 
 [FinancialMD permits personal and commercial analysis](https://financial.md/terms). Its daily bars use IEX executions. A separate venue cannot identify a closing execution on Nasdaq or verify a consolidated US opening price. The provider limits bulk duplication.

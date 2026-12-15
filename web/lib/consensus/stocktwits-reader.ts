@@ -1,4 +1,5 @@
 /** Pure validation of one private current receipt. Never retain source content. */
+import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import { X_STANCE_METHOD, MINIMUM_PARTICIPANTS as minimum, type CueCounts } from "./bluesky.ts";
 import { CLAIM_METHOD } from "./direct-fund-claims.ts";
@@ -100,6 +101,7 @@ export function discussionStatus(record: SavedDiscussion | null, now: string) {
 }
 
 export type SavedFixedSample = Omit<SavedDiscussion, "discussion" | "readings"> & {
+  delivery?: { checkedAt:string; sha256:string };
   status: string;
   size: number;
   maxAgeDays: number;
@@ -111,6 +113,19 @@ export type SavedFixedSample = Omit<SavedDiscussion, "discussion" | "readings"> 
   })[];
 };
 
+// The observation cutoff precedes the network visit. Keep its completion
+// time separate, with the same 24-hour expiry as the underlying sample.
+function deliveryHash(sample:SavedFixedSample, checkedAt:string) {
+  return createHash("sha256").update(JSON.stringify(["stocktwits-delivery-v1",checkedAt,sample])).digest("hex");
+}
+
+export function fixedDelivery(sample:SavedFixedSample) {
+  const checkedAt=new Date().toISOString();
+  if (sample.delivery!==undefined || !currentFixedSample(sample,checkedAt))
+    throw Error("Only an original, complete and current delivery can be checked");
+  return {...sample,delivery:{checkedAt,sha256:deliveryHash(sample,checkedAt)}};
+}
+
 export function currentFixedSample(saved: SavedFixedSample | null, asOf: string) {
   if (!saved || !instant(asOf) || !fresh(saved, asOf) || saved.privateOnly !== true ||
       saved.method !== comparisonScope || saved.minimum !== minimum || saved.status !== "ok" ||
@@ -118,6 +133,12 @@ export function currentFixedSample(saved: SavedFixedSample | null, asOf: string)
       saved.toneMethod !== FUND_TONE_METHOD || saved.size !== comparisonSize || saved.maxAgeDays !== maxLookback / day ||
       !validNatural(saved.attempts) || saved.attempts > 100 || !Array.isArray(saved.rows) ||
       saved.rows.length !== funds.length || !Array.isArray(saved.readings) || saved.readings.length !== funds.length) return null;
+  if (saved.delivery!==undefined) {
+    const {delivery,...sample}=saved;
+    if (!exact(delivery,"checkedAt,sha256") || !instant(delivery.checkedAt) ||
+        delivery.checkedAt<sample.cutoff || delivery.checkedAt>asOf ||
+        delivery.sha256!==deliveryHash(sample,delivery.checkedAt)) return null;
+  }
   let requests = 0;
   for (const [i, fund] of funds.entries()) {
     const row = saved.rows[i], r = saved.readings[i];
@@ -146,6 +167,7 @@ export function fixedSampleStatus(saved: SavedFixedSample | null, asOf: string) 
   if (!result) return null;
   return {
     cutoff: result.cutoff, expiresAt: result.expiresAt,
+    ...(saved?.delivery ? {verifiedAt:saved.delivery.checkedAt} : {}),
     rows: result.rows.map(({fund, stop, summary}, index) => {
       const scored = result.byFund?.[index].financial;
       const matches = scored?.comparison;

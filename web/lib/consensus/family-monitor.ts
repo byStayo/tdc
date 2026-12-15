@@ -11,7 +11,7 @@ type PairCount = { instrument: Instrument; family: Family; paired: number; neutr
   directional: number; correct: number; abstained: number };
 type Stage = "vote" | "comparison" | "input" | "absent" | "current-only";
 
-function scopeOf(snapshot: Snapshot, instrument: Instrument) {
+export function scopeOf(snapshot: Snapshot, instrument: Instrument) {
   const daily = asIssuedConsensus(snapshot, instrument, "daily");
   const panel = directionalPanel(snapshot, instrument);
   const cells = FAMILIES.map(({ id }) => {

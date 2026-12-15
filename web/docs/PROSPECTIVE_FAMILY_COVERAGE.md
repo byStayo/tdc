@@ -1,5 +1,15 @@
 # Prospective coverage by family
 
+## Delivery and voting on each ETF
+
+Use `npm run --silent consensus:inputs` on the publisher or see [ETF inputs](../.consensus/private-research/study-progress.html#input-delivery) after regenerating the private study board. Open any ETF to see the status of each of its 15 inputs. The five ETFs occupy 75 cells. The broad market stays separate. Each row under a fund is one family regardless of the number of providers.
+
+- A **vote** is an as-issued daily family score, including a neutral score. A **comparison** is a measured change from the archived edition with no vote. Context without a measured comparison leaves the cell pending.
+- A **private language check** requires the validated Stocktwits sample across all five feeds, plus at least ten distinct contributors with interpretable financial language for that particular ETF. A discussion count alone does not qualify. The fixed sample spans up to 480 messages per fund or seven days. The matched streams can cover different lengths of time. This check does not measure X or Instagram.
+- Both the ordinary weekday collection and the private sample command bind the sample, source cutoff and actual verification time. An earlier observation from a visit that completed after cutoff stays out. A legacy sample without a verified completion time cannot establish timely delivery. The current receipt expires 24 hours after its observation cutoff. Do not retain earlier private readings or substitute a later sample.
+- `npm run --silent consensus:inputs -- --require-inputs` returns 2 unless all 75 inputs were delivered by the cutoff of the current New York day’s pre-open edition and the private comparison remains current. The owner board preserves only the review status in this panel. No words, sentiment totals, contributor counts or identifiers enter the grid. Regenerate the board for another review.
+- `npm run consensus:audit -- --require-complete` remains the separate product acceptance test. A complete data check cannot make the price labels, private interpretation test, 300/100/100 forward comparisons, model or any new vote pass. Never add social readings to a public archive.
+
 ## December 13 daily qualification
 
 Use the [public roadmap](https://thedailyconsensus.com/roadmap) for what readers received. On the publisher, `npm run consensus:evaluate-directions -- --board` regenerates `.consensus/private-research/study-progress.html#qualification`. The board shows the source check, the first eligible release, any missing morning witness, enrollment, first settlement and test stages. A draft can change those source counts before it earns any study credit.

@@ -362,6 +362,12 @@ The host command `npm run consensus:inflation-odds-study -- --register` writes t
 
 The free following digest includes a [private Stocktwits check](BLUESKY_SAMPLE.md#stocktwits-private-coverage). A partial visit does not prevent independent editorial collection. The owner board shows feed delivery and threshold status without individual records or participant counts.
 
+### Verifying the 75 ETF inputs
+
+After verifying the published archive, run `npm run --silent consensus:inputs -- --require-inputs`. The command checks the actual issue, cutoff and latest completed private language check. Exit 2 means at least one delivery is unverified or the edition falls outside the current New York day’s pre-open window. The diagnostic reads the local archive. Confirm that production serves the same ID. Keep the archive intact on a miss.
+
+Both `editorial:feeds -- --free-only` and `consensus:stocktwits-sample -- --collect` timestamp a complete sample. Weekday preparation already does this before the draft. Do not start another visit during its cooldown. A later sample replaces the current one and cannot establish earlier delivery. A fresh sample without enough interpretable authors in one ETF leaves its own input pending. Recompute the [private delivery board](PROSPECTIVE_FAMILY_COVERAGE.md#delivery-and-voting-on-each-etf) with `npm run --silent consensus:evaluate-directions -- --board`. Use `consensus:audit -- --require-complete` separately to test the public product.
+
 ## Product roadmap and daily session checks
 
 [Compare ETFs](https://thedailyconsensus.com/roadmap#compare) aligns all 15 families by ID across the market and five ETFs for the selected horizon. The daily test switch counts proposed rules with dated inputs. The denominator excludes retired and voting rules. Selecting an input count opens that fund’s actual provider list and clears the family filter. The chart reads the current issue only. Private training counts and expiring social samples stay separate.
