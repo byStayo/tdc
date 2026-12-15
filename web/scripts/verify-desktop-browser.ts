@@ -310,9 +310,26 @@ try {
     console.log("Passed dollar examples and exact return restoration for all funds and periods.");
   }
 
+  // A direct visit must not remove the server-rendered results while the
+  // client loads. Capture the first results node before application startup.
+  await page.addInitScript(() => {
+    if (location.pathname !== "/" || new URLSearchParams(location.search).get("view") !== "history") return;
+    const observer = new MutationObserver(() => {
+      const results = document.querySelector("#history-panel #history-results");
+      if (!results) return;
+      observer.disconnect();
+      Object.assign(window, { initialHistoryResults: results });
+    });
+    observer.observe(document, { childList:true, subtree:true });
+  });
   await openPage("/?view=history");
   const jumps=page.getByRole("navigation",{name:"In History"});
   await jumps.waitFor();
+  assert.ok(await page.evaluate(() => {
+    const initial = (window as Window & { initialHistoryResults?: Element }).initialHistoryResults;
+    return initial?.isConnected && initial === document.querySelector("#history-results") &&
+      initial.getBoundingClientRect().height > 0;
+  }), "History replaced its initial results during startup");
   for (const anchor of await jumps.locator("a").all()) {
     const hash=await anchor.getAttribute("href");
     await anchor.click();

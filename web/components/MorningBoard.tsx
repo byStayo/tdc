@@ -10,7 +10,8 @@ import { issuedOutlook, type briefingPerformance, type briefingSummary, type Dis
 import { closingMoves } from "@/lib/market-moves";
 import { easternTime as time } from "@/lib/date-format";
 import { useEdition } from "./useEdition";
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, ChevronRight, Coffee, ExternalLink, Globe2, History, Layers3, X } from "lucide-react";
 import { earlyTradingRows, partialEarlyTrading } from "@/lib/consensus/early-trading-rows";
 import { eventUpcoming, newYorkDate } from "@/lib/consensus/time";
@@ -40,7 +41,10 @@ import {
   PositioningSection, EarningsSection, PricesSection, RetailSection, OutlookSection,
 } from "./MorningEvidence";
 
-const HistorySection = lazy(() => import("./HistorySection"));
+// Keep History in its own bundle. On a direct visit, Next preloads it with
+// the rendered page so hydration never replaces the table with a loading row.
+const HistorySection = dynamic(() => import("./HistorySection"));
+const prepareHistory = () => { void import("./HistorySection").catch(() => {}); };
 
 const visibleAttribution = new Set([
   "taiwan-semiconductor-relative",
@@ -753,6 +757,8 @@ export default function MorningBoard({
               aria-controls={`${item.id}-panel`}
               id={`${item.id}-tab`}
               tabIndex={tab === item.id ? 0 : -1}
+              onPointerEnter={item.id === "history" ? prepareHistory : undefined}
+              onFocus={item.id === "history" ? prepareHistory : undefined}
               onKeyDown={(event) => {
                 const order = ["morning", "signals", "history"] as const;
                 const currentIndex = order.indexOf(tab);
@@ -929,14 +935,14 @@ export default function MorningBoard({
           hidden={tab !== "history"}
           tabIndex={0}
         >
-          {tab === "history" && <Suspense fallback={<p role="status">Loading history…</p>}>
+          {tab === "history" &&
             <HistorySection latestId={initial.id} history={history} performance={performance}
               dailySettlements={dailySettlements} experiments={experiments} kibotResearch={kibotResearch}
               loading={loading} historyError={historyError} chooseIssue={chooseIssue}
               edition={edition} instrument={instrument} horizon={horizon} historical={historical} timing={timing}
               showAllEditions={showAllEditions} setShowAllEditions={setShowAllEditions}
               openEdition={()=>{setTab("morning");headingRef.current?.focus({preventScroll:true});}} />
-          </Suspense>}
+          }
         </section>
       </main>
       <PublicationFooter />
