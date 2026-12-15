@@ -2,6 +2,12 @@
 
 ## December 14 checks
 
+### Additional quote services and the next full session
+
+- [Kibot EOD](https://www.kibot.com/subscribe.html#eod) lists $14 billed every 30 days. [Daily session definitions](https://www.kibot.com/quality/extended-hours-coverage.html), [separate adjustment modes](https://www.kibot.com/api/history-request.html) and the [model and reporting terms](https://www.kibot.com/license.html) apply. The [optional Mac setup](CONSENSUS_OPERATIONS.md#choosing-the-next-ordinary-session-on-the-mac) uses an already activated subscription. The check on December 14 at 8:10 p.m. New York found no subscriber selection. The next ordinary opening was December 15. This choice affects neither the existing backlog nor the November 27 auction requirements.
+- The previous search result for [HF Market Data](https://git.spboucher.ai/hfmarketdata) advertised ETF bars in three price bases. Its operator reports a September 4 shutdown. A request to the listed public HTTPS host failed during TLS establishment. [Findl](https://findl.com/) announced its retirement and directs users to Sharadar, which lists [personal terms](https://sharadar.com/terms).
+- [Kaleidoscope](https://docs.kscope.io/console/docs) lists split-adjusted bars and a raw field. Its [single-user conditions](https://kscope.io/terms) do not grant this production use. [OkamiStocks](https://okamistocks.io/) restricts the stock service to personal use. [API Ninjas](https://api-ninjas.com/tos) requires commercial output use to stop after cancellation. [ChartExchange](https://chartexchange.com/products/api/) describes internal research plans and directs external use inquiries to its team. No new entitlement or automated retrieval was assumed.
+
 ### US trade records and account continuity
 
 [OneTick’s equity catalog](https://www.onetick.com/equity-etf-markets-market-data-coverage) lists US Nasdaq data from May 1, 2025, independently of its imbalance product. The [TV-ITCH loader](https://docs.cloud.onetick.com/omd_docs/resources/docs_latest/docs/tvitch_loader.html) can represent cross types, price, size, match ID and broken trades. Require the actual QQQ and TLT executions on November 27, 2026 and subsequent corrections under a permitted license. The [cloud service](https://www.onetick.com/cloud-services) requests registration. No exact public sample or retained-output grant was established.

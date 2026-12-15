@@ -316,6 +316,9 @@ export function renderPriceQueue(queue: PriceQueue) {
   const { targets, settled, due, future, calendar, counts, jobs, summary } = queue;
   const fmt = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", dateStyle: "medium", timeStyle: "short" });
   const asOf = (iso: string) => text(fmt.format(new Date(iso)));
+  const choice = queue.dailyChoice;
+  const selected = choice.selected ? "Kibot selected" : "Default price sources";
+  const timing = choice.nextOpening ? "Next ordinary session · " + text(choice.nextOpening) : "Check the exchange calendar";
   const reasons = [
     ["archive", "Daily archive", "Compare licensed MarketParquet prices against independent full-session trades."],
     ["short", "Early close", "Verify executed opening and closing auctions, final corrections and the share basis for every affected fund."],
@@ -334,6 +337,12 @@ export function renderPriceQueue(queue: PriceQueue) {
     <div class="checks">${reasons.filter(([key]) => counts[key]).map(([key, label, action]) =>
       `<section><small>${label}</small><h3>${counts[key]} ${counts[key] === 1 ? "forecast" : "forecasts"}</h3>
       <b>${summary.filter(r => r[key]).map(r => text(r.symbol) + " " + r[key]).join(" · ")}</b><p>${action}</p></section>`).join("")}</div>` : ""}
+    <details id="ordinary-prices"><summary>${selected} · ${timing}</summary>
+    <p>${choice.decisionAt ? "Last selection on "+asOf(choice.decisionAt)+" ET. " : ""}
+    This checks the saved choice only. It makes no provider requests.</p>
+    <p>${choice.selected ? "The weekday reader checks the paid package, both price bases, a second provider and the issuer after the close. To restore the default for future opens, run <code>npm run consensus:kibot-eod -- --resume-default</code>. Subscription billing is separate." :
+    'For an existing <a href="https://www.kibot.com/subscribe.html#eod" rel="noreferrer">Kibot EOD subscription</a>, open Terminal in web and run <code>npm run consensus:connect-kibot</code>. The Mac checks access to all five ETFs and saves the login in Keychain. This action cannot buy a plan.'}</p>
+    <p>A change covers future full trading days only. Earlier outcomes, early closes, weekly and monthly comparisons keep their original rules.</p></details>
     ${jobs.length ? `<h3>${jobs.length} daily ${jobs.length === 1 ? "comparison" : "comparisons"} for ${counts.archive} overdue ${counts.archive === 1 ? "forecast" : "forecasts"}</h3>` : ""}
     ${comparisons}</section>`;
 }

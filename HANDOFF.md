@@ -1,3 +1,11 @@
+## December 14 at 8:15 p.m. New York · EOD activation and the five November 19 outcomes
+
+The November 19 opening check selected `2026-11-19T13-00-31-020Z`. The public witness was 13:19:27.456 UTC. All five public identities were resolved and each private identity was eligible. No held-out forecasts were unsealed. The December 14 issuer check remains current while completed bars arrive.
+
+The [Mac connection](web/docs/CONSENSUS_OPERATIONS.md#choosing-the-next-ordinary-session-on-the-mac) can enroll a verified, already activated Kibot subscription for future ordinary daily openings. The new offline status found no prior election. The next ordinary opening was December 15. No plan was bought, no live paid login was attempted and no selection was recorded. The existing subscriber evaluation and rejection controls passed, including a four-fund refusal and refusal under a busy lock. Seventeen focused tests, type checks for 617 modules and their dependencies, the real inactive status and four private board layouts passed. The private source review records the newly checked alternatives.
+
+An additional free Stocktwits visit finished the fixed-size panel for all five funds. SPY and QQQ reached the page ceiling before completing the daily window. Keep the capped results separate, leave the discussion outside the vote and honor the existing private expiry.
+
 ## December 14 at 7:59 p.m. New York · Production reader synchronized
 
 The publication branch includes the live Research Desk changes through `6814fda6c98bae2db730c9dba15062773366e192`, served by `dpl_FnD663pFYgJgfjAK8gzfCVDP4eRp` and verified against the public alias. Preserved the order size, adjusted earnings and publication-specific community checks. No consensus, archive or community data changed during integration. The 18 reader, desk publication and intake tests and scoped 612-module type check passed. The earlier `1aed8e4d` reader is also in this history. The Instagram reader at `873a641` runs only on the authorized publisher Mac.

@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { EXCHANGE_CALENDAR, REVIEWED_EXCHANGE_THROUGH, availableExchangeSessions, exchangeSession } from "./exchange-calendar.ts";
 import { outcomeWindowSessions } from "./evaluation.ts";
 import { digest } from "./history.ts";
+import { kibotChoiceSummary } from "./kibot-owner.ts";
 import { isFullKibotSession } from "./kibot.ts";
 import { kibotPrimaryPolicy, kibotSelectedTarget, type PrimaryPolicy } from "./kibot-eod-primary.ts";
 import { ETF_SYMBOLS } from "./marketparquet.ts";
@@ -83,7 +84,8 @@ export function planPrivatePrices(
     throw Error("Unaccounted price comparison");
   return {
     edition: current.id, asOf, evaluatedAt: performance.generatedAt, registeredAt, targets: seen.size,
-    settled: settled.length, due, future, calendar, counts, summary, jobs: ready, distributions
+    settled: settled.length, due, future, calendar, counts, summary, jobs: ready, distributions,
+    dailyChoice: kibotChoiceSummary(primary, asOf)
   };
 }
 

@@ -1,5 +1,11 @@
 # The Daily Consensus completion plan
 
+### December 14 at 8:15 p.m. New York
+
+- [x] Reproduce the November 19 pre-open selection and the five eligible public and five eligible private same-session records without exposing outcomes reserved for testing.
+- [x] Give the owner a foreground Mac route for an activated EOD subscription. Verify all five instruments before accepting a new source and show its prospective scope and timing on the private board.
+- [ ] Verify actual entitlement only after activation. Check each future ordinary daily bar independently. Existing pending windows and shortened-session auction evidence retain their original requirements.
+
 ### December 14 at 7:58 p.m. New York
 
 - [x] Add optional Instagram Business Discovery through Zernio API v2. Keep the existing Meta route, private 24-hour summary and minimum of ten different authors per instrument. Test the Keychain path with isolated mocks, access changes, rollback, expiry and refusal to process a partial panel.

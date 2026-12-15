@@ -1,5 +1,7 @@
 import { createHash } from "node:crypto";
-import { lstat, readFile } from "node:fs/promises";
+import { constants } from "node:fs";
+import { open } from "node:fs/promises";
+import { isKibotBinding, keychainLogin } from "./kibot-keychain.ts";
 import { resolve } from "node:path";
 import { SourceMissingError, sourceChunk, sourceResponse } from "./source-failure.ts";
 import type { Instrument } from "./types.ts";
@@ -25,10 +27,16 @@ export async function kibotSubscriberCredentials(root: string): Promise<Credenti
   else {
     const path = resolve(root, ".consensus/private-kibot/production-credentials.json");
     try {
-      const stat = await lstat(path);
-      if (!stat.isFile() || stat.uid !== process.getuid?.() || stat.nlink !== 1 || stat.mode & 0o077 || !stat.size || stat.size > 4096)
-        throw Error("Invalid private Kibot subscriber file");
-      value = JSON.parse(await readFile(path, "utf8"));
+      const file = await open(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+      try {
+        const stat = await file.stat();
+        if (!stat.isFile() || stat.uid !== process.getuid?.() || stat.nlink !== 1 || stat.mode & 0o077 || !stat.size || stat.size > 4096)
+          throw Error("Invalid private Kibot subscriber file");
+        value = JSON.parse(await file.readFile("utf8"));
+      } finally { await file.close(); }
+      if (isKibotBinding(value)) value = keychainLogin(value);
+      else if (value && typeof value === "object" && ("storage" in value || "reference" in value))
+        throw Error("Invalid private Kibot subscriber binding");
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === "ENOENT") throw new SourceMissingError(KIBOT_SUBSCRIBER_REQUIRED);
       throw new Error("Invalid private Kibot subscriber file");
