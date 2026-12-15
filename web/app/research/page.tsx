@@ -18,7 +18,7 @@ export default async function ResearchArchivePage({ searchParams }: {
   return <div className={styles.page}>
     <a href="#archive" className="skip-link">Skip to research archive</a>
     <PublicationHeader active="archive" />
-    <main id="archive" className={styles.main}>
+    <main id="archive" className={styles.main} tabIndex={-1}>
       <div className={styles.intro}>
         <p className={styles.eyebrow}><BookOpen size={15} aria-hidden="true" /> Historical research</p>
         <h1>Research archive</h1>

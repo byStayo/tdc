@@ -15,6 +15,7 @@ export function useEdition(id: string, history: HistoryEntry[], inline: DisplayE
   const [loading, setLoading] = useState(false);
   const sourceRequest = useRef(false);
   const choice = useRef(0);
+  const recent = useRef(new Map<string,Promise<Snapshot>>());
   const snapshot = selected ?? supplied ?? latest;
 
   const loadSources = useCallback(async () => {
@@ -40,7 +41,18 @@ export function useEdition(id: string, history: HistoryEntry[], inline: DisplayE
     if (!entry) { setLoading(false); return false; }
     setLoading(true);
     try {
-      const next = await readEdition(entry);
+      // A reader comparing two archived issues can go back and forth
+      // without downloading and checking the same immutable file again.
+      const cache = recent.current;
+      const key = entry.id + ":" + entry.sha256;
+      const issue = cache.get(key) ?? readEdition(entry);
+      cache.delete(key);
+      cache.set(key,issue);
+      if (cache.size > 2) cache.delete(cache.keys().next().value!);
+      const next = await issue.catch(error=>{
+        if (cache.get(key) === issue) cache.delete(key);
+        throw error;
+      });
       if (request !== choice.current) return false;
       setSelected(next);
       return true;

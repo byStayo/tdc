@@ -561,6 +561,27 @@
   font-size: 14px;
   line-height: 1.65;
 }
+.historyJumps { display:none; }
+@media screen and (min-width:961px) {
+  .historyJumps {
+    display:flex;
+    gap:clamp(26px,4.2vw,60px);
+    padding-block:4px;
+    margin:14px 0 20px;
+    background:var(--bg);
+    border-block:1px solid var(--border);
+  }
+  .historyJumps a {display:inline-flex;align-items:center;min-height:44px;font-size:14px;font-weight:650;color:var(--text-secondary);}
+  .historyJumps a::after {content:"↓";padding-left:8px;color:var(--accent);}
+  .historyJumps a:hover {color:var(--accent);}
+}
+@media screen and (min-width:961px) and (min-height:700px) {
+  :global(html):has(.board .historyJumps) {
+    --section-nav-height:54px;
+    scroll-padding-top:calc(var(--publication-offset,0px) + var(--section-nav-height) + 12px);
+  }
+  .historyJumps {position:sticky;top:var(--publication-offset,0px);z-index:4;}
+}
 .historyStats {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -1968,8 +1989,41 @@ button.policyRow:hover {
   .taiwanChart { max-width: 100%; }
 }
 
-/* Preserve the model results table while making every value readable on a phone. */
-@media (max-width: 640px) {
+/* Long study names and confidence intervals must fit side by side. Keep
+   the column labels at the top of the page through each comparison. */
+@media (min-width: 861px) {
+  .experiments .tableScroll { overflow: visible; }
+  .experiments .tableScroll + .tableScroll { margin-top: 24px; }
+  .experiments .tableScroll table { white-space:normal; font-size:14px; line-height:1.55; }
+  .experiments .tableScroll caption { font-size:14px; line-height:1.6; }
+  .experiments .tableScroll :is(th,td) {
+    white-space:normal;
+    vertical-align:top;
+    overflow-wrap:anywhere;
+    padding:16px clamp(6px,.7vw,11px);
+  }
+  .experiments .tableScroll thead th {
+    position:sticky;
+    z-index:2;
+    top:calc(var(--publication-offset,0px) + var(--section-nav-height,0px));
+    color:var(--text-secondary);
+    background:var(--panel-raised);
+    box-shadow:0 1px 0 var(--border);
+    font-size:13px;
+    font-weight:660;
+    vertical-align:bottom;
+    padding-block:10px;
+  }
+  .experiments tbody tr:is(:hover,:focus-within) { background:var(--panel-hover); }
+  .experiments .studies { table-layout:fixed; }
+  .studies th:nth-child(1) { width:20%; }
+  .studies th:nth-child(2) { width:7%; }
+  .studies th:nth-child(3) { width:10%; }
+  .studies th:nth-child(4) { width:9%; }
+  .studies th:nth-child(5) { width:23%; }
+  .studies td:nth-child(-n+4) { color:var(--text); }
+}
+@media (max-width: 860px) {
   .experiments .tableScroll { overflow: visible; }
   .experiments table, .experiments tbody { display: block; width: 100%; min-width: 0; white-space: normal; }
   .experiments caption { display: block; line-height: 1.7; white-space: normal; }

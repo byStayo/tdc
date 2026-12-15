@@ -1,10 +1,10 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import ReaderInput from "./ReaderInput";
 import ReaderChoice from "./ReaderChoice";
-import { Search } from "lucide-react";
+import { ChevronRight, Search } from "lucide-react";
 import type { Envelope, Filing, Positioning } from "@/lib/contracts";
 import { INSTRUMENT_REPORTS } from "@/lib/instrument-reports";
 import { contractsForSymbol, hasRelatedContract } from "@/lib/public-normalization";
@@ -30,6 +30,46 @@ function positioningCategories(item: Positioning) {
   ].map(category => ({ ...category, net: category.long !== null && category.short !== null ? category.long - category.short : null }));
 }
 
+function relatedSymbol(code: string) {
+  const fund = INSTRUMENT_REPORTS.find(report => report.contractCode === code);
+  return fund?.symbol ?? (contractsForSymbol("IEF").includes(code) ? "IEF" : code);
+}
+
+function ContractComparison({rows, onSelect}: {rows: Positioning[]; onSelect: (symbol:string)=>void}) {
+  const oneDate = rows.every(item=>item.reportDate===rows[0].reportDate);
+  return <div className="contract-comparison">
+    <table>
+      <caption>
+        <strong>Net contracts{oneDate && " · "+dateLabel(rows[0].reportDate)}</strong>
+        Long minus short. Select a market to see both counts.
+      </caption>
+      <thead><tr>
+        <th scope="col">Futures market</th>
+        <th scope="col">Asset managers</th>
+        <th scope="col">Leveraged funds</th>
+        <th scope="col">Dealers</th>
+        <th scope="col">Open interest</th>
+      </tr></thead>
+      <tbody>{rows.map(item=>{
+        const ticker = relatedSymbol(item.contractCode);
+        return <tr key={item.id}>
+          <th scope="row"><ReaderChoice onClick={()=>onSelect(ticker)}>
+            <span>{item.market.split(" - ")[0]}<small>
+              {ticker === item.contractCode ? "Contract " + ticker : "Related ETF · " + ticker}
+              {!oneDate && " · "+dateLabel(item.reportDate)}
+            </small></span>
+            <span className="sr-only">Show long and short positions</span>
+            <ChevronRight size={15} aria-hidden="true"/>
+          </ReaderChoice></th>
+          {positioningCategories(item).map(({net,name})=><td key={name}>{net!==null && net>0 ? "+" : ""}{number(net,0)}</td>)}
+          <td>{number(item.openInterest,0)}</td>
+        </tr>;
+      })}</tbody>
+    </table>
+    <p>Contract sizes differ by market. Open interest counts all outstanding contracts. A dash means the figure is unavailable.</p>
+  </div>;
+}
+
 export function PositioningPanel({
   positioning,
   loading,
@@ -39,7 +79,14 @@ export function PositioningPanel({
   loading: boolean;
   initialFilter?: string;
 }) {
-  const [query, setQuery] = useState(initialFilter);
+  const specified = useSearchParams().has("symbol");
+  const [query, setQuery] = useState(specified ? initialFilter : "");
+  const field = useRef<HTMLInputElement>(null);
+  function selectMarket(ticker: string) {
+    setQuery(ticker);
+    field.current?.focus({preventScroll:true});
+    field.current?.scrollIntoView({block:"nearest"});
+  }
   const needle = query.trim().replace(/^\$/, "").toLowerCase();
   const ticker = needle.toUpperCase();
   const rows = (positioning?.data ?? []).filter(item => {
@@ -50,8 +97,8 @@ export function PositioningPanel({
   return (
     <section className="panel positioning-panel">
       <PanelHeader
-        eyebrow="CFTC · TRADERS IN FINANCIAL FUTURES"
-        title="Positioning, in context"
+        eyebrow="CFTC · FINANCIAL FUTURES"
+        title="Futures by market"
       >
         <StatusBadge status={positioning?.status} label={positioning?.status==="ok" ? "Published" : undefined} />
       </PanelHeader>
@@ -63,7 +110,7 @@ export function PositioningPanel({
           <Search size={15} />
           <span className="sr-only">Filter futures markets</span>
           <ReaderInput
-            type="search" placeholder="ETF, market or contract code"
+            type="search" placeholder="ETF, market or contract code" inputRef={field}
             enterKeyHint="done" autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete="off"
             onKeyDown={event=>{if(event.key==="Enter"&&!event.nativeEvent.isComposing) event.currentTarget.blur()}}
             value={query}
@@ -73,8 +120,9 @@ export function PositioningPanel({
       </div>
       {needle && <div className="contract-matches" role="status">
         {rows.length} {rows.length===1?"contract":"contracts"}
-        <ReaderChoice onClick={()=>setQuery("")}>Show all</ReaderChoice>
+        <ReaderChoice onClick={()=>selectMarket("")}>Show all</ReaderChoice>
       </div>}
+      {rows.length > 1 && <ContractComparison rows={rows} onSelect={selectMarket}/>}
       {rows.length ? (
         <div className="positioning-list">
           {rows.map((item) => (

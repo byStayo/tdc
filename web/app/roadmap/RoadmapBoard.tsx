@@ -169,7 +169,7 @@ export default function RoadmapBoard({ data, monitor }: { data: Roadmap; monitor
     window.history.replaceState(null, "", url);
     setFilter("all");
   }
-  return <main id="progress" className={s.main}>
+  return <main id="progress" className={s.main} tabIndex={-1}>
     <div className={s.heading}>
       <div><span className={s.kicker}>Issued {date(data.issued, true)}</span>
         <h1>Research roadmap</h1></div>

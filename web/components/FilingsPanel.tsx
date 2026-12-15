@@ -6,11 +6,21 @@ import { useMemo, type Dispatch, type SetStateAction } from "react";
 import { ChevronRight, FileText, Search } from "lucide-react";
 import type { Envelope, Filing } from "@/lib/contracts";
 import { EDITORIAL_ISSUERS } from "@/lib/public-normalization";
+import { issuerNames as shortNames } from "@/lib/reader-search";
 import { dateLabel, EmptyState, ExternalLink, Notice, PanelHeader, SourceNote, StatusBadge } from "./ui";
 
-const issuerNames: Record<string, string> = { "320193": "Apple Inc.", "789019": "Microsoft Corp.", "2488": "Advanced Micro Devices, Inc.", "1045810": "NVIDIA Corp." };
+const issuerNames: Record<string, string> = { "320193": "Apple Inc.", "789019": "Microsoft Corp.", "2488": "Advanced Micro Devices, Inc.", "1045810": "NVIDIA Corp.", "104169": "Walmart Inc." };
 const issuerName = (item: Filing) => issuerNames[String(Number(item.cik))] ?? item.company;
 const issuerSymbol = (item: Filing) => EDITORIAL_ISSUERS.find(issuer => issuer.cik === item.cik)?.ticker;
+const accession = (item: Filing) => item.id.match(/:(\d{10}-\d{2}-\d{6})$/)?.[1];
+
+function documentLabel(item: Filing) {
+  const text = item.description;
+  if (text === "STATEMENT OF CHANGES IN BENEFICIAL OWNERSHIP OF SECURITIES") {
+    return "Statement of changes in beneficial ownership of securities";
+  }
+  return text || item.form + " filing";
+}
 
 export type FilingFilter = { query: string; form: string };
 export function FilingsPanel({
@@ -38,13 +48,14 @@ export function FilingsPanel({
       (filings?.data ?? []).filter(
         (item) =>
           (form === "all" || item.form === form) &&
-          [issuerName(item), issuerSymbol(item), item.company, item.form, item.description].join(" ")
+          [issuerName(item), issuerSymbol(item), item.company, item.form, item.description, accession(item)].join(" ")
             .toLowerCase()
             .includes(needle),
       ),
     [filings, needle, form],
   );
   const shown = compact ? entries.slice(0, 3) : entries;
+  const companies = EDITORIAL_ISSUERS.filter(issuer => filings?.data.some(row=>row.cik===issuer.cik));
   return (
     <section className="panel filings-panel">
       <PanelHeader eyebrow="PRIMARY SOURCES" title={compact ? "From the official record" : "Company filings"}>
@@ -89,6 +100,15 @@ export function FilingsPanel({
           </label>
         </div>
       )}
+      {!compact && companies.length>1 && <div className="filing-companies" role="group" aria-label="Filter by company">
+        <ReaderChoice aria-pressed={!needle} onClick={()=>onFilter?.(current=>({...current, query:""}))}>All companies</ReaderChoice>
+        {companies.map(({ticker})=>{
+          const name = shortNames[ticker] ?? ticker;
+          const selected = needle === ticker.toLowerCase() || needle === name.toLowerCase();
+          return <ReaderChoice key={ticker} aria-pressed={selected}
+            onClick={()=>onFilter?.(current=>({...current, query:selected?"":ticker}))}>{name}</ReaderChoice>;
+        })}
+      </div>}
       {!compact && <div className="contract-matches" role="status" aria-atomic="true">
         {shown.length} {shown.length===1 ? "filing" : "filings"}
         {(query || form !== "all") && <ReaderChoice onClick={()=>onFilter?.({query:"",form:"all"})}>Clear filters</ReaderChoice>}
@@ -99,15 +119,18 @@ export function FilingsPanel({
             <article className="filing-item" key={filing.id}>
               <span className="filing-form">
                 <FileText size={15} />
+                <span className="filing-form-label">Form</span>
                 {filing.form}
               </span>
               <div className="filing-body">
                 <h3>
                   <ExternalLink href={filing.url} title={filing.company}>
-                    {issuerName(filing)}
+                    {issuerName(filing)}<span className="sr-only"> · Form {filing.form} filed {dateLabel(filing.filedAt)}</span>
                   </ExternalLink>
                 </h3>
-                <p>{filing.description || `${filing.form} filing`}</p>
+                <p>{documentLabel(filing)}
+                  {accession(filing) && <small className="filing-number"><span className="sr-only">SEC accession number </span>{accession(filing)}</small>}
+                </p>
                 <div className="filing-dates">
                   <span>Filed {dateLabel(filing.filedAt)}</span>
                   {filing.reportDate && (

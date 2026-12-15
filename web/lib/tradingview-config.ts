@@ -66,6 +66,9 @@ export const WIDGET_READY_SCRIPT = `(() => {
     if (tracked.has(frame) || !frame.getAttribute('src')) return;
     tracked.add(frame);
     parent.postMessage({type: 'tdc-widget-frame', version: 1, url: frame.src}, '*');
+    // Cancel the temporary document here, before it can start a second widget
+    // while the parent is busy validating and mounting the actual frame.
+    frame.remove();
   });
   new MutationObserver(scan).observe(document.documentElement, {childList: true, subtree: true, attributes: true, attributeFilter: ['src']});
   scan();

@@ -2,8 +2,9 @@
 
 import Link from "@/components/PublicationLink";
 import ReaderInput from "@/components/ReaderInput";
-import { useRememberArticle } from "./ArchiveNavigation";
-import { useEffect, useRef, useState } from "react";
+import ReaderChoice from "@/components/ReaderChoice";
+import { useArchiveNavigation } from "./ArchiveNavigation";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowRight, Search } from "lucide-react";
 import styles from "./archive.module.css";
 
@@ -19,7 +20,21 @@ function anchorFor(href: string) {
 
 export default function ArchiveFilter({ articles, initialQuery }: { articles: Entry[]; initialQuery: string }) {
   const field = useRef<HTMLInputElement>(null);
-  const remember = useRememberArticle();
+  const {remember,compact,setCompact} = useArchiveNavigation();
+  const entries = useRef<HTMLDivElement>(null);
+  const anchor = useRef<HTMLElement|null>(null);
+  function changeLayout(value:boolean) {
+    if (value===compact) return;
+    const list = entries.current;
+    if (list && list.getBoundingClientRect().top<0) {
+      anchor.current = Array.from(list.querySelectorAll("article")).find(item=>item.getBoundingClientRect().bottom>95) ?? null;
+    }
+    setCompact(value);
+  }
+  useLayoutEffect(()=>{
+    anchor.current?.scrollIntoView({block:"start"});
+    anchor.current=null;
+  },[compact]);
   const [query, updateQuery] = useState(initialQuery);
   useEffect(() => {
     const restore = () => updateQuery(new URLSearchParams(window.location.search).get("q") ?? "");
@@ -28,6 +43,11 @@ export default function ArchiveFilter({ articles, initialQuery }: { articles: En
     return () => window.removeEventListener("popstate", restore);
   }, [initialQuery]);
   function setQuery(value: string) {
+    // The desktop search stays in view even dozens of stories down.
+    // A new filter should show the first match, not the bottom of the list.
+    if (entries.current && entries.current.getBoundingClientRect().top<0 && window.innerWidth>=900) {
+      entries.current.scrollIntoView({block:"start"});
+    }
     updateQuery(value);
     const url = new URL(window.location.href);
     url.hash = "";
@@ -46,7 +66,7 @@ export default function ArchiveFilter({ articles, initialQuery }: { articles: En
   }));
   const label = (n: number) => n === 1 ? "1 article" : n + " articles";
 
-  return <div className={styles.library}>
+  return <div className={styles.library} data-compact={compact}>
     <aside className={styles.finder} aria-label="Archive controls">
     <form className={styles.tools} action="/research" role="search" onSubmit={event=>{
       event.preventDefault();
@@ -64,11 +84,15 @@ export default function ArchiveFilter({ articles, initialQuery }: { articles: En
       {needle && <button type="button" className={styles.clear} onClick={() => { setQuery(""); field.current?.focus(); }}>Clear search</button>}
       <span role="status">{needle && (matches.length ? label(matches.length) : "No matches. Try another word or clear the search.")}</span>
     </form>
+    <div className={styles.density} role="group" aria-label="Archive view">
+      <ReaderChoice aria-pressed={!compact} onClick={()=>changeLayout(false)}>Summaries</ReaderChoice>
+      <ReaderChoice aria-pressed={compact} onClick={()=>changeLayout(true)}>Headlines</ReaderChoice>
+    </div>
     {groups.length > 1 && <nav className={styles.yearNav} aria-label="Browse archive by year">
       {groups.map(({ year, entries }) => <a key={year} href={`#year-${year}`}>{year}<span>{label(entries.length)}</span></a>)}
     </nav>}
     </aside>
-    <div className={styles.entries} id="archive-results">
+    <div ref={entries} className={styles.entries} id="archive-results">
     {groups.map(({ year, entries }) => <section key={year} id={`year-${year}`} className={styles.yearSection} aria-labelledby={`heading-${year}`}>
       <div className={styles.yearHeading}><h2 id={`heading-${year}`}>{year}</h2><span>{label(entries.length)}</span></div>
       {entries.map(article => <article key={article.href} id={anchorFor(article.href)} className={styles.article}>
@@ -77,7 +101,7 @@ export default function ArchiveFilter({ articles, initialQuery }: { articles: En
           <span>{article.publisher} · {article.minutes} min read</span>
         </div>
         <div className={styles.articleInfo}>
-          <Link href={article.href} className={styles.articleLink}
+          <Link prefetchOnIntent href={article.href} className={styles.articleLink}
             onNavigate={() => remember({article:article.href, anchor:anchorFor(article.href), query})}>
             <h3>{article.title}</h3><ArrowRight size={18} aria-hidden="true" />
           </Link>

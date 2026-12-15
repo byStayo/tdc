@@ -38,7 +38,7 @@
 @media(min-width: 960px) {
   .main { display: grid; grid-template-columns: minmax(205px, 1fr) minmax(0, 3fr); column-gap: clamp(32px, 6vw, 80px); }
   .intro { grid-column: 1/-1; max-width: none; }
-  .contents { align-self: start; position: sticky; top: 20px; border-top: 2px solid var(--accent); }
+  .contents { align-self: start; position: sticky; top: calc(var(--publication-offset, 0px) + 20px); border-top: 2px solid var(--accent); }
   .contents div { display: grid; gap: 0; }
   .sections { border-top: 1px solid var(--border); padding-top: 20px; }
 }

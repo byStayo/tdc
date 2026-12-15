@@ -34,7 +34,9 @@ export default function TradingViewWidget({
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");
   const [retry, setRetry] = useState(0);
   const [chartInteractive, setChartInteractive] = useState(false);
-  const [visible, setVisible] = useState(!lazy);
+  // The parent reads the saved color scheme on mount. Batch visibility with
+  // that read so a light visit doesn't first request a dark embed.
+  const [visible, setVisible] = useState(false);
   const mappedSymbol = providerSymbol(symbol);
   const broadNews = kind === "news" && newsScope === "market";
   const widgetTitle = broadNews

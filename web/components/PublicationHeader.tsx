@@ -45,7 +45,7 @@ export default function PublicationHeader({ active, theme: controlledTheme, onTo
   return <header className={s.header}>
     <Brand />
     <nav className={s.nav} aria-label="Primary">
-      {links.map(item=><Link key={item.id} href={item.href} aria-current={active===item.id?"page":undefined}
+      {links.map(item=><Link key={item.id} prefetchOnIntent href={item.href} aria-current={active===item.id?"page":undefined}
         onNavigate={event=>{
           if (window.location.pathname!==item.href || (window.location.search && item.id!=="archive")) return;
           event.preventDefault();
@@ -58,6 +58,10 @@ export default function PublicationHeader({ active, theme: controlledTheme, onTo
         }}>
         <item.icon size={21} aria-hidden="true"/><span className={s.full}>{item.label}</span><span className={s.short}>{item.mobile}</span>
       </Link>)}
+      {more.map(([id,href,label])=>(id==="community"||id==="roadmap") &&
+        <Link key={id} prefetchOnIntent className={s.wide} href={href} aria-current={active===id?"page":undefined}>
+          {id==="roadmap" ? "Roadmap" : label}
+        </Link>)}
       <ReaderChoice className={s.saved} data-filled={saved.length>0} onClick={()=>open("saved")} aria-label="Saved reading">
         <Bookmark size={20} fill={saved.length?"currentColor":"none"}/>Saved
       </ReaderChoice>
@@ -70,7 +74,8 @@ export default function PublicationHeader({ active, theme: controlledTheme, onTo
       }}>
         <summary aria-label="More pages and settings"><span>More</span><ChevronDown size={15}/><Menu size={23}/></summary>
         <nav aria-label="More pages">
-          {more.map(([id,href,label])=><Link key={id} href={href} prefetch={false} aria-current={id===active?"page":undefined}
+          {more.map(([id,href,label])=><Link key={id} href={href} prefetchOnIntent aria-current={id===active?"page":undefined}
+            className={id==="community"||id==="roadmap"?s.compact:undefined}
             onClick={()=>{if(menu.current)menu.current.open=false}}>{label}</Link>)}
           <button type="button" disabled={!ready} onClick={toggleTheme} aria-label={theme==="dark"?"Switch to light theme":"Switch to dark theme"}>
             {theme==="dark"?<Sun size={18}/>:<Moon size={18}/>}{theme==="dark"?"Light appearance":"Dark appearance"}

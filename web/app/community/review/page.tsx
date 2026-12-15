@@ -15,7 +15,7 @@ export default function CommunityReview(){
   return <div className={layout.board}>
     <a href="#permission" className={layout.skip}>Skip to contribution</a>
     <PublicationHeader active="community" />
-    <main id="permission" className={s.main}>
+    <main id="permission" className={s.main} tabIndex={-1}>
       <Link className={s.back} href="/community"><ArrowLeft size={15}/> Market conversation</Link>
       <header>
         <div className={s.tag}>Community research</div>
