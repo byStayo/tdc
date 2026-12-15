@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { chromium } from "playwright-core";
+import { validateIssuerMargin } from "../lib/consensus/issuer-margin.ts";
 import { isAdjusted, validateAdjusted } from "../lib/consensus/issuer-adjusted.ts";
 import { optionETFs, optionPair, renderedOptions, sideLabel } from "../lib/consensus/fund-option-identity.ts";
 import { validateFundOptions } from "../lib/consensus/fund-options.ts";
@@ -20,6 +21,8 @@ const data: Snapshot = JSON.parse(bytes.toString("utf8"));
 assert.equal(data.id, id);
 validateFundOptions(data.signals,data.cutoff);
 const reports = data.signals.find(s=>s.fundOptionReports)?.fundOptionReports;
+validateIssuerMargin(data.signals, data.cutoff);
+const tesla = data.signals.find(s => s.issuerEps);
 const seen = validateAdjusted(data.signals, data.cutoff);
 assert(seen.size, "Choose an edition that contains adjusted EPS");
 
@@ -101,6 +104,24 @@ try {
     await page.getByRole("button", {name:"Inspect Earnings inputs"}).click();
     const dialog = page.getByRole("dialog");
     await dialog.waitFor();
+    for (const [basis, title] of [["gaap","GAAP"],["nonGaap","Adjusted"]] as const) {
+      const panel = dialog.getByRole("table",{name:title+" earnings per share · 2026",exact:true});
+      const show = tesla?.issuerEps && (fund === "SPY" || fund === "QQQ");
+      assert.equal(await panel.count(),show ? 1 : 0,fund+" "+title);
+      if (!show) continue;
+      assert.equal(await panel.locator("tbody tr").count(),3);
+      for (const [i,quarter] of tesla!.issuerEps!.quarters.entries()) {
+        const row = panel.locator("tbody tr").nth(i);
+        const x = quarter[basis], gap = x.actualCents - x.meanCents;
+        assert.equal(await row.locator("th").textContent(),`Q${i+1}${x.inputs} inputs`);
+        const links = row.locator("td a");
+        assert.equal(await links.nth(0).getAttribute("href"),quarter.survey);
+        assert.equal(await links.nth(1).getAttribute("href"),quarter.exhibit);
+        assert((await links.nth(0).textContent())?.startsWith(x.meanCents+"¢"));
+        assert((await links.nth(1).textContent())?.startsWith(x.actualCents+"¢"));
+        assert.equal(await row.locator("td").last().textContent(),(gap>0?"+":"")+gap+"¢");
+      }
+    }
     const match = data.signals.find(s => isAdjusted(s) && s.issuerAdjusted?.fund === fund)?.issuerAdjusted;
     const table = dialog.getByRole("table",{name:/weights on/});
     if (!match) {

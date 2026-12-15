@@ -72,6 +72,7 @@ export interface Signal {
   staleAfterDays: number;
   unit: string;
   /** Retrospective, dated analyst expectations and same-quarter SEC filings. */
+  issuerEps?: typeof import("./issuer-eps-review.ts").EPS_FACTS;
   issuerMargin?: typeof import("./issuer-margin-review.ts").MARGIN_FACTS;
   issuerAdjusted?: import("./issuer-adjusted.ts").AdjustedEvidence;
   /** Same three SEC filing groups, five fund identities and both reported quarters. */

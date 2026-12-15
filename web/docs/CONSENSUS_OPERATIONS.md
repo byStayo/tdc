@@ -145,11 +145,17 @@ Run `python3 -B scripts/verify-peoples-quarter.py` to check ten SEC originals. O
 
 ## Quarterly operating margin and analyst expectations
 
-Run `npm run consensus:prepare-issuer-analysts` to check today's analyst data and this comparison. Daily preparation reopens the approved package. A missing or changed holding, filing or estimate leaves that observation out and keeps both funds pending. A discrepancy between preparation and publication stops the release.
+Run `npm run consensus:prepare-issuer-analysts` to check today's analyst data and this comparison. Daily preparation reopens the approved package. A missing or changed holding, filing or estimate leaves that comparison out. Other companies with their own verified evidence remain available. A discrepancy between preparation and publication stops the release.
 
 - Read `.consensus/private-sec-fund-reports/tsla-2026-q3` with `python3 -B scripts/verify-issuer-margins.py --cutoff UTC_INSTANT`. The [verifier](../scripts/verify-issuer-margins.py) pins a reviewed extract of quarterly mean margin, input count, date and URL. It holds no copy of the issuer pages. The separate `--capture` option can fetch missing SEC originals. A changed digest needs review. Preserve older vintages.
 - Check the SEC submissions, both accession indexes, the actual earnings announcement in Form 8-K and the matching Form 10-Q XBRL instance. Require agreement on two consolidated USD revenue facts, exact three-month dates, issuer, units and fiscal cover. Divide operating income by revenue and round to tenths of a percent before comparison. Verify the exact common share with positive balance, ISIN, CUSIP and long position in both September Forms N-PORT.
 - The review occurred after earnings. Only the [survey publication dates](https://ir.tesla.com/) preceded results. No forecast can use these observations retrospectively. SPY and QQQ reported their September positions in November. Current comparison coverage expires 150 days from quarter end. The next quarter requires a fresh issuer review. Keep the general market, DIA, IWM and TLT pending for this input.
+
+## Reported and adjusted earnings per share
+
+The same analyst preparation, daily publisher and final archive check independently reopen [Tesla’s EPS comparison](../scripts/verify-tesla-eps.py). Run `python3 -B scripts/verify-tesla-eps.py --cutoff UTC_INSTANT` offline. Use `--capture` on the publisher only to fill missing Exhibit 99.1 originals. Preserve the reviewed `eps-expectations.json` in the private Tesla directory and its earlier margin review. The six estimates are individual observations taken from the quarterly mean and input columns of the [April 17](https://ir.tesla.com/press-release/earnings-consensus-first-quarter-2026), [July 17](https://ir.tesla.com/press-release/earnings-consensus-second-quarter-2026) and [October 19](https://ir.tesla.com/press-release/earnings-consensus-third-quarter-2026) company surveys. No automated request to the issuer is needed.
+
+Check both EPS rows, the five displayed quarter labels, the financial summary, the reconciliation, the overlapping quarters in later reports and the exact consolidated US dollars per diluted share in the quarterly filings. Use the reported non-GAAP figure directly. Analyst adjustments can vary. For 2026 Q1, Q2 and Q3 the differences in cents from their respective means were −3, −4 and −1 on a GAAP basis and +8, −22 and +3 on an adjusted basis. Keep the two differences separate. No revision to an earlier forecast, second issuer or fund-wide vote follows from either comparison.
 
 ## TLT dealer policy revisions
 

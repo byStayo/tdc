@@ -165,6 +165,36 @@ function AdjustedEarningsTable({ evidence }: { evidence: NonNullable<Signal["iss
   );
 }
 
+function EarningsPerShareTables({ evidence }: { evidence: NonNullable<Signal["issuerEps"]> }) {
+  return (["gaap", "nonGaap"] as const).map(basis => {
+    const kind = basis === "gaap" ? "GAAP" : "Adjusted";
+    return (
+      <table className={`${styles.policyTable} ${styles.marginTable}`} key={basis}>
+        <caption>{kind} earnings per share · 2026</caption>
+        <thead><tr>
+          <th scope="col">Quarter</th><th scope="col">Mean</th><th scope="col">Result</th><th scope="col">Gap</th>
+        </tr></thead>
+        <tbody>{evidence.quarters.map((row, i) => {
+          const { inputs, meanCents, actualCents } = row[basis];
+          const gap = actualCents - meanCents;
+          return (
+            <tr key={row.periodEnd}>
+              <th scope="row">Q{i+1}<small>{inputs} inputs</small></th>
+              <td><a href={row.survey} target="_blank" rel="noreferrer"
+                aria-label={`Q${i+1} ${kind} mean ${meanCents} cents on ${datedYear(row.estimateDate)}`}>
+                {meanCents}¢<small>{date(row.estimateDate)}</small></a></td>
+              <td><a href={row.exhibit} target="_blank" rel="noreferrer"
+                aria-label={`Q${i+1} ${kind} result ${actualCents} cents on ${datedYear(row.announced)}`}>
+                {actualCents}¢<small>{date(row.announced)}</small></a></td>
+              <td>{gap > 0 ? "+" : ""}{gap}¢</td>
+            </tr>
+          );
+        })}</tbody>
+      </table>
+    );
+  });
+}
+
 function EarningsMarginTable({ evidence }: { evidence: NonNullable<Signal["issuerMargin"]> }) {
   const quarter = ["first", "second", "third"];
   const percent = (tenths: number) => (tenths / 10).toFixed(1) + "%";
@@ -372,7 +402,7 @@ function SourceDrawer({
             {signal.collectionNote && (
               <p className={styles.finePrint}>{signal.collectionNote}</p>
             )}
-            {signal.series.length > 1 && !signal.issuerMargin && !signal.issuerAdjusted && (
+            {signal.series.length > 1 && !signal.issuerMargin && !signal.issuerEps && !signal.issuerAdjusted && (
               <Sparkline
                 series={signal.series}
                 label={signal.title}
@@ -387,6 +417,7 @@ function SourceDrawer({
              signal.fundOptionReports ? <ReportedOptions reports={signal.fundOptionReports} instrument={instrument}/> :
              signal.managerFunds ? <ManagerPositions panel={signal.managerFunds} instrument={instrument} /> :
              signal.issuerAdjusted ? <AdjustedEarningsTable evidence={signal.issuerAdjusted} /> :
+             signal.issuerEps ? <EarningsPerShareTables evidence={signal.issuerEps} /> :
              signal.issuerMargin ? <EarningsMarginTable evidence={signal.issuerMargin} /> :
              signal.fedProjections ? <FedProjectionTable evidence={signal.fedProjections}
                dealer={snapshot.signals.find(s => s.dealerPolicy && s.instruments.includes(instrument) && effectiveStatus(s,now)==="available")} /> :

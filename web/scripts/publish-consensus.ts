@@ -71,7 +71,7 @@ import {loadJolts} from "../lib/consensus/jolts-source.ts";
 import {FED_PROJECTIONS,replaceProjections} from "../lib/consensus/fed-projections.ts";
 import {loadProjections} from "../lib/consensus/fed-projections-source.ts";
 import {hasEarningsComparison,replaceIssuerMargin} from "../lib/consensus/issuer-margin.ts";
-import {loadIssuerMargin,loadAdjustedPanel} from "../lib/consensus/issuer-margin-source.ts";
+import {loadIssuerMargin,loadIssuerEps,loadAdjustedPanel} from "../lib/consensus/issuer-margin-source.ts";
 import {isFundReport,replaceFundReports} from "../lib/consensus/fund-reports.ts";
 import {loadFundReports} from "../lib/consensus/fund-report-source.ts";
 import { etfEvidence,replaceEtfEvidence } from "../lib/consensus/etf-evidence.ts";
@@ -314,8 +314,12 @@ if (!scoped || sessionInputs || analystOnly || snapshot.signals.some(hasEarnings
   });
   const adjusted=await loadAdjustedPanel(root,snapshot.cutoff,
     fund=>sourceProblem("Withholding adjusted earnings for "+fund+" pending source review."));
-  if (row || adjusted.length || snapshot.signals.some(hasEarningsComparison))
-    snapshot=replaceIssuerMargin(snapshot,row,adjusted);
+  const eps=await loadIssuerEps(root,snapshot.cutoff).catch(()=>{
+    sourceProblem("Withholding Tesla EPS until the analyst surveys and SEC filings reconcile.");
+    return null;
+  });
+  if (row || eps || adjusted.length || snapshot.signals.some(hasEarningsComparison))
+    snapshot=replaceIssuerMargin(snapshot,row,adjusted,eps);
 }
 if (!scoped || sessionInputs || snapshot.signals.some(s=>s.id===MANAGER_FUNDS_ID)) {
   const row = await loadManagerFunds(root, snapshot.cutoff).catch(error => {

@@ -2,6 +2,12 @@
 
 ## December 15 checks
 
+### Checks for the short session and index options
+
+- All four [NxCore equity and option samples](https://www.nxcoredata.com/sample-nxcore-data/) linked to December 30, 2025. They cannot settle November 27, 2026. The [terms](https://www.nxcoredata.com/terms-of-service/) also require separate review for external use.
+- The FRED [Nasdaq volatility index](https://fred.stlouisfed.org/series/VXNCLS) and related Cboe equity volatility series carry third-party restrictions under the [FRED terms](https://fred.stlouisfed.org/legal/). No permission for this archive was established. These indexes would not cover TLT.
+- The [Tradytics plans](https://tradytics.com/docs/pricing) distinguish personal use and business display. The latter does not establish permission for public API outputs. [Quanted](https://www.quantedoptions.com/trader-api/docs) excludes redistribution. The [Varner Lab course files](https://varnerlab.org/CHEME-5660-CourseRepository-Fall-2026/dev/data/) cover individual stocks only. None supplied an approved five-fund chain.
+
 ### Prior-day amendments and the final listing close
 
 The [CTA archive](https://ftp.nyse.com/cts_summary_files/) labels prior-day cancellations and corrections with `Cancel` and `Corr`. The [CTS specification, sections 6.5 and 6.6](https://www.ctaplan.com/publicdocs/ctaplan/CTS_Pillar_Input_Specification.pdf) distinguishes the two trade times on corrections and identifies cancel and error actions. Preserve both times and check the scheduled session on either side of a change. A participant alone cannot pair a trade to a cancellation.

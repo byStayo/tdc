@@ -1,3 +1,9 @@
+## December 15 at 4:03 a.m. New York · Check both earnings measures for the QQQ holding
+
+The [two earnings comparisons](web/docs/CONSENSUS_OPERATIONS.md#reported-and-adjusted-earnings-per-share) extend this release’s SPY, DIA and IWM coverage to a company in QQQ. Tesla was in both SPY and QQQ at September 30. Its six analyst averages and six results agree with their separate survey and earnings records. In Q3 the GAAP and adjusted differences were −1¢ and +3¢. Do not combine them. The late review is context only.
+
+All three original releases, both versions of each EPS row, exact quarterly GAAP XBRL, dates and holdings replayed on the publishing host. Fourteen Node tests and seven Python checks passed, along with scoped type checks and an offline five-width Chrome check. All 18 in-memory directional views and the six fund and market input panels were unchanged. No archive edited. Check the tables again on the witnessed edition.
+
 ## December 15 at 3:42 a.m. New York · Keep verified charts when the closing feed is late
 
 The [three-hour comparison](web/docs/CONSENSUS_OPERATIONS.md#three-hours-of-the-previous-full-trading-session) now travels through the daily collector, public signal checks, private replay and price section. A delayed independent prior close no longer prevents the separate chart collection. The registered gap still needs both sources. No votes, forecast scores or holdouts changed.

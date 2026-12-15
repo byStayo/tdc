@@ -1,5 +1,10 @@
 # The Daily Consensus completion plan
 
+### December 15 at 4:03 a.m. New York
+
+- [x] Check six separate GAAP and adjusted comparisons for the QQQ and SPY holding, including the original release and three-month filings. Preserve the previous forecasts and existing study rules.
+- [ ] Confirm the six comparisons and all 12 citations in both applicable scopes after the next issue. Maintain the distinction between holding coverage and a fund-wide directional test.
+
 ### December 15 at 3:42 a.m. New York
 
 - [x] Remove the early exit that lost prior chart evidence during a reference-feed delay. On five real charts verify the 15 displayed hours independently. Verify source isolation, missing intervals, short sessions, pre-open expiry and unchanged forecast weights.

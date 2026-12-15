@@ -4,7 +4,7 @@ import {join} from "node:path";
 import {fileURLToPath} from "node:url";
 import {acquirePublicationLock, finishPublicationLock} from "../lib/publication-lock.ts";
 import {issuerMargin,replaceIssuerMargin} from "../lib/consensus/issuer-margin.ts";
-import {loadIssuerMargin,loadAdjustedPanel} from "../lib/consensus/issuer-margin-source.ts";
+import {loadIssuerMargin,loadIssuerEps,loadAdjustedPanel} from "../lib/consensus/issuer-margin-source.ts";
 import {replaceAnalystPanel} from "../lib/consensus/issuer-analyst.ts";
 import {holdingPanel,prepareIssuerAnalysis,verifyHoldingTargets} from "../lib/consensus/holding-target-source.ts";
 import {issuerPanel, verifyIssuerAnalystOriginals} from "../lib/consensus/issuer-analyst-source.ts";
@@ -29,10 +29,15 @@ try {
     console.error("Adjusted company earnings need a source review for "+fund);
     process.exitCode=2;
   });
-  const snapshot = replaceIssuerMargin(panel,confirmed,adjusted);
+  const eps = await loadIssuerEps(root,context.cutoff).catch(()=>{
+    console.error("Tesla EPS needs a new source review.");
+    process.exitCode=2;
+    return null;
+  });
+  const snapshot = replaceIssuerMargin(panel,confirmed,adjusted,eps);
   await verifyIssuerAnalystOriginals(root,snapshot);
   await verifyHoldingTargets(root,snapshot);
-  const results = [...signals,...(confirmed?[confirmed]:[]),...adjusted];
+  const results = [...signals,...(confirmed?[confirmed]:[]),...(eps?[eps]:[]),...adjusted];
   for (const s of results) validateSourceCitation(s.source.url);
   console.log(JSON.stringify({checks,results:results.map(s=>({
     id:s.id, summary:s.summary, observedAt:s.source.observedAt, retrievedAt:s.source.retrievedAt,
