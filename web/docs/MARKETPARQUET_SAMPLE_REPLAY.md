@@ -20,8 +20,15 @@ For an ordinary session on or after December 14 with a [private closing receipt]
 The check reconstructs one daily outcome per ETF. It verifies the original issue, timestamps, five sample pairs, post-close distributions and the raw and split-only Kibot receipts. The open and close must agree within three and fifteen basis points, respectively, and the direction must match. A buy at the ex-date open earns no payment on that date.
 
 - `eligibleOutcomes` counts reproduced sample outcomes with eligible model inputs. `matched` counts independent price comparisons. An abstention remains an abstention. Neither count is the number of public settlements or correct predictions.
-- The command exits 2 if either count is less than five. It exits 1 for a missing or inconsistent original. It cannot change approvals, the weekly or monthly review, training, votes, or the outcome ledger.
+- On each ex-date, `boundariesDue` counts funds with cash due. `boundariesVerified` requires the immediate previous session in the same run, the raw and split-only pairs on both sessions and a prior close difference strictly below half of the issuer payment. An unavailable prior session leaves that check open.
+- The command exits 2 if either daily count is less than five or a boundary remains open. It exits 1 for a missing or inconsistent original. It cannot change approvals, the weekly or monthly review, training, votes, or the outcome ledger.
 - Keep the output private. To repeat it when the sample advances, pass the four printed `replay` values in order after `--`. The dated run, report digest and original sample digest select the preserved files. No alternative day is tried on a mismatch.
+
+### Owner board
+
+Append `--record-board` to the single-date command once to freeze the current sample and record only the classifications needed by the private board. Refresh with `npm run consensus:evaluate-directions -- --board` and verify with `npm run consensus:verify-input-browser`. Open **Recent openings**. The sample line compares the two vendors. The separate private check can still be waiting for consolidated session evidence. Public settlement and research admission use their original rules.
+
+Weekday preparation also runs this offline comparison just after resuming the requested closing studies. It reads the prior session's existing request and sample. It does not request a new date, download a sample, or initiate a purchase. It reuses the original receipt on repeat runs. Changed evidence triggers review. A pinned replay remains read-only. No receipt changes the live forecast.
 
 ## Free archive check
 

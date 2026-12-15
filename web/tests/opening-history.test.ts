@@ -43,6 +43,28 @@ test("private checks show progress without settling a public price or admitting 
   assert.doesNotMatch(renderOpeningHistory([row]), /Private verified|Private pending/);
 });
 
+test("private sample and independent closing checks can differ without changing settlement",()=>{
+  const row=openingRow(day,closed,issue,receipt,[],[comparison]);
+  assert.doesNotMatch(renderOpeningHistory([row]),/MarketParquet|Sample matched/);
+  row.privateCheck={checkedAt:closed,verified:["IWM"],eligible:["IWM"]};
+  row.sampleCheck={checkedAt:closed,matched:["SPY","IWM","DIA","TLT"],eligible:["SPY","QQQ","IWM","DIA"],
+    exDates:["IWM","TLT"],adjusted:["IWM"]};
+  const html=renderOpeningHistory([row]);
+  assert.match(html,/MarketParquet · 4 of 5/);
+  assert.equal(html.match(/Sample matched/g)?.length,4);
+  assert.equal(html.match(/Sample differed/g)?.length,1);
+  assert.match(html,/Sample matched · excluded/);
+  assert.match(html,/Ex-date verified/);
+  assert.match(html,/Ex-date pending/);
+  assert.equal(html.match(/Private verified/g)?.length,1);
+  assert.equal(html.match(/Price pending/g)?.length,5);
+  assert.match(html,/0 of 1 admitted/);
+  assert.doesNotMatch(html,/Price verified|returnPct|actualDirection|probability|candidate|labelCommitment/);
+  row.sampleCheck="review";
+  assert.match(renderOpeningHistory([row]),/Recheck MarketParquet/);
+  assert.doesNotMatch(renderOpeningHistory([row]),/Sample matched|Sample differed/);
+});
+
 test("a missing issue, an incomplete proof, and an opening with no entries have different meanings", () => {
   const noIssue = openingRow(day, trading, null, { proof: "missing", observedAt: null }, [], []);
   assert.equal(noIssue.proof, "no_issue");

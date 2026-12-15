@@ -5,7 +5,7 @@ import {ETF_CASH_SOURCES, officialCashLocation, type CashDistribution} from "./c
 import {availableExchangeSessions, exchangeSession, EXCHANGE_CALENDAR} from "./exchange-calendar.ts";
 import {evaluateOutcome} from "./evaluation.ts";
 import {isFullKibotSession} from "./kibot.ts";
-import {ETF_SYMBOLS, MARKETPARQUET_SOURCE, marketParquetEvidence, type MarketParquetDay} from "./marketparquet.ts";
+import {ETF_SYMBOLS, MARKETPARQUET_SOURCE, marketParquetEvidence, reconcileMarketParquet, type ReferenceBars, type MarketParquetDay} from "./marketparquet.ts";
 import {validateOutcomeAvailability, type OutcomeAvailability} from "./outcome-availability.ts";
 import {dailySessionOutcomes} from "./outcome-coverage-audit.ts";
 import {rangeInstant} from "./regular-session-range.ts";
@@ -17,7 +17,51 @@ export type FreeLedger = {schemaVersion:1;capturedAt:string;bars:MarketParquetDa
 export type SampleEvaluation = {schemaVersion:1;source:string;through:string;evaluatedAt:string;engineVersion:string;
   trainingPerformed:false;outcomes:Outcome[];availability:OutcomeAvailability;inputs:{
     mode:"sample";sameRunSessions:string[];files:{session:string;sha256:string}[];issuers:{symbol:Fund;sha256:string}[]}};
-export type Control = {open:number;close:number;cash:CashDistribution[]};
+export type Control = {open:number;close:number;cash:CashDistribution[];
+  prior?:{session:string;open:number;close:number}};
+type Boundary = "verified"|"unresolved"|"prior-session-missing";
+
+// The one-day outcome begins after the payout. Establish the price basis
+// across an ex-date separately, using the same two-day controls as the full
+// reconciliation. Do not bridge a gap with a different sample run.
+function verifyBoundaries(calendar:string[],sample:FreeLedger, report:SampleEvaluation,
+  controls:Record<Fund,Control>, cash:Record<Fund,CashDistribution[]>) {
+  const day=calendar.at(-1)!, prior=calendar.at(-2);
+  const result=new Map<Fund,Boundary>();
+  const actions={} as Record<Fund,CashDistribution[]>;
+  for(const fund of ETF_SYMBOLS){
+    actions[fund]=cash[fund].filter(a=>a.session===day);
+    if(actions[fund].length)result.set(fund,"prior-session-missing");
+  }
+  if(!result.size||!prior)return result;
+  const clock=exchangeSession(prior);
+  if(!clock||!isFullKibotSession(clock.openAt,clock.closeAt) ||
+    !report.inputs.sameRunSessions.includes(prior))return result;
+  const left=sample.bars.at(-2);
+  if(!left||left.session!==prior||left.sha256===sample.bars.at(-1)?.sha256||
+    report.inputs.sameRunSessions.filter(s=>s===prior).length!==1 ||
+    sample.bars.filter(b=>b.session===prior).length!==1 ||
+    !isDeepStrictEqual(report.inputs.files.filter(f=>f.session===prior),[{session:prior,sha256:left.sha256}]))
+    throw Error("Sample and prior distribution file differ");
+  const days=[prior,day], pair=sample.bars.slice(-2),reference={} as ReferenceBars;
+  // Validate both vendor records and apply the action once, to the earlier
+  // share basis only. The current session's return is computed separately.
+  marketParquetEvidence(days,pair,actions);
+  for(const symbol of ETF_SYMBOLS){
+    const {prior:base,open,close}=controls[symbol];
+    reference[symbol]=[{session:day,open,close}];
+    if(!base||!result.has(symbol))continue;
+    if(base.session!==prior||base.close<=actions[symbol][0].amount)throw Error("Invalid prior cash reference");
+    reference[symbol].unshift(base);
+  }
+  const checks=reconcileMarketParquet(days,pair,actions,reference,
+    {openBps:3,closeBps:15},{requireDirection:true});
+  for(const {symbol,boundaries} of checks.symbols)if(result.has(symbol)){
+    if(boundaries.length!==1||boundaries[0].priorSession!==prior)throw Error("Unverified prior date");
+    result.set(symbol,boundaries[0].status);
+  }
+  return result;
+}
 
 function cashHash(cash:CashDistribution[]) {
   const hash=createHash("sha256");
@@ -69,16 +113,18 @@ export function compareSampleDay(day:string, issue:Snapshot, sample:FreeLedger, 
     throw Error("Saved five-fund outcomes do not reproduce from this day's sample");
   const session=dailySessionOutcomes([issue],saved,day,issue.engineVersion,
     {asOf:report.evaluatedAt,ledgerObservedAt:report.evaluatedAt});
+  const boundaries=verifyBoundaries(calendar,sample,report,controls,cash);
   const funds=session.funds.map(row=>{
     const symbol=row.instrument as Fund, ref=controls[symbol], bar=file.bars[symbol];
     if(![ref.open,ref.close].every(n=>Number.isFinite(n)&&n>0))throw Error("Invalid comparison for "+symbol);
     const openBps=Math.abs(bar.open/ref.open-1)*10000, closeBps=Math.abs(bar.close/ref.close-1)*10000;
     const sameDirection=Math.sign(bar.close-bar.open)===Math.sign(ref.close-ref.open);
     return {fund:symbol,eligible:row.inputEligible&&row.status==="resolved",decision:row.asIssuedCall,
-      exDate:cash[symbol].some(a=>a.session===day),openExact:ref.open===bar.open,closeExact:ref.close===bar.close,
+      exDate:boundaries.has(symbol),boundary:boundaries.get(symbol)??null,openExact:ref.open===bar.open,closeExact:ref.close===bar.close,
       openBps:+openBps.toFixed(4),closeBps:+closeBps.toFixed(4),sameDirection,
       matched:openBps<=3&&closeBps<=15&&sameDirection};
   });
   return {scope:"private_sample_only",day,edition:issue.id,eligibleOutcomes:session.eligibleOutcomes,
+    boundariesDue:boundaries.size,boundariesVerified:funds.filter(x=>x.boundary==="verified").length,
     matched:funds.filter(x=>x.matched).length,funds,settlements:0,modelVotes:0};
 }

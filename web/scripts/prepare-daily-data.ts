@@ -285,6 +285,13 @@ try {
   })().catch(() => ({status:"review"})) : undefined;
   if (closingStudies?.status === "review")
     console.error("Check the pending private closing originals. The reviewed draft is independent.");
+  // Use an existing free sample only. Do not start a closing study or use any paid account.
+  const sampleCheck = mode.weekday ? await (async () => {
+    const {prepareLatestSampleCheck} = await import("../lib/consensus/marketparquet-session-review.ts");
+    return prepareLatestSampleCheck(PROJECT_ROOT);
+  })().catch(() => ({status:"review"})) : undefined;
+  if (sampleCheck?.status === "review")
+    console.error("Check the private MarketParquet sample and closing records. The draft remains independent.");
   // One completed CTA report after draft sealing. A report may move a trade
   // between two dates, or refer to a session older than the previous open.
   const priorDayTrades = mode.weekday ? await (async () => {
@@ -321,6 +328,7 @@ try {
     providerRequests: mode.freePriceAccount ? await readSentiSenseUsage(PROJECT_ROOT).catch(() => ({status:"counter_unavailable"})) : undefined,
     studyBoard,
     closingStudies,
+    sampleCheck,
     priorDayTrades,
     following,
     consensus,

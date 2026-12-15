@@ -1,10 +1,12 @@
 /** Offline proof of the owner's actual delivery matrix and score. No screenshots, profiles, or network. */
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
 import { lockedBytes } from "../lib/consensus/confluence-inputs.ts";
-import type { DailyRuleBoard } from "../lib/consensus/daily-rule-board.ts";
+import type { TrackedRules } from "../lib/consensus/opening-history.ts";
+import { readSampleCheck } from "../lib/consensus/marketparquet-session-status.ts";
 import { verifyPublicationTree } from "../lib/consensus/history.ts";
 import { inputReceipts } from "../lib/consensus/input-receipts.ts";
 import { checkInputDelivery, publishedInputs } from "../lib/consensus/input-delivery.ts";
@@ -24,7 +26,7 @@ const {current} = await verifyPublicationTree(root);
 const dir = join(root,".consensus/private-research");
 const file = join(dir,"study-progress.html");
 const html = await lockedBytes(file);
-const readiness = await readResearchReceipt<{asOf:string; rules:DailyRuleBoard; optionRevisions?:OptionRevisionCheck}>(join(dir,"study-readiness.json"));
+const readiness = await readResearchReceipt<{asOf:string; rules:TrackedRules; optionRevisions?:OptionRevisionCheck}>(join(dir,"study-readiness.json"));
 assert(readiness && readiness.rules?.edition === current.id && readiness.asOf >= current.issuedAt &&
   readiness.asOf <= now(), "Refresh the board for the issued edition");
 const sample = await readResearchReceipt<SavedFixedSample>(join(root,".editorial/stocktwits-sample.json"));
@@ -40,6 +42,16 @@ assert(shared !== "review", "The independent comparison failed integrity checks"
 const documentText = html.toString("utf8");
 assert(documentText.includes("Edition "+current.id+" ·") && documentText.includes("default-src 'none'") &&
   !/<(?:script|iframe|object|embed)\b|taggedSample|taggedFunds/i.test(documentText), "Check private board scope");
+
+const openings=readiness.rules.recentOpenings;
+assert(openings&&openings!=="review","Recheck the recent opening records");
+for(const row of openings){
+  if(row.proof==="review"||row.phase!=="closed"||!row.edition||!row.observedAt)continue;
+  const bytes=await readFile(join(root,"public/consensus",row.edition+".json"));
+  const saved=await readSampleCheck(root,row.session,row.edition,bytes,readiness.rules.asOf);
+  assert.notEqual(saved,"review","Check the private sample originals");
+  assert.deepEqual(row.sampleCheck,saved,"Refresh the board after a private sample replay");
+}
 
 const browser = await chromium.launch({channel:"chrome",headless:true,timeout:180_000});
 const widths = [375,1280];
@@ -59,7 +71,24 @@ try {
   assert(linked,"Duplicate dashboard IDs or missing section or label targets");
   for (const width of widths) {
     await page.setViewportSize({width,height:880});
-    const gaps:DailyRuleBoard["breakdown"]=readiness.rules.breakdown;
+    for(const row of openings){
+      if(row.proof==="review"||!row.sampleCheck||row.sampleCheck==="review")continue;
+      const sample=row.sampleCheck;
+      const line=page.locator(`tr[data-opening="${row.session}"]`);
+      assert((await line.locator("th").innerText()).includes(`MarketParquet · ${sample.matched.length} of 5`));
+      const columns=await line.locator("td").allTextContents();
+      assert.equal(columns.length,5);
+      row.funds.forEach(({fund,settled},index)=>{
+        const value=columns[index];
+        assert(value.includes(settled?"Price verified":"Price pending"));
+        assert(value.includes(sample.matched.includes(fund)?"Sample matched":"Sample differed"));
+        assert.equal(value.includes("Ex-date verified"),sample.adjusted.includes(fund));
+        assert.equal(value.includes("Ex-date pending"),sample.exDates.includes(fund)&&!sample.adjusted.includes(fund));
+      });
+      assert.equal(await line.locator("th,td,span").evaluateAll(nodes=>
+        nodes.filter(n=>n.clientWidth&&n.scrollWidth>n.clientWidth+1).length),0,"Clipped sample check");
+    }
+    const gaps:TrackedRules["breakdown"]=readiness.rules.breakdown;
     assert.equal(gaps.excluded+readiness.rules.enrolled,readiness.rules.comparisons);
     const opening=page.locator("#opening-sources");
     assert.equal(await opening.count(),readiness.rules.delivery && gaps.excluded?1:0);
@@ -134,7 +163,7 @@ try {
         votes.map(r=>r.family));
       assert.equal(await panel.locator("li.vp-separate[data-vote-family='social']").count(),1);
       assert.equal(await panel.locator(".vp-title b").textContent(),votes.length+" of 15 voting");
-      const checks: DailyRuleBoard["groups"][number]["checks"] = readiness.rules.groups.filter(g=>g.scope===symbol).flatMap(g=>g.checks);
+      const checks: TrackedRules["groups"][number]["checks"] = readiness.rules.groups.filter(g=>g.scope===symbol).flatMap(g=>g.checks);
       const meters = await panel.locator(".vp-steps meter").evaluateAll(nodes=>nodes.map(n=>[n.getAttribute("max"),n.getAttribute("value")]));
       const entered = checks.filter(c=>["witnessed","settling","admitted"].includes(c.gate)).length;
       const eligible = entered + checks.filter(c=>["registered","needs_witness"].includes(c.gate)).length;

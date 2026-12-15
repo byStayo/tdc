@@ -1,3 +1,9 @@
+## December 15 at 12:36 p.m. New York · Check prior closes across ETF distributions
+
+- In the free [offline sample replay](web/docs/MARKETPARQUET_SAMPLE_REPLAY.md), require both adjacent full sessions from the same run, agreement with the preserved native raw and split-only controls and a prior close difference below half the issuer's cash distribution. Preserve the original one-day treatment of an ex-date. Weekday preparation now checks any requested prior-day study against a saved sample after sealing the draft. No downloads or guest study enrollment.
+- Reproduced the December 14 pre-open issue and all five eligible daily observations twice, including an identical pinned replay. All five price pairs agreed within tolerance and on direction. The day had no ex-date. All five forecasts were withheld. Only SPY, IWM and DIA passed the separate consolidated checks by this time. The board keeps both counts separate from public settlement.
+- 21 focused checks, scoped types and all 45 method pins passed. The real owner page passed offline in Chrome at 375 and 1280 pixels with 75 current inputs, 101 registered comparisons and zero network requests. No change to public issue 68, active rules, reservations, entitlements or schedules.
+
 ## December 15 at 12:15 p.m. New York · Reconnect an interrupted public session request
 
 - Reconnect only an identified I/O failure for the five funds' raw, unmetered, keyless daily and premarket requests. Start over at the identical URL within the original 15-second timeout. A rejected response, blocked redirect, charge, cancellation, malformed payload or repeated failure stays final. Catalogue, wider research and licensed deliveries are outside this change.

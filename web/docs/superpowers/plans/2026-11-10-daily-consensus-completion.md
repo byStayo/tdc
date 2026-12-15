@@ -1,5 +1,10 @@
 # The Daily Consensus completion plan
 
+### December 15 at 12:36 p.m. New York
+
+- [x] Compare both sides of a dividend boundary, prove incomplete and inconsistent files remain unverified and replay December 14 against the exact morning edition. Display sample, separate private control, public settlement and admission independently.
+- [ ] Recheck the real IWM ex-date once both sessions and post-close issuer records are available. Keep the December 14 QQQ and TLT consolidated checks pending until their actual independent controls arrive.
+
 ### December 15 at 12:15 p.m. New York
 
 - [x] Isolate the broken public session request. Test a single reconnect, discard partial bytes and preserve error, timing and metering limits.

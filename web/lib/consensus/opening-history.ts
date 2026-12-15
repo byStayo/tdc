@@ -5,6 +5,7 @@
 import { lstat, readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { readClosingCheck, type ClosingCheck } from "./closing-checks.ts";
+import { readSampleCheck, type SampleCheck } from "./marketparquet-session-status.ts";
 import type { DailyRuleBoard } from "./daily-rule-board.ts";
 import { dailyPoint, dailyReleaseAfter, nextRuleTarget } from "./daily-rule-features.ts";
 import { allFunds, ruleFunds, ruleInstrument, type RuleFund } from "./daily-rule-protocol.ts";
@@ -30,6 +31,7 @@ type Row = {
   funds: { fund: RuleFund; settled: boolean; enrolled: number; admitted: number; settling: number }[];
   entries: OpeningEntry[];
   privateCheck?: ClosingCheck | "review";
+  sampleCheck?: SampleCheck | "review";
 };
 
 export type OpeningHistory = (Row | { session: string; proof: "review" })[] | "review";
@@ -153,6 +155,8 @@ export async function recentOpenings(root: string, board: DailyRuleBoard): Promi
       if (row.phase === "closed" && row.observedAt) {
         const status = await readClosingCheck(root, session, item.id, row.observedAt, bytes, asOf);
         if (status) row.privateCheck = status;
+        const sample = await readSampleCheck(root, session, item.id, bytes, asOf);
+        if (sample) row.sampleCheck = sample;
       }
       rows.push(row);
     } catch {
