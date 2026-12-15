@@ -1,3 +1,8 @@
+## December 15 at 7:11 a.m. New York · Check TLT currency directions on delayed days
+
+- [Currency comparison](web/docs/CONSENSUS_OPERATIONS.md#does-currency-conversion-change-tlts-direction) checks 52 regular intervals, both dates on all seven ECB pairs and the issuer’s no-distribution interval. A counterfactual replay with the December 10 and 11 charts and without the auction matched Decimal on all seven. Dollar and all seven converted directions were positive, so the comparison was neutral. The unchanged original still selected the auction. No observations were added to an earlier issue, trial or outcome.
+- An actual 2,124,458-byte iShares replay stalled for a minute with Python waiting for the input pipe. Pass a verified read-only descriptor instead. The parent and child still authenticate the same bytes. A replay including the issuer and seven conversions completed in under one second. 36 comparison checks, 29 settlement and replay checks and scoped TypeScript passed.
+
 ## December 15 at 7 a.m. New York · Check each premarket hour independently
 
 The [current morning comparison](web/docs/CONSENSUS_OPERATIONS.md#how-did-each-fund-move-from-4-to-7-am) can now read the 4 and 5 a.m. windows from the existing dated five-day chart when Market History has not delivered a prior close. The same reader verifies 6 a.m. against the existing comparison with yesterday. A missing quarter withholds only its hour. No change to the full gap, registered inputs, prices, model or requests.

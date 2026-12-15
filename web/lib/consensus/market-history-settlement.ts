@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { lstat, readFile, readdir } from "node:fs/promises";
+import { constants } from "node:fs";
+import { lstat, open, readdir } from "node:fs/promises";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { adjustETFPrices, officialCashLocation } from "./corporate-adjustment.ts";
@@ -54,12 +55,26 @@ export async function readTltIssuer(root: string, location: IssuerLocation, asOf
   if (!stat.isFile() || stat.mode & 0o077 || !stat.size || stat.size > 4_000_000 ||
       !officialCashLocation("TLT", meta.url, meta.responseUrl ?? meta.url) || !isTime(capturedAt) || capturedAt > asOf)
     throw new Error("Invalid private TLT issuer capture");
-  const input = await readFile(path);
-  if (fingerprint(input) !== meta.sha256) throw new Error("TLT issuer original differs from its capture");
-  const cash = tltCashFromOriginal(meta.sha256, () => execFileSync("python3", ["-B", "-c", "import json,sys\nfrom issuer_corporate_actions import issuer_cash\n" +
-    "print(json.dumps(issuer_cash('TLT',sys.stdin.buffer.read(),'2002-01-01')))"],
-  { cwd: issuerScripts, input, encoding: "utf8", timeout: FIRST_RATE_LOCAL_REPLAY_MS, maxBuffer: 100_000 }));
-  return { ...meta, capturedAt, cash, location };
+  // A multi-megabyte response can block a synchronous child waiting for
+  // pipe EOF. Give Python the same read-only, verified file description.
+  // pread starts at byte zero even after the parent has read the file.
+  const handle = await open(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+  try {
+    const current = await handle.stat();
+    if (!current.isFile() || current.dev !== stat.dev || current.ino !== stat.ino || current.size !== stat.size ||
+        current.mode & 0o077) throw Error("Invalid private TLT issuer capture");
+    const input = await handle.readFile();
+    if (input.length !== current.size || fingerprint(input) !== meta.sha256)
+      throw new Error("TLT issuer original differs from its capture");
+    const cash = tltCashFromOriginal(meta.sha256, () => execFileSync("python3", ["-B", "-c",
+      "import json,os\nfrom issuer_corporate_actions import issuer_cash\n" +
+      "print(json.dumps(issuer_cash('TLT',os.pread(3,4000001,0),'2002-01-01')))"],
+      { cwd: issuerScripts, stdio: ["ignore","pipe","pipe",handle.fd], encoding: "utf8",
+        timeout: FIRST_RATE_LOCAL_REPLAY_MS, maxBuffer: 100_000 }));
+    return { ...meta, capturedAt, cash, location };
+  } finally {
+    await handle.close();
+  }
 }
 
 export function tltNativeBar(record: NativeOriginal, day: string, split: boolean, asOf: string) {

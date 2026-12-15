@@ -1,6 +1,6 @@
 import { strict as assert } from "node:assert";
 import { createHash } from "node:crypto";
-import { chmod, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -79,5 +79,16 @@ test("a warm report still authenticates original bytes, file permissions and obs
       await writeFile(bin,body.replace("343177","343178"));
       await assert.rejects(read(),/differs/);
     });
+    // Exercise an original larger than the child input pipe, without
+    // sharing a decoded value across either read.
+    const large=" ".repeat(2_500_000)+body;
+    await writeFile(bin,large);
+    await writeFile(join(folder,"issuer-TLT.json"),JSON.stringify({url:source,capturedAt:at,sha256:sha(large)}));
+    for(let i=0;i<2;i++) assert.equal((await read())?.cash[0].amount,0.343177);
+    const target=join(folder,"copy.bin");
+    await writeFile(target,large,{mode:0o600});
+    await rm(bin);
+    await symlink(target,bin);
+    await assert.rejects(read(),/Invalid private/);
   } finally { await rm(root,{recursive:true,force:true}); }
 });

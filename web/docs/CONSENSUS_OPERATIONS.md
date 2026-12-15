@@ -22,6 +22,14 @@ The daily price section uses the [same dated SentiSense chart](https://sentisens
 
 The issue and the offline [decimal check](../scripts/verify-prior-hours.py) must agree on every slot and receipt. The last slot must reproduce the 6–7 figure below, even when the earlier day's volume comparison is unavailable. Invalid source identity, clocks or chart structure withhold the affected fund. The collector never requests another file for this view. It cannot create a gap from yesterday’s close, a registered study observation, a price label or a vote. Verify the original chart and all six instrument views using the same commands as for prior hours.
 
+## Does currency conversion change TLT’s direction?
+
+The regular Nasdaq close comparison retains precedence. If its auction signal is missing, the daily publisher can check one different question. Take the last regular chart trade in each of the two prior full US sessions. Check all 52 intervals against their New York dates, [SentiSense split-only basis](https://sentisense.ai/docs/api/stocks/#get-chart), both regular clocks and the existing prior-hours chart receipt. Require an [iShares distribution history](https://www.ishares.com/us/products/239454/ishares-20-year-treasury-bond-etf) captured after the second close and before cutoff. An intervening ex-date excludes the pair. The ordinary auction comparison and every outcome keep their own cash requirements.
+
+For each [ECB reference currency](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html) divide each USD observation by the corresponding USD per local unit. Compare the two resulting values to the nearest basis point, with halves away from zero. Count the three-way directions above, equal to or below the direction in USD. If every currency gained alongside the dollar price, the comparison is neutral. These are same-date indicative conversions. The ECB sets the fixes earlier than the US close.
+
+The publisher retains the direction counts, input dates and hashes. It publishes no chart levels. The [original-source check](../lib/consensus/tlt-chart-currency-source.ts) reopens the chart, issuer file and XML under the publication lock. The [independent Decimal pass](../scripts/verify-prior-hours.py) checks the same data with the EUR crosses after publication. The v14 family comparison remains separate from the Nasdaq daily study, model and price ledger.
+
 ## How does the same hour compare across two sessions?
 
 The daily price section also compares movement and relative trading volume from 6 to 7 a.m. New York time. A valid two-chart receipt takes precedence. If the independent previous close was missing and the separate five-day chart qualified for the prior hours, its morning intervals can stand alone. No extra provider request is made. The original paired study and the overnight gap still require their normal references.

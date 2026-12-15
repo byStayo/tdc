@@ -203,6 +203,7 @@ export interface Snapshot {
   optionActivity?: import("./option-activity").OptionActivity;
   /** Reuses the fund return and seven fixes without a second input or vote. */
   tltCurrencyEffect?: import("./tlt-currency").CurrencyEffect;
+  tltChartCurrency?: import("./tlt-chart-currency").ChartCurrency;
   /** Dated daily technical context, separate from the scored family inputs. */
   regularSessionRanges?: import("./regular-session-range").SessionRanges;
   /** Consolidated returns, outside voting and price settlement. */

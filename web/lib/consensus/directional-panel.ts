@@ -10,6 +10,7 @@ import { effectiveStatus, signalScore, ENGINE_VERSION } from "./engines/v2.ts";
 import { exchangeSession, hasReviewedCalendar } from "./exchange-calendar.ts";
 import { FAMILIES } from "./registry.ts";
 import { currentOptionActivity, isPriorExchangeSession } from "./option-activity-clock.ts";
+import {chartInputs,issuerCitation,validateChartCurrency} from "./tlt-chart-currency.ts";
 import {fxInputSet,validateCurrencyEffect} from "./tlt-currency.ts";
 import { newYorkDate } from "./time.ts";
 import { INSTRUMENTS, type Family, type Instrument, type Signal, type Snapshot } from "./types.ts";
@@ -39,7 +40,9 @@ import { INSTRUMENTS, type Family, type Instrument, type Signal, type Snapshot }
 // standard sources are absent. It cannot substitute for a daily trial.
 // v13 compares original 8-K filing counts only where no qualifying fund
 // article sample exists. This change in activity never enters a tone trial.
-export const PANEL_VERSION = "daily-evidence-balance-v13";
+// v14 compares the signs of eight TLT chart returns only when the
+// primary auction is absent. It never supplies the registered trial.
+export const PANEL_VERSION = "daily-evidence-balance-v14";
 export type PanelScore = -1 | 0 | 1 | null;
 export type PanelRow = {
   id: Family;
@@ -384,6 +387,28 @@ export function directionalPanel(snapshot: Snapshot, instrument: Instrument, ent
               " from "+effect.from+" to "+effect.through+". The median effect on TLT’s unhedged return was "+
               format(effect.medianPoints,3)+" percentage points. This estimate uses earlier ECB fixes and a rounded dividend-adjusted closing return. It measures currency exposure only.",
               ...inputs);
+        }
+        const check=snapshot.tltChartCurrency;
+        if(bond && check && isPriorExchangeSession(check.through,at) &&
+           (!entryAt || isPriorExchangeSession(check.through,entryAt))){
+          validateChartCurrency(snapshot);
+          const refs=chartInputs(snapshot);
+          if(refs.every(s=>index.has(s.id) && (!entryAt || known(s,entryAt))) &&
+             (!entryAt || (check.issuerAt<=entryAt && check.verifiedAt<=entryAt))){
+            const flat=7-check.advances-check.declines;
+            // Compare each three-way direction with the USD direction.
+            // A gain in all eight currencies is neutral currency evidence.
+            const higher=check.dollarDirection>0?0:check.advances+(check.dollarDirection<0?flat:0);
+            const lower=check.dollarDirection<0?0:check.declines+(check.dollarDirection>0?flat:0);
+            const dollar=check.dollarDirection>0?"rose":check.dollarDirection<0?"fell":"was flat";
+            const shift=higher===0 && lower===0 ? "The direction was the same in all seven other currencies." :
+              "After conversion, TLT rose in "+check.advances+" currencies, fell in "+check.declines+" and was flat in "+flat+
+              ". Conversion improved the direction in "+higher+" of the seven and weakened it in "+lower+".";
+            const result=measured("tlt-chart-currency",higher-lower,
+              "TLT "+dollar+" in dollars from "+check.from+" to "+check.through+". "+shift+
+              " We compare the last regular trades from two full sessions on a SentiSense chart at one-basis-point precision. The ECB fixes precede the US closes. iShares showed no intervening distribution.",...refs);
+            return {...result,sources:[...result.sources,issuerCitation(check)]};
+          }
         }
         return pending("Requires all seven ECB reference rates on the same two full sessions as the TLT closing comparison.");
       }

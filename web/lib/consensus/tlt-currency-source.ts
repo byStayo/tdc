@@ -45,15 +45,18 @@ export async function retainEcb(root:string,file:EcbFile){
   await durableDirectory(dir(root),0o700);
   await durableJSON(path,file,true);
 }
-async function fromOriginal(root:string,snapshot:Snapshot) {
-  const [, ...fx]=fxInputSet(snapshot.signals);
+export async function verifiedEcbTime(root:string,fx:Signal[],cutoff:string) {
   const hash=fx[0].source.sha256;
   if(!hash)throw Error("No ECB fingerprint");
   const file=await readResearchReceipt<EcbFile>(location(root,hash));
   if(!file || file.sha256!==hash)throw Error("No matching ECB original");
-  const series=original(file,snapshot.cutoff);
+  const series=original(file,cutoff);
   if(!isDeepStrictEqual(fx.map(s=>s.series),series))throw Error("Changed ECB data");
-  return currencyEffect(snapshot.signals,snapshot.cutoff,file.retrievedAt);
+  return file.retrievedAt;
+}
+async function fromOriginal(root:string,snapshot:Snapshot) {
+  const [, ...fx]=fxInputSet(snapshot.signals);
+  return currencyEffect(snapshot.signals,snapshot.cutoff,await verifiedEcbTime(root,fx,snapshot.cutoff));
 }
 // The two trends cannot coexist. On a same-date tie prefer the closing
 // auction only when it supports a complete, original-backed currency

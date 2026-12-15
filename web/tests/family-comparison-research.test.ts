@@ -14,7 +14,7 @@ const rows: PanelRow[] = [
 ];
 const data = () => ({
   directions: {
-    version: "daily-evidence-balance-v13",
+    version: "daily-evidence-balance-v14",
     instruments: INSTRUMENTS.map(instrument => ({ instrument, rows: instrument === "QQQ" ? rows.toReversed() : [...rows] })).reverse(),
   }
 });

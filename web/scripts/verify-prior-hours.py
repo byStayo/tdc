@@ -111,6 +111,76 @@ def matched(snapshot):
     return reads, hours
 
 
+def usd_cross_directions(snapshot, doc):
+    """Recompute both session endpoints and the seven conversions in Decimal."""
+    from xml.etree import ElementTree as etree
+    issue = import_module("verify-issuer-distributions")
+    item = snapshot["tltChartCurrency"]
+    check(item["method"] == "tlt-two-session-currency-directions-v1")
+    first, last = item["from"], item["through"]
+    cutoff = m.stamp(snapshot["cutoff"])
+    check("tltCurrencyEffect" not in snapshot and
+          not any(r["id"] == "tlt-nasdaq-closing-auctions" for r in snapshot["signals"]))
+    check(item["chartHash"] == doc["sha256"] and m.stamp(doc["retrievedAt"]) <= cutoff)
+    raw = base64.b64decode(doc["base64"], validate=True)
+    check(m.digest(raw) == item["chartHash"])
+    closes = {}
+    for b in json.loads(raw, parse_float=Decimal):
+        at = datetime.fromtimestamp(b["timestamp"] // 1000, m.NY)
+        if b["session"] == "regular":
+            day = at.date().isoformat()
+            check(b["adjusted"] is True and b["timestamp"] % 900000 == 0)
+            slot = at.hour * 60 + at.minute
+            check(slot not in closes.setdefault(day, {}))
+            closes[day][slot] = Decimal(b["close"])
+    check(sorted(closes)[-2:] == [first, last])
+    check(all(set(closes[d]) == set(range(570, 960, 15)) for d in [first, last]))
+    u, v = closes[first][945], closes[last][945]
+    check(min(u, v) > 0)
+    issuer = m.PRIVATE / "private-issuer-dates" / last / "TLT"
+    separate = issuer.exists()
+    if not separate:
+        issuer = m.PRIVATE / "private-firstrate" / "captures" / last
+    bell = datetime.fromisoformat(last + "T16:00:00").replace(tzinfo=m.NY)
+    _, events, meta = issue.read_checked_copy(issuer, "TLT", last, bell, cutoff, separate)
+    check(meta["sha256"] == item["issuerHash"] and m.stamp(meta["capturedAt"]) == m.stamp(item["issuerAt"]))
+    check(bool(events) and max(events) <= first)
+    digest = item["archiveHash"]
+    check(re.fullmatch(r"[a-f0-9]{64}", digest))
+    data = m.read(m.PRIVATE / "private-ecb-fixes/v1" / (digest + ".json"))
+    check(data["url"] == "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist-90d.xml")
+    check(data["sha256"] == digest == m.digest(data["text"].encode()) and
+          m.stamp(data["retrievedAt"]) == m.stamp(item["verifiedAt"]) <= cutoff)
+    check("<!DOCTYPE" not in data["text"].upper())
+    fixes = {}
+    for date in etree.fromstring(data["text"]).iter():
+        day = date.get("time")
+        if day:
+            check(day not in fixes)
+            fx = {"EUR": Decimal(1)}
+            for rate in date:
+                code = rate.get("currency")
+                check(code not in fx)
+                fx[code] = Decimal(rate.get("rate"))
+                check(fx[code] > 0)
+            fixes[day] = fx
+    check(sorted(fixes)[-2:] == [first, last])
+
+    def direction(start, end):
+        bp = ((end - start) * 10000 / start).quantize(Decimal(1), rounding=ROUND_HALF_UP)
+        return int(bp > 0) - int(bp < 0)
+
+    changes, effects = [], []
+    for ccy in ("EUR", "JPY", "GBP", "CHF", "CAD", "AUD", "CNY"):
+        a, b = (fixes[d][ccy] / fixes[d]["USD"] for d in (first, last))
+        changes.append(direction(u*a, v*b))
+        effects.append(int(b > a) - int(b < a))
+    check((item["advances"], item["declines"], item["dollarDirection"]) ==
+          (changes.count(1), changes.count(-1), direction(u, v)))
+    check((item["helped"], item["hurt"]) == (effects.count(1), effects.count(-1)))
+    return len(changes)
+
+
 def verify(snapshot):
     cutoff = m.stamp(snapshot["cutoff"])
     issued = m.stamp(snapshot["issuedAt"])
@@ -120,6 +190,7 @@ def verify(snapshot):
     check(len(signals) == len(rows))
     verified, expected, sources, moves = {}, set(), {}, {}
     dates = set()
+    currencies = 0
 
     def compare(kind, fund, values, source, received):
         key = PREFIX + kind + "-" + fund
@@ -142,6 +213,8 @@ def verify(snapshot):
         doc = m.read(m.CHARTS / "intraday-review" / f"{fund}-5D-{date}.json")
         check(doc["retrievedAt"] == received)
         session, counts, pre, regular = measure(doc, fund, issued.date(), cutoff)
+        if fund == "TLT" and "tltChartCurrency" in snapshot:
+            currencies = usd_cross_directions(snapshot, doc)
         moves[fund] = {"before": pre, "regular": regular}
         dates.add(session)
         sources[fund] = (doc["sha256"], received)
@@ -162,7 +235,7 @@ def verify(snapshot):
                     if kind == "before":
                         aggregate.append(sum(w[1] for w in windows))
                 compare(kind, "MARKET", aggregate, source, received)
-    check(expected == signals.keys())
+    check(expected == signals.keys() and ("tltChartCurrency" not in snapshot or currencies == 7))
     comparisons = snapshot.get("matchedHours", [])
     hours = snapshot.get("preopenHours", [])
     if "matchedHours" in snapshot or "preopenHours" in snapshot:
@@ -172,6 +245,7 @@ def verify(snapshot):
             check(bool(hours) and hours == expected_hours)
     return {"session": next(iter(dates), None), "counts": verified, "verifiedSignals": len(expected),
             "verifiedWindows": sum(w is not None for pair in moves.values() for w in pair.values()),
+            "chartConversions": currencies,
             "matchedHourFunds": [r["fund"] for r in comparisons],
             "currentHours": {r["fund"]: sum(x is not None for x in r["movesBp"]) for r in hours},
             "verifiedHours": sum(v is not None for counts in verified.values() for v in counts)}

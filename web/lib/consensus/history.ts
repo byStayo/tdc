@@ -80,6 +80,7 @@ import { hasProfiles, validateOptionProfiles } from "./option-profile.ts";
 import { isIssuerObservation, validateAnalystPanel } from "./issuer-analyst.ts";
 import { INTERNATIONAL_ID, validateInternationalFunds } from "./international-equity.ts";
 import {validateCurrencyEffect} from "./tlt-currency.ts";
+import {validateChartCurrency} from "./tlt-chart-currency.ts";
 import { TLT_AUCTION_TREND, validateAuctionTrend } from "./tlt-auction-trend.ts";
 import { validateOrderActivity } from "./order-activity.ts";
 import { validateFuturesOptions,verifyOptionInterest } from "./futures-options.ts";
@@ -247,6 +248,7 @@ export function validateSnapshot(snapshot: Snapshot, mode: "candidate" | "archiv
   validateMatchedHours(snapshot);
   validateAuctionTrend(snapshot.signals, snapshot.cutoff);
   validateCurrencyEffect(snapshot);
+  validateChartCurrency(snapshot);
   validateInternationalFunds(snapshot.signals, snapshot.cutoff);
   validateAnalystPanel(snapshot);
   validateFederalTransfers(snapshot.signals, snapshot.cutoff);
@@ -525,6 +527,8 @@ export function observationDigest(snapshot: Snapshot): string {
     catalysts: snapshot.catalysts,
     forecasts: snapshot.forecasts ?? [],
     news: snapshot.news ?? null,
+    ...(snapshot.tltChartCurrency ? { tltChartCurrency:{...snapshot.tltChartCurrency,
+      verifiedAt:null,issuerAt:null,issuerHash:null,chartHash:null,archiveHash:null} } : {}),
     ...(snapshot.tltCurrencyEffect ? { tltCurrencyEffect: { ...snapshot.tltCurrencyEffect,
       verifiedAt:null, archiveHash:null, auctionHash:null } } : {}),
     ...(snapshot.preopenHours ? {
@@ -698,6 +702,10 @@ export async function verifyCollectedSources(root: string, snapshot: Snapshot) {
   if (snapshot.signals.some(s => s.id.startsWith(HOUR_PREFIX))) {
     const { verifyPriorHours } = await import("./prior-hour-source.ts");
     await verifyPriorHours(root, snapshot);
+  }
+  if (snapshot.tltChartCurrency !== undefined) {
+    const {verifyChartCurrency}=await import("./tlt-chart-currency-source.ts");
+    await verifyChartCurrency(root,snapshot);
   }
   if (snapshot.matchedHours !== undefined || snapshot.preopenHours !== undefined) {
     const { verifyMatchedHours } = await import("./matched-hour-source.ts");

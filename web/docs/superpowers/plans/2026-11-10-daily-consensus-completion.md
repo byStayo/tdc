@@ -1,5 +1,10 @@
 # The Daily Consensus completion plan
 
+### December 15 at 7:11 a.m. New York
+
+- [x] Verify the TLT chart currency comparison without activating a second source for the signed auction study. Eliminate the synchronous input pipe stall and check a 2.5 MB test, invalid permissions and a changed original.
+- [ ] If selected, independently confirm the new issue’s chart, seven conversions and issuer after witnessing the archive.
+
 ### December 15 at 7 a.m. New York
 
 - [x] Derive the three current premarket hours independently from the saved chart, without an additional request or a substitute for the prior close. Check each slot on a real earlier receipt in two implementations.

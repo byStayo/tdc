@@ -15,7 +15,7 @@ export const auctionId="tlt-nasdaq-closing-auctions";
 const frankfurt=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Berlin",hourCycle:"h23",hour:"2-digit",minute:"2-digit"});
 // Conservatively wait for the ECB's normal 16:00 publication time. The
 // public value is dated by the fix, actual availability by the receipt.
-function afterPublication(through:string,received:string){
+export function afterPublication(through:string,received:string){
   const day=localDate(received,"Europe/Berlin");
   return day>through || (day===through && frankfurt.format(new Date(received))>="16:00");
 }
