@@ -36,6 +36,7 @@ import { privateJapanStatus } from "./private-japan-status.ts";
 import { privateFilings, renderFilingEvents, filingEventStyles, type PrivateFilings } from "./private-filing-events.ts";
 import { privateFilingStatus } from "./private-filing-status.ts";
 import { privateInternationalStatus } from "./private-international-status.ts";
+import { privateExits,renderExitCheck,type PrivateExits } from "./private-exit-review.ts";
 import { privateArchivePriceStatus } from "./private-archive-price-status.ts";
 import { withTltReport } from "./tlt-issuer-replay.ts";
 import { growthCheck, renderGrowthCheck, type GrowthCheck } from "./private-earnings-growth.ts";
@@ -760,7 +761,7 @@ export function renderOptionRevisions(check:OptionRevisionCheck) {
     <p>Only turnover determines the study direction. The market combines the four equity funds. This check leaves every issued reading intact.</p></section>`;
 }
 
-type ExtraStudies = {filingItems?:PrivateFilings; optionMove?:OptionMoveReview; inputBook?:InputReceipts; optionRevisions?:OptionRevisionCheck; holders:HolderCheck; attention:AttentionCheck; xArchive?:ArchiveCoverage; shared?:SharedProgress; pairs?:PairProgress; month?:ReturnReview; technical?:TechnicalReview; txo?:TxoCheck; bills?:BillReview; profits?:ProfitCheck; growth?:GrowthCheck};
+type ExtraStudies = {auctionExits?:PrivateExits; filingItems?:PrivateFilings; optionMove?:OptionMoveReview; inputBook?:InputReceipts; optionRevisions?:OptionRevisionCheck; holders:HolderCheck; attention:AttentionCheck; xArchive?:ArchiveCoverage; shared?:SharedProgress; pairs?:PairProgress; month?:ReturnReview; technical?:TechnicalReview; txo?:TxoCheck; bills?:BillReview; profits?:ProfitCheck; growth?:GrowthCheck};
 const noExtraStudies:ExtraStudies={holders:null,attention:null};
 function renderMonitor(progress: Progress, replay: Replay, intake: Intake, collection: PendingCollection, prices: Prices, international: International, filings: Filings, japan: Japan, archive: ArchivePrices, rules?:TrackedRules, releases?:RevenueProgress, prelaunch?:Prelaunch, delta:Delta=null, confluence:PrivateConfluence=null, futures:PrivateFutures=null, fifteen:PrivateFifteen=null, hedges:PrivateHedges=null, hasProvider=false, hasOverseas=false, hasSocial=false, hasAdditions=false, morning:MorningReport=null, revisions:RevisionReport=null, hasTurnover=false, hasPriceQueue=false, hasFlows=false, hasSensitivity=false, hasSettlement=false, extra:ExtraStudies=noExtraStudies, fixed?:Awaited<ReturnType<typeof socialStatus>>["fixed"]) {
   const clearing = { before_cutoff:"All five reports arrived before this edition’s cutoff.",
@@ -977,6 +978,9 @@ export function renderStudyBoard(progress: Progress, replay: Replay, preview?: I
     #qualification .study{overflow-wrap:anywhere}
     .checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr));gap:12px}
     #turnover caption{color:#e2d8bc;text-align:left;padding:0 0 10px;font-size:14px}
+    #exit-review th small{display:block;font-weight:500}
+    #exit-review td,#exit-review th{vertical-align:top}
+    @media(max-width:460px){#exit-review table{font-size:12px}#exit-review th,#exit-review td{padding:8px 2px}}
     #ex-dates small{display:block;font-weight:500;color:#b6c5c3}
     #ex-dates td,#ex-dates th{vertical-align:top}
     @media(max-width:460px){#ex-dates table{font-size:12px}#ex-dates th,#ex-dates td{padding:8px 2px}}
@@ -1073,12 +1077,14 @@ export function renderStudyBoard(progress: Progress, replay: Replay, preview?: I
     ${renderXArchive(extra.xArchive??null)}
     ${renderSharedProgress(extra.shared??null)}
     ${renderPriceQueue(priceQueue)}
+    ${extra.auctionExits && extra.auctionExits!=="review"?'<p><a href="#auction-exits">Check closing prices for the first 62 editions</a></p>':""}
     ${renderDistributions(distributions)}
     ${renderTechnicalReview(extra.technical)}
     ${renderReturnReview(extra.month??null)}
     ${renderFlowReview(flows)}
     ${renderPairs(extra.pairs??null)}
     ${renderArchivePrices(archive)}
+    ${renderExitCheck(extra.auctionExits??null)}
     ${renderContracts(contracts)}
     ${renderPriceComparison(prices)}
     ${renderDownloadCheck(extraPrices)}
@@ -1139,6 +1145,7 @@ async function saveStudyBoard(root: string, pin?: CollectionPin, witness?: Openi
     recentOpenings:await recentOpenings(root,currentRules).catch(()=>"review" as const)};
   const revisions=await targetRevisionBoard(root,replay.edition,replay.asOf).catch(()=>"review" as const);
   const morning=await morningHourBoard(root,replay.edition,replay.asOf).catch(()=>"review" as const);
+  const auctionExits=await privateExits(root);
   const archive=await privateArchivePriceStatus(root,replay.asOf).catch(()=>"review" as const);
   const bills=await billReview(root,replay.asOf);
   const profits=await profitCheck(root,replay.asOf);
@@ -1191,7 +1198,7 @@ async function saveStudyBoard(root: string, pin?: CollectionPin, witness?: Openi
   await durableJSON(resolve(directory, "directional-panel.json"), replay);
   const target = resolve(directory, "study-progress.html");
   const tmp = target + "." + randomUUID() + ".tmp";
-  await writeFile(tmp, renderStudyBoard(progress,replay,preview,intake,social,collection,prices,international,filings,japan,archive,receipts,prelaunch,rules,releases,delta,confluence,futures,fifteen,hedges,provider,overseas,additions,morning,revisions,turnover,priceQueue,distributions,flows,extraPrices,sensitivity,contracts,settlement,{filingItems,inputBook,optionRevisions,holders,attention,xArchive,shared,pairs,technical,month,txo,bills,profits,growth,optionMove}), { flag:"wx", mode:0o600 });
+  await writeFile(tmp, renderStudyBoard(progress,replay,preview,intake,social,collection,prices,international,filings,japan,archive,receipts,prelaunch,rules,releases,delta,confluence,futures,fifteen,hedges,provider,overseas,additions,morning,revisions,turnover,priceQueue,distributions,flows,extraPrices,sensitivity,contracts,settlement,{auctionExits,filingItems,inputBook,optionRevisions,holders,attention,xArchive,shared,pairs,technical,month,txo,bills,profits,growth,optionMove}), { flag:"wx", mode:0o600 });
   try { await rename(tmp,target); await syncDirectory(directory); }
   finally { await unlink(tmp).catch((e: NodeJS.ErrnoException) => { if (e.code !== "ENOENT") throw e; }); }
   const pending=collection?.status==="pending"?collection.rules:null;

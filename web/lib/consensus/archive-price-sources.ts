@@ -105,7 +105,12 @@ async function controls(root:string,symbol:RangeFund,basis:"raw"|"splits") {
   return {rows,proof};
 }
 
-export async function archivePriceSources(root:string,capture=false) {
+type Tape=Parameters<typeof comparePrivatePriceTapes>[2];
+type Comparison=(fund:RangeFund, native:Tape, daily:Tape, cash:CashDistribution[])=>void;
+
+// Keep raw records local to this offline check. Neither result contains a price.
+export async function archivePriceSources(root:string,capture=false, compare?:Comparison) {
+  if (capture && compare) throw Error("Exit checks require the existing frozen originals");
   if (prefix.length!==7 || ARCHIVE_DAYS.length!==28 || [...prefix,...EOD_REVIEW_DAYS].join()!==ARCHIVE_DAYS.join())
     throw Error("Changed first-issue calendar");
   const packet=await readVerifiedPrivateRegularDaily(root,dailyCutoff);
@@ -120,8 +125,10 @@ export async function archivePriceSources(root:string,capture=false) {
     if (!second) throw Error("Missing existing split-only control for "+fund);
     const first=await loadDailySplits(root,fund,prefix[0],prefix.at(-1)!,{live:capture});
     if (!first) throw Error("Missing earlier split-only control for "+fund);
-    const source=comparePrivatePriceTapes(fund,ARCHIVE_DAYS,{raw:raw.rows,splits:splits.rows},
-      {raw:daily.bars.filter(r=>r.session>=ARCHIVE_DAYS[0]),splits:[...first.bars,...second.bars]},cash);
+    const native={raw:raw.rows,splits:splits.rows};
+    const regular={raw:daily.bars.filter(r=>r.session>=ARCHIVE_DAYS[0]),splits:[...first.bars,...second.bars]};
+    const source=comparePrivatePriceTapes(fund,ARCHIVE_DAYS,native,regular,cash);
+    compare?.(fund,native,regular,cash);
     checks.push({source,proof:digest({daily:daily.receiptSha256,issuer:issuer.sha256,receipt,
       basis:[first.sha256,second.sha256],raw:raw.proof,splits:splits.proof})});
   }

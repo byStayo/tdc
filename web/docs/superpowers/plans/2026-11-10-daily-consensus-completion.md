@@ -1,5 +1,10 @@
 # The Daily Consensus completion plan
 
+### December 15 at 3:27 p.m. New York · Closing auctions
+
+- [x] Compare all 33 distinct trading windows in the archived pending set against executed auction closes and adjust TLT’s pre-distribution close consistently. Verify the counts in two languages and inspect each set of windows on the private board.
+- [ ] Resolve the raw versus split discrepancy for QQQ and obtain authorized independent opening executions and final corrections. Preserve all earlier approvals. Directional agreement alone supplies no model label.
+
 ### December 15 at 3:14 p.m. New York · Current reports
 
 - [x] Connect 8-K subjects to the daily basket counts, check all 34 against independent SEC submissions, and link the filings on the private board. Verify the public aggregate display at four widths.

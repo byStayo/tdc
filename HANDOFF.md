@@ -1,3 +1,9 @@
+## December 15 at 3:27 p.m. New York · Recheck exits with closing executions
+
+The [offline closing comparison](web/docs/CONSENSUS_OPERATIONS.md#did-the-listing-close-change-the-result) checked the 125 forecasts that were pending in the first 62 editions through December 11. TypeScript and a separate Python calculation reproduced the same 33 sets of entry and exit dates. For the 47 forecasts crossing TLT’s December 1 distribution, both used the chosen close on the previous session in the dividend adjustment. Neither implementation reads predicted values.
+
+The private board now separates the five ordinary TLT windows from the 28 that include November 27. No direction changed. Both raw opens agreed in every case. The auction price exactly matched both daily closes in 20 of 125 comparisons. Keep the 51 affected QQQ share-basis conflicts, missing auction evidence, independent price requirements and source restrictions open. No outcome, label, vote or release was added. Verified the offline command, all 20 tests, six focused type entries, all 45 study pins and three expanded tables at four browser widths.
+
 ## December 15 at 3:14 p.m. New York · SEC reports by subject
 
 The morning preparation now checks the subjects of the current-report filings already counted for the four equity funds. The private review board links to the original reports. The reader gets only aggregate counts over two adjacent five-session windows when the evidence matches the exact source bulletin and predates the issue. TLT has no equity basket. No new vote or price label. The afternoon capture is ineligible for the morning issue. Edition 68 remains intact.
