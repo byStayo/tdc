@@ -1,3 +1,9 @@
+## December 15 at 2:30 a.m. New York · Verify delivery before publication
+
+The weekday collector already awaits the social visit before the consensus cutoff. `consensus:check-collected` now also checks each fund and family in that pinned draft. The private preview names failed cells and tells a late or expired visit apart from an absent reading, a source without a fund comparison and a contributor count below the privacy minimum. Append `--require-inputs` for an optional pre-open exit check. No new request or private reading enters the archive.
+
+All 75 stages matched when replaying Monday’s last preparation against the issued edition. The later Tuesday comparison was correctly excluded. The 22 focused tests and scoped TypeScript check passed. Use Tuesday’s actual preparation hash and predecessor for the first pre-open comparison. Recheck the issued result separately.
+
 ## December 15 at 2:20 a.m. New York · One post, multiple funds
 
 The [frozen X comparison](web/docs/X_SHARED_ATTENTION.md) at `8c29429` counted 1,208,239 distinct historical posts from 1,871,004 mentions. Of those posts 476,666 referenced more than one of the five funds. The second count matched on 83 dates. On the same 100 prelaunch dates per fund, dividing each shared post between its funds produced 246 correct calls against 247 from the original counts. Zero funds passed all three comparisons. Independent Python replay matched all 500 probabilities and 15 comparisons. See [results and reproduction](web/docs/X_ATTENTION_RESEARCH.md). No retained post, author list, paid API use or access to reserved outcomes.

@@ -1,5 +1,6 @@
 import {fileURLToPath} from "node:url";
 import {join} from "node:path";
+import {previewCollectionInputs} from "../lib/consensus/collection-inputs.ts";
 import {dailyRuleBoard} from "../lib/consensus/daily-rule-board.ts";
 import {effectiveStatus} from "../lib/consensus/engine.ts";
 import {digest,verifyCollectedSources} from "../lib/consensus/history.ts";
@@ -9,8 +10,9 @@ import {INSTRUMENTS,type Snapshot} from "../lib/consensus/types.ts";
 
 const root=fileURLToPath(new URL("../",import.meta.url));
 const [sha256,baseEdition,...rest]=process.argv.slice(2);
-if(rest.length || !/^[a-f0-9]{64}$/.test(sha256) || !/^\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z$/.test(baseEdition))
-  throw Error("Expected the reviewed draft SHA256 and base edition");
+const requireInputs=rest.length===1 && rest[0]==="--require-inputs";
+if((rest.length && !requireInputs) || !/^[a-f0-9]{64}$/.test(sha256) || !/^\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z$/.test(baseEdition))
+  throw Error("Expected REVIEWED_DRAFT_SHA256 BASE_EDITION [--require-inputs]");
 const path=".consensus/last-collection.json";
 const draft=await readResearchReceipt<Snapshot>(join(root,path));
 if(!draft || digest(draft)!==sha256)throw Error("Collection changed. Review the latest receipt.");
@@ -33,8 +35,10 @@ if(result?.status!=="pending" || result.rules?.status!=="checked")
 const {rows,...summary}=result.rules;
 const unregistered=board.groups.flatMap(g=>g.checks.filter(c=>!c.registeredAt)
   .map(c=>({rule:g.rule,scope:g.scope,instrument:c.instrument})));
-const now=new Date().toISOString();
+const inputs=await previewCollectionInputs(root,draft,sha256,baseEdition);
 const {nextRuleTarget}=await import("../lib/consensus/daily-rule-features.ts");
+const now=new Date().toISOString();
+if(now<inputs.checkedAt || (inputs.expiresAt && inputs.expiresAt<=now))throw Error("Input preview expired during review");
 if(now>summary.deadline || nextRuleTarget(now)!==summary.target)throw Error("The issue window closed during review");
 const scopes=INSTRUMENTS.map(scope=>{
   const items=rows.filter(r=>r.scope===scope);
@@ -44,5 +48,6 @@ const scopes=INSTRUMENTS.map(scope=>{
     lost:items.filter(r=>r.change==="lost").map(r=>r.family)};
 });
 console.log(JSON.stringify({baseEdition,sha256,cutoff:draft.cutoff,checkedAt:now,...summary,
-  approvedForPublication:false,signalLosses:result.losses,olderObservations:result.older,unregistered,scopes},null,2));
-if(summary.originalFailed || summary.lost || result.losses.length || result.older.length || unregistered.length)process.exitCode=2;
+  approvedForPublication:false,inputs,signalLosses:result.losses,olderObservations:result.older,unregistered,scopes},null,2));
+if(summary.originalFailed || summary.lost || result.losses.length || result.older.length || unregistered.length ||
+  (requireInputs && !inputs.completeBeforeOpen))process.exitCode=2;

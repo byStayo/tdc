@@ -1,5 +1,10 @@
 # The Daily Consensus completion plan
 
+### December 15 at 2:30 a.m. New York
+
+- [x] Identify late or insufficient social evidence and fund-specific input losses on the exact draft, before issuance. Confirm the delivered stage of all 75 prior cells against the corresponding archive.
+- [ ] Match the next pre-open preview with the actual issue while the current private comparison remains valid.
+
 ### December 15 at 2:20 a.m. New York
 
 - [x] Test whether posts shared across funds inflate the X measure, rerun the locked comparisons independently and verify the private scores, source matrix and rule progress in phone and desktop views. The alternative failed on five of five funds.

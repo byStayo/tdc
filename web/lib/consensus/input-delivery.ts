@@ -55,7 +55,7 @@ export function checkInputDelivery(monitor:Monitor,fixed:Fixed,asOf:string) {
   const active=fixed && fresh(fixed,asOf) && fixed.rows.length===funds.length &&
     funds.every((t,i)=>fixed.rows[i].fund===t) ? fixed : null;
   const checked=active?.verifiedAt;
-  const timing=!active ? "none" : active.cutoff>monitor.cutoff ? "later-window" :
+  const timing:"none"|"later-window"|"unverified"|"later"|"ready"=!active ? "none" : active.cutoff>monitor.cutoff ? "later-window" :
     !checked || !instant(checked) || checked<active.cutoff || checked>asOf ? "unverified" :
     checked>monitor.cutoff ? "later" : "ready";
   const rows=funds.map((fund,i)=>{

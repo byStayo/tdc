@@ -1,6 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { acquirePublicationLock } from "../lib/publication-lock.ts";
+import { digest } from "../lib/consensus/history.ts";
+import { draftInputSummary, previewCollectionInputs } from "../lib/consensus/collection-inputs.ts";
 import { checkInputDelivery, deliveryTable, publishedInputs, renderInputDelivery } from "../lib/consensus/input-delivery.ts";
 import { familyMonitor } from "../lib/consensus/family-monitor.ts";
 import { FAMILIES } from "../lib/consensus/registry.ts";
@@ -96,4 +102,78 @@ test("no substitution between ticker, sample size, venue, family or timing",()=>
   assert.throws(()=>checkInputDelivery(monitor,sample,monitor.cutoff));
   const issuedAt="2026-12-14T14:30:00.000Z";
   assert.equal(checkInputDelivery({...monitor,issuedAt,edition:issuedAt.replace(/[:.]/g,"-")},sample,issuedAt).allBeforeOpen,false);
+});
+
+test("preview identifies an input without a comparison and a missing source by fund, without scores",()=>{
+  const receipt=synthetic();
+  const before=structuredClone(monitor);
+  const ok=draftInputSummary(before,receipt,asOf);
+  assert.equal(ok.status,"preview");
+  assert.equal(ok.completeBeforeOpen,true);
+  assert.equal(ok.received,75);
+  assert.equal(ok.projectedVotes,13);
+  assert.equal(ok.publicComparisonsAndVotes,70);
+  assert.deepEqual(ok.funds.map(r=>r.received),[15,15,15,15,15]);
+  assert.doesNotMatch(JSON.stringify(ok),/138|\b77\b|paired|sample:|checked-in|stance|financial|sha256|Bullish/);
+  before.rows.find(row=>row.family==="news")!.cells.find(c=>c.instrument==="QQQ")!.stage="input";
+  before.rows.find(row=>row.family==="news")!.cells.find(c=>c.instrument==="IWM")!.stage="absent";
+  receipt.rows[4].financial="Below minimum";
+  const report=draftInputSummary(before,receipt,asOf);
+  assert.deepEqual(report.funds.flatMap(r=>r.missing.map(m=>[r.fund,m.family,m.reason])),[
+    ["QQQ","news","no-fund-comparison"],["IWM","news","no-current-input"],["TLT","social","author-minimum"],
+  ]);
+  assert.equal(report.completeBeforeOpen,false);
+  assert.equal(report.received,72);
+  assert.equal(report.completeFamilies,13);
+  assert.deepEqual(before.rows.find(r=>r.family==="social"),monitor.rows.find(r=>r.family==="social"));
+});
+
+test("a late private collection, replacement, expiry or opening bell cannot clear a draft check",()=>{
+  for(const [key,value] of [["verifiedAt","finished-after-cutoff"],["cutoff","window-after-cutoff"]] as const){
+    const receipt=synthetic();
+    receipt[key]=new Date(Date.parse(monitor.cutoff)+1).toISOString();
+    if(key==="cutoff")receipt.expiresAt=new Date(Date.parse(receipt.cutoff)+86400000).toISOString();
+    const report=draftInputSummary(monitor,receipt,asOf);
+    assert.equal(report.completeBeforeOpen,false);
+    assert.equal(report.received,70);
+    assert.ok(report.funds.every(r=>r.missing.length===1 && r.missing[0].reason===value));
+  }
+  const after=draftInputSummary(monitor,synthetic(),"2026-12-14T14:30:00.000Z");
+  assert.equal(after.received,75);
+  assert.equal(after.completeBeforeOpen,false);
+  assert.equal(after.preopen,false);
+  assert.equal(draftInputSummary(monitor,synthetic(),synthetic().expiresAt).received,70);
+});
+
+test("input preview reopens the exact base and draft under the digest lock and withholds a damaged sample",async t=>{
+  const root=await mkdtemp(join(tmpdir(),"draft-inputs-"));
+  t.after(()=>rm(root,{recursive:true,force:true}));
+  for(const folder of [".editorial","lib/consensus",".consensus","public/consensus"])
+    await mkdir(join(root,folder),{recursive:true});
+  const save=(file:string,value:unknown)=>writeFile(join(root,file),JSON.stringify(value),{mode:0o600});
+  const base:Snapshot=JSON.parse(readFileSync(new URL(
+    "../public/consensus/2026-12-14T01-30-27-433Z.json",import.meta.url),"utf8"));
+  const path=".consensus/last-collection.json",sample=".editorial/stocktwits-sample.json";
+  await save(path,snapshot);
+  await save("public/consensus/index.json",[{id:base.id,sha256:digest(base)}]);
+  await save("lib/consensus/current.json",base);
+  const inspect=()=>previewCollectionInputs(root,snapshot,digest(snapshot),base.id,()=>asOf);
+  const release=await acquirePublicationLock(root,"test","following-digest.lock");
+  try {await assert.rejects(inspect(),/busy/);} finally {await release();}
+  const missing=await inspect();
+  assert.equal(missing.socialTiming,"not-collected");
+  assert.equal(missing.received,70);
+  await save(sample,{expiresAt:asOf});
+  assert.equal((await inspect()).socialTiming,"expired");
+  await writeFile(join(root,sample),"{private test");
+  const unreadable=await inspect();
+  assert.equal(unreadable.socialTiming,"unverified");
+  assert.equal(unreadable.received,70);
+  assert.doesNotMatch(JSON.stringify(unreadable),/private test/);
+  await save(path,{...snapshot,signals:[]});
+  await assert.rejects(inspect(),/changed/);
+  await save(path,snapshot);
+  await save("lib/consensus/current.json",{...base,signals:[]});
+  await assert.rejects(inspect(),/changed/);
+  await assert.rejects(previewCollectionInputs(root,snapshot,digest(base),base.id),/Unpinned/);
 });
