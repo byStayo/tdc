@@ -1,5 +1,10 @@
 # The Daily Consensus completion plan
 
+### December 15 at 6:44 a.m. New York
+
+- [x] Cover the CFTC transition without accepting arbitrary six-day reports. Both original delivery clocks and adjacent printed changes remain mandatory.
+- [ ] After December 16 at 3:30 p.m. Eastern, verify the actual new report before a subsequent issue. Never count a short interval as the signed seven-day comparison.
+
 ### December 15 at 6:35 a.m. New York
 
 - [x] Check the saved native 21-session month against ETFIQ without changing the independent regular chart test. Cash improved agreement at DIA and TLT. QQQ's November 27 basis conflict remains explicit. Preserve all 12 nonzero gaps and the three withheld calculations.

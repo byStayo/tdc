@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import { contractTerms, futuresMarkets as contracts, optionsTableURL } from "./cftc-account-pairs.ts";
 import { replayPublicOriginal, retainPublicOriginal } from "./public-original-receipt.ts";
-import { publishedAtNewCadence, shorterReportPair, twiceWeekly } from "./cftc-cadence.ts";
+import { pairRelease, shorterReportPair, twiceWeekly } from "./cftc-cadence.ts";
 import { publicDate } from "../public-normalization.ts";
 import type { PublicDocument } from "./calendars.ts";
 import { sourceFailureKind } from "./source-failure.ts";
@@ -92,7 +92,7 @@ function recentPairs(rows: Record<string, unknown>[], contract: Contract, cutoff
     if (shorter) for (const {row,kind} of selected) {
       const created = row[":created_at"], updated = row[":updated_at"];
       if (row.id !== date.slice(2).replaceAll("-","") + contract.code + (kind === "FutOnly" ? "F" : "C") ||
-          typeof created !== "string" || !publishedAtNewCadence(date,created) ||
+          typeof created !== "string" || !pairRelease(dates[0],dates[1],date,created) ||
           typeof updated !== "string" || !Number.isFinite(Date.parse(updated)) ||
           new Date(updated).toISOString() !== updated || updated < created || updated > cutoff)
         throw Error("Missing publication clocks for the shorter report pair");

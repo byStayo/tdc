@@ -215,6 +215,14 @@ test("holiday capture is reviewable without relaxing the exact seven-day signed 
 import { publishedAtNewCadence, reportFrequency, shorterReportPair } from "../lib/consensus/cftc-cadence.ts";
 
 test("the announced schedule needs two exact dates and two New York publication clocks", () => {
+  assert.equal(shorterReportPair("2026-12-08","2026-12-14"),true);
+  assert.equal(shorterReportPair("2026-12-09","2026-12-14"),false);
+  assert.equal(shorterReportPair("2026-12-08","2026-12-16"),false);
+  assert.equal(publishedAtNewCadence("2026-12-09","2026-12-11T20:30:01.000Z"),false);
+  const transition=(first:string,last:string)=>reportFrequency("2026-12-08","2026-12-14",first,last);
+  assert.equal(transition("2026-12-11T20:30:10.527Z","2026-12-16T20:30:00.000Z"),"twice weekly");
+  assert.equal(transition("2026-12-11T20:30:10.528Z","2026-12-16T20:30:00.000Z"),"weekly");
+  assert.equal(transition("2026-12-11T20:30:10.527Z","2026-12-16T20:29:59.999Z"),"weekly");
   assert.equal(shorterReportPair("2026-10-26","2026-10-28"),false);
   assert.equal(shorterReportPair("2026-12-15","2026-12-17"),false);
   assert.equal(shorterReportPair("2026-12-14","2026-12-21"),false);
@@ -228,17 +236,17 @@ test("the announced schedule needs two exact dates and two New York publication 
   assert.equal(reportFrequency("2026-12-14","2026-12-16","2026-12-16T20:30:00.000Z","bad"),"weekly");
 });
 
-test("the two new delivery intervals can show checked prints without entering seven-day comparisons", async t => {
+test("the transition and two new delivery intervals can show checked prints without entering seven-day comparisons", async t => {
   const asOf = "2026-12-24T13:00:00.000Z";
   t.mock.timers.enable({apis:["Date"],now:Date.parse(asOf)});
-  for (const [first,last,posted1,posted2] of [["14","16","16","18"],["16","21","18","23"]]) {
+  for (const [first,last,posted1,posted2] of [["08","14","11","16"],["14","16","16","18"],["16","21","18","23"]]) {
     await fixture(async root=>{
       const before = "2026-12-"+first, current = "2026-12-"+last;
-      const data = [...rows(before,"2026-12-"+posted1+"T20:30:00.000Z"),
+      const data = [...rows(before,first==="08"?"2026-12-11T20:30:10.527Z":"2026-12-"+posted1+"T20:30:00.000Z"),
                     ...rows(current,"2026-12-"+posted2+"T20:31:00.000Z",5)];
       const raw = await table(root,data);
       const results = await attachFuturesAccounts(root,raw,async url=>new Response(
-        (url===originalReportUrl(current)?print(last,first,5):print(first,"09")).replaceAll("October","December")));
+        (url===originalReportUrl(current)?print(last,String(Number(first)),5):print(String(Number(first)),first==="08"?"1":"9")).replaceAll("October","December")));
       const issued = applyScoringPolicy({...mini(results),cutoff:asOf}).signals;
       const accounts = issued.filter(s=>s.futuresAccounts);
       assert.equal(accounts.length,5);

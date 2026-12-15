@@ -537,7 +537,9 @@ The 55 dates per ETF run from July 1, 2025 to April 24, 2026. The model called 1
 
 ### Weekly options open interest
 
-The [CFTC announcement of October 27](https://www.cftc.gov/PressRoom/PressReleases/9316-26) gives a target for publishing twice a week. Check the [release schedule](https://www.cftc.gov/MarketReports/CommitmentsofTraders/ReleaseSchedule/index.htm) and the actual public rows. The last interval verified here was the weekly December 1 to 8 pair. There is no hard-coded first publication date.
+On December 14 the [CFTC confirmed the changeover](https://www.cftc.gov/PressRoom/PressReleases/9336-26). The December 14 observation is due on December 16 at 3:30 p.m. New York time. Verify delivery against the [release schedule](https://www.cftc.gov/MarketReports/CommitmentsofTraders/ReleaseSchedule/index.htm), both dated printouts for each report type and the actual public rows. The last observed pair before the switch was December 1 to 8.
+
+Only the December 8 to December 14 pair can bridge the six-day interval. The first date must match the December 11 creation time in the original six futures rows and 14 futures and combined records, `2026-12-11T20:30:10.527Z`. The second date requires a December 16 publication clock at or after 3:30 p.m. Eastern. The announcement alone supplies no observation. If the source is delayed, revised or missing a required field, withhold the comparison. The first qualifying comparison uses the new frequency.
 
 The [cadence checks](../lib/consensus/cftc-cadence.ts) recognize a subsequent Monday to Wednesday pair, or a Wednesday to Monday pair, only with matching public row creation times on the Wednesday and Friday two days after each observation. The earliest acceptable delivery is 15:30 New York time, including daylight saving changes. The prints must identify the exact prior observation and match all reported counts and changes. No shorter pair may supply the registered seven-day daily comparison. Existing weekly and monthly priors retain their one-report and four-report definitions.
 

@@ -1,3 +1,9 @@
+## December 15 at 6:44 a.m. New York · Fix the transition to twice-weekly futures reports
+
+The [CFTC announcement](https://www.cftc.gov/PressRoom/PressReleases/9336-26) resolves the first observation and release dates. The collector had dropped the December 8 to 14 option comparison because six days fit neither interval. Reproduced three failures, verified all 20 old creation clocks and required the actual new release and matching printed changes. The scheduled December 16 release is still ahead. The signed seven-day study stays unchanged.
+
+35 Node checks and scoped TypeScript passed. Offline replay against the actual December 14 archive verified five position comparisons and six option account panels with the old weekly dates. The six-day pass used fixtures. No announcement became a forecast or a live result.
+
 ## December 15 at 6:35 a.m. New York · Check issuer adjustments against the saved native tape
 
 [ETF return review](web/docs/ETF_RETURN_REVIEW.md) now includes a second offline check on the owner's board using only saved native prices, cash and the same ETFIQ (etfiq.com) benchmark and daily resets. This preserves the separate Market History review. The second reading confirmed a conflict in QQQ's November 27 native close and withheld its month. The other four funds had 12 direction matches, zero strict matches and improved monthly agreement after both payments. No issue, settlement or vote changed. The live private command returned 2 for differences as designed.

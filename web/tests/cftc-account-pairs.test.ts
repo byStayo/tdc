@@ -110,17 +110,21 @@ test("a download alone cannot trigger a new issue but a net exposure change can"
 import { createHash } from "node:crypto";
 import { collectFuturesOptions, validateFuturesOptions } from "../lib/consensus/futures-options.ts";
 
-test("the shorter options comparison needs both real release clocks on both sides of each contract", async () => {
-  const through = "2026-12-19T13:00:00.000Z", days = ["2026-12-14","2026-12-16"];
+for (const [start, end, posted1, posted2] of [
+  ["14","16","2026-12-16T20:30:00.000Z","2026-12-18T20:30:00.000Z"],
+  ["08","14","2026-12-11T20:30:10.527Z","2026-12-16T20:30:00.000Z"],
+]) test("the December "+start+" to "+end+" option comparison needs both release clocks on both sides", async () => {
+  const through = "2026-12-19T13:00:00.000Z", days = ["2026-12-"+start,"2026-12-"+end];
   const {raw, docs} = fixture();
   for (const row of raw) {
     const i = dates.indexOf(row.report_date_as_yyyy_mm_dd.slice(0,10));
     row.id = days[i].slice(2).replaceAll("-","") + row.id.slice(6);
     row.report_date_as_yyyy_mm_dd = days[i]+"T00:00:00.000";
-    row[":created_at"]=row[":updated_at"]=(i?"2026-12-18":"2026-12-16")+"T20:30:00.000Z";
+    row[":created_at"]=row[":updated_at"]=i ? posted2 : posted1;
   }
   for (const doc of docs) for(const key of ["combined","futures"] as const)
-    doc[key]=doc[key].replaceAll("December 1,","December 14,").replaceAll("December 8,","December 16,");
+    doc[key]=doc[key].replaceAll("December 8,","December "+Number(end)+",")
+      .replaceAll("December 1,","December "+Number(start)+",");
   const collect = async () => {
     const text=JSON.stringify(raw),sha256=createHash("sha256").update(text).digest("hex");
     return collectFuturesOptions(async()=>({text,sha256,retrievedAt:through}),()=>through);

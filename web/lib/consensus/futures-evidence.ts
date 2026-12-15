@@ -45,7 +45,7 @@ export function futuresSignals(signals:Signal[],cutoff:string,checkScope=true){
   const receivedAt=reference.source.retrievedAt,sourceHash=reference.source.sha256!;
   const shorter = reference.source.frequency === twiceWeekly;
   if(publicDate(previous)!==previous||publicDate(current)!==current||
-      (shorter ? !shorterReportPair(previous,current) : days<5||days>9)||
+      (shorter ? !shorterReportPair(previous,current) : shorterReportPair(previous,current)||days<5||days>9)||
       rows.some(({asset})=>asset.source.frequency!==reference.source.frequency||
         (shorter&&!publishedAtNewCadence(current,asset.source.releasedAt)))||
       rows.some(({asset,leveraged})=>asset.source.retrievedAt!==receivedAt||asset.source.sha256!==sourceHash||
