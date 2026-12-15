@@ -237,7 +237,7 @@ export default function ResearchDesk({ view, workspace, brief, overview, yields,
       {view==="news" && <input type="hidden" name="panel" value="headlines" />}
       <ReaderInput id="ticker-search" type="search" name="symbol" inputRef={searchRef} value={search}
         onValue={value => { setSearch(value); setSearchError(""); }}
-        placeholder={view==="news" ? "Company, fund or ticker" : "Chart a fund, company or ticker"} autoComplete="off" autoCapitalize="characters" spellCheck={false} autoCorrect="off" enterKeyHint="search"
+        placeholder="Company, fund or ticker" autoComplete="off" autoCapitalize="characters" spellCheck={false} autoCorrect="off" enterKeyHint="search"
         aria-describedby={searchError ? "search-error" : undefined} aria-invalid={!!searchError} maxLength={48} />
       <button type="submit" className="search-submit" aria-label="Load ticker"><ArrowRight size={17}/></button>
     </form>

@@ -1,12 +1,48 @@
 "use client";
 
 import { Star } from "lucide-react";
-import { type closingMoves, periods, signedReturn } from "@/lib/market-moves";
+import { type closingMoves, hundredDollars, periods, signedReturn } from "@/lib/market-moves";
 import { dateLabel } from "@/lib/date-format";
 import TradingViewWidget from "./TradingViewWidget";
 import { PanelHeader } from "./ui";
 import { INSTRUMENTS } from "@/lib/consensus/types";
 import { CommunityLinks } from "./CommunityPanel";
+import s from "./ReturnExample.module.css";
+
+type Close = ReturnType<typeof closingMoves>[number];
+
+// Use only the three reviewed returns for the selected fund. These are
+// separate periods with the same end date, never a continuous price series.
+function ReturnExample({ close }: { close: Close }) {
+  const changes = close.values.map(value => Number(value.toFixed(1)));
+  const scale = Math.max(0.1, ...changes.map(Math.abs));
+  return (
+    <figure className={s.example} aria-label={`${close.symbol} closing returns on a hypothetical $100`}>
+      <figcaption>
+        <h3>What happened to $100?</h3>
+        <p>{close.symbol} · Each period ended <time dateTime={close.session}>{dateLabel(close.session)}</time></p>
+      </figcaption>
+      <div className={s.plot}>
+        <span className={s.origin} aria-hidden="true">$100</span>
+        <dl>
+          {periods.map((days, index) => {
+            const delta = changes[index];
+            return <div key={days} data-move={Math.sign(delta)}>
+              <dt>{days} {days === 1 ? "day" : "days"}</dt>
+              <dd>
+                <span aria-hidden="true" className={s.track}>
+                  <i style={{width: Math.abs(delta) / scale * 50 + "%"}} />
+                </span>
+                <b>{hundredDollars(close.values[index])}</b>
+              </dd>
+            </div>;
+          })}
+        </dl>
+      </div>
+      <p>Each period starts at $100. Returns are rounded and exclude fees and taxes.</p>
+    </figure>
+  );
+}
 
 export default function PublicMarket({
   symbol,
@@ -18,7 +54,7 @@ export default function PublicMarket({
   onWatch,
 }: {
   symbol: string;
-  close?: ReturnType<typeof closingMoves>[number];
+  close?: Close;
   theme: "dark" | "light";
   compact?: boolean;
   storageReady: boolean;
@@ -27,7 +63,7 @@ export default function PublicMarket({
 }) {
   const fund = INSTRUMENTS.find(id => id === symbol);
   return (
-    <div className="view-stack">
+    <div className={`view-stack ${s.market}`}>
       <section className="panel public-market-panel">
         <PanelHeader
           eyebrow="EXPLORE THE MARKET"
@@ -56,8 +92,9 @@ export default function PublicMarket({
             </div>)}
           </dl>
         </section>}
-        <TradingViewWidget kind="chart" symbol={symbol} theme={theme} lazy={compact} />
-        {fund && <CommunityLinks instrument={fund} review={false} />}
+        <TradingViewWidget kind="chart" symbol={symbol} theme={theme} lazy={compact}
+          preview={close?.symbol === symbol ? <ReturnExample close={close}/> : undefined} />
+        {fund && <div className={s.community}><CommunityLinks instrument={fund} review={false} /></div>}
       </section>
       {!compact && (
         <>
