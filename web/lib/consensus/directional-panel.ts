@@ -1,3 +1,4 @@
+import {translationInputs,validateTranslation} from "./tlt-fx-translation.ts";
 import {changeFromOptions} from "./cftc-option-change.ts";
 import {checkTechnicalSignals,technicalExpiry} from "./etfiq-technical-panel.ts";
 import { disclosureId, validateDisclosureCounts } from "./fund-current-reports.ts";
@@ -46,7 +47,8 @@ import { INSTRUMENTS, type Family, type Instrument, type Signal, type Snapshot }
 // primary auction is absent. It never supplies the registered trial.
 // v15 uses the prior indicator balance only when every regular-session comparison is absent.
 // v16 adds a current leveraged futures-options comparison on otherwise uncovered issues.
-export const PANEL_VERSION = "daily-evidence-balance-v16";
+// v17 separates the ECB currency multiplier from a fund price change.
+export const PANEL_VERSION = "daily-evidence-balance-v17";
 export type PanelScore = -1 | 0 | 1 | null;
 export type PanelRow = {
   id: Family;
@@ -430,6 +432,17 @@ export function directionalPanel(snapshot: Snapshot, instrument: Instrument, ent
               " We compare the last regular trades from two full sessions on a SentiSense chart at one-basis-point precision. The ECB fixes precede the US closes. iShares showed no intervening distribution.",...refs);
             return {...result,sources:[...result.sources,issuerCitation(check)]};
           }
+        }
+        const dollar=snapshot.tltFxTranslation;
+        if(bond && dollar && isPriorExchangeSession(dollar.through,at) &&
+            (!entryAt || isPriorExchangeSession(dollar.through,entryAt))){
+          validateTranslation(snapshot);
+          const inputs=translationInputs(snapshot);
+          if(inputs.every(s=>index.has(s.id)&&(!entryAt||known(s,entryAt))))
+            return measured("tlt-usd-translation",dollar.medianPercent,
+              "From "+dollar.from+" to "+dollar.through+", one US dollar gained value in "+dollar.stronger+
+              " of seven currencies and lost value in "+dollar.weaker+". The median change was "+format(dollar.medianPercent,4)+
+              "%. We calculated the currency component for an unhedged holder from ECB reference rates. This excludes TLT’s own return.",...inputs);
         }
         return pending("Requires all seven ECB reference rates on the same two full sessions as the TLT closing comparison.");
       }

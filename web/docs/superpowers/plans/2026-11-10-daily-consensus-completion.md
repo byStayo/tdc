@@ -1,5 +1,10 @@
 # The Daily Consensus completion plan
 
+### December 15 at 1:51 p.m. New York
+
+- [x] Calculate the exchange-rate multiplier independently of unavailable TLT prices. Verify it against the archived ECB XML and keep it separate from the fund performance test.
+- [ ] Check the first witnessed edition that actually needs this fallback. Preserve primary source precedence and the 15-family validation gates.
+
 ### December 15 at 1:44 p.m. New York
 
 - [x] Test the raw leveraged option change against the same group's futures-only sign and two simple controls. Independently reproduce all results and show them in the owner view.

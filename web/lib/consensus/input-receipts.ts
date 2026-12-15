@@ -45,7 +45,7 @@ export function inputReceipts(snapshot:Snapshot, rules?:DailyRuleBoard) {
       const trials=rules?.groups.filter(g=>g.scope===fund && g.family===cell.id).flatMap(g=>
         g.checks.filter(c=>c.instrument===fund).map(c=>({method:g.method,detail:c.detail,provider:g.provider,observed:g.sourceDate})))??[];
       return {id:cell.id,kind:cell.kind,reason:cell.reason,sources,trials,
-        fallback:cell.rule==="chart-prior-regular" || cell.rule==="chart-prior-premarket" || cell.rule==="tlt-chart-currency",
+        fallback:cell.rule==="chart-prior-regular" || cell.rule==="chart-prior-premarket" || cell.rule==="tlt-chart-currency" || cell.rule==="tlt-usd-translation",
         direction:cell.score===null ? null : cell.score<0?"Negative":cell.score>0?"Positive":"Neutral"};
     });
     return {fund,cells};

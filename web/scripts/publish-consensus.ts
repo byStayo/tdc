@@ -90,6 +90,7 @@ import { readOptionEvidence, type OptionEvidence } from "../lib/consensus/option
 import { issuerPanel } from "../lib/consensus/issuer-analyst-source.ts";
 import { INTERNATIONAL_ID, replaceInternationalFunds } from "../lib/consensus/international-equity.ts";
 import { loadInternationalFunds } from "../lib/consensus/international-equity-source.ts";
+import {attachTranslation} from "../lib/consensus/tlt-fx-translation-source.ts";
 import {attachChartCurrency} from "../lib/consensus/tlt-chart-currency-source.ts";
 import {attachCurrencyEffect,selectTltTrend} from "../lib/consensus/tlt-currency-source.ts";
 import { loadTltAuctionTrend } from "../lib/consensus/tlt-auction-source.ts";
@@ -546,6 +547,7 @@ if(chartProofs.length && optionProofs.length){
 }
 snapshot = await attachCurrencyEffect(root,snapshot);
 snapshot = await attachChartCurrency(root,snapshot);
+snapshot = await attachTranslation(root,snapshot);
 snapshot = withDailyBreadth(await withRepoUse(root,applyScoringPolicy(snapshot)));
 snapshot = freezeConsensus(snapshot);
 const registry = JSON.parse(

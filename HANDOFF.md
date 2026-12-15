@@ -1,3 +1,8 @@
+## December 15 at 1:51 p.m. New York · ECB currency component
+
+- Wired the [standalone dollar comparison](web/docs/CONSENSUS_OPERATIONS.md#what-happens-when-both-tlt-price-sources-are-absent) through the pre-open publisher, retained ECB originals, locked replay and panel v17. Never substitute it when an auction or chart arrived, never use it as an ETF return and keep it outside the registered TLT price study.
+- Verified 448 original cross rates independently on the witnessed December 15 issue. An in-memory copy without the TLT chart used the same seven rates. The Decimal check matched and rejected four changes. All 36 focused tests passed, plus the revised window check, type check, current replay, 45 source pins and 5,400 historical rows. No change to public data.
+
 ## December 15 at 1:44 p.m. New York · Five options comparisons
 
 - The isolated [sign test](web/docs/OPTION_MOVE_TEST.md) used the 195 original mornings and was frozen at `2b63d4d` before evaluating the standalone change. It failed to establish incremental benefit for any fund. This is reused history, ineligible for promotion.
