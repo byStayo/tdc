@@ -1,3 +1,9 @@
+## December 15 at 5:17 a.m. New York · Check opposing ETF flows against 40 filings
+
+The [quarterly review](web/docs/PAIR_FLOW_RECONCILIATION.md) and private board compare ten leveraged funds with their own SEC Form N-PORT filings. Of 40 quarters, 39 were complete, 37 agreed in sign and 12 matched within rounding. Of 20 pairs, 19 were complete and agreed in sign, but only five matched in amount. QID and TBT differed in direction in February. SDS spanned two sessions in December 2025. A second calculation reproduced the totals. Keep the failed signal outside the vote.
+
+The offline command returned 2 for incomplete agreement as intended. The original frozen 500 predictions reproduced. Verified 11 Node and 14 Python tests, TypeScript, the owner board and five offline Chrome widths. Only private files contain original records.
+
 ## December 15 at 5:04 a.m. New York · Follow each ETF input to its source
 
 The [offline owner board](web/docs/PROSPECTIVE_FAMILY_COVERAGE.md#what-supplied-a-particular-reading) now opens a source record for every public fund and family calculation. It separates published data from the study’s provider, observation date and next eligibility check. Each private language row keeps only the delivery status. The board neither changes nor exposes any training outcomes.

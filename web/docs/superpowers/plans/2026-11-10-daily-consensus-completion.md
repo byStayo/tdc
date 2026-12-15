@@ -1,5 +1,10 @@
 # The Daily Consensus completion plan
 
+### December 15 at 5:17 a.m. New York
+
+- [x] Verify 40 public SEC reports against the opposite-fund daily estimates with two separate calculations. Surface discrepancies on the owner board.
+- [ ] Keep daily cash-flow estimates distinct from filed amounts. The forward capital study still requires independent validation.
+
 ### December 15 at 5:04 a.m. New York
 
 - [x] Match each of 70 fund readings to its actual public calculation and source clocks. Show the separate study provider, observation and next step beside it. Keep the five private text checks limited to status.

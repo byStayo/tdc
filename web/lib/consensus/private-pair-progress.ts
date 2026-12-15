@@ -1,3 +1,4 @@
+import { filingProgress, renderFilingProgress, type FiledProgress } from "./private-pair-filings.ts";
 import { join } from "node:path";
 import { digest } from "./history.ts";
 import { pairAvailability, pairFolder, pairPolicy, pairWindow, readPairs } from "./paired-flow-source.ts";
@@ -7,7 +8,7 @@ import type { pairedFlowReview } from "./paired-flow-study.ts";
 type Study=Awaited<ReturnType<typeof pairedFlowReview>>;
 type Summary=Study["summary"];
 type Live=ReturnType<typeof pairAvailability>;
-export type PairProgress={history:Summary;current:Live|"review"|null}|"review"|null;
+export type PairProgress={history:Summary;filings?:FiledProgress;current:Live|"review"|null}|"review"|null;
 
 // The historical output pin follows a separate Python calculation of every
 // model probability. Never show per-date predictions, tape data or source rows.
@@ -21,10 +22,11 @@ export async function privatePairs(root:string,asOf:string):Promise<PairProgress
         record.report.summary.sources!==source.sha256)return "review";
     const key=pairWindow(asOf)?.target;
     const history=record.report.summary;
+    const filings=await filingProgress(root,source,asOf);
     try{
       const fresh=key&&await readPairs(root,key,asOf);
-      return {history,current:fresh?pairAvailability(fresh,asOf):null};
-    }catch{return {history,current:"review"};}
+      return {history,filings,current:fresh?pairAvailability(fresh,asOf):null};
+    }catch{return {history,filings,current:"review"};}
   }catch{return "review";}
 }
 
@@ -70,7 +72,7 @@ export function renderPairs(value:PairProgress){
       <a href="https://etfiq.com/funds/qqq" rel="noreferrer">QQQ</a> began in October. We left it unscored.</p>
       <p>Computed by <a href="https://etfiq.com/flows/" rel="noreferrer">ETFIQ</a> · December 15, 2026 review.
       <a href="https://etfiq.com/methodology/flows" rel="noreferrer">How the dates work</a>.
-      These histories add no forward dates or votes.</p></details>${latest(current)}</section>`;
+      These histories add no forward dates or votes.</p></details>${renderFilingProgress(value.filings??null)}${latest(current)}</section>`;
 }
 
 export const pairStyles=`

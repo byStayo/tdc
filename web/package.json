@@ -199,6 +199,7 @@
     "consensus:research-kibot-issuer-prices": "node --experimental-strip-types scripts/research-kibot-issuer-prices.ts",
     "consensus:pair-flows": "node --experimental-strip-types scripts/check-pair-flows.ts",
     "consensus:compare-etfiq-returns": "node --experimental-strip-types scripts/check-etfiq-returns.ts",
+    "consensus:pair-filings": "node --experimental-strip-types scripts/compare-pair-filings.ts",
     "consensus:pair-delivery": "node --experimental-strip-types scripts/check-pair-delivery.ts",
     "consensus:x-overlap": "python3 -B scripts/x_overlap.py",
     "consensus:x-shared-source": "python3 -B scripts/x_shared.py",
