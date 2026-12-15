@@ -64,11 +64,21 @@ export function listedDeployments(stdout:string,stderr:string) {
   return stdout.trim().split(/\r?\n/).map(deploymentUrl);
 }
 
-export function canonicalDeployment(output:string) {
+// After a staged deployment is promoted, CLI 50 can omit the aliases
+// property entirely. Require an exact independent team listing in that
+// case. Never override an explicit negative or conflicting inspection.
+export function canonicalDeployment(output:string, listing?:{stdout:string;stderr:string}) {
   const p=JSON.parse(output);
+  let confirmed=Array.isArray(p.aliases) && p.aliases.includes(host);
+  if (!Object.hasOwn(p,"aliases") && listing) {
+    const matches=listing.stdout.trim().split(/\r?\n/).map(line=>line.trim().split(/\s+/))
+      .filter(fields=>fields[1]===host);
+    confirmed=listing.stderr.split(/\r?\n/).some(line=>line.startsWith("> aliases found under "+team+" [")) &&
+      matches.length===1 && matches[0].length===3 && matches[0][0]===p.url;
+  }
   if (p.contextName!==team || p.name!==project || p.target!=="production" ||
-      !/^dpl_[A-Za-z0-9]+$/.test(p.id) || !Array.isArray(p.aliases) ||
-      !p.aliases.includes(host) || p.readyState!=="READY")
+      typeof p.id!=="string" || !/^dpl_[A-Za-z0-9]+$/.test(p.id) ||
+      !confirmed || p.readyState!=="READY")
     throw Error("The public alias is not ready on the existing Vercel project");
   return {id:p.id as string,url:deploymentUrl("https://"+p.url)};
 }

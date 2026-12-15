@@ -59,7 +59,12 @@ async function idle() {
   const active=await listed("--status","BUILDING,INITIALIZING,QUEUED");
   if (active.length) throw Error("Another deployment is in progress at "+active.join(", "));
 }
-const canonical=async()=>canonicalDeployment((await vercel(["inspect",host,"--json"])).stdout);
+async function canonical() {
+  const {stdout}=await vercel(["inspect",host,"--json"]);
+  const listing=Object.hasOwn(JSON.parse(stdout),"aliases") ? undefined :
+    await vercel(["alias","list","--limit","100"]);
+  return canonicalDeployment(stdout,listing);
+}
 const byCommit=(commit:string)=>listed("--meta","githubCommitSha="+commit);
 
 async function published(path:string) {

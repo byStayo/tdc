@@ -65,6 +65,23 @@ test("one existing production URL and a ready canonical domain are mandatory",()
     assert.throws(()=>canonicalDeployment(JSON.stringify({...base,...delta})));
 });
 
+test("an omitted alias list requires exact independent evidence for the same ready production deployment",()=>{
+  const inspect=JSON.stringify({...base,aliases:undefined});
+  const row="  "+base.url+"    "+host+"  42d\n";
+  const listing={stdout:row,stderr:"> aliases found under "+team+" [942ms]\n"};
+  assert.deepEqual(canonicalDeployment(inspect,listing),{id:base.id,url});
+  assert.throws(()=>canonicalDeployment(inspect));
+  for(const stdout of ["",row+row,row.replace(host,"www."+host),row.replace("release1","release2"),
+    row.replace(host,host+".example"),row.replace("42d",""),row+"  other.vercel.app "+host+" 1d\n"])
+    assert.throws(()=>canonicalDeployment(inspect,{...listing,stdout}));
+  for(const stderr of ["",listing.stderr.replace(team,"other"),listing.stderr.replace(team,team+"-other")])
+    assert.throws(()=>canonicalDeployment(inspect,{...listing,stderr}));
+  for(const aliases of [[],null,["www."+host]])
+    assert.throws(()=>canonicalDeployment(JSON.stringify({...base,aliases}),listing));
+  for(const delta of [{contextName:"other"},{target:"preview"},{id:"bad"},{readyState:"BUILDING"}])
+    assert.throws(()=>canonicalDeployment(JSON.stringify({...base,aliases:undefined,...delta}),listing));
+});
+
 test("preserve every archive and refuse simultaneous changes, rewrites, backlogs or reordering",()=>{
   assert.equal(deliveryState(history,[{...prior}],issue),"one_new_issue");
   assert.equal(deliveryState(history,structuredClone(history),issue),"already_live");

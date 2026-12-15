@@ -1,3 +1,10 @@
+## December 15 at 8:14 a.m. New York · Five funds during delayed closes
+
+- Website commit `a1438b8fad59bd25e9c5de7975ea83e35a063bf2` staged on the existing project and was promoted once as `dpl_PM9Pv2PcvxKmS3fV2WxySFSgMNmU`. The alias record, pinned Git revision, website, 18 consensus views, six reports and seven public comparisons confirmed the change. The edition and the pre-open witness remain unchanged. No further issue or social sample was submitted.
+- The briefing and desk now show this issue’s three completed premarket hours when the regular closing study is absent. All five funds have three readings in this edition. The comparison separates hourly and daily controls, prices and time bases. Incomplete hours stay in their detail panel. The prior close, forecast and outcome records are never populated from hourly moves.
+- Chrome and WebKit passed all eight mobile startup interactions each and both desktop walkthroughs. Verified 15 hourly moves at source, the 24 hourly layouts, 30 earnings, 48 order and 48 option layouts. The global table rule had prevented the caption wrapping. The delayed-data case also required the current overview controls and waiting for the selected fund.
+- Vercel CLI 50.4.8 omitted the aliases property after promotion. The project-specific alias API and team alias list both named the exact new deployment. Require that independent team listing for an omitted property and still reject negative, ambiguous or conflicting results. All 12 release checks, 22 comparison and archive tests and scoped types passed. Headroom declined a separate local build. The staged Vercel production build succeeded.
+
 ## December 15 at 7:53 a.m. New York · Edition 68
 
 - The 7:48 a.m. collection produced draft `c166146794f8d55e92a3e1cf2199aa8496589694735c0cd43449752a897277e9` on `2026-12-14T13-27-52-107Z`. Reviewed the market and five funds separately. Updated the brief and TLT from the December 14 Treasury data. Equity futures still had the same December 8 reference. Keep the later company receipts for a subsequent cutoff.

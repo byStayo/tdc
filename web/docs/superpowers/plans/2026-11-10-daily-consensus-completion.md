@@ -1,10 +1,15 @@
 # The Daily Consensus completion plan
 
+### December 15 at 8:14 a.m. New York
+
+- [x] Publish the current hour comparisons and responsive options table on the same immutable edition. Verify the five ETFs across three hours, both reader engines, Research Desk and canonical deployment identity.
+- [ ] Restore the two delayed source readers without substituting a date or promoting observations to votes.
+
 ### December 15 at 7:53 a.m. New York
 
 - [x] Issue the reviewed draft, verify 67 unchanged archives, check all 18 live views and record the pre-open witness. The 75 fund inputs support 13 directional votes. 54 comparisons enrolled. Zero approved models.
 - [x] Verify 15 of 15 morning hours and the TLT chart against all seven currency conversions.
-- [ ] Restore a useful front page when the prior close is delayed. Verify mobile startup, the options table and all six hourly views.
+- [x] Restore a useful front page when the prior close is delayed. Verify mobile startup, the options table and all six hourly views.
 - [ ] Settle December 15 only after the close and the required price and issuer checks. Resolve the QQQ and TLT price backlog without consuming a holdout.
 
 ### December 15 at 7:11 a.m. New York

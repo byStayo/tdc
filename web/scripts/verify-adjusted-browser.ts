@@ -59,6 +59,7 @@ try {
   for (const fund of ["SPY","DIA","QQQ","IWM","TLT","All markets"]) {
     const scope = page.getByRole("group",{name:"Instrument"}).getByRole("button",{name:fund,exact:true});
     await scope.click();
+    await scope.and(page.locator('[aria-pressed="true"]')).waitFor();
     assert.equal(await scope.getAttribute("aria-pressed"),"true");
     if (orderMix) {
       await page.locator("#morning-tab").click();
