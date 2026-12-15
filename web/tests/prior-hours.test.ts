@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { dailyPoint } from "../lib/consensus/daily-rule-features.ts";
 import { directionalPanel } from "../lib/consensus/directional-panel.ts";
 import type { Snapshot } from "../lib/consensus/types.ts";
-import { hoursFromChart, readPriorHours, verifyPriorHours } from "../lib/consensus/prior-hour-source.ts";
+import { collectCompletedCharts, collectPriorCharts, hoursFromChart, readPriorHours, verifyPriorHours } from "../lib/consensus/prior-hour-source.ts";
 import { HOUR_PREFIX, HOUR_SOURCE, priorHourSignals, priorHourWindow, replacePriorHours, validatePriorHours } from "../lib/consensus/prior-hours.ts";
 import { RANGE_FUNDS } from "../lib/consensus/regular-session-range.ts";
 import { prepareReviewedMorningTape } from "../lib/consensus/morning-tape-review.ts";
@@ -204,4 +204,106 @@ test("a missing primary close preserves independent charts once, isolates damage
   assert.equal(after.rows.length, 3);
   await prepareReviewedMorningTape(root, options);
   assert.equal(sent.length, 5);
+});
+
+test("a manual prior-day capture can be read hours later without moving today's sample or requesting a second chart",async t=>{
+  const at="2026-12-14T05:01:00.000Z";
+  t.mock.timers.enable({apis:["Date"],now:Date.parse(at)});
+  const root=await mkdtemp(join(tmpdir(),"tdc-completed-charts-"));
+  t.after(()=>rm(root,{recursive:true,force:true}));
+  const folder=join(root,".consensus/private-sentisense");
+  await mkdir(folder,{mode:0o700,recursive:true});
+  const before=process.env.SENTISENSE_API_KEY;
+  delete process.env.SENTISENSE_API_KEY;
+  t.after(()=>{if(before!==undefined)process.env.SENTISENSE_API_KEY=before;});
+  const sent:string[]=[], delays:number[]=[];
+  const finish=Date.now()/1000+90;
+  await writeFile(join(folder,"temporary-access.json"),JSON.stringify({apiKey:"fixture",expiresAt:finish}),{mode:0o600});
+  const options={pause:async (n:number)=>{delays.push(n);t.mock.timers.tick(n);},
+    receive:async(route:string)=>{
+      sent.push(route);
+      const response={...delivery(fullMorning()),retrievedAt:new Date().toISOString()};
+      return sent.length%2===0 ? response : {...response,temporary:true,perMinute:10};
+    }};
+  assert.deepEqual(await collectPriorCharts(root,{...options,scheduled:false}),{});
+  assert.deepEqual(await collectCompletedCharts(root,{...options,scheduled:true}),{});
+  assert.equal(sent.length,0);
+  const first=await collectCompletedCharts(root,{...options,scheduled:false});
+  assert.deepEqual(Object.values(first),Array(5).fill("saved"));
+  assert.deepEqual(sent,RANGE_FUNDS.map(f=>chart(bars,f).path));
+  assert.deepEqual(delays,Array(4).fill(6900));
+  const stored=await collectCompletedCharts(root,{...options,scheduled:false});
+  assert.deepEqual(Object.values(stored),Array(5).fill("stored"));
+  t.mock.timers.setTime(Date.parse(cutoff));
+  const {rows,invalid}=await readPriorHours(root,cutoff);
+  assert.deepEqual(invalid,[]);
+  assert.deepEqual(rows.map(r=>r.fund),RANGE_FUNDS);
+  assert.ok(rows.every(r=>r.premarket?.intervals===22&&r.session===session&&Date.parse(r.retrievedAt)<finish*1000));
+  const signals=priorHourSignals(rows,cutoff);
+  await verifyPriorHours(root,{signals,cutoff,issuedAt:cutoff});
+  assert.equal((await readMorningTape(root,cutoff)).funds.length,0);
+  assert.deepEqual(await collectCompletedCharts(root,{...options,scheduled:false}),{});
+  assert.equal(sent.length,5);
+});
+
+test("early chart collection respects midnight, full sessions and rate ceilings",async t=>{
+  t.mock.timers.enable({apis:["Date"],now:Date.parse("2026-11-30T05:00:00Z")});
+  const root=await mkdtemp(join(tmpdir(),"tdc-early-limits-"));
+  t.after(()=>rm(root,{recursive:true,force:true}));
+  const folder=join(root,".consensus/private-sentisense");
+  await mkdir(folder,{mode:0o700,recursive:true});
+  const prior=process.env.SENTISENSE_API_KEY;
+  delete process.env.SENTISENSE_API_KEY;
+  t.after(()=>{if(prior!==undefined)process.env.SENTISENSE_API_KEY=prior;});
+  await writeFile(join(folder,"temporary-access.json"),
+    JSON.stringify({apiKey:"fixture",expiresAt:Date.parse(bell)/1000}),{mode:0o600});
+  let n=0;
+  const options={scheduled:false,pause:async()=>{},receive:async()=>{
+    n++;
+    return {...delivery(fullMorning()),retrievedAt:new Date().toISOString(),temporary:false,perMinute:300};
+  }};
+  assert.deepEqual(await collectCompletedCharts(root,options),{});
+  t.mock.timers.setTime(Date.parse("2026-12-14T04:59:59Z"));
+  assert.deepEqual(await collectCompletedCharts(root,options),{});
+  t.mock.timers.tick(1000);
+  assert.equal(n,0);
+  const first=await collectCompletedCharts(root,options);
+  assert.equal(first.SPY,"review");
+  assert.equal(n,1);
+  assert.deepEqual((await readPriorHours(root,cutoff)).rows,[]);
+  const second=await collectCompletedCharts(root,options);
+  assert.equal(second.SPY,"attempted");
+  assert.equal(n,1);
+  t.mock.timers.setTime(Date.parse("2026-12-14T09:00:00Z"));
+  assert.deepEqual(await collectCompletedCharts(root,options),{});
+  assert.equal(n,1);
+});
+
+test("an expired manual grant or refused request stops the batch and preserves a verified partial receipt",async t=>{
+  const clock=Date.parse("2026-12-14T05:05:00Z");
+  t.mock.timers.enable({apis:["Date"],now:clock});
+  const original=process.env.SENTISENSE_API_KEY;
+  delete process.env.SENTISENSE_API_KEY;
+  t.after(()=>{if(original!==undefined)process.env.SENTISENSE_API_KEY=original;});
+  for(const expiry of [true,false]){
+    const root=await mkdtemp(join(tmpdir(),"tdc-grant-window-"));
+    t.after(()=>rm(root,{recursive:true,force:true}));
+    const folder=join(root,".consensus/private-sentisense");
+    await mkdir(folder,{recursive:true,mode:0o700});
+    const expiresAt=Date.now()/1000+(expiry?6:180);
+    await writeFile(join(folder,"temporary-access.json"),JSON.stringify({apiKey:"fixture",expiresAt:Math.floor(expiresAt)}),{mode:0o600});
+    let calls=0;
+    const options={scheduled:false,pause:async(n:number)=>{t.mock.timers.tick(n);},receive:async()=>{
+      if(++calls>1)throw Error("refused");
+      return {...delivery(fullMorning()),retrievedAt:new Date().toISOString()};
+    }};
+    const observed=await collectCompletedCharts(root,options);
+    assert.deepEqual(observed,{SPY:"saved",QQQ:expiry?"closed":"review"});
+    assert.equal(calls,expiry?1:2);
+    await collectCompletedCharts(root,options);
+    assert.equal(calls,expiry?1:2);
+    const h=await readPriorHours(root,cutoff);
+    assert.deepEqual(h.rows.map(r=>r.fund),["SPY"]);
+    assert.deepEqual(h.invalid,[]);
+  }
 });

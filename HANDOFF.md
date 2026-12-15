@@ -1,3 +1,8 @@
+## December 15 at 1:59 p.m. New York · Save prior-session charts separately
+
+- Added a bounded [completed session capture](web/docs/CONSENSUS_OPERATIONS.md#save-a-completed-day-before-the-next-premarket) before the next premarket. It writes only private originals and reuses existing receipts, request markers and the publication lock. It cannot satisfy the same-day comparison or create an opening price. No schedule changed.
+- The offline five-fund test read a staged sample after access expired. A refused or interrupted request preserved earlier receipts without a duplicate call. Verified 34 focused cases across two runs and type checking. The independent reconstruction matched all 12 signals on the witnessed December 15 edition. No new source claim before the next actual window.
+
 ## December 15 at 1:51 p.m. New York · ECB currency component
 
 - Wired the [standalone dollar comparison](web/docs/CONSENSUS_OPERATIONS.md#what-happens-when-both-tlt-price-sources-are-absent) through the pre-open publisher, retained ECB originals, locked replay and panel v17. Never substitute it when an auction or chart arrived, never use it as an ETF return and keep it outside the registered TLT price study.

@@ -1,5 +1,10 @@
 # The Daily Consensus completion plan
 
+### December 15 at 1:59 p.m. New York
+
+- [x] Separate the previous full session's 5D capture from live morning pairs. Guard the early path by session, free access, receipt identity and existing cooldowns.
+- [ ] Capture during the first valid window and replay the actual provider responses. Retain the shorter-session and insufficient-sample checks.
+
 ### December 15 at 1:51 p.m. New York
 
 - [x] Calculate the exchange-rate multiplier independently of unavailable TLT prices. Verify it against the archived ECB XML and keep it separate from the fund performance test.

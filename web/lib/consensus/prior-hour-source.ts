@@ -78,13 +78,27 @@ export async function verifyPriorHours(root: string, view: Pick<Snapshot, "cutof
     throw Error("Prior hours differ from their original five-day deliveries");
 }
 
+type ChartOptions = Parameters<typeof prepareMorningTape>[1];
+
 // Only when the morning reader could make no chart requests because its
 // separate reference close was missing. Caller holds the publication lock.
 // Use its existing 5D slot and cooldown. Never substitute a price in the gap study.
-export async function collectPriorCharts(root: string, options: Parameters<typeof prepareMorningTape>[1]) {
+export async function collectPriorCharts(root: string, options: ChartOptions) {
+  return collectCharts(root,options,false);
+}
+
+// Manual staging of completed bars before the next premarket begins.
+// It cannot authorize, enroll, or satisfy the separate 4 to 7 a.m. sample.
+export async function collectCompletedCharts(root:string, options:ChartOptions) {
+  return collectCharts(root,options,true);
+}
+
+async function collectCharts(root:string, options:ChartOptions, early:boolean) {
   const start = now(), w = priorHourWindow(start);
   const result: Partial<Record<RangeFund, "saved" | "stored" | "attempted" | "review" | "closed">> = {};
-  if (!w || start < w.earliest) return result;
+  if (!w) return result;
+  const deadline = early ? new Date(Date.parse(w.expires)-330*60_000).toISOString() : w.expires;
+  if (early ? (options.scheduled || start>=deadline) : start<w.earliest) return result;
   const access = await sentisenseCredential(account(root));
   if (!access.apiKey || (options.scheduled && access.access !== "configured")) return result;
   for (const directory of [join(root, ".consensus"), account(root), folder(root)]) {
@@ -96,24 +110,38 @@ export async function collectPriorCharts(root: string, options: Parameters<typeo
   const receive = options.receive ?? sentisenseResponse;
   let calls = 0;
   for (const fund of RANGE_FUNDS) {
+    let waitingForResponse = false;
     try {
       if (await readClosingChart(root, fund, start)) { result[fund] = "stored"; continue; }
       const attempt = join(folder(root), fund + "-" + w.session + "-attempt.json");
-      if (await readResearchReceipt(attempt)) { result[fund] = "attempted"; continue; }
-      if (calls || options.scheduled) await (options.pause ?? pause)(access.access === "temporary" ? 6900 : 2700);
+      if (await readResearchReceipt(attempt)) { result[fund] = "attempted"; if (early) break; continue; }
+      if (calls || options.scheduled) await (options.pause ?? pause)(early || access.access === "temporary" ? 6900 : 2700);
       const startedAt = now();
-      if (startedAt >= w.expires || Date.now() - Date.parse(start) >= 180_000) { result[fund] = "closed"; break; }
+      if (startedAt >= deadline || Date.now() - Date.parse(start) >= 180_000) { result[fund] = "closed"; break; }
+      if (early) {
+        const current = await sentisenseCredential(account(root));
+        if (!current.apiKey || current.apiKey!==access.apiKey || current.access!==access.access) {
+          result[fund]="closed"; break;
+        }
+      }
       await durableJSON(attempt, { session: w.session, startedAt }, true);
       const route = "stocks/chart?ticker=" + fund + "&timeframe=5D";
       calls++;
-      const { body, retrievedAt, sha256 } = await receive(route, access.apiKey);
+      waitingForResponse = true;
+      const { body, retrievedAt, sha256, temporary, perMinute } = await receive(route, access.apiKey);
+      // The chart CDN frequently omits the rate header, unlike analyst requests.
+      // Missing headers can never upgrade the account or speed up a request.
+      if (early && perMinute!==undefined &&
+          (access.access==="temporary" ? temporary!==true || perMinute!==10 : temporary!==false || perMinute!==30))
+        throw Error("Unexpected provider tier");
+      waitingForResponse = false;
       const doc = { path: route, retrievedAt, sha256, base64: body.toString("base64") };
       const at = now();
-      if (retrievedAt < startedAt || at >= w.expires || hoursFromChart(doc, fund, at).session !== w.session)
+      if (retrievedAt < startedAt || at >= deadline || hoursFromChart(doc, fund, at).session !== w.session)
         throw Error("Prior chart delivery outside sample");
       await durableJSON(path(root, fund, retrievedAt), doc, true);
       result[fund] = "saved";
-    } catch { result[fund] = "review"; }
+    } catch { result[fund] = "review"; if (early && waitingForResponse) break; }
   }
   return result;
 }
