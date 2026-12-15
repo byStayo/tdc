@@ -1,5 +1,9 @@
 # The Daily Consensus completion plan
 
+### December 15 at 9:17 a.m. New York
+
+- [x] Bind the private sample to its exact evaluation run and verify five same-day outcomes from the witnessed issue without another network call. Exercise both the working and frozen replay paths. Do not change the published settlement criteria.
+
 ### December 15 at 8:58 a.m. New York
 
 - [x] Separate unrelated directory changes from new earnings data. Check all 30 ETF rows in the quarterly WMR table against the original ten SEC filings during preparation. Keep missing asset fields explicit and avoid counting one source twice.

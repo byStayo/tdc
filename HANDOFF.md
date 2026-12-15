@@ -1,3 +1,8 @@
+## December 15 at 9:17 a.m. New York · Reproduce the latest private sample
+
+- Added a [single-session comparison](web/docs/MARKETPARQUET_SAMPLE_REPLAY.md#compare-one-completed-day-without-a-download) of the MarketParquet evaluation, pre-open evidence, native and split-only receipts and post-close issuer records. It prints the exact replay arguments without raw prices. No public settlement, holdout or production authorization results from a sample.
+- Replayed December 14 from the current and pinned inputs. Both runs returned identical output. Independent Python closing checks, 28 scoped tests, scoped TypeScript and all 45 frozen method checks passed. Keep the evaluation and its output private.
+
 ## December 15 at 8:58 a.m. New York · SEC transcription and earnings checks
 
 - The actual weekday subcommand matched all 30 [World Money Roadmap rows](https://www.worldmoneyroadmap.com/en/data/) to the three B.6 slots of ten N-PORT filings, including [DIA in April](https://www.sec.gov/Archives/edgar/data/1041130/000141036826066832/0001410368-26-066832-index.htm). Five recent quarter-end asset totals matched. Five earlier asset totals are absent from the download. This checks transcription only.

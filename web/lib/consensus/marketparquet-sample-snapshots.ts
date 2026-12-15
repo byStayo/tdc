@@ -18,6 +18,8 @@ async function readSample(path: string) {
   return { data, sha256: digest(raw) };
 }
 
+export const readWorkingMarketParquetSample = (directory:string) => readSample(join(directory,"sample.json"));
+
 async function archiveDirectory(directory: string, create: boolean) {
   const path = join(directory, "sample-history");
   if (create) await durableDirectory(path, 0o700);

@@ -13,6 +13,16 @@ node --disable-warning=ExperimentalWarning scripts/research-marketparquet-previe
 python3 -B tests/test_marketparquet_previews.py
 ```
 
+## Compare one completed day without a download
+
+For an ordinary session on or after December 14 with a [private closing receipt](CONSENSUS_OPERATIONS.md), run `npm run --silent consensus:check-marketparquet-session -- YYYY-MM-DD`. Use the day the sample evaluation ends on. It reads the owner's existing sample, preserved evaluation run and the actual archived edition verified before trading. No credentials, downloads or new price requests are involved.
+
+The check reconstructs one daily outcome per ETF. It verifies the original issue, timestamps, five sample pairs, post-close distributions and the raw and split-only Kibot receipts. The open and close must agree within three and fifteen basis points, respectively, and the direction must match. A buy at the ex-date open earns no payment on that date.
+
+- `eligibleOutcomes` counts reproduced sample outcomes with eligible model inputs. `matched` counts independent price comparisons. An abstention remains an abstention. Neither count is the number of public settlements or correct predictions.
+- The command exits 2 if either count is less than five. It exits 1 for a missing or inconsistent original. It cannot change approvals, the weekly or monthly review, training, votes, or the outcome ledger.
+- Keep the output private. To repeat it when the sample advances, pass the four printed `replay` values in order after `--`. The dated run, report digest and original sample digest select the preserved files. No alternative day is tried on a mismatch.
+
 ## Free archive check
 
 Use `npm run consensus:compare-marketparquet-samples` first. This offline replay compares the retained November records with both independent as-traded and split-only histories, including the issuer cash controls. The current set has 20 of the 28 sessions. November 24, 25, 27 and 30 and December 1 through 4 are missing.

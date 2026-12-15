@@ -220,6 +220,7 @@
     "consensus:compare-trading-commodity": "node --experimental-strip-types scripts/compare-trading-commodity.ts",
     "consensus:review-trading-commodity": "python3 -B scripts/compare-trading-commodity.py",
     "consensus:check-marketparquet-free": "uv run --script scripts/check-marketparquet-free.py",
+    "consensus:check-marketparquet-session": "node --experimental-strip-types scripts/check-marketparquet-session.ts",
     "consensus:compare-marketparquet-samples": "python3 -B scripts/compare-marketparquet-samples.py",
     "consensus:evaluate-marketparquet": "node --experimental-strip-types scripts/evaluate-marketparquet.ts",
     "consensus:marketparquet-daily": "node --experimental-strip-types scripts/register-marketparquet-daily.ts",
