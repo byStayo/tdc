@@ -1,5 +1,17 @@
 # Visual Daily Consensus — active build
 
+## December 14, 7:54 p.m. New York · Desktop reading and navigation
+
+The [Research Desk](https://thedailyconsensus.com/research-desk) opens on the market brief. At desktop widths the sidebar pairs the five markets with their ETF tickers, separates the tools and links directly to SEC filings. **Wide view** moves these links above the brief or report. **Show sidebar** puts them back. Switching layouts keeps the selected Treasury reading, and the wide layout carries across fund switches in the same visit. The phone layout keeps its existing report tabs and Tools menu.
+
+The desktop walkthrough also covered the futures comparison, issuer and form filters, search shortcuts, watchlist charts, saved articles, the archive’s headline list, article sections and history. Use `node --experimental-strip-types scripts/verify-desktop-browser.ts --live chrome` in `web/` and repeat with `webkit`. Both passed without submitting a contribution.
+
+Vercel served `6814fda` on deployment `dpl_FnD663pFYgJgfjAK8gzfCVDP4eRp` at the canonical and www domains. The release kept edition 67, all 218 signals and 615 outcomes. The published archive digest matched before and after release. The daily publication branch includes the site changes through `47bf484`.
+
+Live checks covered 87 Chrome visits, 21 WebKit laptop visits, 67 canonical pages, 41 legacy redirects, 58 archive addresses, 68 unique preview images and 103 article image files. Across 20 views, 280 light and 80 dark layouts passed the responsive checks. Both browsers passed all eight delayed startup checks with touch emulation. The early trading table showed SPY, QQQ, IWM and TLT with DIA unavailable at all ten tested sizes. These checks used browser emulation for phones.
+
+In nine matched fresh Chrome visits, first-party transfer fell 4.9% on the Desk, 6.7% on Today and 7.1% in the archive. The other six pages used 0.2% to 5.4% fewer bytes. Six report switches took a median 503 ms during the crawl and 18 more took a median 124 ms with the crawl stopped. The pointer hovered for half a second before each click. The shared Mac’s load varied. The hosted TradingView chart signaled readiness in 3.7 to 4.7 seconds on three fresh visits. The embedded chart depends on its provider.
+
 ## December 14, 6:40 p.m. New York · Reader checks for the next release
 
 The public mobile release at `08254e4` lost the four available rows when DIA failed the December 14 early comparison. This was reproduced on the live site. The integrated checkout restores the four individual readings with the market comparison withheld. It also keeps the reader’s choice when the loading indicator expires. On two slow mobile starts, Chrome received the 5D tap and the page dropped it before the button became interactive.
