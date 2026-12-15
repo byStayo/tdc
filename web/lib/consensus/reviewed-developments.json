@@ -1,8 +1,24 @@
 {
   "schemaVersion": 1,
-  "reviewedAt": "2026-12-14T06:17:13.562Z",
+  "reviewedAt": "2026-12-15T13:30:38.141Z",
   "reviewer": "Codex subscription editorial review",
   "sources": [
+    {
+      "id": "release-ppi-2026-12-15",
+      "name": "Bureau of Labor Statistics · Producer Price Index",
+      "url": "https://www.bls.gov/news.release/archives/ppi_12152026.htm",
+      "publishedAt": "2026-12-15T13:30:00.000Z",
+      "retrievedAt": "2026-12-15T13:30:12.730Z",
+      "sha256": "62e44333c56f694cf38adca80298dae0ff7ed68fba327b652d4b5655263f43fc"
+    },
+    {
+      "id": "release-sec-2026-12-14-1341439-0001193125-26-495937",
+      "name": "SEC EDGAR · ORCL results, Form 8-K accepted",
+      "url": "https://www.sec.gov/Archives/edgar/data/1341439/000119312526495937/orcl-ex99_1.htm",
+      "publishedAt": "2026-12-14T21:15:02.000Z",
+      "retrievedAt": "2026-12-15T12:50:30.710Z",
+      "sha256": "ac8563474a17dc81470d2dc096d79c601ccbb4b392a65fea53f7feb6c947224a"
+    },
     {
       "id": "release-sec-2026-12-10-909832-0000909832-26-000181",
       "name": "SEC EDGAR · COST results, Form 8-K accepted",
@@ -50,38 +66,6 @@
       "publishedAt": "2026-12-09T19:00:00.000Z",
       "retrievedAt": "2026-12-13T02:53:48.759Z",
       "sha256": "15b43721a57b70287494ae75a8658cd8833e57825c2689140cfd7d8bf7015e7a"
-    },
-    {
-      "id": "release-sec-2026-12-08-1397187-0001397187-26-000149",
-      "name": "SEC EDGAR · LULU results, Form 8-K accepted",
-      "url": "https://www.sec.gov/Archives/edgar/data/1397187/000139718726000149/lulu-20261101xex991.htm",
-      "publishedAt": "2026-12-08T21:08:38.000Z",
-      "retrievedAt": "2026-12-14T06:05:21.580Z",
-      "sha256": "201893b28a2203a970bdbebd80de8e5ebb3a7fde930bc75db8a80b32823de63b"
-    },
-    {
-      "id": "release-prod2-2026-12-08",
-      "name": "Bureau of Labor Statistics · Productivity and Costs",
-      "url": "https://www.bls.gov/news.release/archives/prod2_12082026.htm",
-      "publishedAt": "2026-12-08T13:30:00.000Z",
-      "retrievedAt": "2026-12-13T02:53:46.418Z",
-      "sha256": "a11a0c772682941c57a3ed7a758485733bce956f03cc2bc72ba91e20e90953e9"
-    },
-    {
-      "id": "release-sec-2026-12-08-1639300-0001140361-26-047283",
-      "name": "SEC EDGAR · OLLI results, Form 8-K accepted",
-      "url": "https://www.sec.gov/Archives/edgar/data/1639300/000114036126047283/ef20087253_ex99-1.htm",
-      "publishedAt": "2026-12-08T12:05:19.000Z",
-      "retrievedAt": "2026-12-14T06:05:22.409Z",
-      "sha256": "c10dd1520132bf51f17b9259d5a5fa59ed051399e2b59b984d31f78fa035f83c"
-    },
-    {
-      "id": "release-sec-2026-12-08-866787-0001171843-26-007951",
-      "name": "SEC EDGAR · AZO results, Form 8-K accepted",
-      "url": "https://www.sec.gov/Archives/edgar/data/866787/000117184326007951/exh_991.htm",
-      "publishedAt": "2026-12-08T11:55:17.000Z",
-      "retrievedAt": "2026-12-14T06:05:20.042Z",
-      "sha256": "4ddebaabff5396d00f48f801aff65288fc34df6543084cd434cbd2fd324ddec4"
     },
     {
       "id": "apple-statements",
@@ -170,6 +154,78 @@
     }
   ],
   "developments": [
+    {
+      "id": "november-producer-prices",
+      "title": "Cheaper gasoline pulled producer prices down while services rose",
+      "facts": "U.S. producer prices for final demand fell 0.1% in November, leaving them 5.7% above a year earlier. Gasoline fell 15.6% and accounted for more than four fifths of the 1.4% drop in goods prices. Services rose 0.5%. Excluding food, energy and trade services, the index rose 0.4% for the second month in a row.",
+      "limitation": "The survey measures what producers receive. What each company pays depends on its contracts, the mix of goods it buys and when it takes delivery.",
+      "sourceIds": [
+        "release-ppi-2026-12-15"
+      ],
+      "impacts": [
+        {
+          "instrument": "MARKET",
+          "channel": "Breadth of price changes",
+          "interpretation": "Lower gasoline prices also helped bring down November’s consumer index. The two headline declines share a cause, so counting them as independent signs of cooling would overstate the evidence."
+        },
+        {
+          "instrument": "SPY",
+          "channel": "Fuel costs and retail margins",
+          "interpretation": "Gasoline prices fell as margins rose for retailers selling fuel. The same shift can have different effects on refiners, retailers and businesses that buy fuel."
+        },
+        {
+          "instrument": "QQQ",
+          "channel": "Electronics suppliers",
+          "interpretation": "The category covering circuit assemblies, boards, modules and modems rose 31.2%. Check equipment makers’ sourcing costs before assuming the drop in goods prices extended to computing hardware."
+        },
+        {
+          "instrument": "IWM",
+          "channel": "Pricing power",
+          "interpretation": "Compare smaller service companies’ selling prices with their labor costs. A rise in what they charge says little about whether they kept more of each sale."
+        },
+        {
+          "instrument": "DIA",
+          "channel": "Freight charges",
+          "interpretation": "Transportation and warehousing prices rose 0.9% even as diesel became cheaper. Industrial shippers may see fuel savings and higher freight bills in the same month."
+        },
+        {
+          "instrument": "TLT",
+          "channel": "Inflation and long yields",
+          "interpretation": "For long Treasuries, the question is how much of the energy decline persists. The measure excluding food, energy and trade services rose as quickly as in October."
+        }
+      ]
+    },
+    {
+      "id": "oracle-fy27-second-quarter",
+      "title": "Oracle’s cloud sales grew 80% as it brought forward data center spending",
+      "facts": "Oracle reported quarterly revenue of $22.1 billion, up 38% from a year earlier. Cloud revenue reached $14.3 billion. Software sales fell 4% and hardware sales fell 7%. Early deliveries of data center capacity lifted spending. Oracle reported negative free cash flow of $24.4 billion and kept its full-year capital spending forecast at $90 billion to $95 billion.",
+      "limitation": "Oracle attributed some of the spending to earlier deliveries. One quarter of cash outflows does not establish a higher annual budget or tell us when other suppliers will book sales.",
+      "sourceIds": [
+        "release-sec-2026-12-14-1341439-0001193125-26-495937"
+      ],
+      "impacts": [
+        {
+          "instrument": "MARKET",
+          "channel": "Investment and cash flow",
+          "interpretation": "The next comparison is between cash collected on cloud contracts and the cost of bringing new computing capacity online. Sales and cash flow moved in opposite directions this quarter."
+        },
+        {
+          "instrument": "SPY",
+          "channel": "Business spending",
+          "interpretation": "Strong cloud demand coincided with lower hardware and software revenue. Separate the shift in how customers buy computing from growth in their total technology budgets."
+        },
+        {
+          "instrument": "QQQ",
+          "channel": "Data center suppliers",
+          "interpretation": "An earlier delivery can bring sales forward for chip and networking suppliers. Their order books will help show how much demand remains for later quarters."
+        },
+        {
+          "instrument": "DIA",
+          "channel": "Equipment deliveries",
+          "interpretation": "Compare the timing of deliveries with orders reported by power and cooling equipment makers before extending the result to industrial demand."
+        }
+      ]
+    },
     {
       "id": "costco-fy27-first-quarter",
       "title": "Costco sales rose 12.7% as fuel and currencies lifted the comparison",
@@ -355,115 +411,6 @@
         }
       ],
       "limitation": "The decision preceded the November CPI release by one day. The statement leaves the timing and size of any future rate moves open."
-    },
-    {
-      "id": "lululemon-fy26-third-quarter",
-      "title": "Lululemon’s sales fell 16% in the Americas as international sales grew",
-      "facts": "Lululemon reported $2.3 billion in revenue for the quarter ended November 1, down 9% year over year. Revenue fell 16% in the Americas. International sales rose 8% in reported dollars and 3% at constant exchange rates.",
-      "limitation": "The Americas include markets outside the United States. One brand’s sales can reflect changes in product appeal as well as household budgets.",
-      "sourceIds": [
-        "release-sec-2026-12-08-1397187-0001397187-26-000149"
-      ],
-      "impacts": [
-        {
-          "instrument": "MARKET",
-          "channel": "Discretionary purchases",
-          "interpretation": "The split between apparel and warehouse sales makes product mix important when judging how much consumers are willing to spend."
-        },
-        {
-          "instrument": "IWM",
-          "channel": "Domestic retail competition",
-          "interpretation": "Smaller clothing retailers face similar choices about markdowns. Margin reports can show whether discounts are spreading beyond one brand."
-        },
-        {
-          "instrument": "SPY",
-          "channel": "Apparel and specialty retail",
-          "interpretation": "International growth cushioned the overall decline. Retailers with more sales concentrated in North America have less of that offset."
-        }
-      ]
-    },
-    {
-      "id": "third-quarter-productivity",
-      "title": "Output grew with hours flat in the third quarter",
-      "facts": "Revised U.S. figures show that nonfarm businesses produced 4.9% more output at an annual rate with hours unchanged. Output per hour rose 4.9% and hourly compensation rose 2.8%. Labor cost per unit of output fell 2.0% at an annual rate but rose 1.8% from a year earlier.",
-      "sourceIds": [
-        "release-prod2-2026-12-08"
-      ],
-      "impacts": [
-        {
-          "instrument": "MARKET",
-          "channel": "Production costs",
-          "interpretation": "When output per hour rises faster than pay, companies can absorb wage increases with less pressure to raise prices."
-        },
-        {
-          "instrument": "SPY",
-          "channel": "Operating margins",
-          "interpretation": "Falling labor cost per unit can support margins where selling prices hold. The national data leave company-level profitability open."
-        },
-        {
-          "instrument": "QQQ",
-          "channel": "Investment returns",
-          "interpretation": "The report provides a benchmark for assessing whether spending on technology translates into more output per hour. It cannot identify the contribution of any one technology."
-        },
-        {
-          "instrument": "IWM",
-          "channel": "Staffing costs",
-          "interpretation": "Smaller employers with little room to raise prices benefit if they can increase sales per hour worked. Productivity gains can vary widely across firms."
-        },
-        {
-          "instrument": "DIA",
-          "channel": "Capacity use",
-          "interpretation": "For large producers, higher output from the same hours can reduce the immediate need for additional shifts. The data cover a broader group than the Dow."
-        },
-        {
-          "instrument": "TLT",
-          "channel": "Growth and inflation",
-          "interpretation": "Productivity growth can ease labor cost pressure while supporting faster economic growth. Those forces can pull long-term yields in different directions."
-        }
-      ],
-      "limitation": "The quarter-to-quarter rates are annualized. The release covers nonfarm businesses across the economy and does not isolate any ETF’s holdings."
-    },
-    {
-      "id": "ollies-fy26-third-quarter",
-      "title": "New locations helped lift Ollie’s sales 10.8%",
-      "facts": "Ollie’s Bargain Outlet reported $680.2 million in net sales for the quarter ended October 31, up 10.8% year over year. Sales at comparable stores rose 1.1%, driven by larger purchases. The chain opened 33 stores and closed one.",
-      "limitation": "The company said a shift in the timing of a promotional flyer reduced comparable growth by about 0.7 percentage points. That estimate leaves uncertainty about the underlying pace.",
-      "sourceIds": [
-        "release-sec-2026-12-08-1639300-0001140361-26-047283"
-      ],
-      "impacts": [
-        {
-          "instrument": "IWM",
-          "channel": "Small retailer expansion",
-          "interpretation": "Growth at existing stores lagged the chain’s total by a wide margin. Costs for opening and stocking new locations matter when assessing how much of the expansion reaches earnings."
-        },
-        {
-          "instrument": "MARKET",
-          "channel": "Discount retail demand",
-          "interpretation": "Larger purchases helped comparable sales. To gauge how broadly households are shifting to discounters, look for growth in customer visits across several chains."
-        }
-      ]
-    },
-    {
-      "id": "autozone-fy27-first-quarter",
-      "title": "Inventory accounting explained nearly all of AutoZone’s margin gain",
-      "facts": "AutoZone reported $5 billion in net sales for the 12 weeks ended November 21, up 7.2% year over year. Domestic comparable sales rose 3.5%. Gross margin rose 1.70 percentage points to 52.7%. The company attributed 1.67 points of that gain to the noncash effect of inventory accounting.",
-      "limitation": "The adjustment reflects last-in, first-out inventory accounting. The figures alone cannot show how much pricing power AutoZone gained or how much cash its stores generated.",
-      "sourceIds": [
-        "release-sec-2026-12-08-866787-0001171843-26-007951"
-      ],
-      "impacts": [
-        {
-          "instrument": "SPY",
-          "channel": "Retail profitability",
-          "interpretation": "The increase in gross margin gives little evidence that stores earned more on each sale after stripping out inventory accounting."
-        },
-        {
-          "instrument": "DIA",
-          "channel": "Inventory costs",
-          "interpretation": "For companies carrying large stocks of parts, the order in which purchase costs enter earnings can change reported margins. Compare those margins with cash flow before drawing conclusions."
-        }
-      ]
     }
   ],
   "earnings": [

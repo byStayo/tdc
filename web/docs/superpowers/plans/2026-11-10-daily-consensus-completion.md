@@ -1,5 +1,9 @@
 # The Daily Consensus completion plan
 
+### December 15 at 8:30 a.m. New York
+
+- [x] Confirm PPI and Oracle against both original documents after the issue cutoff. Verify all eight working developments and preserve the pre-open archive.
+
 ### December 15 at 8:27 a.m. New York
 
 - [x] Exercise the analyst revision study through settlement and recovery. Use the same study roster in both paths and confirm that repeating recovery does not duplicate admissions.

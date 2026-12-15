@@ -1,3 +1,8 @@
+## December 15 at 8:30 a.m. New York · Review after the morning issue
+
+- The next working packet has the [November PPI release](https://www.bls.gov/news.release/archives/ppi_12152026.htm), published at 8:30 and retrieved at 8:30:12, and [Oracle's quarterly release](https://www.sec.gov/Archives/edgar/data/1341439/000119312526495937/orcl-ex99_1.htm), retrieved 19.544 seconds after today's issue cutoff. The gasoline contribution overlaps CPI. The cloud sales and data center cash flow comparison supports no direct IWM or TLT inference.
+- All four December 8 entries rolled out of the next seven-day packet. Eight development receipts verified, with 18 sources including the retained policy, venue, release schedule, guidance and issuer documents. All 18 source, amendment and integration tests passed. Edition 68, its pre-open evidence and every archive remain unchanged. Do not attach the revised packet to an earlier collection.
+
 ## December 15 at 8:27 a.m. New York · Resume the analyst study on settlement
 
 - The settlement writer included analyst target revisions but the evaluator’s recovery loop omitted them. Both operations now walk the same 13 secondary studies, two diagnostics and 30 daily trials. Recovery only advances a pending file under the evaluation lock.
