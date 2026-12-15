@@ -1,3 +1,6 @@
+import {germanYieldBalance,regionalBalance} from "./international-balance.ts";
+import {FOREIGN_DURATION_ID} from "./foreign-duration-point.ts";
+import {INTERNATIONAL_ID,INTERNATIONAL_TREND} from "./international-identity.ts";
 import {previousReading} from "./previous-morning.ts";
 import {weeklyTargetReading} from "./weekly-targets.ts";
 import {translationInputs,validateTranslation} from "./tlt-fx-translation.ts";
@@ -52,7 +55,9 @@ import { INSTRUMENTS, type Family, type Instrument, type Signal, type Snapshot }
 // v17 separates the ECB currency multiplier from a fund price change.
 // v18 checks two witnessed archives for a weekly equity analyst comparison only in gaps.
 // v19 permits three already published hours from the prior session only in a gap.
-export const PANEL_VERSION = "daily-evidence-balance-v19";
+// v20 compares German long yields or four overseas regions only when the
+// primary international observation is absent. No earlier reading changes.
+export const PANEL_VERSION = "daily-evidence-balance-v20";
 export type PanelScore = -1 | 0 | 1 | null;
 export type PanelRow = {
   id: Family;
@@ -404,9 +409,25 @@ export function directionalPanel(snapshot: Snapshot, instrument: Instrument, ent
         if (instrument==="QQQ" && spread && finite(relative)) return measured("twse-relative",relative,
           "Taiwan semiconductors moved " + format(relative) + " percentage points relative to the broad index.",spread);
         const s=read("twse-taiex-return"), n=s && metric(s,"Observed-session change");
-        return !bond && s && finite(n) ? measured("taiex-total-return",n,
-          "Taiwan’s total-return index changed by " + format(n) + "% in its latest session.",s) :
-          pending("No eligible international comparison for this scope.");
+        if (!bond && s && finite(n)) return measured("taiex-total-return",n,
+          "Taiwan’s total-return index changed by " + format(n) + "% in its latest session.",s);
+        // A present but unverified primary cannot open an alternate route.
+        const primary = snapshot.signals.some(r => r.status === "available" && effectiveStatus(r,at) !== "stale" &&
+          (bond ? r.id==="japan-20-30-year-yields" : r.id==="twse-taiex-return" ||
+            (instrument==="QQQ" && r.id==="taiwan-semiconductor-relative")));
+        if (bond && !primary) {
+          const german=read(FOREIGN_DURATION_ID);
+          const score=german && germanYieldBalance(snapshot,entryAt);
+          if (german && finite(score)) return measured("german-long-yields",score,german.summary +
+            " Lower long yields count positively in this comparison. " + german.limitation,german);
+        } else if (!bond && !primary) {
+          const basket=read(INTERNATIONAL_ID) ?? read(INTERNATIONAL_TREND);
+          const counts=basket && regionalBalance(snapshot,basket,entryAt);
+          if (basket && counts) return measured(counts.trend?"regional-indicators":"regional-returns",counts.net,
+            basket.summary+" The balance counts Europe, the Pacific, emerging markets and Canada once each. " +
+            "VXUS is shown separately because these regions overlap its holdings.",basket);
+        }
+        return pending("No eligible international comparison for this scope.");
       }
       case "fx": {
         const effect=snapshot.tltCurrencyEffect;

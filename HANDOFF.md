@@ -1,3 +1,9 @@
+## December 15 at 4:39 p.m. New York · International observations in a source outage
+
+The December 14–15 [Deutsche Bundesbank series](web/docs/CONSENSUS_OPERATIONS.md#keeping-the-international-comparison-available) passed its dated capture and independent CSV comparison at both maturities. The previous close preceded the receipt and the next opening is still ahead. A private rehearsal with Japan missing reproduced the German comparison at both cutoffs. Equity fallback tests distinguish the four regional returns from indicator counts and exclude the overlapping basket.
+
+The original 5,400 readings in 60 editions reproduced exactly. The eight older editions kept the original unsupported result. All 45 study definitions passed. Source, delivery, comparison and scope tests passed. No registration, price authority or issue was changed. At 4:30 p.m., the five after-close Kibot requests still lacked their December 15 daily bar. A separate two-day check returned only the December 14 SPY row.
+
 ## December 15 at 4:28 p.m. New York · Per-fund social language
 
 The [private depth check](web/docs/BLUESKY_SAMPLE.md) now compares the strict X text rules against Stocktwits self-tags, alongside the existing broad language and subject checks. It shows separate bullish and bearish agreement only if each side reaches the independent author floor. One complete after-close pass used 86 requests. The original saved morning readings remained byte-identical. This pass did not establish a usable two-sided classification on any fund.

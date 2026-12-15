@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from "node:util";
-import { INTERNATIONAL_FUNDS, INTERNATIONAL_TREND, regionName as labels } from "./international-identity.ts";
+import { INTERNATIONAL_FUNDS, INTERNATIONAL_ID, INTERNATIONAL_TREND, regionName as labels } from "./international-identity.ts";
 import { technicalExpiry } from "./etfiq-technical-panel.ts";
 import { exchangeSession } from "./exchange-calendar.ts";
 import { missingSignals } from "./registry.ts";
@@ -9,8 +9,7 @@ import { INSTRUMENTS, type Signal, type Snapshot } from "./types.ts";
 
 // These are U.S. dollar returns during a common U.S. window. Do not treat
 // them as local exchange closes, or add them to the forecast universe.
-export const INTERNATIONAL_ID = "international-equity-funds";
-export { INTERNATIONAL_FUNDS, type InternationalFund } from "./international-identity.ts";
+export { INTERNATIONAL_FUNDS, INTERNATIONAL_ID, type InternationalFund } from "./international-identity.ts";
 const gap = "global-equities";
 const own = (id: string) => id === INTERNATIONAL_ID || id === INTERNATIONAL_TREND || id === gap;
 const signed = (x: number) => (x > 0 ? "+" : "") + x.toFixed(1) + "%";

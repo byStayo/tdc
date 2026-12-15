@@ -1,5 +1,10 @@
 # The Daily Consensus completion plan
 
+### December 15 at 4:39 p.m. New York · International alternatives
+
+- [x] Capture and cross-check Germany’s two latest long yields, wire them into the TLT comparison for missing Japanese data and check both regional alternatives for equities. Confirm the 60 comparable editions stayed unchanged.
+- [ ] Check actual delivery at the next opening and keep fallback observations separate from the issued votes.
+
 ### December 15 at 4:28 p.m. New York · Two-sided language check
 
 - [x] Use all five completed Stocktwits streams, compare the strict and broader rules and separate the two sides above the privacy minimum. Preserve both morning receipts.
