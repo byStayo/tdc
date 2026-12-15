@@ -1,5 +1,10 @@
 # The Daily Consensus completion plan
 
+### December 15 at 3:24 a.m. New York
+
+- [x] Collect and replay a completed subset independently. Distinguish a failed minute job from missing Kibot sessions and from expired premarket evidence. All 26 focused tests passed.
+- [ ] Rerun the dated collector when the sources deliver. The final CTA summary for December 14 is retained. Its three funds still need their own comparison. QQQ and TLT also need complete regular sessions.
+
 ### December 15 at 3:11 a.m. New York
 
 - [x] Check all ten ETFIQ daily targets against 497K identities. Connect the independent computed return comparison to the existing publisher. Test exact ex-date treatment, missing and revised prices, older chart overlaps and both daily resets.

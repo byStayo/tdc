@@ -2,6 +2,7 @@ import { lstat, readFile, realpath } from "node:fs/promises";
 import { basename, dirname, resolve } from "node:path";
 import { durableDirectory, durableJSON } from "../publication-storage.ts";
 import { ETF_CASH_SOURCES, type CashDistribution } from "./corporate-adjustment.ts";
+import { readyClosingFunds, type ClosingAvailability } from "./closing-availability.ts";
 import { ctaReferenceUrl, CTA_REFERENCE_SYMBOLS } from "./cta-reference.ts";
 import { asIssuedOutcomeCall, outcomeKey, type SessionPrice } from "./evaluation.ts";
 import { EXCHANGE_CALENDAR, exchangeSession, exchangeSessions, trailingExchangeSessions } from "./exchange-calendar.ts";
@@ -193,10 +194,17 @@ export async function replayRecordedFund(root: string, symbol: ETF, fund: Sessio
   return reviewedFund(fund, symbol, day, previous, edition, now);
 }
 
-export type AfterCloseInput = string | { sources: string; collect?: boolean };
+export type AfterCloseInput = string | { sources: string; collect?: boolean; availability?: ClosingAvailability };
 export async function evaluatePrivateAfterClose(root: string, day: string, input: AfterCloseInput) {
   const startedAt = new Date().toISOString();
   const market = completedRegularSession(day, startedAt);
+  const availability=typeof input==="string"?undefined:input.availability;
+  if(availability&&(typeof input==="string"||!input.collect||availability.purpose!=="private_collection_readiness"||
+    availability.day!==day||availability.closeAt!==market.closeAt||!iso(availability.checkedAt)||
+    availability.checkedAt<=market.closeAt||availability.checkedAt>startedAt||
+    Date.parse(startedAt)-Date.parse(availability.checkedAt)>120_000))
+    throw Error("Check deliveries again before partial collection");
+  const ready=availability?readyClosingFunds(availability):null;
   const previous = trailingExchangeSessions(EXCHANGE_CALENDAR.from, day).at(-2);
   if (!previous) throw new Error("Missing reviewed previous exchange session");
   const { snapshots, current } = await verifyPublicationTree(root);
@@ -243,6 +251,11 @@ export async function evaluatePrivateAfterClose(root: string, day: string, input
   const qualified: ReturnType<typeof reviewedFund>[] = [];
   const pending: { instrument: ETF; reason: string }[] = [];
   for (const symbol of ETF_SYMBOLS) {
+    if(ready&&!ready.has(symbol)){
+      pending.push({instrument:symbol,reason:needsPrivateHours(symbol,day)
+        ?"Waiting for regular session hourly data":"Waiting for the final CTA participant file"});
+      continue;
+    }
     try {
       const declared = proof.sources[symbol];
       if (!fromFiles && !declared) throw new Error("Missing source evidence");

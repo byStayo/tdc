@@ -19,24 +19,27 @@ import type { Outcome } from "../lib/consensus/types.ts";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const args = process.argv.slice(2);
-const usage = "Usage: evaluate-kibot-private.ts [--after-close YYYY-MM-DD [--sources /private/sources [--collect] | --collect | --readiness | --collect-when-ready | --proof /private/content-addressed-proof.json]]";
+const usage = "Usage: evaluate-kibot-private.ts [--after-close YYYY-MM-DD [--sources /private/sources [--collect] | --collect | --readiness | --collect-when-ready | --collect-available | --proof /private/content-addressed-proof.json]]";
 const [mode, day, flag, pathOrCollect, tail] = args;
-const probe = args.length === 3 && (flag === "--readiness" || flag === "--collect-when-ready");
+const partial = flag === "--collect-available";
+const probe = args.length === 3 && (partial || flag === "--readiness" || flag === "--collect-when-ready");
 const withProof = flag === "--proof" && args.length === 4;
 const withSources = flag === "--sources" && ((args.length === 4) || (args.length === 5 && tail === "--collect"));
 if (args.length && (mode !== "--after-close" || !day ||
     !(args.length === 2 || (args.length === 3 && flag === "--collect") || probe || withProof || withSources)))
   throw new Error(usage);
 if (probe) {
-  const { closingAvailability } = await import("../lib/consensus/closing-availability.ts");
+  const { closingAvailability, closingDelay, readyClosingFunds } = await import("../lib/consensus/closing-availability.ts");
   const status = await closingAvailability(day);
-  if (flag === "--readiness" || !status.readyToCollect) {
-    console.log(JSON.stringify(status));
+  const ready=[...readyClosingFunds(status)], minuteFeed=await closingDelay(status);
+  if (flag === "--readiness" || (partial ? !ready.length : !status.readyToCollect)) {
+    console.log(JSON.stringify({...status,readyFunds:ready,...(minuteFeed&&{minuteFeed})}));
     if (!status.readyToCollect) process.exitCode = 2;
-  } else await evaluate();
+  } else await evaluate(partial?status:undefined,minuteFeed);
 } else await evaluate();
 
-async function evaluate() {
+async function evaluate(availability?:import("../lib/consensus/closing-availability.ts").ClosingAvailability,
+                        minuteFeed?:Awaited<ReturnType<typeof import("../lib/consensus/closing-availability.ts").closingDelay>>) {
   const release = await acquirePublicationLock(root, "private-kibot-evaluation");
   let failure: { error: unknown } | undefined;
   try {
@@ -44,14 +47,15 @@ async function evaluate() {
       const { evaluatePrivateAfterClose } = await import("../lib/consensus/kibot-after-close.ts");
       const input = withProof ? resolve(pathOrCollect) : {
         sources: withSources ? resolve(pathOrCollect) : resolve(root, ".consensus/private-kibot/sources"),
-        collect: flag === "--collect" || flag === "--collect-when-ready" || tail === "--collect",
+        collect: flag === "--collect" || flag === "--collect-when-ready" || partial || tail === "--collect",
+        availability,
       };
       const summary = await evaluatePrivateAfterClose(root, day, input);
       if (!withSources && !withProof) {
         const { saveClosingCheck } = await import("../lib/consensus/closing-checks.ts");
         await saveClosingCheck(root, day, summary.edition);
       }
-      console.log(JSON.stringify(summary));
+      console.log(JSON.stringify({...summary,...(minuteFeed&&{minuteFeed})}));
       if (summary.pending.length) process.exitCode = 2;
     } else await evaluateBulk();
   } catch (error) {

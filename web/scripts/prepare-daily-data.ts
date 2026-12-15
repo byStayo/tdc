@@ -38,6 +38,7 @@ import { collectEtfEvidence } from "../lib/consensus/etf-evidence-source.ts";
 import { prepareIssuerAnalysis } from "../lib/consensus/holding-target-source.ts";
 import { collectInternationalFunds } from "../lib/consensus/international-equity-source.ts";
 import { checkTradingCommodity } from "../lib/consensus/trading-commodity.ts";
+import { sessionDeliveryGap } from "../lib/consensus/market-history-health.ts";
 import { collectSessionMonitor } from "../lib/consensus/session-monitor.ts";
 import { prepareKibotPrimary } from "../lib/consensus/kibot-eod-primary.ts";
 import { prepareFirstRateRanges } from "../lib/consensus/firstrate-ranges.ts";
@@ -186,6 +187,9 @@ try {
   const tltCoreRange = mode.freePriceAccount ?
     await prepareTltCoreRange(PROJECT_ROOT).catch(()=>({status:"unverified"})) : {status:"skipped_public_only"};
   // Batch official closing executions once per completed week. Never feed the comparison to settlement or scoring.
+  const deliveryGap = await sessionDeliveryGap(sessionMonitor).catch(()=>({minuteFeed:{state:"unconfirmed"}}));
+  if (deliveryGap) console.error("Missing session observations. Market History minute feed "+deliveryGap.minuteFeed.state+
+    ". Check deliveryGap in the private preparation.");
   const lastComplete = sessionMonitor?.funds[0]?.regular?.session;
   const barRevisions = lastComplete && sessionMonitor.funds.every(f => f.regular?.session === lastComplete)
     ? await dailyRevisions(PROJECT_ROOT, lastComplete).catch(() => ({ status: "revision_check_unavailable" }))
@@ -301,6 +305,7 @@ try {
     cashComparisons: consensus.cashComparisons ?? [],
     regularComparisons: consensus.regularComparisons ?? [],
     sessionMonitor,
+    deliveryGap,
     barRevisions,
     managerFunds,
     fundOptions,

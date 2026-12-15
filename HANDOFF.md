@@ -1,3 +1,11 @@
+## December 15 at 3:24 a.m. New York · Isolate independent price deliveries
+
+`consensus:evaluate-kibot-private -- --after-close 2026-12-14 --collect-available` can settle a verified subset as soon as its own inputs arrive. Retained results still replay against their original evidence. The existing all-five option is unchanged. On a gap the private checks also report the provider’s minute job separately from website health. See [operations](web/docs/CONSENSUS_OPERATIONS.md).
+
+- At 03:15 New York the final CTA file verified for SPY, IWM and DIA. Their Kibot records had not arrived. The public SPY samples across all three adjustment choices still stopped at December 11. No outcome advanced.
+- The [provider status](https://getmarkethistory.com/status.json) reported that the US stock minute run at 04:00 UTC failed. The regular QQQ and TLT files still ended December 11. A dataset refresh estimate is not a delivery confirmation.
+- 26 focused tests and scoped type checking passed. No change to the public price contract, voting rules or reservations.
+
 ## December 15 at 3:11 a.m. New York · Verify the full adjusted closing path
 
 The [ETFIQ check](web/docs/CONSENSUS_OPERATIONS.md#checking-one-month-of-adjusted-closes) replays the official cash history and the raw and split-checked Market History charts. It compares month-end movement and two daily resets using the same dates with and without issuer cash. The [method](web/docs/ETF_RETURN_REVIEW.md) was committed at `40605a3` before comparing price returns. ETFIQ’s ten identities, unlevered funds and benchmark windows passed the source checks for November 13–December 14. The first receipt is private. It contains no issuer or vendor prices.

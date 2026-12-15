@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { closingAvailability } from "../lib/consensus/closing-availability.ts";
+import {RANGE_FUNDS} from "../lib/consensus/regular-session-range.ts";
+import {deliveryHealthURL,inspectMinuteDelivery,minuteDeliveryStatus,sessionDeliveryGap} from "../lib/consensus/market-history-health.ts";
+import { closingAvailability, closingDelay, readyClosingFunds } from "../lib/consensus/closing-availability.ts";
 import { ctaReferenceUrl } from "../lib/consensus/cta-reference.ts";
 
 const day = "2026-12-14";
@@ -99,4 +101,82 @@ test("reject mismatched identities, wrong clocks, duplicate grids and a metered 
     assert.equal(status.readyToCollect,false);
     assert.equal(status.nasdaq[0].status,"check_failed");
   }
+});
+function health(){
+  return {checked_at:"2026-12-15T04:44:00Z",api:"ok",
+    datasets:[{id:"stocks/us",state:"failed",next_refresh:"2026-12-15T12:00:00Z"}],
+    feeds:[
+      {source:"stocks/us",timeframe:"1d",state:"ok",last_run:"2026-12-15T04:30Z",last_ok:"2026-12-15T04:30Z"},
+      {source:"stocks/us",timeframe:"1m",state:"failed",last_run:"2026-12-15T04:00Z",last_ok:"2026-12-14T04:53Z"}]};
+}
+test("group CTA independently from both Nasdaq tickers, without buying any bars",async()=>{
+  const availability=(posted:boolean,ok:string[])=>closingAvailability(day,stub({
+    summary:()=>posted?new Response(null,{headers}):new Response(null,{status:404}),
+    bars:f=>Response.json(metadata(f,ok.includes(f)?latest:previous)),
+  }).request,at);
+  for(const posted of [true,false])for(const ticker of [[],["TLT"],["QQQ"],["QQQ","TLT"]]){
+    const status=await availability(posted,ticker);
+    assert.deepEqual([...readyClosingFunds(status)],[...(posted?["SPY","IWM","DIA"]:[]),...ticker]);
+    assert.equal(status.readyToCollect,posted&&ticker.length===2);
+  }
+  let hits=0;
+  const count=async()=>{hits++;throw Error("unexpected call")};
+  assert.equal(await closingDelay(await availability(false,["QQQ","TLT"]),count),null);
+  assert.equal(await closingDelay(await closingAvailability(day,count,day+"T21:00:00.000Z"),count),null);
+  assert.equal(hits,0);
+});
+test("a healthy site and later daily job cannot mask a failed minute delivery",async()=>{
+  const result=minuteDeliveryStatus(health(),at);
+  assert.equal(result.state,"failed");
+  assert.equal(result.lastOk,"2026-12-14T04:53:00.000Z");
+  assert.equal(result.nextDatasetRefresh,"2026-12-15T12:00:00.000Z");
+  for(const code of [200,503]){
+    const arrival=await inspectMinuteDelivery(async(url,init)=>{
+      assert.equal(url,deliveryHealthURL);
+      assert.equal(init?.credentials,"omit");
+      assert.equal(init?.redirect,"error");
+      assert.equal(new Headers(init?.headers).has("authorization"),false);
+      return Response.json(health(),{status:code});
+    },()=>at);
+    assert.deepEqual(arrival,result);
+  }
+  const s=health();
+  s.datasets[0].next_refresh="2026-12-15T04:00:00Z";
+  assert.equal(minuteDeliveryStatus(s,at).nextDatasetRefresh,null);
+});
+test("provider status is advisory and must be current, unique and unmetered",async()=>{
+  const delayed=await closingAvailability(day,stub({bars:f=>Response.json(metadata(f,previous))}).request,at);
+  assert.equal((await closingDelay(delayed,async()=>{throw Error("offline")}))?.state,"unconfirmed");
+  assert.deepEqual([...readyClosingFunds(delayed)],["SPY","IWM","DIA"]);
+  for(const edit of [
+    (s:ReturnType<typeof health>)=>s.feeds.pop(),
+    (s:ReturnType<typeof health>)=>s.feeds.push(s.feeds[1]),
+    (s:ReturnType<typeof health>)=>s.datasets[0].id="options/us",
+    (s:ReturnType<typeof health>)=>s.checked_at="2026-12-15T04:12:00Z",
+    (s:ReturnType<typeof health>)=>s.feeds[1].last_ok="2026-12-15T04:33Z",
+    (s:ReturnType<typeof health>)=>s.feeds[1].last_run="2026-12-15T05:33Z",
+    (s:ReturnType<typeof health>)=>s.feeds[1].state="unknown_future_state",
+  ]){
+    const s=health();edit(s);assert.throws(()=>minuteDeliveryStatus(s,at));
+  }
+  for(const r of [Response.json(health(),{headers:{"x-bars-charged":"100"}}),new Response("other"),
+    Response.json({...health(),text:"a".repeat(250000)})])
+    assert.equal((await inspectMinuteDelivery(async()=>r,()=>at)).state,"unconfirmed");
+});
+test("only a real gap in an expected strip triggers a provider check, without copying observations",async()=>{
+  const funds=RANGE_FUNDS.map(fund=>({fund,regular:{session:day,direction:1 as const},
+    premarket:{session:day,changePct:7.613,expiresAt:"2026-12-15T14:30:00.000Z"}}));
+  let hits=0;
+  const read=async()=>{hits++;return Response.json(health());};
+  const checkedAt="2026-12-15T12:45:00.000Z";
+  assert.equal(await sessionDeliveryGap({checkedAt,funds},read,()=>at),null);
+  const gap=funds.map(r=>r.fund==="QQQ"?{...r,premarket:null}:r);
+  assert.equal(await sessionDeliveryGap({checkedAt:"2026-12-15T14:30:00.000Z",funds:gap},read,()=>at),null);
+  assert.equal(hits,0);
+  const result=await sessionDeliveryGap({checkedAt,funds:gap},read,()=>at);
+  assert.equal(hits,1);
+  assert.equal(result?.minuteFeed.state,"failed");
+  assert.deepEqual(result?.regular,[]);
+  assert.deepEqual(result?.premarket,["QQQ"]);
+  assert.doesNotMatch(JSON.stringify(result),/changePct|7\.613|direction/);
 });

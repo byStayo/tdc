@@ -67,3 +67,24 @@ export async function closingAvailability(day: string, request: Fetcher = fetch,
     nasdaq: funds, readyToCollect: summary.status === "posted" && funds.every(f => f.status === "through_close"),
   };
 }
+
+export type ClosingAvailability=Awaited<ReturnType<typeof closingAvailability>>;
+
+/** Today's two sources arrive independently. A delayed ticker must never
+ * authorize reading another price feed in its place. */
+export function readyClosingFunds(status:ClosingAvailability){
+  const funds=new Set<(typeof CTA_REFERENCE_SYMBOLS)[number]|(typeof nasdaq)[number]>();
+  if(status.cta.status==="posted")for(const f of CTA_REFERENCE_SYMBOLS)funds.add(f);
+  for(const f of nasdaq){
+    const matches=status.nasdaq.filter(row=>row.fund===f);
+    if(matches.length===1&&matches[0].status==="through_close"&&matches[0].last&&matches[0].last>=status.closeAt)
+      funds.add(f);
+  }
+  return funds;
+}
+
+export async function closingDelay(status:ClosingAvailability,request:Fetcher=fetch){
+  if(!status.nasdaq.some(f=>f.status==="earlier_session" || f.status==="check_failed"))return null;
+  const {inspectMinuteDelivery}=await import("./market-history-health.ts");
+  return inspectMinuteDelivery(request);
+}

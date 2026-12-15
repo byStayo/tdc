@@ -554,3 +554,33 @@ test("hourly proofs never refill a malformed receipt or enroll from a directory 
   }
   assert.equal(provider.trace.length, 0);
 });
+
+test("a late source cannot suppress a verified fund, start unrelated requests or replace a first result",async t=>{
+  t.mock.timers.enable({apis:["Date"],now:Date.parse(verified)});
+  const {root,sources}=await hourlyFixture(t);
+  const {closingAvailability}=await import("../lib/consensus/closing-availability.ts");
+  const availability=await closingAvailability(hoursDay,async(url)=>{
+    if(url.endsWith("/QQQ")){
+      const catalog=await (await hoursFeed().read(url)).json();
+      catalog.bars.timeframes[0].updated=verified;
+      return Response.json(catalog);
+    }
+    return new Response(null,{status:404});
+  },verified);
+  const fresh=hoursFeed();
+  await retainedSessionWitnesses(root,sources,hoursDay,true,fresh.read)("QQQ");
+  let reads=0;
+  t.mock.method(globalThis,"fetch",async()=>{reads++;throw Error("unexpected HTTP")});
+  const first=await evaluatePrivateAfterClose(root,hoursDay,{sources,collect:true,availability});
+  assert.deepEqual([first.qualified,first.added,first.pending.length],[1,1,4]);
+  assert.ok(first.pending.every(r=>r.reason.startsWith("Waiting for")&&r.instrument!=="QQQ"));
+  const file=join(root,".consensus/private-kibot/after-close",hoursDay,"QQQ.json");
+  const original=await readFile(file);
+  assert.equal((await evaluatePrivateAfterClose(root,hoursDay,{sources,collect:true,availability})).added,0);
+  assert.equal((await evaluatePrivateAfterClose(root,hoursDay,{sources})).qualified,1);
+  assert.deepEqual(await readFile(file),original);
+  for(const input of [{...availability,day:hoursPrior},{...availability,checkedAt:"2026-12-15T04:21:59.999Z"}]){
+    await assert.rejects(evaluatePrivateAfterClose(root,hoursDay,{sources,collect:true,availability:input}),/deliveries again/);
+  }
+  assert.equal(reads,0);
+});
