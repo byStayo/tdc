@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { chromium, type Page } from "playwright-core";
 import { INSTRUMENTS, type Instrument } from "../lib/consensus/types.ts";
+import { instrumentReport } from "../lib/instrument-reports.ts";
 import { hostedSources, fundChannels, hostedQuery, sentimentSandbox, type Channel } from "../lib/hosted-sentiment.ts";
 
 const args = process.argv.slice(2);
@@ -46,10 +47,11 @@ async function exercise(page: Page) {
   let count = 0;
 
   async function chooseFund(id: Instrument) {
-    const label = id === "MARKET" ? "Market" : id;
+    const label = id === "MARKET" ? "Market" : id + " " + instrumentReport(id)!.name;
     const fund = nav.getByRole("link", { name: label, exact: true });
+    assert.equal(await fund.count(), 1, "Missing fund link for " + label);
     await fund.press("Enter");
-    await page.waitForFunction(s => document.querySelector('nav[aria-label="Community coverage"] a[aria-current]')?.textContent === s, label);
+    await page.waitForFunction(s => document.querySelector('nav[aria-label="Community coverage"] a[aria-current="page"]')?.getAttribute("data-market") === s, id);
     assert.equal(await frame.count(), 0);
     assert.equal(await page.getByRole("link", { name: "Follow signal testing" }).getAttribute("href"),
       "/roadmap?scope=" + id + "&horizon=daily");
@@ -79,6 +81,7 @@ async function exercise(page: Page) {
     assert.equal(await frame.evaluate(el => (el as HTMLIFrameElement).contentDocument === null), true);
     assert.equal(child.url(), endpoint + "/widgets/sentiment?" + hostedQuery({ fund, channel, theme }));
     // Only verify the outer layout and network deliveries. Leave source content inside the widget.
+    const close = region.getByRole("button", { name: "Close view" });
     for (const width of [320, 390, 881, 1280]) {
       await page.setViewportSize({ width, height: 905 });
       await frame.scrollIntoViewIfNeeded();
@@ -87,11 +90,32 @@ async function exercise(page: Page) {
         return height > 200 && document.body.scrollWidth <= innerWidth && Math.abs(innerHeight - height) < 2;
       }, null, { timeout: 20000, polling: 150 });
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      const box = await close.boundingBox(), embed = await frame.boundingBox();
+      assert(box && embed && box.height >= 44 && box.x >= 0 && box.x + box.width <= width);
+      assert(box.y + box.height <= embed.y, "The exit control must stay above the changing content");
     }
     assert.deepEqual(types.slice(count * 2), ["script", "fetch"]);
     assert.deepEqual(deliveries.slice(count * 2), [200, 200]);
     assert.equal(referrers, 0);
-    await region.getByRole("button", { name: "Close view" }).click();
+    // A compositor can still target the former iframe rectangle after a
+    // resize even once elementFromPoint sees the new layout. Wait for a real
+    // hover on the exit control before dispatching exactly one native click.
+    await close.evaluate(button => button.scrollIntoView({ block: "center", behavior: "instant" }));
+    const end = Date.now() + 20000;
+    while (true) {
+      await close.hover();
+      const ready = await close.evaluate(async button => {
+        const before = button.getBoundingClientRect();
+        await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+        const box = button.getBoundingClientRect();
+        const target = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+        return before.x === box.x && before.y === box.y && button.matches(":hover") && button.contains(target);
+      });
+      if (ready) break;
+      assert(Date.now() < end, "The pointer did not reach the exit control after resizing");
+      await page.mouse.move(2, 2);
+    }
+    await close.click();
     await frame.waitFor({ state: "detached" });
     assert(await btn.evaluate(el => el === document.activeElement));
     count++;
