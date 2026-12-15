@@ -102,6 +102,8 @@
     "consensus:kibot-choice": "node --experimental-strip-types scripts/connect-kibot-eod.ts --status",
     "consensus:connect-kibot": "node --experimental-strip-types scripts/connect-kibot-eod.ts --connect",
     "consensus:kibot-eod": "node --experimental-strip-types scripts/prepare-kibot-eod.ts",
+    "consensus:verify-closing-inputs": "python3 -B scripts/verify-closing-inputs.py",
+    "consensus:closing-inputs": "node --experimental-strip-types scripts/closing-inputs.ts",
     "consensus:evaluate-kibot-private": "node --experimental-strip-types scripts/evaluate-kibot-private.ts",
     "consensus:stage-kibot-research": "node --experimental-strip-types scripts/stage-kibot-research.ts",
     "consensus:recover": "node --experimental-strip-types scripts/recover-consensus-evaluation.ts",

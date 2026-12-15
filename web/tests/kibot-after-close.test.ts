@@ -584,3 +584,117 @@ test("a late source cannot suppress a verified fund, start unrelated requests or
   }
   assert.equal(reads,0);
 });
+
+async function nativeStudyFixture(t:import("node:test").TestContext) {
+  t.mock.timers.enable({apis:["Date"],now:Date.parse(verified)});
+  const {root,dir,sources}=await hourlyFixture(t);
+  const capturedAt = hoursDay+"T22:05:00.000Z";
+  const column = (name:string, value:number[])=>({name,fullName:"performance.distributions.table."+name,value});
+  const source = JSON.parse(await readFile(join(dir,"QQQ-kibot.json"),"utf8"));
+  const {kibotHistorySource} = await import("../lib/consensus/kibot.ts");
+  for (const fund of ["SPY","IWM","DIA","QQQ","TLT"] as const) {
+    await durableJSON(join(dir,fund+"-kibot-split.json"),{
+      capturedAt,source:kibotHistorySource(fund,hoursDay,hoursDay,"splits"),csv:source.csv,sha256:source.sha256});
+    if(fund==="QQQ") continue;
+    await durableJSON(join(dir,fund+"-kibot.json"),{...source,symbol:fund});
+    const bytes = Buffer.from(JSON.stringify(fund==="SPY" || fund==="DIA" ? [{
+      exDate:fund==="SPY"?"09/18/2026":"10/16/2026",dividend:fund==="SPY"?"1.888834":"0.114040",
+      shortTeamCapital:"-",longTeamCapital:"-"}] : {
+      exDate:column("exDate",[fund==="TLT"?20261102:20260915]),
+      totalDistribution:column("totalDistribution",[fund==="TLT"?.343177:.750436])}));
+    await writeFile(join(dir,"issuer-"+fund+".bin"),bytes,{mode:0o600});
+    await durableJSON(join(dir,"issuer-"+fund+".json"),{url:ETF_CASH_SOURCES[fund],sha256:hash(bytes),capturedAt});
+  }
+  const header = "Msg Cat/Type,TransTime,SeqNum,Symbol,instrumentType,partiId,prevClosePriceDate,lastClosePrice,highPrice,lowPrice,openPrice,totalVolume,shortSaleRestrictionInd,primaryListingMarketPartiId,financialStausInd,numberOfParticipants";
+  const lines=["Mon Dec 14 22:03:29 EST 2026 prod",header];
+  for (const f of ["SPY","DIA","IWM"]) lines.push(
+    `FractionalConsolidatedEODSummary,_16:15:00.00,_21,${f},Equity,AMEX,_,100,102,99,,5000, ,ARCA,0,16,`,
+    `FractionalConsolidatedEODSummary,_20:00:20.12,_23,${f},Equity,AMEX,_,101,102,99,,5000, ,ARCA,0,16,`,
+    `FractionalParticipantEODSummary,_20:00:20.12,_24,${f},Equity,ARCA,_,101,102,99,100,3000,,,,,+`);
+  const raw=Buffer.from(lines.join("\r\n")+"\r\n");
+  await durableJSON(join(dir,"cta.json"),{source:ctaReferenceUrl(hoursDay),capturedAt:verified,sha256:hash(raw)});
+  await writeFile(join(dir,"cta-"+hash(raw)+".csv.gz"),gzipSync(raw),{mode:0o600});
+  return {root,dir,sources};
+}
+
+test("owner-started closing evaluation catches up one provider at a time without repeating raw prices or prior outcomes",async t=>{
+  const {root,dir,sources}=await nativeStudyFixture(t);
+  const {closingInputs,stagedClosingFolder}=await import("../lib/consensus/closing-inputs.ts");
+  const {resumeClosingStudy,resumeRequestedChecks}=await import("../lib/consensus/closing-resume.ts");
+  let phase=0;
+  const requests:string[]=[];
+  const check=async (input:string)=>{
+    const url=new URL(input);
+    requests.push(url.host+url.pathname);
+    assert.equal(url.host,"getmarkethistory.com");
+    const symbol=url.pathname.includes("TLT") || url.searchParams.get("ticker")==="TLT" ? "TLT" : "QQQ";
+    const provider=hoursFeed({symbol,delayed:phase===0 || (phase===1 && symbol==="TLT")});
+    const r=await provider.read(input);
+    if(!url.pathname.startsWith("/api/v1/stocks/")) return r;
+    const c=await r.json();
+    c.bars.timeframes[0].updated=verified;
+    return Response.json(c);
+  };
+  t.mock.method(globalThis,"fetch",check);
+  assert.equal((await resumeRequestedChecks(root)).status,"no_requests");
+  await assert.rejects(resumeClosingStudy(root,hoursDay),/requested|ENOENT/);
+  await assert.rejects(closingInputs(root,"2026-12-24",true));
+  assert.equal(requests.length,0);
+  const saved=await closingInputs(root,hoursDay,true);
+  assert.equal(saved.body.funds.length,5);
+  assert.deepEqual(saved,await closingInputs(root,hoursDay,false));
+  assert.equal(requests.length,0);
+  const first=await evaluatePrivateAfterClose(root,hoursDay,{sources});
+  assert.equal(first.added,3,JSON.stringify(first.pending));
+  await saveClosingCheck(root,hoursDay,first.edition);
+  const spy=join(root,".consensus/private-kibot/after-close",hoursDay,"SPY.json");
+  const earlier=await readFile(spy);
+  const waiting=await resumeRequestedChecks(root);
+  assert.equal(waiting.status,"waiting");
+  assert.deepEqual(requests.map(p=>p.split("/").at(-1)).sort(),["QQQ","TLT"]);
+  phase=1;
+  const partial=await resumeClosingStudy(root,hoursDay);
+  assert.equal(partial.added,1,JSON.stringify(partial));
+  assert.deepEqual(partial.pending,["TLT"]);
+  const mark=requests.length;
+  phase=2;
+  const complete=await resumeRequestedChecks(root);
+  assert.equal(complete.status,"complete",JSON.stringify(complete));
+  assert.equal(complete.results?.[0]?.added,1);
+  assert(!requests.slice(mark).some(p=>p.includes("QQQ")));
+  assert(!requests.some(p=>!p.startsWith("getmarkethistory.com/")));
+  const total=requests.length;
+  assert.deepEqual((await resumeClosingStudy(root,hoursDay)).pending,[]);
+  assert.equal((await resumeRequestedChecks(root)).remaining,0);
+  assert.equal(total,requests.length);
+  assert.deepEqual(await readFile(spy),earlier);
+  const proof=await readFile(join(stagedClosingFolder(root),hoursDay+".json"),"utf8");
+  assert.doesNotMatch(proof,/returnPct|firstTrade|price|\\.csv|cashHistory|apiKey/i);
+  const split=join(dir,"TLT-kibot-split.json");
+  const v=JSON.parse(await readFile(split,"utf8"));
+  await durableJSON(split,{...v,capturedAt:clock(hoursDay).openAt});
+  await assert.rejects(closingInputs(root,hoursDay,true),/TLT/);
+  assert.equal(total,requests.length);
+});
+
+test("staged raw inputs must match split-only controls. Invalid saved data never starts a new guest call",async t=>{
+  const {root,dir}=await nativeStudyFixture(t);
+  const {captureClosingPair,closingInputs}=await import("../lib/consensus/closing-inputs.ts");
+  const {independentRequests}=await import("../lib/consensus/closing-resume.ts");
+  const file=join(dir,"QQQ-kibot-split.json");
+  const v=JSON.parse(await readFile(file,"utf8"));
+  const csv="12/14/2026,100.02,102,99,101,300\n";
+  await durableJSON(file,{...v,csv,sha256:hash(csv)});
+  let network=0;
+  t.mock.method(globalThis,"fetch",async()=>{network++;throw Error("No network expected")});
+  await assert.rejects(captureClosingPair(dir,"QQQ",hoursDay,true,"2099-12-14T23:59:00.000Z"),/completed/);
+  await assert.rejects(captureClosingPair(dir,"QQQ",hoursDay,true),/disagree/);
+  await durableJSON(file,false);
+  await assert.rejects(captureClosingPair(dir,"QQQ",hoursDay,true),/Invalid original/);
+  await assert.rejects(closingInputs(root,hoursDay,true),/QQQ/);
+  const allowed=independentRequests(hoursDay,fetch,AbortSignal.timeout(3000));
+  for(const u of ["https://api.kibot.com/","https://getmarkethistory.com/query/v1/other",ctaReferenceUrl(hoursPrior)])
+    assert.throws(()=>allowed(u),/Unexpected/);
+  assert.throws(()=>allowed(ctaReferenceUrl(hoursDay),{method:"POST"}),/Unexpected/);
+  assert.equal(network,0);
+});

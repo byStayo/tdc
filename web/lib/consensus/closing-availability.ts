@@ -42,7 +42,8 @@ async function listingSummary(day: string, earliest: number, at: number, request
 }
 
 /** Never treat a consolidated, main-feed or official clock as a new label. */
-export async function closingAvailability(day: string, request: Fetcher = fetch, now = new Date().toISOString()) {
+export async function closingAvailability(day: string, request: Fetcher = fetch, now = new Date().toISOString(),
+  verified: readonly string[] = []) {
   const session = exchangeSession(day);
   if (!session || !isFullKibotSession(session.openAt, session.closeAt) ||
       !nasdaq.every(f => needsPrivateHours(f, day)) || new Date(now).toISOString() !== now ||
@@ -50,8 +51,10 @@ export async function closingAvailability(day: string, request: Fetcher = fetch,
   const close = Date.parse(session.closeAt), at = Date.parse(now);
   const earliest = close + CTA_FINAL_DELAY;
   const [summary, ...funds] = await Promise.all([
-    listingSummary(day, earliest, at, request),
+    CTA_REFERENCE_SYMBOLS.every(f => verified.includes(f))
+      ? { status: "already_verified" } : listingSummary(day, earliest, at, request),
     ...nasdaq.map(async fund => {
+      if (verified.includes(fund)) return { fund, status: "already_verified" };
       if (at <= close) return { fund, status: "session_open" };
       try {
         const { text } = await marketHistoryPreview("stocks/us/" + fund, request);

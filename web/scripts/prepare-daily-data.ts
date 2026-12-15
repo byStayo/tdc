@@ -276,6 +276,14 @@ try {
     ? await collect("compare-sec-sales.ts", [mode.weekday ? "--collect" : "--replay", form144.cutoff], 90_000)
         .catch(() => ({status:"needs_original_review"}))
     : {status:"no_notice_receipt"};
+  // Complete any explicitly requested evaluation using late independent
+  // controls. The draft is already sealed. No new guest study can start here.
+  const closingStudies = mode.weekday ? await (async () => {
+    const {resumeRequestedChecks} = await import("../lib/consensus/closing-resume.ts");
+    return resumeRequestedChecks(PROJECT_ROOT);
+  })().catch(() => ({status:"review"})) : undefined;
+  if (closingStudies?.status === "review")
+    console.error("Check the pending private closing originals. The reviewed draft is independent.");
   const studyBoard = mode.weekday ? await (async () => {
     try {
       const {refreshStudyBoard} = await import("../lib/consensus/private-study-board.ts");
@@ -299,6 +307,7 @@ try {
     reviewSources,
     providerRequests: mode.freePriceAccount ? await readSentiSenseUsage(PROJECT_ROOT).catch(() => ({status:"counter_unavailable"})) : undefined,
     studyBoard,
+    closingStudies,
     following,
     consensus,
     issuerRevenue,

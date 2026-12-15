@@ -32,7 +32,7 @@ async function optionalReceipt<T>(file: string) {
 
 // Private endpoint qualification only. Never issue a subscriber approval or
 // treat this consolidated comparison as evidence of a Nasdaq auction.
-async function splitCapture(directory: string, symbol: ETF, day: string, collect: boolean, fetcher: Fetcher) {
+export async function splitCapture(directory: string, symbol: ETF, day: string, collect: boolean, fetcher: Fetcher) {
   const file = resolve(directory, symbol + "-kibot-split.json");
   const source = kibotHistorySource(symbol, day, day, "splits");
   let saved = await optionalReceipt<Split>(file);

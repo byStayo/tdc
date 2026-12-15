@@ -1,3 +1,9 @@
+## December 15 at 6:23 a.m. New York · Resume requested private closing checks
+
+December 14’s witnessed issue has all five native and split-only pairs, all ten endpoints equal across bases, and five post-close issuer histories. A separate decimal calculation rechecked the same ten records and 31 ex-dates including the issuer components. No fund went ex on the 14th. The final CTA files confirm SPY, IWM and DIA. The QQQ and TLT consolidated catalogues were still at the previous session at 6:15 a.m. Both remain pending. Neither the public price contract nor the voting count changed.
+
+The [closing workflow](web/docs/CONSENSUS_OPERATIONS.md) now resumes existing dated requests after the draft is sealed. It skips verified funds, initiates no new guest studies and checks the first originals against the witnessed edition. The first live resume retained all three outcomes and added none. The private request and ledger stay outside Git. The 39 Node checks, three decimal tests and scoped TypeScript check passed.
+
 ## December 15 at 5:57 a.m. New York · Verify the company news gaps
 
 The new [SEC filing check](web/docs/FUND_CURRENT_REPORTS.md) fills a missing equity news comparison with a count of verified portfolio companies filing 8-Ks. The daily job freezes holdings before counting, reconciles the master and JSON indexes on each of ten exchange dates and keeps the originals private. Both computations reproduced 2,076 original issuer and filing pairs. In the preview IWM went from seven companies to six and DIA from five to four. Their samples represented 8.07% and 72.10% of their disclosed portfolios. Neither report count supplies an article tone, training label or vote.

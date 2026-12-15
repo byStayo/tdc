@@ -1,5 +1,10 @@
 # The Daily Consensus completion plan
 
+### December 15 at 6:23 a.m. New York
+
+- [x] Pin Monday’s five as-traded and split-only pairs and independently replay every issuer history. Add bounded weekday recovery for delayed independent confirmations of previously requested dates.
+- [ ] Check the two pending Monday confirmations against their original independent hourly grids once the catalogues reach the close. A native pair alone cannot clear either fund. Public subscriber and listing checks are separate.
+
 ### December 15 at 5:57 a.m. New York
 
 - [x] Connect issuer-level SEC current reports and verify all ten EDGAR index pairs independently. Keep the filing comparison secondary to article tone. The preview filled the IWM and DIA news measurements.

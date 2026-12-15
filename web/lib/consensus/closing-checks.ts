@@ -59,7 +59,7 @@ function project(data: Receipt, pin: Pin, fingerprint: string, asOf: string): Cl
   return clean;
 }
 
-/** Called only by the owner-initiated close command under its publication lock. */
+/** Called under the publication lock for an owner-requested close, including a delayed completion. */
 export async function saveClosingCheck(root: string, day: string, edition: string) {
   check(exchangeSession(day) && /^\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z$/.test(edition));
   const { verifyPublicationTree } = await import("./history.ts");
