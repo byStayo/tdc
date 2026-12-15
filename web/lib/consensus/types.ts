@@ -76,6 +76,8 @@ export interface Signal {
   issuerAdjusted?: import("./issuer-adjusted.ts").AdjustedEvidence;
   /** Same three SEC filing groups, five fund identities and both reported quarters. */
   managerFunds?: import("./manager-identity.ts").ManagerFunds;
+  /** Exercise amounts relative to the assets of two specific reporting funds at quarter end. */
+  fundOptionReports?: import("./fund-option-identity.ts").OptionDisclosures;
   /** Two adjacent futures-only reports, in basis points of each week’s open interest. */
   futuresAccounts?: import("./futures-evidence.ts").FuturesAccounts;
   optionAccountPairs?: import("./cftc-account-pairs.ts").AccountPairs;

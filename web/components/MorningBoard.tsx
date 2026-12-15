@@ -30,6 +30,7 @@ import ResearchSection from "./ResearchSection";
 import VoteMeter from "./VoteMeter";
 import { SentiSenseNotice, includesSentiSense } from "./SentiSenseNotice";
 import ManagerPositions from "./ManagerPositions";
+import ReportedOptions from "./ReportedOptions";
 import EarlyTrading from "./EarlyTrading";
 import FuturesPositions from "./FuturesPositions";
 import layout from "./MorningLayout.module.css";
@@ -379,6 +380,7 @@ function SourceDrawer({
             {signal.id === "morning-tape-MARKET" ?
               <EarlyTrading panel={earlyTradingRows(snapshot.signals, signal.metrics[0].date)} date={signal.metrics[0].date} /> :
              signal.futuresAccounts ? <FuturesPositions panel={signal.futuresAccounts} market={signal.title.split(" · ")[0]} /> :
+             signal.fundOptionReports ? <ReportedOptions reports={signal.fundOptionReports} instrument={instrument}/> :
              signal.managerFunds ? <ManagerPositions panel={signal.managerFunds} instrument={instrument} /> :
              signal.issuerAdjusted ? <AdjustedEarningsTable evidence={signal.issuerAdjusted} /> :
              signal.issuerMargin ? <EarningsMarginTable evidence={signal.issuerMargin} /> :

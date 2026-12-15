@@ -51,6 +51,7 @@ import { validateNewsWindow } from "./news.ts";
 import { verifyGdeltWindow } from "./news-window-proof.ts";
 import { validateOptionPrints,verifyOptionPrints } from "./option-interest-proof.ts";
 import { accountObservations, validateFuturesAccounts } from "./futures-evidence.ts";
+import { ETF_CONTRACTS, validateFundOptions } from "./fund-options.ts";
 import { MANAGER_FUNDS_ID, validateManagerFunds } from "./manager-funds.ts";
 import {JOLTS_ID,validateJolts} from "./jolts-signal.ts";
 import {FED_PROJECTIONS,validateProjections} from "./fed-projections.ts";
@@ -246,6 +247,7 @@ export function validateSnapshot(snapshot: Snapshot, mode: "candidate" | "archiv
   validateIrishHouseholds(snapshot.signals,snapshot.cutoff);
   validateDanishHouseholds(snapshot.signals,snapshot.cutoff);
   validateManagerFunds(snapshot.signals, snapshot.cutoff);
+  validateFundOptions(snapshot.signals, snapshot.cutoff);
   validateFuturesAccounts(snapshot.signals, snapshot.cutoff);
   validateOptionPrints(snapshot.signals,snapshot.cutoff);
   validateJolts(snapshot.signals,snapshot.cutoff);
@@ -716,6 +718,11 @@ export async function verifyCollectedSources(root: string, snapshot: Snapshot) {
     const { verifyManagerOriginals } = await import("./manager-source.ts");
     validateManagerFunds(snapshot.signals, snapshot.issuedAt);
     await verifyManagerOriginals(root, snapshot.signals, snapshot.cutoff);
+  }
+  if (snapshot.signals.some(s=>s.id===ETF_CONTRACTS)) {
+    const { verifyFundOptionOriginals } = await import("./fund-options-source.ts");
+    validateFundOptions(snapshot.signals, snapshot.issuedAt);
+    await verifyFundOptionOriginals(root, snapshot.signals, snapshot.cutoff);
   }
   if(snapshot.signals.some(s=>s.id===JOLTS_ID)){
     const {verifyJoltsOriginals}=await import("./jolts-source.ts");

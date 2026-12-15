@@ -1,3 +1,11 @@
+## December 14 at 11:25 p.m. New York · Direct ETF option contracts
+
+Daily preparation and the publisher now check [four SEC fund filings](web/docs/CONSENSUS_OPERATIONS.md#etf-options-at-two-reporting-funds) with per-ETF inspection. Two quarter ends matched using the original XML and separate EDGAR tables. The Q3 SEC extract also reproduced all 13 relevant June positions. The September holdings became available as a complete set on November 24. All 25 underlying option positions had already expired by their respective filing dates. Exclude 16 Mini-SPX positions. These records supply historical context only.
+
+- Exercise amounts as percentages of each reporting portfolio’s net assets, June to September, were SPY 5.17 to 8.60, QQQ 23.59 to 3.66, IWM 21.79 to 27.91, DIA 28.26 to 13.04 and TLT 3.66 to 4.50. A second computation with rational arithmetic reproduced all ten percentages. The sample includes two specific portfolios and cannot measure overall market positioning.
+- The local component rendered ten rows across six scopes. All 132 layout checks passed. The read-only publisher replay at 11:07 p.m. included `sec-registered-fund-options` among 162 available signals out of 183, with no source errors. The current edition retains its original 218 signals. Run the normal scheduled collection before the next issue and inspect the four source links with `consensus:verify-adjusted-browser` after the pinned release.
+- Private evidence stays under `web/.consensus/private-sec-fund-options/v1`. Save new immutable originals only after the full check succeeds. A bad HTTP 200 must leave collection recoverable. The updated two-day test changes a catalog pinned by the first date and verifies the second date still works. The stream reader, N-PORT and 13F tests passed.
+
 ## December 14 at 10:57 p.m. New York · Sales growth and the TLT replay
 
 The relaunch branch includes the served reader from `b1c3f67` via `4091d08`. The [prelaunch comparison](web/docs/EARNINGS_GROWTH_STUDY.md) was pinned in `1a228c5` before opening any target prices. The two implementations reconstructed 1,094 dates from 22,704 comparable company quarters. The last 219 shared dates ran from October 31, 2025 through October 1, 2026.

@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 // These readers use stdin only. Never pass a fetcher, a credential or a
 // publisher to the retry loop. Each child must exit before another can run.
 const parsers = {
+  fundOptions: { file: new URL("../../scripts/read-fund-options.py", import.meta.url), timeout: 90_000, maxBuffer: 16384 },
   federal: { file: new URL("../../scripts/read-federal-transfers.py", import.meta.url), timeout: 210_000, maxBuffer: 65536 },
   manager: { file: new URL("../../scripts/manager_funds.py", import.meta.url), timeout: 90_000, maxBuffer: 8192 },
   irish: { file: new URL("../../scripts/read_irish_holdings.py", import.meta.url), timeout: 90_000, maxBuffer: 4096 },
@@ -55,6 +56,7 @@ export function startReadOnlyReview() {
 }
 
 type DocumentInput =
+  | { report: "fundOptions"; data: Buffer }
   | { report: "federal"; data: string }
   | { report: "manager"; header: string; cover: Buffer; table: Buffer }
   | { report: "irish"; data: Buffer; end: string };
@@ -78,5 +80,10 @@ export async function readDocument(input: DocumentInput) {
     child.stdin!.on("error", () => { brokenPipe = true; });
     child.stdin!.end(data);
   }));
-  return preview ? preview(args, readFileSync(file), data, parse) : parse();
+  if (!preview) return parse();
+  const program = readFileSync(file);
+  // N-PORT also uses the shared SEC listing, identity and time checks.
+  const fingerprint = input.report === "fundOptions" ?
+    Buffer.concat([program,Buffer.from([0]),readFileSync(new URL("../../scripts/collect-sec-etf-flows.py",import.meta.url))]) : program;
+  return preview(args, fingerprint, data, parse);
 }

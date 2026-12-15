@@ -1,8 +1,10 @@
-/** Check the published earnings panels and any paired Rule 605 comparison against one exact archive. */
+/** Check earnings, Rule 605 and N-PORT option comparisons against one exact archive. */
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { chromium } from "playwright-core";
 import { isAdjusted, validateAdjusted } from "../lib/consensus/issuer-adjusted.ts";
+import { optionETFs, optionPair, renderedOptions, sideLabel } from "../lib/consensus/fund-option-identity.ts";
+import { validateFundOptions } from "../lib/consensus/fund-options.ts";
 import type { Snapshot } from "../lib/consensus/types.ts";
 
 const [mode, id, ...extra] = process.argv.slice(2);
@@ -16,6 +18,8 @@ const bytes = await readFile("public" + path);
 assert(bytes.equals(Buffer.from(await response.arrayBuffer())), "Archive differs from checkout");
 const data: Snapshot = JSON.parse(bytes.toString("utf8"));
 assert.equal(data.id, id);
+validateFundOptions(data.signals,data.cutoff);
+const reports = data.signals.find(s=>s.fundOptionReports)?.fundOptionReports;
 const seen = validateAdjusted(data.signals, data.cutoff);
 assert(seen.size, "Choose an edition that contains adjusted EPS");
 
@@ -23,6 +27,7 @@ const browser = await chromium.launch({ channel: "chrome", headless: true, timeo
 try {
   const page = await browser.newPage({ serviceWorkers: "block", reducedMotion: "reduce" });
   const orderMix = data.signals.find(s => s.id === "sec-market-order-size");
+  let optionRows = 0, optionLayouts = 0;
   let errors = 0, external = 0, layouts = 0, rows = 0, orderRows = 0, orderLayouts = 0;
   page.on("pageerror", () => errors++);
   await page.route("**/*", route => {
@@ -146,8 +151,44 @@ try {
     }
     await page.keyboard.press("Escape");
     await dialog.waitFor({state:"hidden"});
+    if (reports) {
+      await page.getByRole("button", {name:"Inspect Options & volatility inputs",exact:true}).click();
+      await dialog.waitFor();
+      const section = dialog.getByRole("region",{name:"Reported ETF options"});
+      await section.waitFor();
+      const tickers = optionETFs.filter(t => fund==="All markets" || fund===t);
+      const lines = section.locator("tbody tr");
+      assert.equal(await lines.count(),tickers.length);
+      for (const [i,t] of tickers.entries()) {
+        const [now,then] = optionPair(reports,t);
+        assert.equal(await lines.nth(i).locator("th").textContent(),t+sideLabel(t));
+        assert.deepEqual(await lines.nth(i).locator("td").allTextContents(),
+          [then,now].map(r=>(r.basisPoints/100).toFixed(2)+"%"));
+        optionRows++;
+      }
+      const source = section.locator("summary");
+      await source.focus();
+      await page.keyboard.press("Enter");
+      assert.deepEqual(await section.getByRole("link").evaluateAll(links=>links.map(el=>el.getAttribute("href"))),
+        reports.map(renderedOptions));
+      for(const width of [320,390,768,1280]) {
+        await page.setViewportSize({width,height:840});
+        for (const theme of ["dark","light"]) {
+          await page.evaluate(t=>document.documentElement.setAttribute("data-theme",t),theme);
+          await section.scrollIntoViewIfNeeded();
+          assert(await section.evaluate(el=>[el,el.closest("dialog")!,
+            ...el.querySelectorAll("th,td,caption,summary,p,a")].every(n=>{
+            const r=n.getBoundingClientRect();
+            return r.left>=-0.5 && r.right<=innerWidth+0.5 && n.scrollWidth<=n.clientWidth+1;
+          })),fund+" options at "+width+"px "+theme);
+          optionLayouts++;
+        }
+      }
+      await page.keyboard.press("Escape");
+      await dialog.waitFor({state:"hidden"});
+    }
   }
   assert.equal(external,0);
   assert.equal(errors,0);
-  console.log(JSON.stringify({site,id,rows,funds:[...seen],layouts,orderRows,orderLayouts,otherScopesExcluded:true,errors,external}));
+  console.log(JSON.stringify({site,id,rows,funds:[...seen],layouts,orderRows,orderLayouts,optionRows,optionLayouts,otherScopesExcluded:true,errors,external}));
 } finally { await browser.close(); }

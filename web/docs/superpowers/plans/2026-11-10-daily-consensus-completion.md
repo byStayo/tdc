@@ -1,5 +1,11 @@
 # The Daily Consensus completion plan
 
+### December 14 at 11:25 p.m. New York
+
+- [x] Reconcile 25 ETF contracts across four original SEC N-PORT reports with the independently delivered filing tables. Verify all 13 June ETF positions in the SEC quarterly extract. Exclude 16 Mini-SPX lines.
+- [x] Add same-day collection, offline recalculation and a per-ETF filing comparison. Verify failures with altered originals and separate the observation, disclosure and collection times. Rehearse the next issue without publishing it.
+- [ ] Confirm the two reporting funds and all five comparisons in the next reviewed live archive. Their expired holdings cannot fill a current option chain or a directional test.
+
 ### December 14 at 10:43 p.m. New York
 
 - [x] Match 22,704 year-over-year company comparisons to original filing dates across 24 SEC master indexes. Freeze the disclosure windows before joining prices. Use the later quarterly report to avoid reading an unreleased figure.

@@ -59,6 +59,8 @@ import {BUYBACK_ID,replaceBuyback} from "../lib/consensus/treasury-buybacks.ts";
 import {loadBuybacks} from "../lib/consensus/treasury-buybacks-source.ts";
 import {JGB_ID,replaceJapanLongBonds} from "../lib/consensus/japan-long-bonds.ts";
 import {loadJapanLongBonds} from "../lib/consensus/japan-long-bonds-source.ts";
+import { ETF_CONTRACTS, replaceFundOptions } from "../lib/consensus/fund-options.ts";
+import { loadFundOptions } from "../lib/consensus/fund-options-source.ts";
 import { MANAGER_FUNDS_ID, replaceManagerFunds } from "../lib/consensus/manager-funds.ts";
 import { loadManagerFunds } from "../lib/consensus/manager-source.ts";
 import {JOLTS_ID,replaceJolts} from "../lib/consensus/jolts-signal.ts";
@@ -301,6 +303,14 @@ if (!scoped || sessionInputs || snapshot.signals.some(s=>s.id===MANAGER_FUNDS_ID
     return null;
   });
   snapshot = replaceManagerFunds(snapshot, row);
+}
+if (!scoped || checkCurrent || sessionInputs || snapshot.signals.some(s=>s.id===ETF_CONTRACTS)) {
+  const row = await loadFundOptions(root, snapshot.cutoff).catch(error => {
+    sourceProblem(error instanceof DocumentReadTimeout ? "The local fund option check timed out twice." :
+      "The four quarterly fund option disclosures could not be reconciled.");
+    return null;
+  });
+  if (row || snapshot.signals.some(s=>s.id===ETF_CONTRACTS)) snapshot = replaceFundOptions(snapshot, row);
 }
 if (!scoped || sessionInputs || snapshot.signals.some(s=>s.id===JOLTS_ID)) {
   const report=await loadJolts(root,snapshot.cutoff).catch(()=>{

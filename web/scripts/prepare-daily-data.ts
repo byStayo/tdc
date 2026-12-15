@@ -24,6 +24,7 @@ import {prepareListedIncome} from "../lib/consensus/listed-income-source.ts";
 import {prepareIwmStatements} from "../lib/consensus/iwm-statement-source.ts";
 import {prepareIwmEarnings} from "../lib/consensus/iwm-earnings-source.ts";
 import { dailyRevisions } from "../lib/consensus/daily-revisions.ts";
+import { collectFundOptions } from "../lib/consensus/fund-options-source.ts";
 import { collectManagerFunds } from "../lib/consensus/manager-source.ts";
 import {collectJolts} from "../lib/consensus/jolts-source.ts";
 import {collectProjections} from "../lib/consensus/fed-projections-source.ts";
@@ -213,6 +214,10 @@ try {
     .then(row => ({ status:"verified", period:row.source.observedAt, releasedAt:row.source.releasedAt,
       managers:row.managerFunds!.length, receipt:row.source.sha256 }))
     .catch(error => ({ status:error instanceof DocumentReadTimeout ? "manager_funds_timeout" : "manager_funds_unavailable" }));
+  const fundOptions = await collectFundOptions(PROJECT_ROOT)
+    .then(row => ({ status:"verified", period:row.source.observedAt, releasedAt:row.source.releasedAt,
+      reports:row.fundOptionReports!.length, receipt:row.source.sha256 }))
+    .catch(error => ({ status:error instanceof DocumentReadTimeout ? "fund_options_timeout" : "fund_options_unavailable" }));
   const {issuerAnalysts, fundComparisons} = await analystJob;
   const morningTape = await morningJob ?? {status:"skipped_public_only"};
   const fundWarning = fundEvidenceWarning(fundComparisons);
@@ -277,6 +282,7 @@ try {
     sessionMonitor,
     barRevisions,
     managerFunds,
+    fundOptions,
     internationalEquities,
     issuerAnalysts,
     earningsReleases: await earningsReleaseJob,
