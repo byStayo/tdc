@@ -1,4 +1,4 @@
-import type { HistoryEntry, Signal, Snapshot } from "./consensus/types.ts";
+import type { HistoryEntry, Horizon, Instrument, Signal, Snapshot } from "./consensus/types.ts";
 import type { PerformanceReport } from "./consensus/performance-types.ts";
 import { editionTiming } from "./consensus/edition-timing.ts";
 import { closingMoves } from "./market-moves.ts";
@@ -44,6 +44,21 @@ export async function readEdition(entry: HistoryEntry, request: typeof fetch = f
     n => n.toString(16).padStart(2, "0")).join("");
   if (hash !== entry.sha256 || next.id !== entry.id) throw new Error("Edition integrity check failed.");
   return next;
+}
+
+// Only legacy issues need the scoring rules in the browser. Verify the
+// unmodified archive first, then prepare a separate view using its own engine.
+export async function readDisplayEdition(entry: HistoryEntry, request: typeof fetch = fetch) {
+  const snapshot = await readEdition(entry, request);
+  if (snapshot.consensus) return snapshot;
+  const { freezeConsensus } = await import("./consensus/as-issued.ts");
+  return freezeConsensus(snapshot);
+}
+
+export function issuedOutlook(edition: Pick<Snapshot, "consensus">, instrument: Instrument, horizon: Horizon) {
+  const matches = edition.consensus?.filter(item => item.instrument === instrument && item.horizon === horizon);
+  if (matches?.length !== 1) throw new Error("Missing or duplicate as-issued consensus");
+  return matches[0];
 }
 
 // Only the server-to-browser handoff uses columns. Most market series share

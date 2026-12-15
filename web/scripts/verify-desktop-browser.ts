@@ -336,6 +336,22 @@ try {
   assert.equal(requests.length,2);
   console.log("Passed History at three widths and three issue changes with two file requests.");
 
+  const oldest = await picker.locator("option").last().getAttribute("value");
+  assert.ok(oldest);
+  await picker.selectOption(oldest);
+  await page.waitForFunction(id => {
+    const field = document.querySelector<HTMLSelectElement>("#history-panel select");
+    return field?.value === id && !field.disabled;
+  }, oldest);
+  await page.locator("#morning-tab").click();
+  const flows = page.locator("details").filter({has:page.locator("summary strong", {hasText:"ETF flows and trading"})});
+  await flows.locator(":scope > summary").click();
+  await flows.getByText("This edition has no ETF flow or trading figures", {exact:false}).waitFor();
+  await flows.getByRole("button",{name:"See latest edition"}).click();
+  await page.waitForFunction(()=>document.querySelector("main h1")?.textContent==="Market briefing" && window.scrollY<40);
+  await flows.getByRole("button",{name:"See latest edition"}).waitFor({state:"hidden"});
+  console.log("Passed original-issue coverage message and return to the latest edition.");
+
   await openPage("/roadmap");
   const roadmap=page.getByRole("navigation",{name:"On this roadmap"});
   await roadmap.waitFor();

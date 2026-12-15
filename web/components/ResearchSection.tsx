@@ -1,8 +1,10 @@
 "use client";
 
+import type { sectionLoaders } from "./MorningEvidence";
 import { Suspense, useCallback, useEffect, useState, type ReactNode } from "react";
 import { Activity, ArrowLeftRight, CalendarDays, ChartCandlestick, CircleHelp, Globe2, Landmark, Newspaper, Plus, Users } from "lucide-react";
 import styles from "./MorningBoard.module.css";
+import layout from "./MorningLayout.module.css";
 import section from "./TopicMark.module.css";
 
 const topics = [
@@ -16,13 +18,15 @@ export default function ResearchSection({
   title,
   description,
   onExpand,
+  onLatest,
   fallback,
   children,
 }: {
-  number: string;
+  number: keyof typeof sectionLoaders;
   title: string;
   description: string;
-  onExpand: () => void;
+  onExpand: (section:keyof typeof sectionLoaders) => void;
+  onLatest?: () => void;
   fallback: ReactNode;
   children: ReactNode;
 }) {
@@ -33,8 +37,8 @@ export default function ResearchSection({
     if (section) setOpen(section.open);
   }, []);
   useEffect(() => {
-    if (open) onExpand();
-  }, [open, onExpand]);
+    if (open) onExpand(number);
+  }, [open, onExpand, number]);
   return (
     <details
       suppressHydrationWarning
@@ -51,7 +55,17 @@ export default function ResearchSection({
         <Plus size={20} aria-hidden="true" />
       </summary>
       {open && <div className={styles.researchContents}>
-        <Suspense fallback={fallback}>{children ?? fallback}</Suspense>
+        <Suspense fallback={fallback}>
+          {children ?? fallback}
+          {/* Some early issues predate entire topics. CSS checks the actual
+              rendered content so it cannot drift from the coverage rules. */}
+          <p className={layout.sourceStatus+" "+section.missing} role="status">
+            {number === "04"
+              ? "This edition has no ETF flow or trading figures for this view."
+              : "This edition has no data for this section."}
+            {onLatest && <button type="button" onClick={onLatest}>See latest edition</button>}
+          </p>
+        </Suspense>
       </div>}
     </details>
   );

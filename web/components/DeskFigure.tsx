@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { memo, useId, useMemo, useState } from "react";
 import { ArrowDownRight, ArrowRight, ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import type { YieldSeries } from "@/lib/desk";
 import type { Envelope, Positioning } from "@/lib/contracts";
@@ -11,13 +11,43 @@ import ReaderInput from "./ReaderInput";
 
 const signed = (n: number) => (n > 0 ? "+" : "") + n.toLocaleString("en-US");
 
+// The full table stays in the initial HTML for keyboard users and search.
+// Scrubbing the plot changes the marker, never the published observations.
+const ObservationTable = memo(function ObservationTable({ series }: { series: YieldSeries }) {
+  const { years, points } = series;
+  return (
+    <details suppressHydrationWarning>
+      <summary>View data <ChevronDown size={15}/></summary>
+      <div tabIndex={0} role="region" aria-label={years + "-year yield observations"}>
+        <table>
+          <caption>{years}-year Treasury yield per published observation</caption>
+          <thead><tr><th scope="col">Date</th><th scope="col">Yield</th></tr></thead>
+          <tbody>{[...points].reverse().map(p => <tr key={p.date}><th scope="row">{dateLabel(p.date)}</th><td>{p.value.toFixed(2)}%</td></tr>)}</tbody>
+        </table>
+      </div>
+    </details>
+  );
+});
+
+function yieldPlot(points: YieldSeries["points"]) {
+  const values = points.map(p => p.value);
+  const min = Math.min(...values), max = Math.max(...values);
+  const coordinates = values.map((v, i) => [
+    4 + (i / Math.max(1, values.length - 1)) * 352,
+    max === min ? 54 : 98 - ((v - min) / (max - min)) * 88,
+  ].map(n => n.toFixed(2)));
+  const line = "M" + coordinates.map(point => point.join(",")).join(" L");
+  return { min, max, coordinates, line };
+}
+
 export function TreasuryChart({ series }: { series: YieldSeries[] }) {
   const [term, setTerm] = useState(10);
   const [date, setDate] = useState<string|null>(null);
   const [preview, setPreview] = useState<number|null>(null);
   const fill = useId();
   const selected = series.find(s => s.years === term) ?? series[0];
-  if (!selected?.points.length) return null;
+  const plot = useMemo(() => selected?.points.length ? yieldPlot(selected.points) : null, [selected]);
+  if (!plot) return null;
   const { years, points, source } = selected;
   const match = date === null ? -1 : points.findIndex(p => p.date === date);
   const index = match >= 0 ? match : points.length - 1;
@@ -36,13 +66,7 @@ export function TreasuryChart({ series }: { series: YieldSeries[] }) {
   const end = points[shown];
   const delta = shown>0 ? Math.round((end.value-points[shown-1].value)*100) : null;
   const Direction = delta && delta < 0 ? ArrowDownRight : delta && delta > 0 ? ArrowUpRight : ArrowRight;
-  const values = points.map(p => p.value);
-  const min = Math.min(...values), max = Math.max(...values);
-  const coordinates = values.map((v, i) => [
-    4 + (i / Math.max(1, values.length - 1)) * 352,
-    max === min ? 54 : 98 - ((v - min) / (max - min)) * 88,
-  ].map(n => n.toFixed(2)));
-  const line = "M" + coordinates.map(point => point.join(",")).join(" L");
+  const { min, max, coordinates, line } = plot;
   return <figure className="desk-figure rates-figure">
     <div className="figure-heading">
       <h3>US Treasury yields</h3>
@@ -104,16 +128,7 @@ export function TreasuryChart({ series }: { series: YieldSeries[] }) {
     </div>
     <div className="figure-source">
       <a href={source}>US Treasury <ArrowUpRight size={15}/></a>
-      <details suppressHydrationWarning>
-        <summary>View data <ChevronDown size={15}/></summary>
-        <div tabIndex={0} role="region" aria-label={years + "-year yield observations"}>
-          <table>
-            <caption>{years}-year Treasury yield per published observation</caption>
-            <thead><tr><th scope="col">Date</th><th scope="col">Yield</th></tr></thead>
-            <tbody>{[...points].reverse().map(p => <tr key={p.date}><th scope="row">{dateLabel(p.date)}</th><td>{p.value.toFixed(2)}%</td></tr>)}</tbody>
-          </table>
-        </div>
-      </details>
+      <ObservationTable series={selected} />
     </div>
   </figure>;
 }
