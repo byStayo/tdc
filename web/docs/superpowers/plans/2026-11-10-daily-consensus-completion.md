@@ -1,5 +1,9 @@
 # The Daily Consensus completion plan
 
+### December 15 at 8:58 a.m. New York
+
+- [x] Separate unrelated directory changes from new earnings data. Check all 30 ETF rows in the quarterly WMR table against the original ten SEC filings during preparation. Keep missing asset fields explicit and avoid counting one source twice.
+
 ### December 15 at 8:46 a.m. New York
 
 - [x] Trace all 101 opening comparisons. Distinguish missing readings from stale observations, unverified originals and analyst overlaps on both draft and published paths. Validate the actual private board.

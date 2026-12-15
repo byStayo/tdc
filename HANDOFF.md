@@ -1,3 +1,9 @@
+## December 15 at 8:58 a.m. New York · SEC transcription and earnings checks
+
+- The actual weekday subcommand matched all 30 [World Money Roadmap rows](https://www.worldmoneyroadmap.com/en/data/) to the three B.6 slots of ten N-PORT filings, including [DIA in April](https://www.sec.gov/Archives/edgar/data/1041130/000141036826066832/0001410368-26-066832-index.htm). Five recent quarter-end asset totals matched. Five earlier asset totals are absent from the download. This checks transcription only.
+- The two earnings downloads remained byte-identical, with 85 and 63 rows. The directory changed date and count fields for ten unrelated tables. Future refreshes distinguish those changes from different data or terms. See [operations](web/docs/CONSENSUS_OPERATIONS.md#quarterly-fund-flow-comparison).
+- Nine comparison tests and seven adjusted earnings tests passed, as did scoped TypeScript and 45 method signatures. No changes to edition 68, voting or registration.
+
 ## December 15 at 8:46 a.m. New York · Account for every comparison
 
 - [Opening checks](web/docs/PROSPECTIVE_FAMILY_COVERAGE.md#which-missing-readings-affect-more-than-one-comparison) now identify each missing reading once across the funds and market tests. Draft preparation reports the inputs while a new collection is still possible. Draft checks and enrollment stay separate.

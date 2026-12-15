@@ -83,9 +83,9 @@ const freeFeeds = mode.weekday
       mode:"free_sources", status:error instanceof Error && error.message==="Publication lock is busy" ? "busy" : "lock_error",
     }))
   : Promise.resolve({status:"skipped_public_only"});
-// Daily change detection only. Publishing replays the exact reviewed CSVs and SEC filings offline.
-const earningsReleaseJob = run("python3",["-B",resolve(PROJECT_ROOT,"scripts/wmr-results.py"),"--collect"],
-  {cwd:PROJECT_ROOT,timeout:40_000,maxBuffer:8192,encoding:"utf8"})
+// Change detection and original filing checks only. Publishing still uses the reviewed receipts offline.
+const earningsReleaseJob = run("python3",["-B",resolve(PROJECT_ROOT,"scripts/wmr-results.py"),"--collect","--check-flows"],
+  {cwd:PROJECT_ROOT,timeout:55_000,maxBuffer:8192,encoding:"utf8"})
   .then(({stdout})=>JSON.parse(stdout)).catch(()=>({status:"earnings_releases_unavailable"}));
 const joltsJob=collectJolts(PROJECT_ROOT)
   .then(s=>({status:"verified",period:s.jolts!.current.period,releasedAt:s.source.releasedAt,nextAt:s.jolts!.nextReleaseAt}))
