@@ -6,6 +6,7 @@ import Link from "next/link";
 import { FAMILIES, MACRO_SERIES } from "@/lib/consensus/registry";
 import styles from "@/components/MorningBoard.module.css";
 import PublicationHeader from "@/components/PublicationHeader";
+import VoteMeter from "@/components/VoteMeter";
 import reading from "./methodology.module.css";
 export const metadata = pageMetadata("/methodology", "Market Signals · Sources & Methodology",
   "See how source families, observation dates and equal votes shape each market reading. Review coverage, missing evidence and the rules for evaluating forecasts.");
@@ -26,19 +27,15 @@ export default function Methodology() {
             <span className={styles.eyebrow}>METHODOLOGY</span>
             <h1>Every signal has a source.</h1>
             <p>
-              Follow a reading from its original source to the published market view.
+              We group related data so one story can’t get extra votes just because it appears in several places. A group can vote, add context, or have no usable data.
             </p>
           </div>
           <aside className={reading.example} aria-label="Published example">
             <p>Daily market view · <time dateTime={edition.issuedAt}>{dated} ET</time></p>
-            <strong>{votes.length} of {daily.families.length} families voted</strong>
-            <div className={reading.scale} aria-hidden="true">
-              {[...daily.families].sort((a,b) => Number(b.score !== null) - Number(a.score !== null))
-                .map(family => <i key={family.id} data-active={family.score !== null}/>)}
-            </div>
-            <p>{votes.length ? new Intl.ListFormat("en-US").format(votes.map(vote => vote.label)) : "No eligible families"}.
-              {" "}{daily.abstain ? "Call withheld." : "Call issued."}</p>
-            <Link prefetch={false} href="/roadmap#families">Check each family →</Link>
+            <strong>{daily.abstain ? "No daily forecast" : "Daily forecast issued"}</strong>
+            <VoteMeter view={daily}/>
+            {!!votes.length && <p>Groups that voted include {new Intl.ListFormat("en-US").format(votes.map(vote => vote.label))}.</p>}
+            <Link prefetch={false} href="/roadmap#families">Check each group →</Link>
           </aside>
         </div>
         <nav className={reading.contents} aria-label="On this page"><span>On this page</span><div><a href="#balance">Balance and coverage</a><a href="#dates">Source dates</a><a href="#sources">Public observations</a><a href="#calculations">Calculations</a><a href="#history">Immutable history</a><a href="#learning">Model evaluation</a></div></nav>
@@ -46,10 +43,11 @@ export default function Methodology() {
           <section id="balance" aria-labelledby="balance-heading">
             <h2 id="balance-heading">Balance, coverage and agreement</h2>
             <p>
-              The balance is an average of directional readings across
-              independent source families. Every family has an equal declared
-              prior weight. Adding more technical indicators cannot multiply the
-              technical family's vote.
+              A signal is one piece of evidence. A family is a group of related
+              signals. For example, several price indicators can inform the same
+              family, but that family still gets one vote. The balance is the
+              average of the families’ directional readings, with each family
+              carrying the same weight.
             </p>
             <p>
               Observation coverage measures the share of expected inputs currently

@@ -4,6 +4,8 @@ import { ArrowRight } from "lucide-react";
 import PublicationHeader from "@/components/PublicationHeader";
 import PublicationFooter from "@/components/PublicationFooter";
 import CommunityPanel from "@/components/CommunityPanel";
+import MarketMark from "@/components/MarketMark";
+import { instrumentReport } from "@/lib/instrument-reports";
 import { INSTRUMENTS } from "@/lib/consensus/types";
 import layout from "@/components/MorningBoard.module.css";
 import HostedSentiment from "./HostedSentiment";
@@ -33,8 +35,8 @@ export default async function CommunityPage({ searchParams }: {
       </div>
       <nav aria-label="Community coverage" className={styles.funds}>
         {INSTRUMENTS.map(id => <Link key={id} href={id === "MARKET" ? "/community" : "/community?scope=" + id}
-          aria-current={fund === id ? "page" : undefined} prefetchOnIntent scroll={false}>
-          {id === "MARKET" ? "Market" : id}
+          data-market={id} aria-current={fund === id ? "page" : undefined} prefetchOnIntent scroll={false}>
+          {id === "MARKET" ? "Market" : <><MarketMark symbol={id}/><span>{id}<small>{instrumentReport(id)?.name}</small></span></>}
         </Link>)}
       </nav>
       <div className={styles.grid}>

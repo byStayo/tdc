@@ -1,6 +1,7 @@
 "use client";
 import { useState, type FormEvent } from "react";
 import ReaderInput from "./ReaderInput";
+import MarketMark from "./MarketMark";
 import Link from "./PublicationLink";
 import { deskUrl } from "@/lib/desk";
 import { ChevronRight, Plus, ShieldCheck, Trash2 } from "lucide-react";
@@ -47,7 +48,7 @@ export default function WatchlistPanel({
       </PanelHeader>}
       <p className="panel-intro">
         {publicMode
-          ? "Add a ticker to keep its report or chart here. Saved in this browser."
+          ? "Choose a fund or enter a ticker to keep its report or chart here. Saved in this browser."
           : "Choose a symbol to load its research workspace. Prices appear only when returned by the connected market source."}
       </p>
       <form className="watchlist-form" onSubmit={onAdd}>
@@ -57,13 +58,13 @@ export default function WatchlistPanel({
           <ReaderInput
             value={watchlistInput}
             onValue={onInput}
-            placeholder={publicMode ? "Ticker, e.g. QQQ" : "Symbol"}
+            placeholder={publicMode ? "Name or ticker, e.g. QQQ" : "Symbol"}
             autoCapitalize="characters"
             autoComplete="off"
             autoCorrect="off"
             spellCheck={false}
             enterKeyHint="done"
-            maxLength={16}
+            maxLength={publicMode ? 48 : 16}
             aria-invalid={!!watchlistError}
             aria-describedby={watchlistError ? "watchlist-error" : undefined}
           />
@@ -99,7 +100,8 @@ export default function WatchlistPanel({
                     onSelect(item);
                   }}
                 >
-                  <span className="ticker-mark" aria-hidden="true">{item}</span>
+                  {publicMode && fund ? <MarketMark symbol={fund.symbol}/> :
+                    <span className="ticker-mark" aria-hidden="true">{item}</span>}
                   <span>
                     <strong>{item}</strong>
                     <small>{publicMode ? fund ? fund.name + " · ETF report" : "Check chart availability" : quote?.name ?? "Open market research"}</small>
@@ -143,7 +145,7 @@ export default function WatchlistPanel({
           <h2>ETFs with reports</h2>
           {suggestions.map(fund=><button key={fund.symbol} type="button" disabled={!storageReady}
             onClick={()=>{setRemoved(null);onInput("");onToggle(fund.symbol)}}>
-            <span className="sr-only">Add </span>
+            <MarketMark symbol={fund.symbol}/><span className="sr-only">Add </span>
             <strong>{fund.symbol}</strong>{" "}<span>{fund.name}</span>
             <span className="sr-only"> to watchlist</span><Plus size={18} aria-hidden="true"/>
           </button>)}

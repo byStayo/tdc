@@ -1,0 +1,13 @@
+.meter {font-variant-numeric:tabular-nums;min-width:0;}
+.meter p {color:var(--text-secondary);margin:0;}
+.meter p strong {font:inherit;font-weight:730;color:var(--text);}
+.scale {display:flex;gap:4px;margin:13px 0 10px;max-width:540px;}
+.scale i {flex:1;min-width:0;height:10px;border-radius:3px;}
+.labels {display:flex;flex-wrap:wrap;gap:3px 15px;font-size:13px;line-height:1.5;color:var(--text-secondary);}
+.labels span {display:flex;align-items:center;gap:6px;}
+.labels i {width:8px;height:8px;border-radius:50%;}
+.counted {background:var(--jade);}
+.observed {background:color-mix(in srgb,var(--iris) 72%,var(--panel));}
+.missing {background:var(--border);}
+@media(max-width:430px){.labels{font-size:12px;gap:4px 10px}.labels span{gap:4px}.scale{gap:3px}}
+@media(forced-colors:active){.meter i{border:1px solid}.counted{forced-color-adjust:none;background:CanvasText}}

@@ -5,7 +5,7 @@ import ReaderInput from "@/components/ReaderInput";
 import ReaderChoice from "@/components/ReaderChoice";
 import { useArchiveNavigation } from "./ArchiveNavigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ArrowRight, Search } from "lucide-react";
+import { AlignLeft, ArrowRight, List, Search } from "lucide-react";
 import styles from "./archive.module.css";
 
 type Entry = {
@@ -85,8 +85,8 @@ export default function ArchiveFilter({ articles, initialQuery }: { articles: En
       <span role="status">{needle && (matches.length ? label(matches.length) : "No matches. Try another word or clear the search.")}</span>
     </form>
     <div className={styles.density} role="group" aria-label="Archive view">
-      <ReaderChoice aria-pressed={!compact} onClick={()=>changeLayout(false)}>Summaries</ReaderChoice>
-      <ReaderChoice aria-pressed={compact} onClick={()=>changeLayout(true)}>Headlines</ReaderChoice>
+      <ReaderChoice aria-pressed={!compact} onClick={()=>changeLayout(false)}><AlignLeft size={16} aria-hidden="true"/>Summaries</ReaderChoice>
+      <ReaderChoice aria-pressed={compact} onClick={()=>changeLayout(true)}><List size={16} aria-hidden="true"/>Headlines</ReaderChoice>
     </div>
     {groups.length > 1 && <nav className={styles.yearNav} aria-label="Browse archive by year">
       {groups.map(({ year, entries }) => <a key={year} href={`#year-${year}`}>{year}<span>{label(entries.length)}</span></a>)}
@@ -98,7 +98,7 @@ export default function ArchiveFilter({ articles, initialQuery }: { articles: En
       {entries.map(article => <article key={article.href} id={anchorFor(article.href)} className={styles.article}>
         <div className={styles.meta}>
           <time dateTime={article.publishedAt}>{article.date}</time>
-          <span>{article.publisher} · {article.minutes} min read</span>
+          <span><b data-publisher={article.publisher}>{article.publisher}</b> · {article.minutes} min read</span>
         </div>
         <div className={styles.articleInfo}>
           <Link prefetchOnIntent href={article.href} className={styles.articleLink}

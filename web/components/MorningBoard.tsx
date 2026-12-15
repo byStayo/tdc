@@ -54,6 +54,7 @@ import styles from "./MorningBoard.module.css";
 import {CHART_PREFIX} from "@/lib/consensus/regular-chart-labels";
 import PublicationHeader from "./PublicationHeader";
 import ResearchSection from "./ResearchSection";
+import VoteMeter from "./VoteMeter";
 import { SentiSenseNotice, includesSentiSense } from "./SentiSenseNotice";
 import { directionalPanel } from "@/lib/consensus/directional-panel";
 import CommunityPanel, { CommunityLinks } from "./CommunityPanel";
@@ -1807,8 +1808,7 @@ export default function MorningBoard({
       <div className={layout.verdictLine}>
         <div aria-live="polite">
           <h2>{consensus.abstain ? "No "+horizon+" forecast" : consensus.label}</h2>
-          <p>{votingFamilies} of {consensus.families.length} signal groups could vote.
-            {consensus.abstain ? " The evidence didn’t meet all the rules for a forecast." : " Each eligible group has one vote."}</p>
+          <VoteMeter view={consensus}/>
         </div>
         {tab==="morning" && <ReaderChoice onClick={()=>showSignals(votingFamilies ? "voting" : "all")}>{votingFamilies ? "See what counted" : "Explore signals"} <ArrowRight size={17} aria-hidden="true"/></ReaderChoice>}
       </div>

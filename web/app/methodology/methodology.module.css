@@ -52,13 +52,11 @@
 
 .intro { display: grid; gap: clamp(20px,4vw,64px); grid-template-columns: minmax(0,1.65fr) minmax(332px,1fr); align-items: center; max-width: none; }
 .example { padding: 20px 22px 6px; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); }
-.example strong { display: block; font: 600 clamp(20px,2vw,26px)/1.25 var(--font-display),sans-serif; margin-block: 9px; }
+.example > strong { display: block; font: 690 clamp(20px,2vw,26px)/1.25 var(--font); margin-block: 9px; letter-spacing:-.032em; }
+.example > div { margin-bottom:12px; }
 .example p { font-size: 14px; line-height: 1.6; color: var(--text-secondary); }
-.example p:first-child { font-size: 13px; color: var(--text-muted); }
+.example > p:first-child { font-size: 13px; color: var(--text-muted); }
 .example a { min-height: 44px; display: inline-flex; align-items: center; color: var(--accent); font-weight: 650; }
-.scale { display: flex; gap: 4px; margin: 14px 0; }
-.scale i { flex: 1; height: 10px; border-radius: 2px; background: var(--border); }
-.scale i[data-active=true] { background: var(--accent); }
 .sections > section:target h2 { color: var(--accent); }
 @media(max-width: 920px) {
   .intro { grid-template-columns: minmax(0,1fr); }

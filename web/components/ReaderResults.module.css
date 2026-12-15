@@ -6,7 +6,7 @@
   border-radius:9px;
   padding-inline:10px;
 }
-.list a[data-selected] svg { color:var(--accent); }
+.list a[data-selected]>svg { color:var(--accent); }
 .undo { display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--panel-raised);padding-inline:12px 5px;border-radius:12px;font-size:14px; }
 .undo span { overflow:hidden;white-space:nowrap;text-overflow:ellipsis; }
 .undo button[type] { color:var(--accent);font-weight:700;border-radius:12px;padding:0 10px; }

@@ -12,6 +12,7 @@ import { archiveGroups, archivePath, archiveDate } from "@/lib/archive";
 import { archiveDisplayTitle } from "@/lib/archive-title";
 import { ReaderProvider } from "@/components/ReaderTools";
 import "./globals.css";
+import "./markets.css";
 const articles: [string,string,string][] = archiveGroups.map(([item]) => [
   archivePath(item.id), archiveDisplayTitle(item), "Archive · "+archiveDate(item.publishedAt)
 ]);

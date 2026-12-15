@@ -49,7 +49,10 @@ async function check(path: string, interact: (page: Page) => Promise<void>, veri
   }
 }
 
-const days = (page: Page, period: number) => page.getByRole("button", { name: new RegExp("^" + period + "D ") });
+const days = (page: Page, period: number) => page.getByRole("group", { name: "Trading days" })
+  .getByRole("button", { name: period + (period === 1 ? " day" : " days"), exact:true });
+const years = (page: Page, term: number) => page.getByRole("group", { name: "Treasury maturity" })
+  .getByRole("button", { name: term + " years", exact:true });
 try {
   // The history tab is usable before the app bundle arrives. A partial
   // session must still expose the four individual rows in the market view.
@@ -73,10 +76,10 @@ try {
   });
 
   await check("/", page => days(page, 5).tap(), async page => {
-    await page.locator('button[aria-label^="5D"][aria-pressed=true]').waitFor();
+    await days(page, 5).and(page.locator('[aria-pressed=true]')).waitFor();
     assert.equal(new URL(page.url()).searchParams.get("days"), "5");
     await days(page, 1).tap();
-    await page.locator('button[aria-label^="1D"][aria-pressed=true]').waitFor();
+    await days(page, 1).and(page.locator('[aria-pressed=true]')).waitFor();
   }, 13000);
   await check("/", async page => {
     await days(page, 5).tap();
@@ -86,11 +89,11 @@ try {
     assert.equal(new URL(page.url()).searchParams.has("days"), false);
   });
   await check("/research-desk", async page => {
-    await page.getByRole("button", { name: /^2Y / }).tap();
-    await page.getByRole("button", { name: /^30Y / }).tap();
+    await years(page, 2).tap();
+    await years(page, 30).tap();
   }, async page => {
     await page.getByRole("img", { name: /^30-year yield/ }).waitFor();
-    assert.equal(await page.getByRole("button", { name: /^30Y / }).getAttribute("aria-pressed"), "true");
+    assert.equal(await years(page, 30).getAttribute("aria-pressed"), "true");
   });
   await check("/research-desk?section=market", page => page.locator("#ticker-search").fill("QQQ"), async page => {
     assert.equal(await page.locator("#ticker-search").inputValue(), "QQQ");

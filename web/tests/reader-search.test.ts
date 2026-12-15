@@ -8,6 +8,25 @@ import { deskSelection } from "../lib/desk.ts";
 const all = readerIndex([["/research/example", "Inside the semiconductor industry","Archive · Mar 2, 2024"]]);
 const first = (query:string) => searchReader(query,all)[0]?.href;
 
+test("recognizable fund names work on the desk, in search and on the watchlist", () => {
+  for (const [name,symbol] of [["S&P 500","SPY"],["SP500","SPY"],["Nasdaq 100","QQQ"],["Nasdaq-100","QQQ"],
+    ["Russell 2000","IWM"],["Dow Jones","DIA"],["Long Treasuries","TLT"],["Long-term Treasury fund","TLT"],
+    ["S&P 500 fund","SPY"],["Nasdaq-100 ETF","QQQ"],["Dow Jones fund","DIA"],["Russell 2000 fund","IWM"]]) {
+    assert.equal(lookupTicker(name),symbol);
+    assert.equal(first(name),first(symbol));
+    assert.equal(first(name+" chart"),first(symbol+" chart"));
+  }
+  assert.equal(lookupTicker("$DOW"),"DOW");
+  assert.equal(first("$DOW"),"/research-desk?section=market&symbol=DOW");
+  assert.equal(first("chart $Dow"),first("$DOW"));
+  assert.equal(first("$DOW chart"),first("$DOW"));
+  assert.equal(first("$DOW filings"),undefined);
+  assert.equal(first("$APPLE"),"/research-desk?section=market&symbol=APPLE");
+  assert.equal(lookupTicker("DOW"),"DOW");
+  assert.equal(lookupTicker("100"),"100");
+  assert.equal(lookupTicker("SP500000"),"SP500000");
+});
+
 test("report, chart, positioning and signals keep the requested fund", () => {
   assert.equal(searchReader("",all).length,1+INSTRUMENT_REPORTS.length);
   for (const {symbol} of INSTRUMENT_REPORTS) {

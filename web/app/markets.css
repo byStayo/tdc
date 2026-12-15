@@ -1,0 +1,41 @@
+/* Markets keep their own colors. Red and green still describe returns. */
+:root {
+  --ocean: #83bbff;
+  --iris: #c3a7ff;
+  --honey: #ffc36b;
+  --lagoon: #61dce8;
+  --jade: #70e0bc;
+  --berry: #ff9cb7;
+  --paper-shadow: 0 12px 32px -18px #0009;
+}
+:root[data-theme=light] {
+  --ocean: #125cc7;
+  --iris: #6946c8;
+  --honey: #a04b00;
+  --lagoon: #056e87;
+  --jade: #007159;
+  --berry: #b9335b;
+  --paper-shadow: 0 12px 36px -18px #20325625, 0 1px 4px #20325606;
+}
+[data-market=SPY] { --market: var(--ocean); --mark-from: #49afff; --mark-to: #1456df; }
+[data-market=QQQ] { --market: var(--iris); --mark-from: #b788ff; --mark-to: #6542d9; }
+[data-market=IWM] { --market: var(--honey); --mark-from: #ffb13d; --mark-to: #e66a05; }
+[data-market=DIA] { --market: var(--lagoon); --mark-from: #38c9db; --mark-to: #047294; }
+[data-market=TLT] { --market: var(--jade); --mark-from: #32cd99; --mark-to: #008062; }
+[data-market=IEF] { --market: var(--text-secondary); --mark-from: #97a9c7; --mark-to: #4f6285; }
+
+.market-mark {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: var(--mark-size, 26px);
+  aspect-ratio: 1;
+  border-radius: 29%;
+  background: linear-gradient(155deg, var(--mark-from), var(--mark-to) 90%);
+  box-shadow: inset 0 1px 1px #ffffff38, inset 0 -1px 2px #10193120, 0 2px 3px #0a1c3d10;
+}
+.market-mark svg { display:block; width:74%; height:74%; color:white; }
+@media (forced-colors:active) {
+  .market-mark { border:1px solid; }
+  .market-mark svg { color:LinkText; }
+}

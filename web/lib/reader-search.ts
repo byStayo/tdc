@@ -1,8 +1,8 @@
 import { deskUrl } from "./desk.ts";
-import { INSTRUMENT_REPORTS } from "./instrument-reports.ts";
+import { INSTRUMENT_REPORTS, type ReportSymbol } from "./instrument-reports.ts";
 import { EDITORIAL_ISSUERS, isPublicSymbol } from "./public-normalization.ts";
 
-export type ReaderPage = { href: string; title: string; note: string; keywords?: string };
+export type ReaderPage = { href: string; title: string; note: string; keywords?: string; market?:ReportSymbol };
 export type ArticleLink = [string, string, string];
 
 // The bare positioning page compares all contracts. Explicit SPY means the
@@ -15,12 +15,25 @@ export const issuerNames: Record<string, string> = {
   AAPL: "Apple", MSFT: "Microsoft", NVDA: "NVIDIA", WMT: "Walmart",
 };
 
+// Resolve only the published fund names and close spellings. Leave explicit
+// ticker searches alone (notably $DOW, which is distinct from DIA).
+const fundNames: [RegExp,ReportSymbol][] = [
+  [/\bs\s*&?\s*p[\s-]*500(?: (?:fund|etf))?\b/i, "SPY"],
+  [/\bnasdaq[\s-]*100(?: (?:fund|etf))?\b/i, "QQQ"],
+  [/\brussell[\s-]*2000(?: (?:fund|etf))?\b/i, "IWM"],
+  [/\bdow (?:jones(?: (?:fund|etf))?|fund|etf)\b/i, "DIA"],
+  [/\blong(?:[\s-]term)? treasur(?:y|ies)(?: (?:fund|etf))?\b/i, "TLT"],
+];
 export function lookupTicker(query: string) {
   const term = query.trim().toUpperCase();
+  if (!term.startsWith("$")) {
+    const fund = fundNames.find(([pattern])=>term.match(pattern)?.[0] === term);
+    if (fund) return fund[1];
+  }
   return EDITORIAL_ISSUERS.find(({ticker})=>issuerNames[ticker]?.toUpperCase() === term)?.ticker ?? term.replace(/^\$/, "");
 }
 const reports = INSTRUMENT_REPORTS.map(f => ({
-  href: deskUrl("reports", f.symbol), title: f.symbol + " · " + f.name, note: "ETF report",
+  href: deskUrl("reports", f.symbol), title: f.symbol + " · " + f.name, note: "ETF report", market:f.symbol,
 }));
 
 export const firstChoices: ReaderPage[] = [
@@ -63,7 +76,7 @@ function routes(symbol: string, name: string, fund: boolean): ReaderPage[] {
 }
 
 const subjects = [
-  ...INSTRUMENT_REPORTS.map(f => ({ symbol:f.symbol, name:f.name, links:routes(f.symbol, f.name, true) })),
+  ...INSTRUMENT_REPORTS.map(f => ({ symbol:f.symbol, name:f.name, links:routes(f.symbol, f.name, true).map(link=>({...link,market:f.symbol})) })),
   ...EDITORIAL_ISSUERS.map(({ticker}) => {
     const name = issuerNames[ticker] ?? ticker;
     return { symbol:ticker, name, links:routes(ticker, name, false) };
@@ -76,17 +89,35 @@ export function readerIndex(articles: ArticleLink[]): ReaderPage[] {
 
 export function searchReader(query: string, index: ReaderPage[]): ReaderPage[] {
   const raw = query.trim();
-  const term = raw.toLowerCase().replace(/(^|\s)\$(?=[a-z])/g,"$1").replace(/^\$$/,"").trim();
+  let term = raw.toLowerCase().replace(/(^|\s)\$(?=[a-z])/g,"$1").replace(/^\$$/,"").trim();
   if (!term) return firstChoices;
+  // A cashtag asks for the exact symbol. A company name or an index in
+  // another result must not outrank it (for example $DOW versus DIA).
+  const explicit = raw.match(/(?:^|\s)\$(\S+)/)?.[1].toUpperCase();
+  if (explicit && !subjects.some(item=>item.symbol===explicit)) {
+    if (!isPublicSymbol(explicit)) return [];
+    const symbol = explicit.toLowerCase();
+    const chart = term==="chart "+symbol || term===symbol+" chart";
+    if (!chart && term!==symbol) return [];
+    return [{title:chart?explicit+" chart":"Look up "+explicit,href:deskUrl("market",explicit),note:"Check chart availability"}];
+  }
+  // Fund names work with the same destinations as tickers. Keep the literal
+  // text too so a matching archive headline is still discoverable.
+  const literal = term;
+  if (!raw.includes("$")) {
+    for (const [pattern,symbol] of fundNames) term=term.replace(pattern,symbol.toLowerCase());
+  }
   const terms = term.split(/\s+/).filter(t => !(t==="chart" && /yield|treasury/.test(term)));
   const matches = (p: ReaderPage) => {
     const words = [p.title,p.note,p.keywords].join(" ").toLowerCase();
     return terms.every(t=>words.includes(t));
   };
-  const results = index.filter(matches);
+  const results = index.filter(page=>matches(page) || (literal !== term &&
+    [page.title,page.note].join(" ").toLowerCase().includes(literal)));
   // Accept names typed with spaces, such as "Nasdaq 100 chart".
   const subject = subjects.find(({symbol,name}) =>
-    terms.includes(symbol.toLowerCase()) || name.toLowerCase().split(/[\s-]+/).every(word=>terms.includes(word)));
+    explicit ? explicit===symbol :
+      terms.includes(symbol.toLowerCase()) || name.toLowerCase().split(/[\s-]+/).every(word=>terms.includes(word)));
   if (subject) {
     const direct = subject.links.filter(matches);
     const report = results.find(p=>p.href === deskUrl("reports",subject.symbol));

@@ -74,18 +74,32 @@
 .article:target { border-top-color: var(--accent); }
 .filter input { min-width: 0; }
 .articleLink h3 { overflow-wrap: anywhere; text-wrap: pretty; }
-.density { display:none; }
+.meta b {font-weight:680;color:var(--ocean);}
+.meta b[data-publisher=Substack] {color:var(--honey);}
+.density {display:flex;gap:3px;border-radius:24px;margin-top:14px;padding-inline:4px;background:var(--panel-raised)}
+.density button {
+  display:flex;align-items:center;justify-content:center;gap:6px;flex:1;
+  min-height:44px;border-radius:20px;font-size:14px;font-weight:620;color:var(--text-secondary);
+}
+.density button:hover {color:var(--accent)}
+.density button[aria-pressed=true] {background:var(--panel);color:var(--accent);box-shadow:0 1px 4px #14272b17;min-height:36px;margin-block:4px;}
+.library[data-compact=true] .articleLink h3 {font:630 18px/1.4 var(--font);letter-spacing:-.02em}
+.library[data-compact=true] .articleInfo > :is(p,.author) {display:none}
+@media(max-width:899px) {
+  .library[data-compact=true] .article {padding-block:15px;gap:4px;grid-template-columns:minmax(0,1fr);}
+  .library[data-compact=true] .articleLink h3 {font-size:17px;}
+  .library[data-compact=true] .meta {display:flex;align-items:center;gap:3px 10px;flex-wrap:wrap;}
+  .library[data-compact=true] .meta > span {margin:0;}
+  .density {max-width:430px;}
+  .density button {font-size:13px;}
+  .yearSection {margin-top:18px;}
+  .articleLink {gap:12px;}
+}
 @media(min-width: 900px) {
-  .density {display:flex;gap:3px;border-radius:24px;margin-top:16px;padding:4px;background:var(--panel-raised)}
-  .density button {flex:1;min-height:38px;border-radius:20px;font-size:14px;font-weight:620;color:var(--text-secondary)}
-  .density button:hover {color:var(--accent)}
-  .density button[aria-pressed=true] {background:var(--panel);color:var(--accent);box-shadow:0 1px 4px #14272b17}
   .library[data-compact=true] .article {padding:14px 0;gap:16px;align-items:center;grid-template-columns:130px minmax(0,1fr)}
   .library[data-compact=true] .meta {display:block;padding:0;}
   .library[data-compact=true] .meta > span {display:block;font-size:12px;margin:0}
   .library[data-compact=true] .articleLink {align-items:center}
-  .library[data-compact=true] .articleLink h3 {font:630 18px/1.4 var(--font);letter-spacing:-.02em}
-  .library[data-compact=true] .articleInfo > :is(p,.author) {display:none}
   .library[data-compact=true] .copies summary {min-height:32px;line-height:32px}
   .library { display: grid; grid-template-columns: clamp(260px,24vw,310px) minmax(0,1fr); gap: clamp(32px,5.2vw,78px); }
   .finder { align-self: start; position: sticky; top: calc(var(--publication-offset, 0px) + 18px); border-top: 2px solid var(--accent); padding-top: 22px; }

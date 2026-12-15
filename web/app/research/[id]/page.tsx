@@ -142,7 +142,8 @@ export default async function ArchiveArticlePage({ params }: Props) {
         <div className={styles.actions}><ArchiveReturn className={styles.backLink} /><ReadingActions href={archivePath(originalArticle(article).id)}/></div>
         <ArticleGuide headings={headings}/>
       </div>
-      <article id="article" tabIndex={-1} className={styles.article}>
+      <article id="article" tabIndex={-1} className={styles.article} data-publisher={article.publisher}>
+        <div className={styles.readProgress} aria-hidden="true"/>
         <header className={styles.articleHeader}>
           <p className={styles.eyebrow}><BookOpen size={14} aria-hidden="true" /> {article.publisher} archive <span aria-hidden="true">·</span> <time dateTime={article.publishedAt}>{archiveDate(article.publishedAt)}</time></p>
           <h1>{archiveDisplayTitle(article)}</h1>

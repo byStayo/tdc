@@ -140,3 +140,24 @@
   .outline a:focus-visible {outline-offset:-2px}
 }
 @media print { .guide {display:none} }
+
+.article {--source-ink:var(--ocean);}
+.article[data-publisher=Substack] {--source-ink:var(--honey);}
+.article .eyebrow {color:var(--source-ink);}
+.article .archiveNotice {
+  padding:12px 16px;border-radius:0 12px 12px 0;border-color:var(--source-ink);
+  background:color-mix(in srgb,var(--source-ink) 6%,transparent);
+}
+.outline a[aria-current] {background:var(--accent-tint);border-radius:0 8px 8px 0;}
+.readProgress {display:none;}
+@media screen and (prefers-reduced-motion:no-preference) {
+  @supports (animation-timeline:view()) and (animation-range:contain) {
+    .article {view-timeline-name:--reading;}
+    .readProgress {
+      display:block;position:fixed;inset:var(--publication-offset,0px) 0 auto;
+      height:3px;background:var(--source-ink);transform-origin:left;z-index:5;pointer-events:none;
+      animation:reading linear both;animation-timeline:--reading;animation-range:contain;
+    }
+    @keyframes reading {from{transform:scaleX(0)}to{transform:scaleX(1)}}
+  }
+}
