@@ -2,9 +2,9 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "./PublicationLink";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import dynamic from "next/dynamic";
-import { ArrowRight, ChevronDown, RefreshCw, Search, SlidersHorizontal, Star } from "lucide-react";
+import { ArrowRight, BookOpen, ChevronDown, FileText, PanelLeftClose, PanelLeftOpen, RefreshCw, Search, SlidersHorizontal, Star } from "lucide-react";
 import { NAVIGATION, type View } from "./Navigation";
 import { deskUrl, type YieldSeries } from "@/lib/desk";
 import { INSTRUMENT_REPORTS, instrumentReport } from "@/lib/instrument-reports";
@@ -38,6 +38,7 @@ const labels = {
   positioning: "Positioning", news: "News & filings", archive: "Article archive",
   watchlist: "Watchlist", sources: "Sources",
 };
+const toolLabels = { ...labels, market: "Charts", positioning: "Futures positioning", news: "News" };
 
 export default function ResearchDesk({ view, workspace, brief, yields, clocks }: {
   view: View;
@@ -51,6 +52,9 @@ export default function ResearchDesk({ view, workspace, brief, yields, clocks }:
   const symbol = workspace.symbol;
   const report = instrumentReport(symbol);
   const reading = view === "brief" || view === "reports";
+  const panel = useSearchParams().get("panel");
+  const inFilings = view === "news" && panel === "filings";
+  const [wide, setWide] = useState(false);
   const [search, setSearch] = useState("");
   const [searchError, setSearchError] = useState("");
   const menu = useRef<HTMLDetailsElement>(null);
@@ -202,12 +206,20 @@ export default function ResearchDesk({ view, workspace, brief, yields, clocks }:
     return deskUrl(next, next === "reports" && !report ? "SPY" : symbol);
   }
   const navigation = (desktop: boolean) => <nav className="desk-links" aria-label={desktop?"Research tools":"Research sections"}>
-    {NAVIGATION.filter(item=>!desktop||!["brief","reports","archive"].includes(item.id)).map(item => <Link prefetchOnIntent key={item.id}
-      href={toolLink(item.id)}
-      aria-current={view === item.id ? "page" : undefined}
-      onClick={() => { if (menu.current) menu.current.open = false; }}>
-      <item.icon size={16} aria-hidden="true" />{desktop && item.id === "market" ? "Charts" : labels[item.id]}
-    </Link>)}
+    {desktop && <strong className="desk-group">Research tools</strong>}
+    {NAVIGATION.filter(item=>!desktop||!["brief","reports","archive"].includes(item.id)).map(item => {
+      const href = toolLink(item.id);
+      const link = <Link prefetchOnIntent key={item.id} href={href}
+        aria-current={view === item.id && !(desktop && inFilings) ? "page" : undefined}
+        onClick={() => { if (menu.current) menu.current.open = false; }}>
+        <item.icon size={desktop ? 17 : 16} aria-hidden="true" />{(desktop ? toolLabels : labels)[item.id]}
+      </Link>;
+      if (!desktop || item.id !== "news") return link;
+      return [link, <Link key="filings" prefetchOnIntent href={href+"&panel=filings"}
+        aria-current={inFilings ? "page" : undefined}>
+        <FileText size={17} aria-hidden="true" />SEC filings
+      </Link>];
+    })}
   </nav>;
   const market = <PublicMarket key={symbol} symbol={symbol} theme={theme} compact={reading}
     storageReady={storageReady} isWatched={watchlist.includes(symbol)} onWatch={() => toggleWatch(symbol)} />;
@@ -229,7 +241,7 @@ export default function ResearchDesk({ view, workspace, brief, yields, clocks }:
   return <div className="research-app">
     <a className="skip-link" href="#main-content">Skip to research</a>
     <PublicationHeader active="desk" theme={theme} onToggleTheme={toggleTheme} />
-    <div className="desk-shell" data-view={view}>
+    <div className="desk-shell" data-view={view} data-wide={reading && wide}>
         <div className="desk-mast" data-reading={reading}>
         <h1 ref={headingRef} tabIndex={-1}>
             {reading ? <>
@@ -239,6 +251,12 @@ export default function ResearchDesk({ view, workspace, brief, yields, clocks }:
           </h1>
           {reading && brief?.data && brief.createdAt && <time className="desk-published" dateTime={brief.createdAt}>Published {timestamp(brief.createdAt)}</time>}
           {reading && (view==="brief" || report) && <ReadingActions href={deskUrl(view,view==="brief"?"SPY":symbol)}/>}
+          {reading && <button type="button" className="desk-layout" aria-controls="desk-navigation"
+            title={wide ? "Move reports and tools to the sidebar" : "Move reports and tools above the story"}
+            disabled={!storageReady} onClick={()=>setWide(!wide)}>
+            {wide ? <><PanelLeftOpen size={17} aria-hidden="true" />Show sidebar</>
+              : <><PanelLeftClose size={17} aria-hidden="true" />Wide view</>}
+          </button>}
         <details suppressHydrationWarning ref={menu} className="desk-menu" onKeyDown={event => {
           if (event.key === "Escape") {
             event.currentTarget.open = false;
@@ -253,13 +271,16 @@ export default function ResearchDesk({ view, workspace, brief, yields, clocks }:
           <RefreshCw size={17} className={pending ? "spin" : ""} />
           </button>}
       </div>
-      <div className="desk-navigator" data-reading={reading}>
+      <div id="desk-navigation" className="desk-navigator" data-reading={reading}>
         <strong className="desk-identity">Research Desk</strong>
         <nav className="report-switch" aria-label="Published research">
-          <Link prefetchOnIntent href="/research-desk" aria-current={view === "brief" ? "page" : undefined}>Market<span className="desk-long-label"> brief</span></Link>
+          <Link prefetchOnIntent href="/research-desk" aria-current={view === "brief" ? "page" : undefined}>
+            <BookOpen className="desk-brief-icon" size={17} aria-hidden="true"/>Market<span className="desk-long-label"> brief</span>
+          </Link>
+          <strong className="desk-group">ETF reports</strong>
           {INSTRUMENT_REPORTS.map(fund => <Link prefetchOnIntent key={fund.symbol}
             href={deskUrl("reports", fund.symbol)} aria-current={view === "reports" && fund.symbol === symbol ? "page" : undefined}
-            title={fund.name}><b>{fund.symbol}</b><span>{fund.name}</span></Link>)}
+            title={fund.name+" · "+fund.symbol+" report"}><b>{fund.symbol}</b><span>{fund.name}</span></Link>)}
         </nav>
         {navigation(true)}
       </div>

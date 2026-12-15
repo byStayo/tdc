@@ -40,7 +40,15 @@ try {
   assert.ok(await skip.evaluate(e=>e===document.activeElement));
   await page.keyboard.press("Enter");
   await visible("main:focus");
-  assert.equal(await page.locator(".desk-navigator nav:visible a:visible").count(),11);
+  const deskLinks=page.locator(".desk-navigator nav:visible a:visible");
+  assert.equal(await deskLinks.count(),12);
+  const reports=page.getByRole("navigation",{name:"Published research"});
+  const tools=page.getByRole("navigation",{name:"Research tools"});
+  const groupTitles=page.locator(".desk-navigator .desk-group:visible");
+  assert.deepEqual(await groupTitles.allTextContents(),["ETF reports","Research tools"]);
+  assert.equal(await reports.locator("a[aria-current]").textContent(),"Market brief");
+  const reportRows=()=>reports.locator("a").evaluateAll(items=>new Set(items.map(item=>item.getBoundingClientRect().top)).size);
+  assert.equal(await reportRows(),6);
 
   const range=page.getByRole("slider",{name:"Inspect Treasury yield by date"});
   const rect=await range.boundingBox();
@@ -57,6 +65,15 @@ try {
   await page.mouse.move(20,200);
   await button("Back to latest reading").waitFor();
   assert.equal(await amount.innerText(),reading);
+  const initialURL=page.url();
+  await button("Wide view").click();
+  assert.equal(await reportRows(),1);
+  assert.equal(await deskLinks.count(),12);
+  assert.equal(await amount.innerText(),reading);
+  assert.equal(page.url(),initialURL);
+  await button("Show sidebar").press("Enter");
+  assert.equal(await reportRows(),6);
+  assert.equal(await amount.innerText(),reading);
   const chosen=Number(await range.inputValue());
   await range.press("ArrowRight");
   assert.equal(Number(await range.inputValue()),chosen+1);
@@ -68,6 +85,26 @@ try {
   assert.equal(await rows.count(), Number(await range.getAttribute("max"))+1);
   assert.equal(await rows.first().locator("td").innerText(),await amount.locator("strong").innerText());
   console.log("Passed skip link, all desk destinations, hover, mouse selection, keys, maturity and table.");
+
+  await button("Wide view").click();
+  await reports.getByRole("link",{name:/TLT/}).click();
+  await visible('.desk-story[aria-label*="TLT"]');
+  await button("Show sidebar").waitFor();
+  assert.equal(await reportRows(),1);
+  await tools.getByRole("link",{name:"SEC filings"}).click();
+  await visible(".filing-item");
+  assert.equal(await tools.locator("a[aria-current]").innerText(),"SEC filings");
+  await tools.getByRole("link",{name:"News",exact:true}).click();
+  await visible('.news-switch button[aria-pressed="true"]:not(:has-text("SEC filings"))');
+  assert.equal(await tools.locator("a[aria-current]").innerText(),"News");
+  await page.getByRole("group",{name:"News and filings"}).getByRole("button",{name:"SEC filings"}).click();
+  await visible(".filing-item");
+  assert.equal(await tools.locator("a[aria-current]").innerText(),"SEC filings");
+  await reports.getByRole("link",{name:"Market brief"}).click();
+  await visible(".yield-value");
+  await button("Show sidebar").click();
+  assert.equal(await reportRows(),6);
+  console.log("Passed layout switching, pinned reading, wide report navigation and direct SEC filings.");
 
   await button("Search site").click();
   await searchBox.fill("Q");
@@ -128,7 +165,7 @@ try {
   assert.equal(await page.locator(".filing-item").count(),total);
   console.log("Passed direct company search, company filters, unique filing numbers and clear ("+total+" filings).");
 
-  await page.getByRole("navigation",{name:"Research tools"}).getByText("Positioning").click();
+  await tools.getByRole("link",{name:"Futures positioning"}).click();
   const comparison=page.locator(".contract-comparison");
   await comparison.waitFor();
   const contracts=await comparison.locator("tbody tr").count();
@@ -157,7 +194,6 @@ try {
   assert.equal(await page.locator(".positioning-card").count(),1);
   console.log("Passed "+contracts+" net position comparisons to their underlying contract tables and TLT direct entry.");
 
-  const tools=page.getByRole("navigation",{name:"Research tools"});
   await tools.getByText("Watchlist").click();
   await button("Add QQQ Nasdaq-100 to watchlist").click();
   const input=page.getByRole("textbox",{name:"Symbol to add to watchlist"});
