@@ -76,7 +76,9 @@ export function candidates(panel:PreparedConfluence,earlier=false) {
   return rows;
 }
 
-export async function prepareFifteen(root:string,earlier=true){
+// Keep the common calendar and every checked source available in one
+// pass. Each caller chooses its registered calendar before loading labels.
+async function readSources(root:string,earlier:boolean){
   if(sha(await readFile(join(root,"docs/FIFTEEN_STUDY.md")))!==definitions ||
       !isDeepStrictEqual([...allChannels].sort(),FAMILIES.map(f=>f.id).sort()))throw Error("Different study or registry");
   if(earlier&&sha(await readFile(join(root,"docs/FIFTEEN_EXTENSION.md")))!==extension)
@@ -90,7 +92,7 @@ export async function prepareFifteen(root:string,earlier=true){
   const x=await authors(root);
   const original=assemble(initial,primary,monthly,x,false);
   if(digest(original)!==initialPanel || original.rows.length!==107)throw Error("Different initial cohort");
-  if(!earlier)return {prepared,panel:original};
+  if(!earlier)return {prepared,panel:original,individual:null};
   const opportunities=candidates(prepared,true);
   const added=opportunities.slice(0,209);
   const combined=await Promise.all(primary.map(async p=>{
@@ -100,7 +102,18 @@ export async function prepareFifteen(root:string,earlier=true){
   const panel=assemble(opportunities,combined,monthly,x,true);
   if(!isDeepStrictEqual(original.rows,panel.rows.slice(-107)) ||
      !isDeepStrictEqual(original.excluded,panel.excluded.slice(-82)))throw Error("Extension changed the earlier screen");
+  return {prepared,panel,individual:{opportunities,combined,monthly,x}};
+}
+
+export async function prepareFifteen(root:string,earlier=true) {
+  const {prepared,panel}=await readSources(root,earlier);
   return {prepared,panel};
+}
+
+export async function independentCalendarSources(root:string) {
+  const {prepared,panel,individual}=await readSources(root,true);
+  if(!individual)throw Error("Missing historical fund deliveries");
+  return {prepared,panel,...individual};
 }
 
 function assemble(opportunities:ReturnType<typeof candidates>,checks:Awaited<ReturnType<typeof premarketDates>>[],

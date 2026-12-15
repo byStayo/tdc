@@ -34,12 +34,23 @@ export async function optionsInterest(root:string,{panel,prepared}:FifteenEviden
   if(sha(await readFile(join(root,"docs/FIFTEEN_INTEREST.md")))!==amendment||digest(panel)!==initial||
     panel.rows.length!==275 || originalConstants({panel,prepared}).join()!=="DIA" ||
     cftc!==prepared.manifest.sources.cftc)throw Error("Changed calendar or options study");
+  const rows=await interestForDates(root,prepared,panel.rows);
+  const train=rows.slice(0,165);
+  if(new Set(train.map(r=>r.reportDate)).size!==45||
+      RANGE_FUNDS.some((_,f)=>new Set(train.map(r=>r.values[f])).size!==45))
+    throw Error("Unexpected weekly variation");
+  return {method:"historical-fifteen-options-interest-v1",amendment,initial,cftc,rows};
+}
+
+export async function interestForDates(root:string,prepared:FifteenEvidence["prepared"],
+  dates:readonly {day:string;index:number}[]) {
+  if(prepared.manifest.sources.cftc!==cftc)throw Error("CFTC source differs");
   const evidence=await readResearchReceipt<{sha256:string;source:string}>(
     join(root,".consensus/private-cftc-options/cftc-tff-options-history-v1.json"));
   if(!evidence||evidence.sha256!==cftc||sha(evidence.source)!==cftc)throw Error("Changed CFTC data");
   const originals=JSON.parse(evidence.source);
   const reports=RANGE_FUNDS.map(f=>pairedOptionReports(originals,contracts[f]));
-  const rows=panel.rows.map(({day,index})=>{
+  return dates.map(({day,index})=>{
     const dated=prepared.rows[index];
     if(dated.day!==day)throw Error("Mismatched option date");
     const values=reports.map((list,f)=>{
@@ -59,10 +70,5 @@ export async function optionsInterest(root:string,{panel,prepared}:FifteenEviden
     if(dated.positions.some(p=>p.reportDate!==reportDate))throw Error("Different report weeks");
     return {day,reportDate,values};
   });
-  const train=rows.slice(0,165);
-  if(new Set(train.map(r=>r.reportDate)).size!==45||
-      RANGE_FUNDS.some((_,f)=>new Set(train.map(r=>r.values[f])).size!==45))
-    throw Error("Unexpected weekly variation");
-  return {method:"historical-fifteen-options-interest-v1",amendment,initial,cftc,rows};
 }
 export type Interest=Awaited<ReturnType<typeof optionsInterest>>;

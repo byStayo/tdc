@@ -82,3 +82,41 @@ test("do not mix an auction, stale currency release, changed chart, expired sess
   assert.throws(()=>validateChartCurrency({...snapshot,issuedAt:"2026-12-14T14:30:00.000Z"}));
   assert.throws(()=>validateChartCurrency({...snapshot,tltChartCurrency:{...conversion,verifiedAt:dates[1]+"T14:59:59.999Z"}}));
 });
+
+test("the owner replay keeps only the chart comparison proven immediately before the exact full opening",async()=>{
+  const {openingPanel,openingPanelVersion}=await import("../lib/consensus/opening-panel.ts");
+  const {chartId}=await import("../lib/consensus/tlt-chart-currency.ts");
+  const {effectiveStatus}=await import("../lib/consensus/engines/v2.ts");
+  const originalOpen="2026-12-14T14:30:00.000Z";
+  const futureOpen="2026-12-21T14:30:00.000Z";
+  assert.equal(openingPanelVersion("2026-12-15"),"daily-evidence-balance-v20");
+  assert.equal(openingPanelVersion("2026-12-16"),"daily-evidence-opening-v21");
+  assert.deepEqual(openingPanel(snapshot,"TLT",originalOpen),directionalPanel(snapshot,"TLT",originalOpen));
+  // Move only the synthetic week and its supporting dates. Leave every stored archive untouched.
+  const s:Snapshot=JSON.parse(JSON.stringify(snapshot).replace(/2026-12-1[0-4]/g,d=>
+    new Date(Date.parse(d)+7*86400_000).toISOString().slice(0,10)));
+  const chart=s.signals.find(i=>i.id===chartId)!;
+  const old=directionalPanel(s,"TLT",futureOpen);
+  const fx=directionalPanel(s,"TLT").find(r=>r.id==="fx")!;
+  const closing=(edition:Snapshot,entry=futureOpen)=>openingPanel(edition,"TLT",entry).find(r=>r.id==="fx")!;
+  assert.equal(fx.rule,"tlt-chart-currency");
+  assert.equal(old.find(r=>r.id==="fx")?.score,null);
+  assert.equal(effectiveStatus(chart,futureOpen),"stale");
+  assert.equal(effectiveStatus(chart,"2026-12-21T14:29:59.999Z"),"stale");
+  assert.equal(effectiveStatus(chart,"2026-12-21T14:29:59.998Z"),"available");
+  const baseline=structuredClone(s);
+  assert.deepEqual(openingPanel(s,"TLT",futureOpen),old.map(r=>r.id==="fx"?fx:r));
+  assert.deepEqual(s,baseline);
+  assert.equal(dailyPoint(s,"bond-currency","TLT","2026-12-21"),null);
+  for(const other of ["SPY","QQQ","IWM","DIA","MARKET"] as const)
+    assert.deepEqual(openingPanel(s,other,futureOpen),directionalPanel(s,other,futureOpen));
+  assert.equal(closing(s,"2026-12-21T14:30:00.001Z").score,null);
+  for(const id of [chartId,"fx-CHF"]){
+    const copy=structuredClone(s);
+    const source=copy.signals.find(a=>a.id===id)!;
+    source.staleAfterDays=(Date.parse(futureOpen)-Date.parse(source.source.observedAt!)-2)/86_400_000;
+    assert.equal(closing(copy).score,null);
+  }
+  assert.throws(()=>closing({...s,tltChartCurrency:{...s.tltChartCurrency!,verifiedAt:futureOpen}}));
+  assert.throws(()=>closing({...s,signals:s.signals.filter(r=>r.id!=="fx-GBP")}));
+});

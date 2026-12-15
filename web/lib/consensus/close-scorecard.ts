@@ -1,5 +1,6 @@
 import {isDeepStrictEqual} from "node:util";
-import {directionalPanel, panelBalance, PANEL_VERSION, type PanelScore} from "./directional-panel.ts";
+import {openingPanel,openingPanelVersion} from "./opening-panel.ts";
+import {panelBalance, type PanelScore} from "./directional-panel.ts";
 import {asIssuedOutcomeCall} from "./evaluation.ts";
 import {exchangeSession, availableExchangeSessions, EXCHANGE_CALENDAR, REVIEWED_EXCHANGE_THROUGH} from "./exchange-calendar.ts";
 import {ENGINE_VERSION, FAMILIES} from "./registry.ts";
@@ -77,7 +78,7 @@ async function prepare(inputs:ScorecardInputs){
       requireClose(permitsModelInputs(edition,fund,"daily") &&
         familyTrainingPrefix(snapshots,reservations,fund,edition.issuedAt,asOf)==="training_prefix",
         "Input permissions or protected evaluation window on "+session);
-      const readings=directionalPanel(edition,fund,openAt);
+      const readings=openingPanel(edition,fund,openAt);
       const balance=panelBalance(readings);
       const call=asIssuedOutcomeCall(edition,fund,"daily").call;
       return {fund,call,balance,readings:readings.map(({id,kind,score,rule})=>({id,kind,score,rule}))};
@@ -134,7 +135,7 @@ export async function privateScorecard(inputs:ScorecardInputs) {
     }));
     return {id,label,paired:active.length,matches:active.filter(a=>a.correct).length,baseline:active.filter(a=>a.up).length};
   });
-  return {method:scorecardMethod,scope:"private_training_prefix" as const,panel:PANEL_VERSION,
+  return {method:scorecardMethod,scope:"private_training_prefix" as const,panel:openingPanelVersion(dates.map(d=>d.session).sort().at(-1)??""),
     asOf:inputs.asOf,verified:dates.reduce((sum,d)=>d.verified+sum,0),dates,families};
 }
 type Study=Awaited<ReturnType<typeof privateScorecard>>;

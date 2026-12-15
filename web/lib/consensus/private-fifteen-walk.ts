@@ -1,11 +1,11 @@
 /** Private, independently reproduced history only. No live inputs or approval mechanism. */
-import { createHash, randomUUID } from "node:crypto";
-import { lstat, open, readFile, rename, unlink } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { lstat, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { liftDefinition, signalLift } from "./fifteen-lift.ts";
 import { lockedBytes } from "./confluence-inputs.ts";
 import { privateStudyPacket } from "./private-study-packet.ts";
-import { syncDirectory } from "../publication-storage.ts";
+import { installReplay, ownerOnly as owner, privateReplayMarkup, reportMatches } from "./private-replay-file.ts";
 import type { WalkPanel } from "./fifteen-walk.ts";
 import type { WalkScore } from "./fifteen-walk-score.ts";
 
@@ -16,9 +16,6 @@ const pins={
 };
 type Evidence={summary:WalkScore;panel:WalkPanel[]};
 export type WalkView={summary:WalkScore;linked:boolean}|"review"|null;
-const owner=(stat:{uid:number;mode:number})=>
-  !(stat.mode&0o077) && (!process.getuid || stat.uid===process.getuid());
-
 export async function walkEvidence(root:string):Promise<Evidence|"review"|null>{
   const folder=join(root,walkFolder);
   const packet=await privateStudyPacket<{summary:WalkScore}>(folder,pins);
@@ -48,32 +45,18 @@ export function walkDisplay({summary,panel}:Evidence){
 }
 
 export function walkMarkup(template:string,evidence:Evidence){
-  const scripts=[...template.matchAll(/<script>([\s\S]*?)<\/script>/g)];
-  if(scripts.length!==1 || template.split("%%DATA%%").length!==2 || template.split("%%HASH%%").length!==2)
-    throw Error("Unexpected report template");
-  const digest=createHash("sha256").update(scripts[0][1]).digest("base64");
-  const packet=JSON.stringify(walkDisplay(evidence)).replaceAll("<","\\u003c");
-  const result=template.replace("%%HASH%%",digest).replace("%%DATA%%",()=>packet);
-  if(Buffer.byteLength(result)>1_000_000)throw Error("Unexpected report size");
-  return result;
+  return privateReplayMarkup(template,walkDisplay(evidence));
 }
 
 const report=(root:string)=>join(root,walkFolder,"report.html");
 const markup=async(root:string,data:Evidence)=>walkMarkup(
   await readFile(join(root,"lib/consensus/walk-report.html"),"utf8"),data);
 
-async function reportMatches(root:string,expected:string){
-  try {
-    const file=report(root),stat=await lstat(file);
-    return stat.isFile() && owner(stat) && (await lockedBytes(file)).equals(Buffer.from(expected));
-  } catch {return false;}
-}
-
 export async function privateWalkStatus(root:string):Promise<WalkView>{
   try {
     const data=await walkEvidence(root);
     if(!data||data==="review")return data;
-    return {summary:data.summary,linked:await reportMatches(root,await markup(root,data))};
+    return {summary:data.summary,linked:await reportMatches(report(root),await markup(root,data))};
   }catch{return "review";}
 }
 
@@ -81,25 +64,7 @@ export async function renderWalkReport(root:string,checkOnly:boolean){
   const data=await walkEvidence(root);
   if(!data||data==="review")throw Error("Recheck the independently verified private walk-forward files");
   const html=await markup(root,data);
-  if(!await reportMatches(root,html)){
-    if(checkOnly)throw Error("Private report needs regeneration");
-    const path=report(root),tmp=path+"."+randomUUID()+".tmp";
-    try {
-      const stat=await lstat(path);
-      if(!stat.isFile()||!owner(stat)||stat.nlink!==1 || stat.size>1_000_000 ||
-         !(await readFile(path,"utf8")).startsWith("<!doctype html>\n<!-- Private Daily Consensus replay -->"))
-        throw Error("Cannot replace an unrecognized report");
-    } catch(e) { if((e as NodeJS.ErrnoException).code!=="ENOENT")throw e; }
-    const output=await open(tmp,"wx",0o600);
-    try{
-      try {await output.writeFile(html);await output.sync();}finally{await output.close();}
-      await rename(tmp,path);
-      await syncDirectory(join(root,walkFolder));
-    } finally {
-      await unlink(tmp).catch((e:NodeJS.ErrnoException)=>{if(e.code!=="ENOENT")throw e;});
-    }
-    if(!await reportMatches(root,html))throw Error("Could not verify owner report");
-  }
+  await installReplay(report(root),html,"Private Daily Consensus replay",checkOnly);
   return {data,file:report(root)};
 }
 

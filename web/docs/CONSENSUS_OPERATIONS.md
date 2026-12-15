@@ -1320,6 +1320,22 @@ From `web/`, run `npm run consensus:qualify-short-session-prices -- --collect` t
 
 Add `--arca` on collection and on replay for nine separate final NYSE Arca participant comparisons. Each reference is bound to the official file digest and three decoded listing rows. The checks do not alter the original 15 comparisons. For an owner-only view of which studies have registered, enrolled or settled in production, run `npm run consensus:family-study-status`. The command reads all prospective study counts without advancing or retraining them.
 
+### Which historical dates worked for each fund?
+
+Use [Historical tests by fund](../.consensus/private-research/study-progress.html#fund-dates) to switch funds on the same morning. Each day is either a test shared by all funds, an added test, an earlier training observation or an exclusion with a reason. The [original replay](../.consensus/private-research/fifteen-walk-v1/report.html) keeps the five funds on exactly the same dates.
+
+Both fits in the [per-fund comparison](FIFTEEN_FUND_CALENDARS.md) forecast the same test dates. Only their training dates can differ. The expanded fit allows a missing premarket reading for a different fund. Keep the ten-author minimum on all five because their X participation measure shares a denominator. A historical participation measure cannot stand in for bullish or bearish posts.
+
+The following sequence requires the enrolled publisher's existing local originals. Each step verifies earlier records. No flag permits changing a frozen record.
+
+1. Run `npm run consensus:fund-calendars -- --calendar` to check the candidate and exclusion dates before joining outcomes.
+2. Run the same command with `--prices` for the reviewed prelaunch price and split comparison. `--forecast` saves each fund's predictions, verifies the earlier 750 shared tests and seals the complete set. A repeat resumes the same sealed inputs.
+3. Use `--score` only after the seal. Omitting flags instead repeats the full computation and requires exact agreement. Keep the five funds separate for inference.
+4. Use `OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 uv run --offline --no-project --python 3.11 --with numpy==2.3.5 python -B scripts/verify-fund-calendars.py` for an independent reconstruction of session membership, predictions, comparisons and display data.
+5. Only the independently verified originals can populate the owner report. Run `npm run consensus:fund-calendar-report` to rebuild it, append `-- --check` for a read-only comparison, then use `npm run consensus:verify-fund-calendar-browser` for the offline interaction checks. The normal owner board refresh links the report only if its bytes agree.
+
+This comparison reads no prospective outcomes, consumes no test reservations and grants no vote. Keep all nine records and both HTML files out of Git and the public build.
+
 ### Daily evidence and private study progress
 
 The FirstRate sampler takes new downloads only from the official x01 endpoint and replays older ticker-specific S3 originals. Use `npm run consensus:prepare-firstrate`, followed by `--ranges-only` and `--premarket-only` on the same command, when recovering a delayed daily delivery outside normal preparation. A late source can qualify part of the fund list. Reuse successful captures. Preserve all independent, dividend and session checks. For a technical-only release prepare with `node --experimental-strip-types scripts/publish-consensus.ts --technicals-only`, review each changed observation and publish the printed digest and base using the usual pinned publisher.

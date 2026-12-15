@@ -1,0 +1,455 @@
+<!doctype html>
+<!-- The Daily Consensus · Private fund research -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'unsafe-inline'; script-src 'sha256-%%HASH%%'">
+<title>ETF calendars · The Daily Consensus</title>
+<style>
+:root{color-scheme:light dark;--paper:#f5f6f5;--card:#fff;--ink:#16201f;--quiet:#586462;--line:#dce3df;--wash:#eef2f0;--forest:#096357;--green:#0a6c5d;--mint:#d6ede5;--rust:#9e452e;--coral:#fbe8e0;--blue:#1e58a6;--sky:#e5efff;--light:#749fe0;--faint:#adbbb7;--dark:#0c322e;--bright:#adf6d5;--white:#f6fffb;--pad:clamp(16px,2.45vw,28px);--r:20px}
+@media(prefers-color-scheme:dark){:root{--paper:#0e1414;--card:#171e1e;--ink:#f3f7f6;--quiet:#b1bfbc;--line:#30403e;--wash:#202d2c;--forest:#95dfc9;--green:#96e1c8;--mint:#1b4439;--rust:#ffb298;--coral:#422a25;--blue:#afccff;--sky:#1f3654;--light:#82afea;--faint:#647e77;--dark:#123b36}}
+*{box-sizing:border-box}html{scroll-padding-top:18px}
+body{margin:0;background:var(--paper);font:15px/1.48 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color:var(--ink);letter-spacing:-.012em;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+main,header,footer{max-width:1176px;width:93%;margin:auto}
+header,footer,nav,.row,.keys,.tabs,.picker,.selection,.nums,.duo,.step,.arrows,.results{display:flex;align-items:center;justify-content:space-between;gap:14px}
+header{padding:21px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.brand{display:inline-flex;align-items:center;gap:11px;font:600 21px/1.2 Georgia,serif;letter-spacing:-.05em}
+.brand svg{color:var(--forest);width:30px;height:30px}
+a{color:var(--forest);text-underline-offset:.24em}nav{gap:25px}nav a,footer a{font-size:13px;font-weight:570;text-decoration:none}nav a:hover,footer a:hover{text-decoration:underline}
+h1,h2,h3,p{margin:0;text-wrap:pretty}h1,h2,h3{line-height:1.1;letter-spacing:-.046em;font-weight:610}h1{font-size:clamp(36px,4.8vw,60px)}h2{font-size:clamp(23px,2.25vw,30px)}h3{font-size:19px;letter-spacing:-.03em}
+h1+p,h2+p,h3+p,p+p{margin-top:8px}p,small,.quiet{color:var(--quiet);max-width:74ch}
+small,.quiet{font-size:13px}.cap{font-size:11px;line-height:1.3;letter-spacing:.105em;text-transform:uppercase;color:var(--quiet);font-weight:650;margin:0 0 9px}
+strong,b{font-weight:620}button,select{cursor:pointer;font:inherit;letter-spacing:inherit;color:inherit;border:1px solid var(--line);background:var(--card);border-radius:10px;min-height:40px;padding:7px 12px;font-weight:550;touch-action:manipulation}
+button:disabled{opacity:.42;cursor:default}button:hover:enabled,select:hover{border-color:var(--faint)}
+button:focus-visible,select:focus-visible,summary:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+main{padding:36px 0 14px}.intro{margin-bottom:26px;align-items:flex-end}.intro p{max-width:56ch;font-size:16px}.intro .cap{color:var(--forest)}
+.nums{gap:20px}.nums div{padding-left:18px;border-left:1px solid var(--line);white-space:nowrap}.nums b{display:block;line-height:1.1;font-size:37px;letter-spacing:-.045em}.nums div+div b{color:var(--blue)}.nums small{display:block;margin-top:6px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:var(--pad);min-width:0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.keys{gap:16px;flex-wrap:wrap;color:var(--quiet);font-size:12px;justify-content:flex-start}.keys span{display:flex;gap:6px;align-items:center}.keys i{display:inline-block;width:9px;height:9px;border-radius:3px;background:var(--green)}.keys span:nth-child(2) i{background:var(--light)}.keys span:last-child i{background:var(--line)}
+.fundrow{display:grid;width:100%;grid-template-columns:43px minmax(52px,1fr) 49px 52px 51px;gap:6px;align-items:center;text-align:right;font-size:14px;border:1px solid transparent;padding:0 9px}
+.fundrow:first-child{color:var(--quiet);font-size:12px;margin-top:19px;margin-bottom:4px}
+button.fundrow{min-height:45px}button.fundrow[aria-pressed=true]{background:var(--wash);border-color:var(--faint)}
+.fundrow>*:first-child{text-align:left}.fundrow b{color:var(--ink);font-size:15px}.fundrow .add{color:var(--blue)}
+.track{height:10px;width:100%;background:var(--line);border-radius:3px;display:flex;overflow:hidden;gap:1px}.track i{background:var(--green)}.track i+i{background:var(--light)}
+#funds+.keys{margin-top:16px}.intro b,.big{font-variant-numeric:tabular-nums}
+.tabs{gap:4px;background:var(--wash);border-radius:10px;padding:3px}
+.tabs button{border:0;min-height:34px;background:transparent;padding:4px 12px;font-size:13px}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--card)}
+.big{font-size:clamp(28px,3vw,41px);line-height:1.18;letter-spacing:-.045em}.gain{color:var(--forest)}.loss{color:var(--rust)}
+.results{gap:16px;align-items:flex-start}.results>div:last-child{text-align:right;white-space:nowrap}
+table{border-spacing:0;width:100%;font-size:14px;text-align:right}
+td,th{padding:10px 6px;border-bottom:1px solid var(--line)}th{color:var(--quiet);font-weight:480;font-size:12px;vertical-align:bottom}td:first-child,th:first-child{text-align:left;padding-left:0}td:last-child,th:last-child{padding-right:0}tbody tr:last-child td{border:0}
+#compare{margin-top:13px}#compare b{display:block}#compare .quiet{font-size:12px;margin-top:10px}.cap+.row{margin:0}
+.tape{margin-bottom:16px}.selection{flex-wrap:wrap}.picker{gap:9px}select{font-size:15px;padding-right:24px}.arrows{gap:4px}.arrows button{font-size:18px;line-height:1;min-width:42px;min-height:42px}
+.range{position:relative;height:43px;margin:15px 0 0;display:flex;align-items:center;isolation:isolate}
+#strip{height:19px;display:flex;width:100%;border-radius:5px;overflow:hidden;background:var(--line);position:relative}
+#strip div{height:100%;flex:1;background:var(--green)}#strip .added{background:var(--light)}#strip .missing{background:var(--line)}#strip .training{opacity:.32}
+#cursor{position:absolute;border-radius:3px;width:4px;margin-left:-2px;height:31px;background:var(--ink);box-shadow:0 0 0 2px var(--card);pointer-events:none}
+#track{appearance:none;position:absolute;inset:0;width:100%;height:100%;cursor:pointer;opacity:0;margin:0;touch-action:pan-y}
+.range:focus-within{outline:2px solid var(--blue);outline-offset:2px;border-radius:7px}
+.under{color:var(--quiet);margin-bottom:15px;font-size:12px}.under .mid{text-align:center}
+#outcome{display:grid;grid-template-columns:1.3fr repeat(3,1fr);background:var(--dark);color:var(--white);border-radius:14px;gap:0;padding:20px 0}
+#outcome>div{border-left:1px solid #ffffff30;padding:0 clamp(14px,2vw,24px)}#outcome>div:first-child{border:0}
+#outcome small,#outcome p{color:#cbdbd7}#outcome b{font-size:clamp(24px,2.7vw,34px);display:block;letter-spacing:-.04em;line-height:1.2;font-weight:570}
+#outcome .mark{color:var(--bright)}#outcome .empty{grid-column:1/-1}#outcome .empty b{font-size:22px}
+#outcome p{margin-top:5px}#timing{margin-top:12px;font-size:13px;max-width:none}
+#families{margin-bottom:16px}.scroll{overflow:auto}.familytable{margin-top:16px;table-layout:fixed}.familytable td,.familytable th{padding-block:12px}.familytable td.name{font-weight:580}.familytable tr+tr td{border-top:1px solid var(--line)}
+.familytable td{border:0}.familytable th:first-child{width:24%}.familytable th:nth-child(2){width:28%}
+.estimate{display:grid;grid-template-columns:minmax(55px,1fr) 66px;align-items:center;gap:10px}
+.scale{background:var(--wash);height:9px;border-radius:4px;position:relative}.scale:after{content:"";position:absolute;left:50%;width:1px;background:var(--quiet);top:-2px;bottom:-2px}
+.scale i{position:absolute;background:var(--green);height:100%;border-radius:3px;min-width:1px}.scale i.down{background:var(--rust)}
+.pill{background:var(--wash);color:var(--quiet);font-weight:540;font-size:12px;border-radius:6px;padding:4px 8px;white-space:nowrap}
+.pill.hit{background:var(--mint);color:var(--forest)}.pill.miss{background:var(--coral);color:var(--rust)}
+details>summary{cursor:pointer;font-weight:560;color:var(--forest);font-size:14px;padding-block:8px}details p{font-size:14px;margin:5px 0 16px}
+details+details{border-top:1px solid var(--line)}footer{padding:9px 0 25px;font-size:13px;color:var(--quiet)}
+[hidden]{display:none!important}
+
+section[id]{scroll-margin-top:14px}
+#compare tr:first-child td{background:var(--wash)}
+#compare tr:first-child td:first-child{padding-left:8px;border-radius:8px 0 0 8px}
+#compare tr:first-child td:last-child{padding-right:8px;border-radius:0 8px 8px 0}
+#compare .quiet{max-width:none}
+#compare table{margin-top:8px}
+h1{margin-top:7px}
+small{display:block}
+#test-note{margin-top:6px}
+#families>p{max-width:83ch}
+#explain{margin-bottom:16px}
+#explain li+li{margin-top:10px}
+#explain p{margin-bottom:15px}
+details small{margin-top:4px}
+#scores+summary{margin-bottom:12px}
+#scores table{max-width:760px;margin:0 auto 20px}
+#scores h3{margin:12px auto 5px;max-width:760px}
+#sources{columns:2;column-gap:32px}
+#sources div{break-inside:avoid;margin-bottom:12px}
+#sources span{font-weight:490;color:var(--forest);font-size:13px}
+#sources small{margin-top:2px}
+#groups{display:block}
+#category{color:var(--forest);font-size:13px;font-weight:550;margin-bottom:5px}
+.mobile-only{display:none}
+.step{flex-wrap:wrap}
+@media(max-width:1020px){
+ .selection{align-items:flex-start}
+ .intro{align-items:flex-start;flex-direction:column;gap:21px}
+ .nums div:first-child{border-left:0;padding-left:0}
+ .tabs button{padding-inline:9px}
+ .duo{flex-wrap:wrap;gap:10px}
+ .familytable th:first-child{width:21%}
+ .familytable th:nth-child(2){width:25%}
+ .estimate{gap:3px}
+ .fundrow{grid-template-columns:40px minmax(40px,1fr) 42px 52px 46px;gap:4px;padding-inline:6px}
+}
+@media(max-width:830px){
+ .grid{grid-template-columns:1fr}
+ .fundrow{grid-template-columns:48px minmax(60px,1fr) 60px 60px 65px;padding-inline:8px}
+ .desktop-only,.familytable .pc{display:none}
+ #sources{columns:1}
+ .familytable th:first-child{width:30%}
+ .familytable th:nth-child(2){width:32%}
+ #outcome{grid-template-columns:1fr 1fr;row-gap:19px}
+ #outcome>div:nth-child(3){border-left:0}
+ .picker{flex-wrap:wrap}
+ .selection{flex-direction:column;gap:13px}
+ .keys{gap:12px}
+ #outcome small{font-size:12px}
+ select{font-size:16px}
+ #compare td{padding-inline:4px}
+}
+@media(max-width:600px){
+ .familytable th:first-child{width:32%}
+ .familytable th:nth-child(2){width:23%}
+ .scale{display:none}.estimate{display:block}
+ main,header,footer{width:94%}
+ header{align-items:flex-start;padding:16px 0}
+ nav{gap:18px}
+ h1{font-size:clamp(32px,8vw,43px)}
+ main{padding-top:22px}
+ .nums{gap:14px}.nums b{font-size:32px}
+ .nums div+div{padding-left:14px}
+ .intro p{font-size:15px}
+ .panel{border-radius:16px}
+ .fundrow{grid-template-columns:37px minmax(32px,1fr) 44px 42px 40px;padding-inline:5px}
+ .fundrow:first-child{font-size:11px}
+ .familytable .name{overflow-wrap:anywhere}
+ th,td,.familytable td{padding-inline:3px;font-size:13px}
+ th{font-size:11px}
+ #family-stats{max-width:100%;text-align:left}
+ .familytable .pill{padding:4px 7px}
+ #compare td{font-size:13px}
+ .picker{width:100%;gap:8px;justify-content:space-between}
+ #groups{width:100%}
+ #day{flex:1;min-width:0;padding-inline:6px;max-width:100%}
+ .arrows button{min-width:44px;padding:5px}
+ .arrows{gap:6px}
+ #outcome>div{padding:0 13px}
+ .mobile-only{display:inline}
+ .row.under .mid{display:none}
+ .tabs button{min-height:40px;padding-inline:14px}
+ #explain th{font-size:10px}
+ .keys{gap:9px}
+ .results{gap:9px}
+ #compare .quiet{font-size:12px}
+ #outcome .empty b{font-size:19px}
+ .nums small{font-size:12px}
+}
+@media(max-width:380px){
+ :root{--pad:13px}
+ .familytable td{font-size:12px}
+ .familytable .pill{font-size:11px;padding-inline:5px}
+ .tabs button{padding-inline:12px;font-size:14px}
+ .nums b{font-size:28px}
+ .nums small{font-size:11px}
+ .tabs{width:100%}.tabs button{flex:1}
+ #compare td{padding-inline:2px}
+ #compare td:first-child{max-width:80px}
+ .keys{font-size:11px}
+ .big{font-size:25px}
+ #outcome b{font-size:21px}
+ #outcome>div{padding:0 10px}
+ #outcome small{font-size:11px}
+}
+
+#day-funds{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:14px}
+#day-funds button{padding:9px 8px;text-align:left;min-width:0;line-height:1.3;display:flex;gap:6px;align-items:center;justify-content:space-between;font-size:14px}
+#day-funds button[aria-pressed=true]{border-color:var(--forest);background:var(--wash);color:var(--forest)}
+#day-funds small{font-weight:460;line-height:1.2}
+#relative{max-width:none;padding:11px 15px;background:var(--wash);color:var(--ink);font-size:14px;border-radius:10px}
+@media(max-width:960px){
+ #day-funds button{flex-direction:column;align-items:flex-start;gap:2px;padding:9px}
+}
+@media(max-width:520px){
+ #day-funds{gap:4px}
+ #day-funds button{gap:4px;padding:8px 2px;align-items:center;text-align:center;font-size:13px}
+ #day-funds small{font-size:11px}
+}
+@media(max-width:350px){#day-funds small{font-size:10px}}
+</style>
+</head>
+<body>
+<header>
+ <div class="brand"><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="8" fill="currentColor"/><path d="M8 10h6m4 0h6M8 16h16M8 22h3m4 0h9" stroke="var(--card)" stroke-width="2.5" stroke-linecap="round"/></svg>The Daily Consensus</div>
+ <nav><a href="../study-progress.html#fund-dates">Progress board</a><a href="../fifteen-walk-v1/report.html">Shared dates</a></nav>
+</header>
+<main>
+ <section class="row intro">
+  <div>
+   <div class="cap">Private research &nbsp; / &nbsp; January 2024 – May 2026</div>
+   <h1>15 families, fund by fund</h1>
+   <p>On some mornings one fund was missing a premarket reading. The other funds can still be tested if all 15 of their inputs are present.</p>
+  </div>
+  <div class="nums">
+   <div><b id="tested"></b><small>Historical forecasts</small></div>
+   <div><b id="extras"></b><small>Additional forecasts</small></div>
+  </div>
+ </section>
+ <div class="grid">
+  <section class="panel">
+   <h2>Which dates count?</h2>
+   <p>Choose a fund to inspect its history. Earlier dates supply training data and never receive a test score.</p>
+   <div id="funds" role="group" aria-label="Fund"></div>
+   <div class="keys"><span><i></i>Shared by all five</span><span><i></i>Added</span><span><i></i>Missing</span></div>
+  </section>
+  <section class="panel">
+   <div class="duo"><h2 id="fund-result"></h2>
+    <div class="tabs" role="group" aria-label="Test results">
+     <button data-segment="all">All</button>
+     <button data-segment="added">Added</button>
+     <button data-segment="common">Shared</button>
+    </div>
+   </div>
+   <div id="compare" aria-live="polite"></div>
+  </section>
+ </div>
+ <section class="panel tape" id="daily">
+  <div class="selection">
+   <div><div id="category"></div><h2 id="chosen"></h2></div>
+   <div class="picker">
+    <select id="groups" aria-label="Browse dates"></select>
+    <select id="day" aria-label="Selected date"></select>
+    <div class="arrows"><button id="prev" aria-label="Previous date">←</button><button id="next" aria-label="Next date">→</button></div>
+   </div>
+  </div>
+  <div role="group" aria-label="Compare funds on the same date" id="day-funds"></div>
+  <div class="range">
+   <div id="strip" aria-hidden="true"></div><div id="cursor"></div>
+   <input id="track" type="range" aria-label="Explore all 398 dates" min="0" max="397" step="1">
+  </div>
+  <div class="row under"><span>Jan 4, 2024</span><span class="mid">Faint bars show training dates. Drag to inspect any date.</span><span>May 1, 2026</span></div>
+  <div id="outcome" aria-live="polite"></div>
+  <p id="timing"></p>
+ </section>
+ <section class="panel" id="families">
+  <div class="step"><h2>Inside the 15 inputs</h2><span id="family-stats" class="quiet"></span></div>
+  <p id="scope"></p>
+  <p id="relative"></p>
+  <table class="familytable" aria-label="Historical family estimates">
+   <thead><tr>
+    <th>Family</th><th>Rise estimate</th><th>Result</th><th>All hits</th>
+    <th class="pc">Call flips</th><th class="pc">Brier gain</th><th class="pc">Lower bound</th>
+   </tr></thead>
+   <tbody id="signals"></tbody>
+  </table>
+  <p class="quiet">The hit count covers every test for this fund. A flip means removing the input changed the joint direction. A positive Brier gain means including the input reduced probability error.</p>
+ </section>
+ <section class="panel" id="explain">
+  <h2>How to read the results</h2>
+  <p>This replay uses historical proxies and later source revisions. Its results stay separate from live votes and prospective validation.</p>
+  <details><summary id="score-heading">Tests against simpler forecasts</summary><div id="scores"></div></details>
+  <details><summary>What each input measures</summary><div id="sources"></div></details>
+  <details><summary>Training, exclusions and scoring</summary>
+   <p>For each of six test periods we fit two versions of each model using only earlier known outcomes. The original version trains on dates shared by all five funds. The expanded version can also train on eligible dates for this fund. Both predict the same test dates.</p>
+   <p>The joint model fits all 15 inputs together. The average gives the 15 separate probabilities equal weight. A majority counts how many of those probabilities exceed 50%. A tie in price counts as no rise. Brier error is the average squared distance between a rise probability and the actual binary outcome. Lower is better.</p>
+   <p>Missing premarket observations stay missing. If any fund had fewer than ten X authors, all five funds are excluded because they share one denominator. X measures participation only. It cannot tell us whether a post was bullish.</p>
+   <p>Tests share observations and calendar dates. One additional fund-day can fall on the same day as another. None of these historical dates advances the live study.</p>
+  </details>
+ </section>
+</main>
+<footer><span>Publisher only</span><a href="#daily">Inspect a date ↑</a></footer>
+<script type="application/json" id="data">%%DATA%%</script>
+<script>
+"use strict";
+const data=JSON.parse(document.getElementById("data").textContent);
+const names={
+ rates:["Rates","Japan Ministry of Finance","Change in the average 20- and 30-year Japanese government bond yield, with the sign reversed."],
+ liquidity:["Liquidity","New York Fed","Width of the middle half of effective federal funds rates, with a narrower range scored higher."],
+ fx:["Currencies","European Central Bank","Change in dollars per euro between the two most recent eligible daily fixes."],
+ technicals:["Price trend","Previous ETF session","The fund’s regular open-to-close log return on the previous session."],
+ international:["International","VXUS","Previous US session return of the broad international equity fund."],
+ institutions:["Institutions","CFTC · Futures","Weekly change in net asset manager positions divided by futures open interest."],
+ options:["Options","CFTC · Combined and futures reports","Weekly change in total options open interest in futures equivalents, scaled by futures open interest. Shares a source with institutions."],
+ events:["Scheduled events","Federal Reserve","Whether the session immediately precedes a scheduled interest rate decision."],
+ news:["Economic news","Bureau of Labor Statistics","Net revisions to the prior two months of payrolls in the latest eligible employment release."],
+ capital:["Capital flows","US Treasury · TIC","Net Treasury purchases by private and official foreign investors in the latest eligible release."],
+ retail:["Households","New York Fed · Consumer expectations","Average household probability of higher stock prices in twelve months."],
+ earnings:["Earnings","SEC filings","Net count of year-over-year earnings per share increases and decreases over five sessions, scaled by 93 covered companies."],
+ premarket:["Premarket","Market History","Return between the first and last recorded trade in the previous trading day’s 4–9:29 a.m. New York window."],
+ analysts:["Analyst actions","Quantisnow","Market-wide upgrades minus downgrades as a share of all changes. The calculation leaves a full intervening month."],
+ social:["X participation","TwitterAPI.io · X cashtags","Log share of the five funds’ combined author counts on the previous trading date. Every fund needs ten authors. This measures attention only."]
+};
+
+const $=id=>document.getElementById(id);
+const format=new Intl.DateTimeFormat("en-US",{month:"short",day:"numeric",year:"numeric",timeZone:"UTC"});
+const pretty=day=>format.format(new Date(day.slice(0,10)+"T12:00:00Z"));
+const pct=x=>(100*x).toFixed(1)+"%";
+const signed=x=>(x>0?"+":"")+x.toFixed(4).replace(/^-0\.0000$/,"0.0000");
+const pText=x=>Math.abs(x-.5)>0&&Math.abs(x-.5)<.0005?(x>.5?">":"<")+"50%":pct(x);
+const n=data.flags.length,total=data.results.reduce((a,r)=>a+r.all.days,0);
+const series=data.funds.map(({fund,windows,tests},k)=>{
+ const byDay=new Map(tests.map(d=>[d.day,d]));
+ const dates=data.flags.map(({day,missing,social},i)=>{
+  const invalid=social||missing.includes(fund);
+  const test=byDay.get(day);
+  const kind=invalid?"missing":!test?"training":test.extra?"added":"common";
+  return {day,missing,social,i,test,kind,extra:!invalid&&missing.length>0};
+ });
+ return {fund,windows,dates,result:data.results[k]};
+});
+const labels={added:"Added tests",common:"Shared tests",tests:"All tests",training:"Training only",missing:"Excluded",any:"All dates"};
+const controls={fixed:"Original training",twelve:"Twelve inputs",macro:"Three macro inputs","only-technicals":"Price trend alone",prevalence:"Prior rise rate",coin:"50% probability"};
+let current,groups,segment="all",index=0;
+$("tested").textContent=total.toLocaleString("en-US");
+$("extras").textContent="+"+data.results.reduce((a,r)=>a+r.added.days,0);
+$("sources").innerHTML=data.channels.map(key=>{
+ const [name,source,definition]=names[key];
+ return `<div><strong>${name}</strong> <span>${source}</span><small>${definition}</small></div>`;
+}).join("");
+$("funds").innerHTML='<div class="fundrow" aria-hidden="true"><span>Fund</span><span></span><span>Usable</span><span>Added</span><span>Tested</span></div>'+series.map(({fund,dates,result},i)=>{
+ const eligible=dates.filter(d=>d.kind!=="missing").length;
+ const extra=dates.filter(d=>d.extra).length;
+ return `<button class="fundrow" data-fund="${i}" aria-label="${fund}, ${eligible} usable dates, ${extra} added, ${result.all.days} tested">
+  <b>${fund}</b><span class="track"><i style="width:${(eligible-extra)/n*100}%"></i><i style="width:${extra/n*100}%"></i></span>
+  <span>${eligible}</span><span>+${extra}</span><span>${result.all.days}</span>
+ </button>`;
+}).join("");
+function setSegment(next){
+ segment=next;
+ document.querySelectorAll("[data-segment]").forEach(el=>el.setAttribute("aria-pressed",el.dataset.segment===next));
+ const result=current.result[next];
+ const {days,up,ties,extended,fixed,majority}=result;
+ const score=(title,r,css="")=>`<tr class="${css}"><td>${title}</td><td>${r.hits}/${days}</td><td>${pct(r.hits/days)}</td><td>${r.brier.toFixed(4)}</td></tr>`;
+ $("fund-result").textContent=current.fund+" replay";
+ const diff=fixed.joint.brier-extended.joint.brier;
+ $("compare").innerHTML=`<div class="results">
+  <div><b class="big">${pct(extended.joint.hits/days)}</b><small>Joint accuracy</small></div>
+  <div><b class="big">${up} / ${days}</b><small>Actual rises</small></div>
+ </div>
+ <table aria-label="Comparison on exactly the same dates"><thead><tr><th>Model</th><th>Hits</th><th>Accuracy</th><th title="Average squared probability error. Lower is better.">Brier ↓</th></tr></thead>
+ <tbody>${score("Joint · expanded",extended.joint)}${score("Joint · original",fixed.joint)}
+ ${score("Average · expanded",extended.equal)}${score("Average · original",fixed.equal)}</tbody></table>
+ <p class="quiet" id="test-note">The expanded joint model ${diff===0?"matched the original error":(diff>0?"lowered":"increased")+" Brier error by "+Math.abs(diff).toFixed(4)}. The majority got ${majority} of ${days} directions right. A 50% forecast scores 0.2500, ${extended.joint.brier===.25?"equal to":extended.joint.brier>.25?"better than":"worse than"} the expanded joint model.${ties?" Unchanged closes count as no rise.":""}</p>`;
+}
+function buildScores(){
+ const {families,models,all}=current.result;
+ const count=families.filter(f=>f.cleared).length;
+ $("family-stats").textContent=count+" of 15 passed the historical checks";
+ $("score-heading").textContent=current.fund+" against simpler forecasts · "+models.filter(m=>m.cleared).length+" of 2 models passed";
+ const delta=v=>`<td class="${v>0?"gain":v<0?"loss":""}">${signed(v)}</td>`;
+ const head="<thead><tr><th>Alternative</th><th>Brier gain</th><th>Lower bound</th><th>Check</th></tr></thead>";
+ const pass=r=>r.lower>0&&r.gain>.01;
+ const row=(name,r)=>`<tr><td>${name}</td>${delta(r.gain)}${delta(r.lower)}<td>${pass(r)?"Pass":"Short"}</td></tr>`;
+ $("scores").innerHTML=`<p>Across all ${all.days} test dates a recipe must improve on each alternative by more than 0.01 in Brier error, with a lower bound above zero. The bounds use 50,000 ten-observation block samples per fund, with a correction across all 285 comparisons. Values below are rounded.</p>`+
+ models.map(m=>`<h3>${m.name==="joint"?"Joint model":"Equal average"}</h3><table>${head}<tbody>${m.checks.map(r=>row(controls[r.control],r)).join("")}</tbody></table>`).join("")+
+ `<p>Each input needs three wins. The joint model must improve when it is included, and the input alone must beat the past rise rate and a 50% probability. Each cell shows the gain and its lower bound.</p>
+ <table><thead><tr><th>Input</th><th>Included</th><th>vs. rate</th><th>vs. 50%</th></tr></thead><tbody>${families.map(f=>`<tr><td>${names[f.family][0]}</td>${[f.removal,f.rate,f.coin].map(r=>`<td class="${pass(r)?"gain":""}">${signed(r.gain)}<small>${signed(r.lower)}</small></td>`).join("")}</tr>`).join("")}</tbody></table>`;
+}
+function selectGroup(key,wanted){
+ const set=groups[key];
+ $("groups").value=key;
+ $("day").innerHTML=set.map(d=>`<option value="${d.i}">${pretty(d.day)}</option>`).join("");
+ showDay(set.some(d=>d.i===wanted)?wanted:set[set.length-1].i);
+}
+$("day-funds").innerHTML=series.map(({fund},j)=>`<button data-other="${j}"><b>${fund}</b><small></small></button>`).join("");
+document.querySelectorAll("[data-other]").forEach(el=>el.onclick=()=>chooseFund(Number(el.dataset.other),true));
+function chooseFund(which,keepDate=false){
+ const previous=current?$("groups").value:"added";
+ current=series[which];
+ document.querySelectorAll("[data-fund]").forEach(el=>el.setAttribute("aria-pressed",Number(el.dataset.fund)===which));
+ const dates=current.dates;
+ groups=Object.fromEntries(Object.keys(labels).map(key=>[key,dates.filter(d=>key==="any"||(key==="tests"?d.test:d.kind===key))]));
+ $("groups").innerHTML=Object.keys(labels).map(key=>`<option value="${key}">${labels[key]} (${groups[key].length})</option>`).join("");
+ $("strip").innerHTML=dates.map(d=>`<div class="${d.kind}${d.extra?" added":""}"></div>`).join("");
+ setSegment(segment);
+ buildScores();
+ selectGroup(keepDate&&!groups[previous].some(d=>d.i===index)?"any":previous,index);
+}
+function showDay(i){
+ const {fund,dates,windows,result}=current;
+ const {test,kind,missing,social,day,extra}=dates[i];
+ const menu=$("day");
+ index=i;
+ menu.value=String(i);
+ $("prev").disabled=menu.selectedIndex===0;
+ $("next").disabled=menu.selectedIndex===menu.options.length-1;
+ $("chosen").textContent=fund+" · "+pretty(day);
+ $("category").textContent=({missing:"Excluded",training:"Training only",common:"Shared test",added:"Added test"})[kind]+(test?" · Period "+(test.fold+1)+" of 6":"");
+ $("track").value=i;
+ $("track").setAttribute("aria-valuetext",pretty(day)+" · "+$("category").textContent);
+ $("cursor").style.left=(100*(i+.5)/n)+"%";
+ document.querySelectorAll("[data-other]").forEach(el=>{
+  const s=series[Number(el.dataset.other)],d=s.dates[i];
+  const text=({training:"Training",missing:"Missing",added:"Added",common:"Shared"})[d.kind];
+  el.querySelector("small").textContent=text;
+  el.setAttribute("aria-pressed",s.fund===fund);
+  el.setAttribute("aria-label",s.fund+", "+pretty(day)+", "+text);
+ });
+ $("relative").hidden=!test;
+ $("relative").textContent="";
+ const note=extra?" The old calendar also required a premarket reading for "+missing.join(", ")+".":"";
+ if(test){
+  const {joint,fixed,votes,up,tie}=test;
+  const w=windows[test.fold];
+  const higher=test.calls.filter(p=>p>w.prevalence).length;
+  $("relative").textContent=higher+" of 15 estimates exceeded the training rise rate of "+pct(w.prevalence)+". "+votes+" exceeded 50%.";
+  const outcome=tie?"Flat":up?"Rose":"Fell";
+  const cell=(label,text,pred)=>`<div><small>${label}</small><b>${text}</b><small class="${pred===!!up?"mark":""}">${pred?"Rise":"No rise"} · ${pred===!!up?"Hit":"Miss"}</small></div>`;
+  $("outcome").innerHTML=`<div><small>Open to close</small><b class="mark">${outcome}</b><small>${pretty(day)}</small></div>`+
+   cell("Joint · expanded",pText(joint),joint>.5)+cell("Joint · original",pText(fixed),fixed>.5)+cell("Inputs for a rise",votes+" / 15",votes>=8);
+  $("timing").textContent="Both models had outcomes through "+pretty(w.through)+". The expanded model trained on "+w.training+" dates and the original on "+w.earlier+"."+note;
+ }else{
+  const why=[];
+  if(missing.includes(fund))why.push("No eligible "+fund+" premarket reading was available for the prior session.");
+  if(social)why.push("At least one fund fell below the ten-author X minimum for the shared input.");
+  const training=kind==="training";
+  $("outcome").innerHTML=`<div class="empty"><b>${training?"Training observation":"No forecast"}</b><p>${training?"All 15 inputs were available before the first test period.":why.join(" ")}</p></div>`;
+  $("timing").textContent=(training?"The first test period started "+pretty(windows[0].first)+".":"The study left this date out of both training and testing.")+note;
+ }
+ $("scope").textContent=(test?"Each estimate is a separate historical model’s probability of a rise on "+pretty(day)+".":"There are no individual forecasts on this date.")+" The last columns cover all "+result.all.days+" "+fund+" tests.";
+ $("signals").innerHTML=result.families.map((f,k)=>{
+  const v=test?.calls[k];
+  const hit=test&&(v>.5)===!!test.up;
+  const x=v*100;
+  const scale=test?`<div class="estimate"><span class="scale"><i class="${x<=50?"down":""}" style="left:${Math.min(x,50)}%;width:${Math.abs(x-50)}%"></i></span>${pText(v)}</div>`:"—";
+  return `<tr><td class="name">${names[f.family][0]}</td><td>${scale}</td><td>${test?`<span class="pill ${hit?"hit":"miss"}">${hit?"Hit":"Miss"}</span>`:"—"}</td><td>${f.hits}/${result.all.days}</td><td class="pc">${f.changes}</td><td class="pc">${signed(f.removal.gain)}</td><td class="pc">${signed(f.removal.lower)}</td></tr>`;
+ }).join("");
+}
+document.querySelectorAll("[data-fund]").forEach(el=>el.onclick=()=>chooseFund(Number(el.dataset.fund)));
+document.querySelectorAll("[data-segment]").forEach(el=>el.onclick=()=>{
+ setSegment(el.dataset.segment);
+ selectGroup(segment==="all"?"tests":segment,index);
+});
+$("groups").onchange=()=>selectGroup($("groups").value,index);
+$("day").onchange=()=>showDay(Number($("day").value));
+$("prev").onclick=()=>showDay(Number($("day").options[$("day").selectedIndex-1].value));
+$("next").onclick=()=>showDay(Number($("day").options[$("day").selectedIndex+1].value));
+$("track").oninput=()=>{
+ const i=Number($("track").value);
+ if($("groups").value==="any")showDay(i);
+ else selectGroup("any",i);
+};
+function openChoice(){
+ const match=/^#(SPY|QQQ|IWM|DIA|TLT)\/(\d{4}-\d{2}-\d{2})$/.exec(location.hash);
+ const i=match?data.flags.findIndex(d=>d.day===match[2]):-1;
+ if(i<0){if(!current)chooseFund(0);return;}
+ index=i;
+ chooseFund(series.findIndex(s=>s.fund===match[1]),true);
+ $("daily").scrollIntoView({block:"start"});
+}
+openChoice();
+window.addEventListener("hashchange",openChoice);
+</script>
+</body>
+</html>

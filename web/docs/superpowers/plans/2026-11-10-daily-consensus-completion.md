@@ -1,5 +1,11 @@
 # The Daily Consensus completion plan
 
+### December 15 at 6:15 p.m. New York · Test every eligible ETF date
+
+- [x] Rebuild all 15 historical predictors for each fund, preserve missing data and shared samples, seal predictions before scoring and independently verify the 1,046 historical tests. Inspect exclusions in the [publisher report](../../../.consensus/private-research/fund-calendars-v1/report.html).
+- [x] Correct the private opening comparison for future verified TLT conversions. Preserve historical results and the exact technical expiry.
+- [ ] Confirm the next live conversion and raw provider deliveries. A historical projection, an observation and a validated live contribution have different requirements. Neither historical recipe nor any additional family passed all comparisons.
+
 ### December 15 at 5:34 p.m. New York · Handle partial regular delivery
 
 - [x] Isolate fund delivery failures, resume missing requests, preserve the five-fund controls, verify all availability combinations against real originals and confirm registration exclusions.
