@@ -8,6 +8,7 @@ import { digest } from "../lib/consensus/history.ts";
 import { TREASURY_CURVE_ID } from "../lib/treasury-curve-editorial.ts";
 import { completedListingWindow, reviewListingWindow } from "../lib/consensus/listing-comparison.ts";
 import { prepareTaiwanClose, TaiwanCloseConflict } from "../lib/consensus/taiwan-close-source.ts";
+import { collectTwMargins } from "../lib/consensus/tw-margin-source.ts";
 import {collectTwInstitutions} from "../lib/consensus/tw-institution-source.ts";
 import {collectRealYields} from "../lib/consensus/treasury-real-yields-source.ts";
 import { prepareReviewedMorningTape } from "../lib/consensus/morning-tape-review.ts";
@@ -91,6 +92,7 @@ const buybackJob=collectBuybacks(PROJECT_ROOT).catch(()=>({status:"treasury_buyb
 // Settle all background jobs before reporting a conflicting dated record.
 const taiwanCloseJob=prepareTaiwanClose(PROJECT_ROOT).catch(error=>
   error instanceof TaiwanCloseConflict ? error : {status:"taiwan_close_unconfirmed"});
+const twMarginsJob = collectTwMargins(PROJECT_ROOT).catch(() => ({ status: "taiwan_margins_unavailable" }));
 const twInstitutionsJob=collectTwInstitutions(PROJECT_ROOT).catch(()=>({status:"taiwan_institutions_unavailable"}));
 const realYieldsJob=collectRealYields(PROJECT_ROOT).then(s=>({status:"verified",observedAt:s.source.observedAt}))
   .catch(()=>({status:"treasury_curve_comparison_unavailable"}));
@@ -217,8 +219,8 @@ try {
   if(fundWarning) console.error(fundWarning);
   // The draft fixes its cutoff on entry. Join every independent collector
   // first so a slower source cannot miss its own publication window.
-  const [wholesaleMarketOrders,treasuryBuybacks,japanLongYields,dealerOutlook,germanLongYields,savingsPurchases,twInstitutions,euroPrivateEquity,irishHouseholds,danishHouseholds,realYields,projections,jolts]=await Promise.all(
-    [wholesaleJob,buybackJob,japanLongJob,dealerJob,foreignDurationJob,savingsJob,twInstitutionsJob,euroEquityJob,irishJob,danishJob,realYieldsJob,projectionsJob,joltsJob]);
+  const [wholesaleMarketOrders,treasuryBuybacks,japanLongYields,dealerOutlook,germanLongYields,savingsPurchases,twInstitutions,twMargins,euroPrivateEquity,irishHouseholds,danishHouseholds,realYields,projections,jolts]=await Promise.all(
+    [wholesaleJob,buybackJob,japanLongJob,dealerJob,foreignDurationJob,savingsJob,twInstitutionsJob,twMarginsJob,euroEquityJob,irishJob,danishJob,realYieldsJob,projectionsJob,joltsJob]);
   const federalTransfers = await federalTransfersJob;
   const taiwanClose = await taiwanCloseJob;
   if (taiwanClose instanceof TaiwanCloseConflict) throw taiwanClose;
@@ -294,6 +296,7 @@ try {
     danishHouseholds,
     savingsPurchases,
     twInstitutions,
+    twMargins,
     taiwanClose,
     dealerOutlook,
     wholesaleMarketOrders,
@@ -315,6 +318,6 @@ try {
   throw error;
 } finally {
   rangeAbort.abort();
-  await Promise.all([earningsReleaseJob, federalTransfersJob, taiwanCloseJob, morningJob, joltsJob, projectionsJob, rangeJob, tltPremarketJob, freeFeeds, analystJob, wholesaleJob, japanLongJob, buybackJob, dealerJob, foreignDurationJob,savingsJob,twInstitutionsJob,euroEquityJob,irishJob,danishJob,realYieldsJob]);
+  await Promise.all([earningsReleaseJob, federalTransfersJob, taiwanCloseJob, morningJob, joltsJob, projectionsJob, rangeJob, tltPremarketJob, freeFeeds, analystJob, wholesaleJob, japanLongJob, buybackJob, dealerJob, foreignDurationJob,savingsJob,twInstitutionsJob,twMarginsJob,euroEquityJob,irishJob,danishJob,realYieldsJob]);
   await finishPublicationLock(release, failure);
 }

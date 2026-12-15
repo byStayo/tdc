@@ -42,6 +42,7 @@ import { RANGE_POLICY_V2, validateSessionRanges } from "./regular-session-range.
 import { validateEventOdds } from "./event-odds.ts";
 import { TREASURY_AWARD_ID, validateTreasuryAuctionObservation } from "./treasury-auction-observation.ts";
 import { validateTltCloseSignal } from "./tlt-close-signal.ts";
+import { isTwMargin, validateTwMargins } from "./tw-margin-point.ts";
 import {twEquityId,twBondId,validateTwInstitutions} from "./tw-institution-point.ts";
 import {FOREIGN_DURATION_ID,validateForeignDuration} from "./foreign-duration-point.ts";
 import {repoUseId,repoUseInput} from "./repo-use.ts";
@@ -263,6 +264,7 @@ export function validateSnapshot(snapshot: Snapshot, mode: "candidate" | "archiv
   validateDealerPolicy(snapshot.signals,snapshot.cutoff);
   validateForeignDuration(snapshot.signals,snapshot.cutoff);
   validateTwInstitutions(snapshot.signals,snapshot.cutoff);
+  validateTwMargins(snapshot.signals, snapshot.cutoff);
   validateFirstRateBreadth(snapshot.signals);
   validatePremarketBreadth(snapshot.signals, snapshot.cutoff);
   for (const catalyst of snapshot.catalysts) {
@@ -683,6 +685,11 @@ export async function verifyCollectedSources(root: string, snapshot: Snapshot) {
   if(snapshot.signals.some(s=>s.id.startsWith(CHART_PREFIX)||hasProfiles(s)||isMove(s))){
     const {verifyChartAndOptionOriginals}=await import("./etf-move-source.ts");
     await verifyChartAndOptionOriginals(root,snapshot.signals,snapshot.cutoff,snapshot.regularSessionRanges,snapshot.regularComparisons);
+  }
+  if (snapshot.signals.some(isTwMargin)) {
+    const { verifyTwMarginOriginals } = await import("./tw-margin-source.ts");
+    validateTwMargins(snapshot.signals, snapshot.issuedAt);
+    await verifyTwMarginOriginals(root, snapshot.signals, snapshot.cutoff);
   }
   if(snapshot.signals.some(s=>s.id===twEquityId || s.id===twBondId)){
     const {verifyTwInstitutionOriginals}=await import("./tw-institution-source.ts");

@@ -28,6 +28,8 @@ import { holdingPanel } from "../lib/consensus/holding-target-source.ts";
 import { DEALER_POLICY } from "../lib/consensus/dealer-policy.ts";
 import { isIssuerObservation, replaceAnalystPanel } from "../lib/consensus/issuer-analyst.ts";
 import {twEquityId,twBondId,replaceTwInstitutions} from "../lib/consensus/tw-institution-point.ts";
+import { isTwMargin, replaceTwMargins } from "../lib/consensus/tw-margin-point.ts";
+import { loadTwMargins } from "../lib/consensus/tw-margin-source.ts";
 import {loadTwInstitutions} from "../lib/consensus/tw-institution-source.ts";
 import {FOREIGN_DURATION_ID,replaceForeignDuration} from "../lib/consensus/foreign-duration-point.ts";
 import {loadForeignDuration} from "../lib/consensus/foreign-duration-source.ts";
@@ -332,6 +334,11 @@ if (!scoped || sessionInputs || retailAward) {
     return null;
   }) : retailAward ?? null;
   if (retail || retailAward) snapshot = replaceRetailAuction(snapshot,retail);
+}
+const previousMargins = snapshot.signals.some(isTwMargin);
+if (!scoped || sessionInputs || taiwanOnly || previousMargins) {
+  const rows = await loadTwMargins(root, snapshot.cutoff);
+  if (rows.length || previousMargins) snapshot = replaceTwMargins(snapshot, rows);
 }
 const priorTwPositions=snapshot.signals.some(s=>s.id===twEquityId || s.id===twBondId);
 if (!scoped || sessionInputs || taiwanOnly || priorTwPositions) {

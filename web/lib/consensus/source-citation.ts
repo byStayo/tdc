@@ -33,7 +33,7 @@ export function validateSourceCitation(value: string): void {
         "https://sentisense.ai/docs/api/documents/", "https://sentisense.ai/docs/api/stocks/#get-chart"].includes(url.href)) ||
       (url.hostname === "predictionmarketspicks.com" &&
         !/^https:\/\/predictionmarketspicks\.com\/tools\/(?:inflation-tracker|fed-rate-tracker\/divergence)$/.test(url.href)) ||
-      (url.hostname === "data.gov.tw" && !/^https:\/\/data\.gov\.tw\/dataset\/(11555|11596|11761|11856)$/.test(url.href)) ||
+      (url.hostname === "data.gov.tw" && !/^https:\/\/data\.gov\.tw\/dataset\/(11387|11555|11596|11680|11761|11856)$/.test(url.href)) ||
       [...url.searchParams.keys()].some(key => /token|api.?key|secret|password|authorization/i.test(key)))
     throw new Error("Unsafe or unreviewed public source URL");
 }

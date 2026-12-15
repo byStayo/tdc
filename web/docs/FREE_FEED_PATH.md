@@ -2,6 +2,12 @@
 
 ## December 14 checks
 
+### Four overseas financing balances
+
+[Dataset 11680](https://data.gov.tw/en/datasets/11680) and [dataset 11387](https://data.gov.tw/en/datasets/11387) name the two approved exchange downloads under [OGDL 1.0](https://data.gov.tw/en/license). The first December 14 originals had 1,320 distinct TWSE codes and 931 distinct TPEx codes. The two CSV readers agreed on the trading day, the benchmark matches and all four percentage changes. See [collection and replay](CONSENSUS_OPERATIONS.md#margin-balances-in-taiwan-funds). No Russell 2000 substitute was used.
+
+The [GitHub archive](https://github.com/88jiayu/tw-chip-open-data) contained [88 TWSE](https://github.com/88jiayu/tw-chip-open-data/tree/main/data/official/margin_twse) and [93 TPEx](https://github.com/88jiayu/tw-chip-open-data/tree/main/data/official/margin_tpex) files through December 11. Only 61 and 64 dated files, respectively, preceded November. Its TWSE reader infers the trading day from another endpoint. A historical collection would need independent delivery dates, compatible terms and substantially more periods. Do not treat a general [exchange page](https://www.twse.com.tw/en/terms/use.html) or a separately backfilled endpoint as licensed by the government catalog. No price or outcome was opened for this comparison.
+
 ### December 14 interval comparison and commercial pricing check
 
 The [independent minute check](CONSENSUS_OPERATIONS.md#was-an-early-trading-interval-missing) compares [Market History’s consolidated map](https://getmarkethistory.com/docs/api/reference) and [SentiSense intraday charts](https://sentisense.ai/docs/api/stocks/). The December 11 records cover 900 possible minutes from 4 through 7 a.m. New York time. All 164 active five-minute and 59 active fifteen-minute intervals aligned. DIA recorded 40 active minutes, eleven quarters and three quarters after 6 a.m. These were retrospective charts. No December 11 pre-open reading can be added.

@@ -1,5 +1,11 @@
 # The Daily Consensus completion plan
 
+### December 14 at 7:30 p.m. New York
+
+- [x] Add the two government-licensed Taiwan financing files to daily preparation, verify the four shared benchmarks, protect the first delivery, and independently reproduce the calculations.
+- [x] Check the public history for exact session dates. Exclude inferred dates and keep the comparisons outside scoring.
+- [ ] Review fresh Taiwan margin observations with Tuesday's draft. Verify both original downloads and the new archive. IWM has no matching local fund in this set.
+
 ### December 14 at 6:51 p.m. New York
 
 - [x] Validate exact early intervals against independent minute maps. Compare the available December 11 charts across all five funds and expose later-only checks separately in the private progress board.

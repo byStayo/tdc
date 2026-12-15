@@ -1,3 +1,9 @@
+## December 14 at 7:30 p.m. New York · Dated financing balances for four Taiwan funds
+
+The [new daily comparison](web/docs/CONSENSUS_OPERATIONS.md#margin-balances-in-taiwan-funds) reads two exchange originals through Taiwan’s open government catalog. At 7:22 p.m. New York the December 14 files were available. A second CSV parser checked both body digests, 2,251 unique venue listings, native dates and all four changes. The S&P 500 and Dow funds were unchanged. The Nasdaq-100 and long Treasury funds were down 0.3876% and 10.408%, respectively. The metric covers financed balances in separate funds. These observations supply zero directional votes.
+
+The publishing replay passed with four rows from the original files and no substitute for IWM. All 71 targeted tests passed, including rejection of altered evidence, mismatched days, relabeling, forward delivery, stale replay and duplicates. The compiler passed on 601 modules and dependencies. The final attribution-only edit was replayed with the originals and all five margin tests. The private receipts remain outside Git. Use the normal weekday preparation and issue the exact reviewed draft. No new public edition was issued in this check.
+
 ## December 14 at 6:51 p.m. New York · Independent checks for sparse early trading
 
 The [private delivery table](web/docs/CONSENSUS_OPERATIONS.md#was-an-early-trading-interval-missing) runs with the existing weekday board and is available at `#early-delivery`. It checks every occupied five- and fifteen-minute interval against the complete consolidated minute record. It adds no requests and keeps later comparisons separate from sealed pre-open pairs. For December 11 all five later charts matched. A separate replay of both granularities reproduced 164 shorter and 59 longer intervals. DIA had three of four final quarters.

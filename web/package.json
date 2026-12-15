@@ -72,6 +72,7 @@
     "consensus:etf-evidence": "node --experimental-strip-types scripts/prepare-etf-evidence.ts",
     "consensus:revenue-releases": "node --experimental-strip-types scripts/review-revenue-releases.ts",
     "consensus:compare-regular-session": "node --experimental-strip-types scripts/compare-regular-session.ts",
+    "consensus:review-tw-margin": "node --experimental-strip-types scripts/review-tw-margin.ts",
     "consensus:check-taiwan-close": "node --experimental-strip-types scripts/check-taiwan-close.ts",
     "consensus:prepare-morning-tape": "node --experimental-strip-types scripts/prepare-morning-tape.ts",
     "consensus:earnings-releases": "python3 -B scripts/wmr-results.py",

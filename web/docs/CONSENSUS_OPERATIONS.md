@@ -2,6 +2,14 @@
 
 Each production build generates `/research/connections.html` from the reviewed edition and completed evaluation. The home page and methodology link to it. From `web`, `npm run --silent consensus:connections -- --html` reproduces the standalone chart with the product features, every source label, its measurements and all 18 fund and horizon views. The chart includes the settled and pending forecast counts and the historical ETF price comparison. `--json` yields the same underlying counts. Supply an edition ID to reproduce only the information available when it was issued.
 
+## Margin balances in Taiwan funds
+
+Daily preparation reads two free exchange files from the government catalog. [TWSE 11680](https://data.gov.tw/en/datasets/11680) dates the CSV in its attachment name. [TPEx 11387](https://data.gov.tw/en/datasets/11387) gives a Taiwan calendar date in the filename and every row. Both entries specify [Open Government Data License 1.0](https://data.gov.tw/en/license). Each published comparison includes the agency, exchange, reporting year, exact dataset, license and calculation.
+
+Use `npm run consensus:review-tw-margin` for offline replay or append `-- --collect` to request a fresh report. The command checks all four benchmark matches and returns 2 for an incomplete check. Keep both originals in `.consensus/private-tw-margin/v1/`. A missing venue cannot suppress the other one. Each report needs an exact header, unique listings, the [matching local fund names and codes](TDCC_HOLDERS_STUDY.md#sources-and-use), two positive financing balances and a change explained by the reported buys, sales and cash repayments. Blank activity stays unreported. Neither short positions nor a replacement Russell 2000 benchmark enter the calculation.
+
+Only a first delivery after the preceding US close and before the next US opening is eligible. At or after 06:00 UTC on the target date the collector also checks for a same-day report. Before that it can use the preceding US session date only. The latest eligible dated original received by the draft cutoff wins. The offline publisher rechecks it, the accounting, and the issue clock. The next bell ends eligibility even across a weekend. The percentages describe financing of a different security. They cannot enter the vote, an ETF return, or a US investor classification.
+
 ## Federal plan transfers
 
 The weekday collector checks the [FRTIB minutes index](https://www.frtib.gov/meeting-minutes/) against its latest three board listings. Each set of minutes must identify one review of the preceding month and the exact meeting date. The review must independently name that month and meeting. Plan transfers are exchanges between options. The C and S funds represent two direct US stock allocations. A participant switching between them contributes zero to their combined total.
