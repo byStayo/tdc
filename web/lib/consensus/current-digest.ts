@@ -16,7 +16,7 @@ const day = 86_400_000;
 type Clock = { cutoff: string; expiresAt: string };
 type Reading = { instrument: string; participants: number; counts: CueCounts | null };
 type Account = {
-  status?: string; classifier?: string; textMethod?: string; truncated?: boolean; mode?: string;
+  status?: string; provider?: string; classifier?: string; textMethod?: string; truncated?: boolean; mode?: string;
   queries?: { instrument: string; failed: boolean; truncated: boolean }[];
   readings?: Reading[]; accounts?: number; unavailableAccounts?: number;
 };
@@ -83,8 +83,8 @@ export async function currentDigest(root: string, asOf: string) {
       rows: directSample(active.x, "x") } : null;
   const newer = ig && fresh(ig, asOf) && (!active || ig.cutoff >= active.cutoff);
   const instagram = newer ? ig.schemaVersion === 1 && ig.privateOnly === true && ig.minimum === minimum ?
-      { cutoff: ig.cutoff, expiresAt: ig.expiresAt, rows: directSample(ig, "instagram") } : null :
-    active ? { cutoff: active.cutoff, expiresAt: active.expiresAt, rows: directSample(active.instagram, "instagram") } : null;
+      { cutoff: ig.cutoff, expiresAt: ig.expiresAt, rows: directSample(ig, "instagram"), managed: ig.provider === "zernio" } : null :
+    active ? { cutoff: active.cutoff, expiresAt: active.expiresAt, rows: directSample(active.instagram, "instagram"), managed: active.instagram?.provider === "zernio" } : null;
   const accounts = { x: status.x, access: status.xAccess, instagram: status.instagram, weekday: status.weekdayInstagram };
   const delivered = [status.bluesky, newsletters, stocktwits, recentSample, xEntities, x?.rows && x, instagram?.rows && instagram]
     .flatMap(r => r ? [r.expiresAt] : []);

@@ -47,6 +47,7 @@ export function currentDigestTable(d: Digest, now: string) {
     r ? split(r.counts) + (r.capped ? "*" : "") : "n/a";
   result.push("", "Account access and provider coverage",
     "X   " + (accounts.access?.label ?? accounts.x) + "   ·   Instagram   " + accounts.instagram);
+  if (d.nativeInstagram?.managed) result.push("Instagram   ·   Business Discovery via Zernio   ·   private sample");
   if (x) result.push("SentiSense   ·   Completed day and 14 days through " + x.day);
   result.push(table(["Fund","X direct","Instagram","X day","X 14 days","ST hour","ST day"],INSTRUMENTS.slice(1).map(fund => {
     const assessed = x?.rows.find(r => r.fund === fund);

@@ -6,7 +6,7 @@ import type { NativeAnnotationCapture } from "./social-annotation-capture.ts";
 
 export const metaVersion = "v27.0";
 export type MetaSettings = { graphVersion: string; accountId: string; token: string; handles: string[] };
-export type MetaIssue = "authorization" | "permissions" | "profile" | "rate_limit" | "transport" | "invalid" | "timeout" | "configuration";
+export type MetaIssue = "authorization" | "permissions" | "profile" | "rate_limit" | "transport" | "invalid" | "timeout" | "configuration" | "billing";
 export class MetaFailure extends Error {
   readonly reason: MetaIssue;
   constructor(reason: MetaIssue) { super("Instagram check failed"); this.reason = reason; }
@@ -21,11 +21,42 @@ const handle = (s: unknown): s is string => typeof s === "string" && /^[a-z0-9._
 const token = (s: unknown): s is string => typeof s === "string" && /^[\x21-\x7e]{1,2048}$/.test(s);
 export function credential(input: unknown): MetaSettings {
   const s = record(input);
-  if (!id(s.accountId) || !token(s.token) || typeof s.graphVersion !== "string" || !/^v\d{1,2}\.0$/.test(s.graphVersion) ||
+  if ("provider" in s || "keyRef" in s || !id(s.accountId) || !token(s.token) || typeof s.graphVersion !== "string" || !/^v\d{1,2}\.0$/.test(s.graphVersion) ||
     !Array.isArray(s.handles) || s.handles.length < 1 || s.handles.length > 20 ||
     !s.handles.every(handle) || new Set(s.handles).size !== s.handles.length) throw new MetaFailure("configuration");
   return { accountId: s.accountId, graphVersion: s.graphVersion, token: s.token, handles: s.handles };
 }
+
+/** Both providers apply the same byte ceiling, even when no length was advertised. */
+export async function instagramJSON(body: ReadableStream<Uint8Array>) {
+  const reader = body.getReader(), chunks: Uint8Array[] = [];
+  let count = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      count += value.byteLength;
+      if (count > 512_000) throw new MetaFailure("invalid");
+      chunks.push(value);
+    }
+  } finally {
+    await reader.cancel().catch(() => undefined);
+    reader.releaseLock();
+  }
+  try { return record(JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(Buffer.concat(chunks)))); }
+  catch { throw new MetaFailure("invalid"); }
+}
+
+export function instagramCaption(author: string, row: Record<string, unknown>) {
+  const text = instagramCaptionText(row.caption);
+  if (row.caption != null && typeof row.caption !== "string" || typeof row.timestamp !== "string" ||
+    !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,3})?(?:Z|\+00:?00)$/.test(row.timestamp) ||
+    !Number.isFinite(Date.parse(row.timestamp)) ||
+    new Date(row.timestamp).toISOString().slice(0, 19) !== row.timestamp.slice(0, 19))
+    throw new MetaFailure("invalid");
+  return text === null ? [] : [{ author, at: Date.parse(row.timestamp), text }];
+}
+
 const deadline = () => Date.now() + 60_000;
 const authError = (code: unknown, status: number): MetaIssue => {
   if (code === 190 || code === 102 || status === 401) return "authorization";
@@ -49,24 +80,9 @@ async function graph(version: string, path: string, params: Record<string, strin
     if (res.redirected || res.url && res.url !== url.href || res.ok && res.status !== 200)
       throw new MetaFailure("invalid");
     if (!res.body) throw new MetaFailure(authError(undefined, res.status));
-    const reader = res.body.getReader();
-    const chunks: Uint8Array[] = [];
-    let count = 0;
-    try {
-      for (; ;) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        count += value.byteLength;
-        if (count > 512_000) throw new MetaFailure("invalid");
-        chunks.push(value);
-      }
-    } finally {
-      await reader.cancel().catch(() => undefined);
-      reader.releaseLock();
-    }
     let data;
-    try { data = record(JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(Buffer.concat(chunks)))); }
-    catch { throw new MetaFailure(authError(undefined, res.status)); }
+    try { data = await instagramJSON(res.body); }
+    catch (error) { if (error instanceof MetaFailure) throw new MetaFailure(authError(undefined, res.status)); throw error; }
     if (!res.ok || "error" in data) throw new MetaFailure(authError(data.error ? record(data.error).code : undefined, res.status));
     return data;
   } catch (e) {
@@ -81,7 +97,7 @@ const next = (body: Record<string, unknown>) => body.paging !== undefined && typ
  * Do not follow provider URLs, list unrelated account names or request Page tokens. */
 export async function discoverInstagram(input: unknown): Promise<MetaSettings> {
   const req = record(input), until = deadline();
-  if (!token(req.token) || !handle(req.username)) throw new MetaFailure("configuration");
+  if ("provider" in req || "keyRef" in req || !token(req.token) || !handle(req.username)) throw new MetaFailure("configuration");
   const permission = await graph(metaVersion, "me/permissions", { limit: "100" }, req.token, until);
   if (!Array.isArray(permission.data) || next(permission)) throw new MetaFailure("permissions");
   const list = permission.data.map(record);
@@ -129,15 +145,7 @@ export async function instagramProfiles(input: unknown, capture?: NativeAnnotati
       const media = record(profile.media);
       if (!Array.isArray(media.data) || media.data.length > 10) throw new MetaFailure("invalid");
       const author = profile.id;
-      const batch = media.data.map(record).flatMap(row => {
-        const text = instagramCaptionText(row.caption);
-        if (row.caption != null && typeof row.caption !== "string" || typeof row.timestamp !== "string" ||
-          !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,3})?(?:Z|\+00:?00)$/.test(row.timestamp) ||
-          !Number.isFinite(Date.parse(row.timestamp)) ||
-          new Date(row.timestamp).toISOString().slice(0, 19) !== row.timestamp.slice(0, 19))
-          throw new MetaFailure("invalid");
-        return text === null ? [] : [{ author, at: Date.parse(row.timestamp), text }];
-      });
+      const batch = media.data.map(record).flatMap(row => instagramCaption(author, row));
       const more = next(media);
       annotate?.(null, { requestedUsername, business_discovery: profile });
       truncated ||= more;

@@ -902,6 +902,12 @@ export function renderStudyBoard(progress: Progress, replay: Replay, preview?: I
     for your own app. The publisher checks the selected profiles before it saves the connection.</p>
     <p>From the web directory, run <code>npm run editorial:connect-instagram</code> in Terminal.
     Enter the access token only at the hidden prompt. Run <code>npm run editorial:pause-instagram</code> to stop weekday reads.</p>
+    <p>Without a Meta app, you can use a separate
+    <a href="https://docs.zernio.com/guides/connecting-accounts#read-only" rel="noreferrer">Zernio read-only connection</a>.
+    Choose Instagram via Facebook Login. Check the
+    <a href="https://docs.zernio.com/pricing/social" rel="noreferrer">free allowance</a> first.
+    Run <code>npm run editorial:connect-instagram-zernio</code> with a dedicated profile and read key.
+    The Mac stores that key in Keychain. This replaces the Instagram connection only after verification.</p>
     <p>Business Discovery reads up to ten recent items per selected professional profile.
     A completed read may contain no investment calls. A private count needs ten distinct authors per subject.
     No captions or accounts appear on this page.</p></details>

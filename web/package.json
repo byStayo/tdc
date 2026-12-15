@@ -103,6 +103,7 @@
     "editorial:releases": "node --experimental-strip-types scripts/check-review-sources.ts",
     "editorial:prepare": "node --experimental-strip-types scripts/prepare-daily-data.ts",
     "editorial:connect-instagram": "python3 -B scripts/setup-following-feeds.py instagram --discover --weekday",
+    "editorial:connect-instagram-zernio": "python3 -B scripts/setup-following-feeds.py instagram --zernio --discover --weekday",
     "editorial:pause-instagram": "python3 -B scripts/setup-following-feeds.py instagram --pause",
     "editorial:x-access": "node --experimental-strip-types scripts/collect-following-feeds.ts --x-access",
     "editorial:instagram": "node --experimental-strip-types scripts/collect-following-feeds.ts --instagram-only",

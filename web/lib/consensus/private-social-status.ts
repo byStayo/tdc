@@ -118,13 +118,13 @@ function directStatus(r:Delivery|null,method?:string) {
 
 type InstagramCurrent = {
   schemaVersion: number; privateOnly: boolean; minimum: number; cutoff: string; expiresAt: string;
-  accounts: number; unavailableAccounts: number; status: string; issue?: string;
+  accounts: number; unavailableAccounts: number; status: string; issue?: string; provider?: string;
 };
 const instagramIssue = new Map([
   ["authorization", "Renew the Meta grant"], ["permissions", "Review Meta permissions"],
   ["profile", "Check professional profiles"], ["transport", "Delivery failed"],
   ["rate_limit", "Rate limit"], ["timeout", "Timed out"], ["invalid", "Source check failed"],
-  ["configuration", "Review setup"],
+  ["configuration", "Review setup"], ["billing", "Check the free account allowance"],
 ]);
 async function instagramStatus(folder: string, asOf: string, digest: Digest | null, fallback: string) {
   const switchFile = await readResearchReceipt<{schemaVersion:number;registration:string}>(
@@ -142,8 +142,11 @@ async function instagramStatus(folder: string, asOf: string, digest: Digest | nu
       Number.isInteger(current.accounts) && current.accounts >= 1 && current.accounts <= 20 &&
       Number.isInteger(missing) && missing>=0 && missing<=current.accounts &&
       current.status === (missing === current.accounts ? "unavailable" : missing ? "partial" : "ok");
-    instagram = !consistent ? "Check delivery" : missing ? instagramIssue.get(current.issue??"")??"Check delivery" :
-      current.issue === undefined ? "Read completed" : "Check delivery";
+    const via = current.provider === "zernio";
+    const failure = via && current.issue === "authorization" ? "Check Zernio key and Instagram connection" :
+      via && current.issue === "permissions" ? "Review Zernio read access" : instagramIssue.get(current.issue??"");
+    instagram = !consistent ? "Check delivery" : missing ? failure ?? "Check delivery" :
+      current.issue !== undefined ? "Check delivery" : via ? "Read via Zernio" : "Read completed";
   }
   return {instagram,weekdayInstagram};
 }

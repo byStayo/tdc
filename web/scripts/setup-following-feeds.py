@@ -37,6 +37,7 @@ def save_config(directory, platform, credentials, *, weekday=False):
         try:
             descriptor = os.open(destination, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
         except FileNotFoundError:
+            raw = None
             config = {}
         else:
             with os.fdopen(descriptor, "rb") as source:
@@ -55,12 +56,22 @@ def save_config(directory, platform, credentials, *, weekday=False):
         if len(data) > 8192:
             raise ValueError("Combined configuration exceeds the publisher limit.")
         switch = directory / "instagram-weekday.json"
-        if platform == "instagram":
-            switch.unlink(missing_ok=True)
+        # Never remove the prior activation until the new config has landed.
+        # In between replacements, mismatched registrations stop weekday reads.
         replace_private(directory, destination, data)
-        if platform == "instagram" and weekday:
-            activation = {"schemaVersion": 1, "registration": credentials["registration"]}
-            replace_private(directory, switch, (json.dumps(activation) + "\n").encode())
+        if platform == "instagram":
+            try:
+                if weekday:
+                    activation = {"schemaVersion": 1, "registration": credentials["registration"]}
+                    replace_private(directory, switch, (json.dumps(activation) + "\n").encode())
+                else:
+                    switch.unlink(missing_ok=True)
+            except OSError:
+                if raw is None:
+                    destination.unlink(missing_ok=True)
+                else:
+                    replace_private(directory, destination, raw)
+                raise
 
 
 def replace_private(directory, destination, data):
@@ -87,14 +98,14 @@ def pause_instagram(directory):
         (directory / "instagram-weekday.json").unlink(missing_ok=True)
 
 
-def resolve_professional_account(username, token, handles):
+def verification_request(payload):
     # Do not put access grants in a URL, command, environment variable or log.
     task = Path(__file__).resolve().with_name("collect-following-feeds.ts")
     try:
         proc = subprocess.run(
             ["node", "--experimental-strip-types", str(task), "--verify-instagram-pipe"],
             timeout=145, capture_output=True, check=True,
-            input=json.dumps(dict(username=username, token=token, handles=handles)).encode(),
+            input=json.dumps(payload).encode(),
         )
         if len(proc.stdout) > 512:
             raise ValueError()
@@ -102,7 +113,12 @@ def resolve_professional_account(username, token, handles):
         if not isinstance(result, dict):
             raise ValueError()
     except (OSError, ValueError, subprocess.SubprocessError):
-        raise ValueError("The private Meta check stopped. Check Node and the publisher lock.") from None
+        raise ValueError("The private Instagram check stopped. Check Node and the publisher lock.") from None
+    return result
+
+
+def resolve_professional_account(username, token, handles):
+    result = verification_request(dict(username=username, token=token, handles=handles))
     reasons = {
         "authorization": "Meta declined the user grant. Renew access in the correct app.",
         "permissions": "Check all four read scopes in the Meta app and the Page role.",
@@ -121,6 +137,72 @@ def resolve_professional_account(username, token, handles):
         "accountId": str(result["accountId"]), "graphVersion": result["graphVersion"],
         "token": token, "handles": handles,
     }, result["funds"]
+
+
+ZERNIO_SERVICE = "com.bystayo.daily-consensus.instagram.zernio"
+
+
+def resolve_zernio(username, handles, reference):
+    request = dict(provider="zernio", username=username, handles=handles, keyRef=reference)
+    result = verification_request(request)
+    reasons = {
+        "authorization": "Check the Zernio key in Keychain and the Instagram connection.",
+        "permissions": "Check the restricted key and connect Instagram as Read only with analytics.",
+        "billing": "Check the free account allowance and parked accounts. No upgrade was made.",
+        "busy": "The digest lock is held. Allow the current collection to finish.",
+        "profile": "Check Facebook Login, the linked account and every public professional username.",
+        "rate_limit": "Zernio limited this read. No connection was saved.",
+        "timeout": "The Instagram check exceeded its time limit.",
+        "transport": "The connection to Zernio did not complete.",
+    }
+    fields = {"accountId": r"[0-9a-f]{24}", "profileId": r"[0-9a-f]{24}",
+              "platformUserId": r"[0-9]{1,25}", "panel": r"[0-9a-f]{64}"}
+    if (result.get("status") != "verified" or result.get("provider") != "zernio"
+            or any(not isinstance(result.get(k), str) or not re.fullmatch(pattern, result[k])
+                   for k, pattern in fields.items())
+            or type(result.get("funds")) is not int or not 0 <= result["funds"] <= 5):
+        raise ValueError(reasons.get(str(result.get("issue")), "Instagram did not verify the entire approved panel."))
+    return {**request, **{k: result[k] for k in fields}}, result["funds"]
+
+
+def connect_zernio(directory, weekday):
+    if sys.platform != "darwin" or not sys.stdin.isatty() or not sys.stdout.isatty():
+        raise ValueError("Open this setup in Terminal on the publisher Mac.")
+    directory.mkdir(mode=0o700, exist_ok=True)
+    require_private(directory.lstat(), directory=True)
+    print("This optional connection uses Zernio. Connect only the approved Instagram account via Facebook Login.")
+    print("Use Read only, within your free allowance. Do not connect X, add a card or enable auto top-up.")
+    print("Create a profile-restricted read key for accounts and analytics. The key stays in your Mac Keychain.")
+    print("Verify only public professional profiles you have permission to analyze. Ten authors per ETF are needed.")
+    print("Successful setup replaces any saved Instagram connection. Other platforms are unchanged.")
+    if weekday:
+        print("The existing weekday reader will use this connection until paused.")
+    username = enter("Linked professional Instagram username: ", r"@?[A-Za-z0-9._]{1,30}").lower().removeprefix("@")
+    handles = read_handles()
+    reference = os.urandom(16).hex()
+    binding = ["-a", reference, "-s", ZERNIO_SERVICE]
+    print("At the hidden Keychain prompt enter only the dedicated Zernio API key, never a login password.")
+    # security prompts on the controlling terminal when -w is last. Never
+    # pass a key via a process argument, file, environment or our own logs.
+    try:
+        subprocess.run(["/usr/bin/security", "add-generic-password", *binding,
+                        "-l", "The Daily Consensus Instagram (read only)", "-w"], check=True)
+    except (OSError, subprocess.SubprocessError):
+        raise ValueError("Keychain did not create the new Instagram binding.") from None
+    verified = False
+    try:
+        credentials, funds = resolve_zernio(username, handles, reference)
+        save_config(directory, "instagram", credentials, weekday=weekday)
+        verified = True
+        return funds
+    finally:
+        if not verified:
+            # Only this run's newly created item, never an existing connection.
+            try:
+                subprocess.run(["/usr/bin/security", "delete-generic-password", *binding],
+                               check=True, capture_output=True, timeout=10)
+            except (OSError, subprocess.SubprocessError):
+                print("Check the new unused Instagram entry in Keychain Access.", file=sys.stderr)
 
 
 def read_handles():
@@ -146,11 +228,12 @@ def main():
     parser.add_argument("platform", choices=("x", "x-public", "instagram"))
     parser.add_argument("--discover", action="store_true", help="Match a linked professional account and verify every profile.")
     parser.add_argument("--weekday", action="store_true", help="Opt into read-only checks in the existing weekday collection.")
+    parser.add_argument("--zernio", action="store_true", help="Use a dedicated read-only key in macOS Keychain.")
     parser.add_argument("--pause", action="store_true", help="Stop weekday reads without touching saved platform settings.")
     args = parser.parse_args()
     if ((args.weekday or args.discover or args.pause) and args.platform != "instagram"
-            or args.weekday and not args.discover or args.pause and (args.weekday or args.discover)):
-        parser.error("Instagram accepts --discover [--weekday] or --pause.")
+            or (args.weekday or args.zernio) and not args.discover or args.pause and (args.weekday or args.discover)):
+        parser.error("Instagram accepts --discover [--zernio] [--weekday] or --pause.")
     directory = Path(__file__).resolve().parents[1] / ".editorial"
     if args.pause:
         try:
@@ -170,7 +253,9 @@ def main():
     try:
         with warnings.catch_warnings():
             warnings.simplefilter("error", getpass.GetPassWarning)
-            if args.platform == "x":
+            if args.zernio:
+                eligible = connect_zernio(directory, args.weekday)
+            elif args.platform == "x":
                 credentials = {
                     "userId": enter("X numeric user ID: ", number),
                     "apiKey": enter("OAuth 1.0a app API key: ", key, secret=True),
@@ -200,7 +285,8 @@ def main():
                 }
                 credentials["handles"] = read_handles()
         section = "xPublic" if args.platform == "x-public" else args.platform
-        save_config(directory, section, credentials, weekday=args.weekday)
+        if not args.zernio:
+            save_config(directory, section, credentials, weekday=args.weekday)
     except ValueError as error:
         print(str(error), file=sys.stderr)
         return 2

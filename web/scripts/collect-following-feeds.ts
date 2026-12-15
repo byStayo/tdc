@@ -9,6 +9,7 @@ import { BLUESKY_METHOD, marketInstruments, marketStances, MINIMUM_PARTICIPANTS,
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { nativeAnnotationFolder, startNativeAnnotationCapture, type NativeAnnotationCapture } from "../lib/consensus/social-annotation-capture.ts";
+import { readZernio } from "../lib/consensus/instagram-zernio.ts";
 import { discoverInstagram, instagramProfiles, metaIssue, metaVersion } from "../lib/consensus/instagram-reader.ts";
 import {xToneDelivery} from "../lib/consensus/sentisense-x-tone.ts";
 import { privateStocktwits, stocktwitsDelivery } from "../lib/consensus/stocktwits.ts";
@@ -210,9 +211,14 @@ export async function collectXPublic(input: unknown, cutoff: string, observe?: N
     read, queries, ...summarizeX(posts, cutoff, read, rejectedTextAuthors.size, missingVisibility || failedQueries > 0) };
 }
 
-export async function collectInstagram(input: unknown, cutoff: string, capture?: NativeAnnotationCapture) {
+const managed = (s: unknown) => (s as { provider?: unknown } | null)?.provider === "zernio";
+export async function collectInstagram(input: unknown, cutoff: string, capture?: NativeAnnotationCapture, reader = readZernio) {
   if (new Date(cutoff).toISOString() !== cutoff) throw Error("Invalid Instagram cutoff");
-  const {posts,...delivery}=await instagramProfiles(input,capture);
+  return instagramReport(managed(input) ? (await reader(input)).delivery : await instagramProfiles(input, capture), cutoff);
+}
+
+function instagramReport(source: Awaited<ReturnType<typeof instagramProfiles>> & {provider?: "zernio"}, cutoff: string) {
+  const {posts,...delivery}=source;
   const {accounts,unavailableAccounts}=delivery;
   const status=unavailableAccounts===accounts?"unavailable":unavailableAccounts?"partial":"ok";
   const readings=summarize(posts,cutoff);
@@ -387,7 +393,7 @@ async function activeInstagram(project:string){
   if(switchFile.schemaVersion!==1 || typeof switchFile.registration!=="string" ||
       !/^[0-9a-f]{32}$/.test(switchFile.registration))throw Error("Review Instagram activation");
   const ig=object((await localConfig(project)).instagram);
-  if(ig.registration!==switchFile.registration || ig.graphVersion!==metaVersion)
+  if(ig.registration!==switchFile.registration || (!managed(ig) && ig.graphVersion!==metaVersion))
     throw Error("Instagram setup changed after activation");
   return ig;
 }
@@ -404,27 +410,36 @@ async function currentInstagram(project:string,cutoff:string,result:InstagramRep
   return {status:delivery.status,cutoff,expiresAt,...(delivery.issue && {issue:delivery.issue})};
 }
 
-async function weekdayInstagram(project:string,cutoff:string){
+async function weekdayInstagram(project:string,cutoff:string,reader=readZernio){
   let settings;
   try{settings=await activeInstagram(project);}
   catch{return {status:"unavailable",issue:"configuration"};}
   if(!settings)return {status:"off"};
   try{
-    const result=await collectInstagram(settings,cutoff);
+    const result=await collectInstagram(settings,cutoff,undefined,reader);
     const current=await activeInstagram(project);
-    if(!current || current.registration!==settings.registration)return {status:"unavailable",issue:"configuration"};
+    if(!current || JSON.stringify(current)!==JSON.stringify(settings))return {status:"unavailable",issue:"configuration"};
     return await currentInstagram(project,cutoff,result);
   }catch{return {status:"unavailable",issue:"configuration"};}
 }
 
-export function instagramOnly(project:string){
-  return withWeekdayLock(project,"instagram-current",()=>weekdayInstagram(project,new Date(Date.now()-15_000).toISOString()));
+export function instagramOnly(project:string,reader=readZernio){
+  return withWeekdayLock(project,"instagram-current",()=>weekdayInstagram(project,new Date(Date.now()-15_000).toISOString(),reader));
 }
 
-// Invoked from the interactive owner helper. The access grant arrives over
-// stdin. Only the verified numeric profile ID returns to the parent pipe.
-export async function checkInstagramSetup(project:string,settings:unknown){
+// Owner helper only. The private pipe returns a binding and the number
+// of eligible funds. Never return the underlying captions, grant or handles.
+export async function checkInstagramSetup(project:string,settings:unknown,reader=readZernio){
   return withWeekdayLock(project,"instagram-setup",async()=>{
+    if(managed(settings)){
+      const cutoff=new Date(Date.now()-15_000).toISOString();
+      const sample=await reader(settings,true);
+      const delivery=instagramReport(sample.delivery,cutoff);
+      if(!sample.proof || delivery.status!=="ok")return {status:"unavailable",issue:delivery.issue??"profile"};
+      await currentInstagram(project,cutoff,delivery);
+      return {status:"verified",...sample.proof,
+        funds:delivery.readings.filter(x=>x.instrument!=="MARKET" && x.counts).length};
+    }
     const account=await discoverInstagram(settings);
     const cutoff=new Date(Date.now()-15_000).toISOString();
     const delivery=await collectInstagram(account,cutoff);
@@ -484,7 +499,7 @@ export async function collectFollowingDigest(project: string, config: Record<str
       try { return await startNativeAnnotationCapture(annotationStorage.folder, source, cutoff, annotationStorage.clock); }
       catch { return { finish: async () => "private_storage_unavailable" }; }
     };
-    const [xCapture, igCapture] = await Promise.all([begin("x"), begin("instagram")]);
+    const [xCapture, igCapture] = await Promise.all([begin("x"), managed(config.instagram) ? undefined : begin("instagram")]);
     const [x, instagram, newsletters, stocktwits, xTone] = await Promise.all([
       dailyX(folder, config, cutoff, freeOnly, xCapture?.observe),
       platform(config.instagram, (input, at) => collectInstagram(input, at, igCapture), cutoff),

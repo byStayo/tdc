@@ -1,5 +1,11 @@
 # The Daily Consensus completion plan
 
+### December 14 at 7:58 p.m. New York
+
+- [x] Add optional Instagram Business Discovery through Zernio API v2. Keep the existing Meta route, private 24-hour summary and minimum of ten different authors per instrument. Test the Keychain path with isolated mocks, access changes, rollback, expiry and refusal to process a partial panel.
+- [x] Rebuild the owner board and check the real local switch, which is off. Check the new enrollment controls at four widths.
+- [ ] After the owner's choice and authorization, verify a real delivery and sufficient approved contributors. Do not count successful transport, fixtures or a private summary as a directional test.
+
 ### December 14 at 7:39 p.m. New York
 
 - [x] Verify the documented owner sign-in window. Support late recognition of the same SentiSense Free account while preserving automatic expiry, fee limits and the separate owner step.

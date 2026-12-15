@@ -1,3 +1,9 @@
+## December 14 at 7:58 p.m. New York · Optional read-only Instagram connection
+
+The [second owner route](web/docs/EDITORIAL.md#optional-instagram-reader-through-zernio) uses Zernio's current v2 account reads and Instagram profile lookups. Public v2 schema revision `2.20261215.4401` confirmed these GET operations. The existing Meta route remains available. New setup uses Keychain, checks the entire panel and pins public profile identities privately. A partial response, changed account, new write permission or expired grant leaves no usable reading. Rollback of a failed weekday switch was tested. No scope or key grants social redistribution or model use.
+
+The real switch returned `off`. No owner login, live Instagram sample, subscription or paid request. All 28 Node checks across the readers, manual digest and annotation capture plus eight Python checks passed. TypeScript passed on 612 modules and their dependencies. The generated private board displayed the switched-off state and the two routes in offline Chrome at 320, 390, 768 and 1440 px without horizontal overflow. No registration, vote or public data changed.
+
 ## December 14 at 7:39 p.m. New York · Free account confirmation between weekday runs
 
 Local SentiSense state remains temporary. The preview ends December 16 at 12:31 a.m. New York. The owner has until December 27 at the same time to keep this specific binding. After the owner confirms, use the [free discovery check](web/docs/CONSENSUS_OPERATIONS.md#confirming-free-access-across-a-preview-expiry). The publisher does not try an expired preview during ordinary collection. Retain the separate owner confirmation and never copy the private link to Git.
