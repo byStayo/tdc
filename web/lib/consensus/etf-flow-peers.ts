@@ -141,8 +141,11 @@ export async function confirmMissingCounts(root: string, aggregate: PublicDocume
       // Reject an inconsistent response advertising a later day inside
       // an earlier vintage. Never erase a newer or non-comparable count.
       if (JSON.parse(history.text).daily.some((d: {d?:string}) => !d?.d || !canonical(d.d + "T00:00:00.000Z") || d.d > span.count)) continue;
-      await save(path, fund + "-" + history.sha256 + "-confirmed.json",
-        {value, prior:peers.seal, aggregate:aggregate.sha256}, history.retrievedAt, now());
+      const proof:MissingProof={fund,target:span.target,prior:peers.seal,aggregate:aggregate.sha256,
+        receivedAt:aggregate.retrievedAt,basket:hash(JSON.stringify(project(asOf,aggregate.sha256,rows))),
+        checkedAt:history.retrievedAt,value,absent:FLOW_FUNDS.filter(f=>!rows.some(r=>r.ticker===f))};
+      await save(path,confirmedName(fund,aggregate.retrievedAt),{proof,seal:hash(JSON.stringify(proof))},
+        history.retrievedAt,now());
       verified.set(fund, first);
     } catch {
       console.warn("ETFIQ could not confirm the previous count for", fund);
@@ -267,15 +270,89 @@ export async function withFlowUpdates(root:string, snapshot:Snapshot, previous?:
   return {...snapshot,signals};
 }
 
+// A missing ticker is different from a held or multi-session row. Bind the
+// private recheck to this precise aggregate visit. A second visit returning
+// identical basket bytes must still obtain a fresh issuer confirmation.
+type MissingProof={
+  fund:Fund;target:string;prior:string;aggregate:string;receivedAt:string;basket:string;
+  checkedAt:string;value:Confirmation;absent:Fund[];
+};
+const confirmedName=(fund:Fund,receivedAt:string)=>
+  fund+"-"+hash("etfiq-missing-v1:"+receivedAt)+"-confirmed.json";
+
+function sameBasket(row:Signal,market?:Signal){
+  return market?.status==="available" && market.source.sha256 &&
+    row.source.observedAt===market.source.observedAt && row.source.sha256===market.source.sha256 &&
+    row.source.retrievedAt===market.source.retrievedAt;
+}
+
+function mixedFlows(snapshot:Snapshot){
+  const market=snapshot.signals.find(s=>s.id==="etfiq-flow-MARKET");
+  const rows=snapshot.signals.filter(s=>!s.etfFlowUpdate && s.status==="available" &&
+    FLOW_FUNDS.some(f=>s.id==="etfiq-flow-"+f) && !s.collectionNote && !s.failureKind &&
+    !sameBasket(s,market));
+  return {market,rows};
+}
+export function needsFlowReview(snapshot:Snapshot){
+  return snapshot.signals.some(s=>s.etfFlowUpdate!==undefined)||mixedFlows(snapshot).rows.length>0;
+}
+
+async function replayMissing(root:string,snapshot:Snapshot,previous?:Snapshot|null){
+  const {market,rows}=mixedFlows(snapshot);
+  if(!rows.length)return;
+  if(!market || !previous || !market.source.sha256 || market.status!=="available" ||
+     market.collectionNote || market.failureKind || !canonical(market.source.retrievedAt) ||
+     market.source.retrievedAt>snapshot.cutoff)throw Error("ETFIQ missing count requires the newer basket and base issue");
+  const received=market.source.retrievedAt, span=flowWindow(received);
+  const unchanged=isDeepStrictEqual(market,previous.signals.find(s=>s.id===market.id));
+  if(!span || market.source.observedAt!==span.update || (!unchanged &&
+     (previous.issuedAt>=received || flowWindow(snapshot.issuedAt)?.target!==span.target ||
+      flowWindow(previous.issuedAt)?.target!==span.target)))
+    throw Error("ETFIQ missing count is outside the original opening window");
+  const {readResearchReceipt}=await import("./research-price-capture.ts");
+  const path=checkedPath(root,market.source.sha256);
+  const basket=await readResearchReceipt<Capture<Basket>>(join(path,"aggregate.json"));
+  if(!basket || !canonical(basket.at) || basket.at>received || basket.value.sha256!==market.source.sha256 ||
+     basket.value.asOf!==span.update)throw Error("ETFIQ missing count has no matching aggregate");
+  for(const row of rows){
+    const prior=previous.signals.find(s=>s.id===row.id);
+    const fund=FLOW_FUNDS.find(f=>row.id==="etfiq-flow-"+f)!;
+    const peer=row.etfFlowPeers;
+    if(!prior || !isDeepStrictEqual(prior,row) || !peer || row.source.observedAt!==span.count ||
+       peer.navDate!==span.nav || row.source.sha256===market.source.sha256 ||
+       row.source.retrievedAt<span.closed || row.source.retrievedAt>previous.cutoff ||
+       peer.observedThrough<span.closed || peer.observedThrough>previous.cutoff ||
+       basket.value.funds.some(item=>item.fund===fund) ||
+       Object.values(basket.value.peers).some(list=>list.some(([ticker])=>ticker===fund)))
+      throw Error("ETFIQ missing count no longer matches the original fund");
+    await replayFlowPeers(root,prior,fund,previous.cutoff);
+    const confirmation=await readResearchReceipt<Capture<{proof:MissingProof;seal:string}>>(
+      join(path,confirmedName(fund,received)));
+    const proof=confirmation?.value.proof;
+    if(!confirmation || !proof || !canonical(confirmation.at) || confirmation.at<received ||
+       confirmation.at>snapshot.cutoff || (unchanged && confirmation.at>previous.cutoff) ||
+       confirmation.value.seal!==hash(JSON.stringify(proof)) || proof.checkedAt!==confirmation.at ||
+       proof.fund!==fund || proof.target!==span.target || proof.prior!==peer.seal ||
+       proof.aggregate!==market.source.sha256 || proof.receivedAt!==received ||
+       proof.basket!==hash(JSON.stringify(basket.value)) || !proof.absent.includes(fund) ||
+       !hashPattern.test(proof.value.sha256) || !isDeepStrictEqual(proof.value,
+        {fund,asOf:span.count,navDate:span.nav,usd:prior.series[0].value,sha256:proof.value.sha256}))
+      throw Error("ETFIQ original confirmation is missing, late or changed");
+  }
+}
+
 /** Invoked on the reviewed draft, then under the publication lock. */
 export async function verifyFlowUpdates(root:string,snapshot:Snapshot,previous?:Snapshot|null) {
+  if(!needsFlowReview(snapshot))return;
+  await replayMissing(root,snapshot,previous);
+  const market=snapshot.signals.find(s=>s.id==="etfiq-flow-MARKET");
   const window = flowWindow(snapshot.issuedAt);
   for (const row of snapshot.signals) {
     if (row.etfFlowUpdate === undefined) continue;
     const prior = previous?.signals.find(s=>s.id===row.id);
     const first = original(row), next = latestFlow(row);
     if (!window || !prior || !previous || flowWindow(previous.issuedAt)?.target !== window.target ||
-        !isDeepStrictEqual(original(prior),first) || !validPair(first,next,window,snapshot.cutoff))
+        !isDeepStrictEqual(original(prior),first) || !sameBasket(next,market) || !validPair(first,next,window,snapshot.cutoff))
       throw Error("ETFIQ pair no longer matches the base issue or the intended open");
     await replayPair(root,first,next,snapshot.cutoff);
   }

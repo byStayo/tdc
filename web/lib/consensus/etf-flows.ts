@@ -137,7 +137,7 @@ export function validateEtfFlows(signal: Signal, cutoff = signal.source.retrieve
 }
 
 export async function refreshEtfFlows(previous: Snapshot, read: (url: string) => Promise<PublicDocument>, now = () => new Date().toISOString(), archiveRoot?: string): Promise<Snapshot> {
-  const flows = await collectEtfFlows(read,now,archiveRoot), issuedAt = now();
+  const flows = await collectEtfFlows(read,now,archiveRoot,previous), issuedAt = now();
   const signals = previous.signals.filter(s => !s.id.startsWith(ETF_FLOW_PREFIX));
   const anchor = signals.findIndex(s => s.id === 'quantisnow-monthly-ratings' || s.id.startsWith('twse-') || s.id === 'fed-private-credit-loans');
   signals.splice(anchor < 0 ? signals.length : anchor,0,...flows);

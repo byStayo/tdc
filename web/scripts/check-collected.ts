@@ -19,8 +19,8 @@ if(!draft || digest(draft)!==sha256)throw Error("Collection changed. Review the 
 const {checkReferenceRights}=await import("../lib/consensus/cboe-website-access.ts");
 checkReferenceRights(draft.signals,draft.cutoff);
 await verifyCollectedSources(root,draft);
-if(draft.signals.some(s=>s.etfFlowUpdate)){
-  const {verifyFlowUpdates}=await import("../lib/consensus/etf-flow-peers.ts");
+const {needsFlowReview,verifyFlowUpdates}=await import("../lib/consensus/etf-flow-peers.ts");
+if(needsFlowReview(draft)){
   const {readStudyArchive}=await import("../lib/consensus/study-input-preview.ts");
   await verifyFlowUpdates(root,draft,await readStudyArchive(root,baseEdition,draft.cutoff));
 }

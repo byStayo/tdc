@@ -929,7 +929,7 @@ export async function publishSnapshot(
     const { current: prior, history: index } = await reconcilePublication(root);
     if (options.expectedCurrentId !== undefined && (prior?.id ?? null) !== options.expectedCurrentId)
       throw new Error("Current edition changed after collection; review a new draft");
-    if (snapshot.signals.some(signal=>signal.etfFlowUpdate)) {
+    if (snapshot.signals.some(signal=>signal.id.startsWith("etfiq-flow-") || signal.etfFlowUpdate!==undefined)) {
       const {verifyFlowUpdates} = await import("./etf-flow-peers.ts");
       await verifyFlowUpdates(root,snapshot,prior);
     }

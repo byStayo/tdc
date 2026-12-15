@@ -1,5 +1,10 @@
 # The Daily Consensus completion plan
 
+### December 15 at 12:07 p.m. New York
+
+- [x] Reproduce a missing fund in a newer ETFIQ basket and require dated confirmation on the scoped publisher path. Bind the confirmation to that visit and reopen it before publication.
+- [ ] Verify the first genuine partial basket that qualifies. Retain the actual observation date and the registered study thresholds.
+
 ### December 15 at 11:58 a.m. New York
 
 - [x] Reproduce the base-rate diagnostic and its changed calls against the original training prices. Store the method and verifier independently of the prospective rules. Leave both the original and the less accurate variant visible for the owner.

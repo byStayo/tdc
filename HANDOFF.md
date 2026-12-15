@@ -1,3 +1,9 @@
+## December 15 at 12:07 p.m. New York · Recover missing ETFIQ listings on a scoped refresh
+
+- The full collector and the scoped ETFIQ refresh now check the same base issue. Only a missing listing can keep its original count when a fresh individual history confirms that exact NAV day and amount. Held, spanning, newer or revised entries remain ineligible for this recovery.
+- A private receipt identifies the visit, basket and confirmed earlier count. Draft review and publication verify the originals. A substituted basket or missing, changed or late proof fails. This does not add a vote.
+- 32 focused flow, edition and publication tests passed. All 45 method registrations matched. Strict audit verified 68 editions and 615 outcomes and remained open on coverage and model gates. No publication.
+
 ## December 15 at 11:58 a.m. New York · Distinguish shared history from a directional signal
 
 - The [historical replay](web/docs/FIFTEEN_REPLAY.md) now compares the original majority with a forecast from the training rate alone and a count above that rate. The diagnostic was fixed in `83f8955`. Changing the threshold resolved constant directions in two funds but produced more errors in total. Keep the original method. Neither result can authorize a live vote.
