@@ -3,34 +3,14 @@ import { join } from "node:path";
 import { promisify } from "node:util";
 import { availableExchangeSessions, exchangeSession } from "./exchange-calendar.ts";
 import { ETF_SYMBOLS } from "./marketparquet.ts";
+import { calendarReadAt, calendarExpiresAt, quarter } from "./distribution-schedule.ts";
+export { calendarReadAt, issuerSchedules } from "./distribution-schedule.ts";
 
 type Fund = typeof ETF_SYMBOLS[number];
 type Payout = { ex: string; pay: string };
 type Report = { fund: Fund; dates: Payout[] };
-type Day = { fund: Fund; optional: boolean } & Payout;
-
-// Calendar references were checked before the December 14 opening. They
-// describe when to look for issuer evidence. They cannot supply cash amounts.
-export const calendarReadAt = "2026-12-14T12:14:32.000Z";
-export const issuerSchedules = {
-  iShares: "https://www.ishares.com/us/literature/shareholder-letters/isharesandblackrocketfsdistributionschedule.pdf",
-  "State Street": "https://www.ssga.com/library-content/products/fund-data/etfs/us/distribution/SPDR_Dividend_Distribution_Schedule.pdf",
-  Invesco: "https://www.invesco.com/content/dam/invesco/us/en/documents/tax-documents/ETF-Dividend-Calendar-2026-05.xlsx",
-} as const;
-
-const day = (fund: Fund, ex: string, pay: string, optional = false): Day => ({ fund, ex, pay, optional });
-const quarter = [
-  day("TLT", "2026-10-01", "2026-10-06"), day("DIA", "2026-10-16", "2026-11-16"),
-  day("TLT", "2026-11-02", "2026-11-05"), day("DIA", "2026-11-20", "2026-12-14"),
-  day("TLT", "2026-12-01", "2026-12-04"), day("IWM", "2026-12-15", "2026-12-18"),
-  day("SPY", "2026-12-18", "2027-01-29"), day("DIA", "2026-12-18", "2027-01-11"),
-  day("TLT", "2026-12-18", "2026-12-23"), day("QQQ", "2026-12-21", "2027-01-11"),
-  day("IWM", "2026-12-30", "2027-01-05", true), day("TLT", "2026-12-30", "2027-01-05", true),
-  day("SPY", "2026-12-31", "2027-01-29", true), day("DIA", "2026-12-31", "2027-01-11", true),
-];
-
 export function startDistributionReview(asOf: string) {
-  if (asOf < calendarReadAt || asOf >= "2027-02-01T05:00:00.000Z") return null;
+  if (asOf < calendarReadAt || asOf >= calendarExpiresAt) return null;
   return quarter.map(item => ({ ...item, overdue: 0, open: 0 }));
 }
 

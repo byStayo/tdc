@@ -1,5 +1,10 @@
 # The Daily Consensus completion plan
 
+### December 15 at 1:19 a.m. New York
+
+- [x] Independently reconcile all 14 issuer calendar dates and all pending forecasts. Show completed and open periods separately on the per-fund roadmap.
+- [ ] Check the roadmap on the next published issue. Confirm IWM’s December 15 ex-date against the post-close history and actual price basis before evaluating completed holding periods.
+
 ### December 15 at 12:54 a.m. New York
 
 - [x] Retain the ordinary data checks on short sessions. Avoid date-specific holiday reads and empty social intersections. Apply the local request reserve when the rate header is stale.

@@ -1,3 +1,10 @@
+## December 15 at 1:19 a.m. New York · Which forecasts cross an ex-date?
+
+The new [Dividend checks](web/docs/CONSENSUS_OPERATIONS.md#which-pending-forecasts-cross-a-distribution) on the roadmap separate holding periods that have ended from those still open. They show ex-dates and pay dates for the selected fund. Optional year-end payments are listed separately. The headline counts a forecast once even across several payments. A purchase on the ex-date is excluded.
+
+- Monday's evaluation had 390 pending forecasts. Of these, 247 crossed a scheduled date. The 47 awaiting prices were all TLT, while 200 were still open. A further two began on a scheduled date. Of the 247, 44 crossed IWM's December 15 ex-date. A schedule cannot supply an amount.
+- The independent replay of three issuer originals matched all 14 dates and the five fund totals. Four negative and positive calendar tests and 13 focused application tests passed. Local Chrome matched 450 family comparisons, 40 layouts and 11 applicable date rows. Separate desktop and phone checks covered the expanded schedule. No change to an issued archive, settlement, vote or timer. Include the panel at the next independently reviewed release.
+
 ## December 15 at 12:54 a.m. New York · Protecting free requests
 
 - The existing weekday runner skips same-day analyst and rating work plus optional SentiSense social scans on reviewed exchange closures. Shortened sessions still qualify. No changes to registered model files, social thresholds, manual collection, price acceptance or the launch schedule.

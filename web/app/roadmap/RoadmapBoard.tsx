@@ -5,6 +5,7 @@ import ReaderChoice from "@/components/ReaderChoice";
 import { ReaderSelect } from "@/components/ReaderInput";
 import { localDateLabel, timestampWithYear } from "@/lib/date-format";
 import PriceGaps from "./PriceGaps";
+import DividendChecks from "./DividendChecks";
 import TradingChecks from "./TradingChecks";
 import ModelEvidence from "./ModelEvidence";
 import OutcomeHistory from "./OutcomeHistory";
@@ -91,7 +92,7 @@ function Checks({ monitor }: { monitor: SessionMonitor }) {
   </section>;
 }
 
-function Validation({ data }: { data: Roadmap }) {
+function Validation({ data, instrument }: { data: Roadmap; instrument: Instrument }) {
   return <section className={s.section} id="validation">
     <div className={s.heading}><div><span className={s.kicker}>Evaluation · {date(data.evaluated, true)}</span>
       <h2>Model validation</h2></div><strong>{data.models.filter(m => m.active).length} of {data.models.length} models active</strong></div>
@@ -113,6 +114,7 @@ function Validation({ data }: { data: Roadmap }) {
       The minimum applies to the model. Each new voting rule requires its own review.</p>
     <OutcomeHistory sessions={data.sessions} noIssue={data.noIssue}/>
     <PriceGaps report={data.priceGaps} groups={data.priceNeeds}/>
+    <DividendChecks key={instrument} review={data.distributions} instrument={instrument}/>
   </section>;
 }
 
@@ -314,7 +316,7 @@ export default function RoadmapBoard({ data, balances, monitor }: {
     </section>
     <Checks monitor={monitor}/>
     <TradingChecks data={data} />
-    <Validation data={data}/>
+    <Validation data={data} instrument={instrument}/>
     <div className={s.foot}><span>{data.editions} editions · {data.reports.current} of {data.reports.checked} reports current at evaluation</span>
       <a href="/research/connections.html">Full connection chart ↗</a><a href="/research/roadmap.json">Roadmap data ↗</a></div>
   </main>;

@@ -708,6 +708,14 @@ Keep `.consensus/private-research/tdcc-weekly-v1/` and the original prelaunch pr
 
 This is Taiwan Depository & Clearing Corporation, 2026, [集保戶股權分散表, dataset 1-5](https://data.gov.tw/dataset/11452), catalogue 11452. Users may use the open data under the terms of the [Open Government Data License 1.0](https://data.gov.tw/license). The Daily Consensus calculated the changes and tested their association with US outcomes.
 
+## Which pending forecasts cross a distribution?
+
+The [roadmap](https://thedailyconsensus.com/roadmap#dividend-checks) uses the public evaluation ledger and [issuer calendars](../lib/consensus/distribution-schedule.ts). It separates a completed forecast awaiting prices from a forecast that still has time to run. A holding period crosses a date when its first session is strictly earlier and the final day is on or after that date. A forecast starting on the ex-date is shown separately. A monthly window can appear in two rows. The headline counts it once. The optional year-end dates are excluded from that total.
+
+From `web` on the publisher, regenerate the report with `sh scripts/build-connection-chart.sh` and run `npm run --silent consensus:verify-dividend-checks`. The second calculation reads the three original issuer calendars in `.consensus/private-issuer-dates/q4-2026-calendar` and checks dates, stamps and digests. It independently places issue times against exchange openings and compares the public totals by ETF, date and term. It needs Python, Node and `pdftotext`. A changed document requires review of the source and calendar. Never update a checksum just to pass the comparison.
+
+A scheduled date cannot set a price, supply a cash amount or settle a target. The issue cutoff must follow the calendar review and the panel retires after the January follow-up. Confirm actual events against the post-close histories below.
+
 ## Fourth-quarter dividend calendar
 
 After the price check, `npm run consensus:evaluate-directions -- --board` opens the [issuer date review](../.consensus/private-research/study-progress.html#ex-dates) as part of the private board. It reads only the latest completed session’s five owner-only issuer originals. The review starts with December 11, 2026, uses December 31 for the final quarter check, and expires after January 2027. The [calendar](../lib/consensus/private-distributions.ts) counts a forecast only if its first session precedes the ex-date and it includes that trading day. Several ex-dates may overlap one monthly return. Credit a verified event once, using the preceding verified close. Never adjust on the payment date.

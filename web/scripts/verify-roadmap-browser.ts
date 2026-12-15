@@ -10,6 +10,31 @@ if (args.length !== 1 || !["--local", "--live"].includes(args[0]))
   throw Error("Choose --local or --live");
 const site = args[0] === "--live" ? "https://thedailyconsensus.com" : "http://127.0.0.1:3107";
 
+async function checkDividends(page: Page, data: Roadmap, symbol: typeof INSTRUMENTS[number]) {
+  const panel = page.locator("#dividend-checks");
+  const review = data.distributions;
+  const rows = review?.rows.filter(r => symbol === "MARKET" || r.fund === symbol);
+  if (!review || !rows?.length) {
+    assert.equal(await panel.count(), 0);
+    return 0;
+  }
+  const total = review.funds.filter(r => symbol === "MARKET" || r.fund === symbol)
+    .reduce((sum, r) => sum + r.weekly + r.monthly, 0);
+  assert.equal(await panel.locator("[data-crossings]").textContent(), String(total));
+  const actual = await panel.locator("tr[data-ex]").evaluateAll(cells => cells.map(el => {
+    const row = el as HTMLElement;
+    const field = (name:string) => row.querySelector("[data-" + name + "]")?.textContent;
+    return [row.dataset.fund, row.dataset.ex, ...[...row.querySelectorAll("time")].map(t => t.dateTime),
+      field("due"), field("open"), field("starts"), !!row.closest("details")];
+  }));
+  const expected = rows.map(row => [row.fund, row.ex, row.ex, row.pay, String(row.overdue),
+    String(row.open), String(row.starts), row.optional]);
+  assert.deepEqual(actual, expected);
+  assert.deepEqual(await panel.locator("a").evaluateAll(links=>links.map(a=>(a as HTMLAnchorElement).href)),
+    [...new Set(rows.map(r=>review.sources[r.issuer]))]);
+  return rows.length;
+}
+
 async function verify(page: Page) {
   page.setDefaultTimeout(60000);
   let errors = 0, cells = 0, layouts = 0;
@@ -17,18 +42,34 @@ async function verify(page: Page) {
   const receipt = await page.request.get(site + "/research/roadmap.json");
   assert.equal(receipt.status(), 200);
   const data: Roadmap = await receipt.json();
-  const aggregate = page.waitForResponse(r => new URL(r.url()).pathname === "/api/community");
-  await page.goto(site + "/roadmap#compare", { waitUntil: "domcontentloaded", timeout: 150000 });
+  // Dev may have to compile both routes on their first request. Bind both
+  // waits so a slow navigation cannot leave an unhandled response timeout.
+  const budget = args[0] === "--local" ? 360000 : 150000;
+  // Strict Mode aborts its first effect in development. A headers-only
+  // response to that request is not the payload used by the board.
+  const [completed] = await Promise.all([
+    page.waitForEvent("requestfinished", {
+      predicate: req => new URL(req.url()).pathname === "/api/community", timeout:budget,
+    }),
+    page.goto(site + "/roadmap#compare", {waitUntil:"domcontentloaded", timeout:budget}),
+  ]);
   const panel = page.locator("#compare");
   const rows = panel.locator("button[aria-expanded]");
   const horizonSwitch = page.getByRole("group", { name: "Forecast horizon" });
   await rows.first().waitFor();
   await page.evaluate(() => document.fonts.ready);
 
-  const social = await aggregate;
+  const social = await completed.response();
+  assert(social, "Community request finished without a response");
   assert.equal(social.status(), 200);
   assert.match(social.headers()["cache-control"] ?? "", /no-store/);
   const payload = (await social.json()).sample;
+  const calendar = page.locator("#dividend-checks");
+  const distributionRows = await checkDividends(page, data, "MARKET");
+  if (distributionRows && data.distributions?.rows.some(row => row.optional)) {
+    await calendar.locator("summary").press("Enter");
+    assert.equal(await calendar.locator("details[open]").count(), 1);
+  }
   for (const mode of ["readings", "testing", ...HORIZONS]) {
     const readings = mode === "readings", tests = mode === "testing", horizon = tests || readings ? "daily" : mode;
     if (tests || readings || mode === "daily") {
@@ -95,6 +136,11 @@ async function verify(page: Page) {
         const fits = await panel.evaluate(el => [el, ...el.querySelectorAll("button,ul,li,p,div,summary")].every(
           e => e.scrollWidth <= e.clientWidth + 1 && e.getBoundingClientRect().left >= 0 && e.getBoundingClientRect().right <= innerWidth + 1));
         assert.ok(fits, [mode, width, theme].join(" "));
+        if (distributionRows && mode === "readings") {
+          const fitsDates = await calendar.evaluate(el => [el,...el.querySelectorAll("td, time, summary, p, a")].every(
+            e => e.scrollWidth <= e.clientWidth + 1 && e.getBoundingClientRect().left >= 0 && e.getBoundingClientRect().right <= innerWidth + 1));
+          assert.ok(fitsDates, ["dividends",width,theme].join(" "));
+        }
         layouts++;
       }
     }
@@ -115,9 +161,10 @@ async function verify(page: Page) {
     assert.equal(await source.locator("li").count(), data.inputs.filter(r => r.family === family && r.instruments.includes(symbol)).length);
     assert.ok(await source.locator("summary").evaluate(s => s === document.activeElement));
     assert.equal(new URL(page.url()).searchParams.get("scope"), symbol);
+    await checkDividends(page,data,symbol);
   }
   assert.equal(errors, 0);
-  console.log(JSON.stringify({ site, edition: data.edition, cells, layouts, sources: INSTRUMENTS.length, errors }));
+  console.log(JSON.stringify({ site, edition: data.edition, cells, layouts, distributionRows, sources: INSTRUMENTS.length, errors }));
 }
 
 const browser = await chromium.launch({ channel: "chrome", headless: true, timeout: 180000 });
