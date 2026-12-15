@@ -214,7 +214,12 @@ export async function evaluatePrivateAfterClose(root: string, day: string, input
   const archive = await readFile(resolve(root, "public/consensus", edition.id + ".json"));
   const preopen = await verifyPreopenReceipt(root, day, edition.id, archive, startedAt);
   const archiveSha256 = preopen.archiveSha256;
-  const sourceRoot = typeof input === "string" ? resolve(dirname(input), "sources") : resolve(input.sources);
+  const directory = resolve(root, ".consensus/private-kibot/after-close", day);
+  // The built-in ledger and raw sources live in separate private directories.
+  // Standalone proof bundles must supply their own sibling sources as before.
+  const sourceRoot = typeof input !== "string" ? resolve(input.sources)
+    : resolve(dirname(input)) === directory ? resolve(root, ".consensus/private-kibot/sources")
+    : resolve(dirname(input), "sources");
   let proof: CloseProof;
   if (typeof input === "string") {
     const saved = await readResearchReceipt<CloseProof>(input);
@@ -272,7 +277,6 @@ export async function evaluatePrivateAfterClose(root: string, day: string, input
     }
   }
   const proofDigest = digest(proof), now = new Date().toISOString();
-  const directory = resolve(root, ".consensus/private-kibot/after-close", day);
   let added = 0;
   if (qualified.length) {
     await durableDirectory(directory, 0o700);

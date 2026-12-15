@@ -96,6 +96,18 @@ export async function readClosingCheck(root: string, session: string, edition: s
       return;
     }
     check(digest(saved.receipt) === saved.sha256);
+    // Settlement pins the first public observation. The board may instead
+    // display a verified morning confirmation of the same unchanged issue.
+    // Never accept an arbitrary alternate timestamp or rewrite the receipt.
+    if (observedAt !== saved.receipt.observedAt) {
+      const { verifyPreopenReceipt, verifyPreopenWithMorningConfirmation } = await import("./preopen-receipt.ts");
+      const at = saved.receipt.checkedAt;
+      const first = await verifyPreopenReceipt(root, session, edition, archive, at);
+      const morning = await verifyPreopenWithMorningConfirmation(root, session, edition, archive, at);
+      check(first.observedAt === saved.receipt.observedAt && morning.observedAt === observedAt &&
+        first.archiveSha256 === morning.archiveSha256 && first.observedAt < observedAt);
+      observedAt = first.observedAt;
+    }
     const pin = { session, edition, observedAt, archiveSha256: bytesHash(archive) };
     return project(saved.receipt, pin, await inventory(root, session), asOf);
   } catch {

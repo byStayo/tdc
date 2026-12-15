@@ -1,5 +1,10 @@
 # The Daily Consensus completion plan
 
+### December 15 at 12:12 p.m. New York
+
+- [x] Fix the built-in private proof replay and recover sealed references across an interruption. Reproduce the December 14 result without changing the ledger. Use independent proof for a morning recheck.
+- [ ] Complete the remaining December 14 Nasdaq controls when the consolidated delivery is current. Keep the earlier CTA confirmations.
+
 ### December 15 at 12:07 p.m. New York
 
 - [x] Reproduce a missing fund in a newer ETFIQ basket and require dated confirmation on the scoped publisher path. Bind the confirmation to that visit and reopen it before publication.

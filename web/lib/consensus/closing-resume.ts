@@ -34,15 +34,38 @@ async function checked(root: string, day: string, edition: string, observedAt: s
   return previous?.verified ?? [];
 }
 
+// Presence only suppresses a redundant delivery request. The ordinary
+// offline evaluator must still verify the original files independently.
+async function retainedControls(sources:string,day:string,missing:Fund[]) {
+  const retained = new Set<Fund>();
+  const controls: [string,readonly Fund[]][] = [
+    ["cta.json", CTA_REFERENCE_SYMBOLS], ["QQQ-private-hours.json",["QQQ"]], ["TLT-private-hours.json",["TLT"]],
+  ];
+  for (const [name,funds] of controls) {
+    const needed=funds.filter(f=>missing.includes(f));
+    if (!needed.length) continue;
+    try { await lstat(join(sources,day,name)); }
+    catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") continue;
+      throw error;
+    }
+    for (const fund of needed) retained.add(fund);
+  }
+  return retained;
+}
+
 export async function resumeClosingStudy(root: string, day: string, fetcher: typeof fetch = fetch,
   signal = AbortSignal.timeout(90_000)) {
   const {body, archive} = await closingInputs(root,day,false);
   const previous = await checked(root,day,body.edition,body.observedAt,archive);
   const before = {session:day,edition:body.edition,verified:previous,pending:pending(previous),added:0};
   if (!before.pending.length) return {...before,status:"verified"};
+  const sources = closingSources(root);
+  const retained = await retainedControls(sources,day,before.pending);
   const availability = await closingAvailability(day,(url,init)=>fetcher(url,{...init,
-    signal:init?.signal ? AbortSignal.any([signal,init.signal]) : signal}),now(),previous);
-  const ready = [...readyClosingFunds(availability)].filter(f=>!previous.includes(f));
+    signal:init?.signal ? AbortSignal.any([signal,init.signal]) : signal}),now(),[...previous,...retained]);
+  const posted = readyClosingFunds(availability);
+  const ready = before.pending.filter(f=>retained.has(f) || posted.has(f));
   const failures: Fund[] = [];
   const delayed = availability.nasdaq.filter(r=>r.status==="earlier_session").map(r=>r.fund);
   const unavailable = availability.nasdaq.filter(r=>r.status==="check_failed").map(r=>r.fund) as Fund[];
@@ -50,15 +73,14 @@ export async function resumeClosingStudy(root: string, day: string, fetcher: typ
     unavailable.push(...CTA_REFERENCE_SYMBOLS.filter(f=>!previous.includes(f)));
   if (!ready.length) return {...before,status:unavailable.length ? "delivery_check_failed" : "awaiting_delivery",
     delayed,unavailable};
-  const sources = closingSources(root);
   const request = independentRequests(day,fetcher,signal);
-  const cta = CTA_REFERENCE_SYMBOLS.filter(f=>ready.includes(f));
+  const cta = CTA_REFERENCE_SYMBOLS.filter(f=>ready.includes(f) && !retained.has(f));
   if (cta.length) {
     try { await ctaReport(join(sources,day),day,true,request); }
     catch { failures.push(...cta); }
   }
   for (const fund of ["QQQ","TLT"] as const) {
-    if (!ready.includes(fund)) continue;
+    if (!ready.includes(fund) || retained.has(fund)) continue;
     try { await privateHourlyFund(root,sources,fund,day,true,undefined,request); }
     catch { failures.push(fund); }
   }

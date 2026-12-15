@@ -617,6 +617,42 @@ async function nativeStudyFixture(t:import("node:test").TestContext) {
   return {root,dir,sources};
 }
 
+test("a delivered final file survives an interruption before evaluation even while the provider is offline",async t=>{
+  const {root}=await nativeStudyFixture(t);
+  const {closingInputs}=await import("../lib/consensus/closing-inputs.ts");
+  const {resumeClosingStudy}=await import("../lib/consensus/closing-resume.ts");
+  await closingInputs(root,hoursDay,true);
+  const requests:string[]=[];
+  t.mock.method(globalThis,"fetch",async (input:string)=>{
+    requests.push(new URL(input).host);
+    throw Error("offline");
+  });
+  const resumed=await resumeClosingStudy(root,hoursDay);
+  assert.equal(resumed.added,3,JSON.stringify(resumed));
+  assert.deepEqual(resumed.verified,["SPY","IWM","DIA"]);
+  assert.deepEqual(resumed.pending,["QQQ","TLT"]);
+  assert.equal(resumed.status,"delivery_check_failed");
+  assert.deepEqual(requests,["getmarkethistory.com","getmarkethistory.com"]);
+});
+
+test("a damaged retained comparison never authorizes a replacement or a qualified outcome",async t=>{
+  const {root,dir}=await nativeStudyFixture(t);
+  const {closingInputs}=await import("../lib/consensus/closing-inputs.ts");
+  const {resumeClosingStudy}=await import("../lib/consensus/closing-resume.ts");
+  await closingInputs(root,hoursDay,true);
+  const sealed=["cta.json","QQQ-private-hours.json","TLT-private-hours.json"];
+  for(const filename of sealed) await writeFile(join(dir,filename),"null",{mode:0o600});
+  let network=0;
+  t.mock.method(globalThis,"fetch",async()=>{network++;throw Error("unexpected request")});
+  const result=await resumeClosingStudy(root,hoursDay);
+  assert.equal(result.status,"check_originals");
+  assert.deepEqual(result.verified,[]);
+  assert.deepEqual(result.pending,["SPY","QQQ","IWM","DIA","TLT"]);
+  assert.equal(result.added,0);
+  assert.equal(network,0);
+  for(const filename of sealed) assert.equal(await readFile(join(dir,filename),"utf8"),"null");
+});
+
 test("owner-started closing evaluation catches up one provider at a time without repeating raw prices or prior outcomes",async t=>{
   const {root,dir,sources}=await nativeStudyFixture(t);
   const {closingInputs,stagedClosingFolder}=await import("../lib/consensus/closing-inputs.ts");
@@ -664,6 +700,17 @@ test("owner-started closing evaluation catches up one provider at a time without
   assert(!requests.slice(mark).some(p=>p.includes("QQQ")));
   assert(!requests.some(p=>!p.startsWith("getmarkethistory.com/")));
   const total=requests.length;
+  const ledger=join(root,".consensus/private-kibot/after-close",hoursDay);
+  const last=JSON.parse(await readFile(join(ledger,"TLT.json"),"utf8"));
+  const replay=await evaluatePrivateAfterClose(root,hoursDay,join(ledger,hoursDay+"-"+last.proofDigest+".json"));
+  assert.equal(replay.qualified,5,JSON.stringify(replay.pending));
+  assert.equal(replay.added,0);
+  // Crash after writing the ledger but before the first board receipt. Reopen
+  // sealed originals without requiring availability or reacquiring any of them.
+  await rm(join(root,".consensus/private-research/closing-checks",hoursDay+".json"));
+  const recovered=await resumeClosingStudy(root,hoursDay);
+  assert.equal(recovered.added,0);
+  assert.deepEqual(recovered.pending,[]);
   assert.deepEqual((await resumeClosingStudy(root,hoursDay)).pending,[]);
   assert.equal((await resumeRequestedChecks(root)).remaining,0);
   assert.equal(total,requests.length);

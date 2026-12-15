@@ -1,3 +1,9 @@
+## December 15 at 12:12 p.m. New York · Recover interrupted independent price checks
+
+- The built-in after-close proof now resolves to the private capture directory. Replayed the original December 14 proof before and after the change. SPY, IWM and DIA now verify from the same originals. QQQ and TLT remain pending. No additions and no byte changes in the ledger.
+- A resumed check reopens sealed CTA and hourly files even during a delivery outage. It does not re-request them. The board can match a separately verified morning confirmation with the unchanged first observation. [Replay instructions](web/docs/CONSENSUS_OPERATIONS.md#private-closing-checks).
+- 49 focused tests passed including missing, corrupt and altered evidence, offline recovery, the five-fund fixture and a morning recheck. Scoped types and the 45 method registrations passed. No new settlement or public release.
+
 ## December 15 at 12:07 p.m. New York · Recover missing ETFIQ listings on a scoped refresh
 
 - The full collector and the scoped ETFIQ refresh now check the same base issue. Only a missing listing can keep its original count when a fresh individual history confirms that exact NAV day and amount. Held, spanning, newer or revised entries remain ineligible for this recovery.

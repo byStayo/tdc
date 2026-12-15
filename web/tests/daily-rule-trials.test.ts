@@ -478,7 +478,7 @@ test("a quiet issue still needs a same-day public check on its forecast morning"
   const index=Buffer.from(JSON.stringify([{id:snapshot.id,issuedAt:snapshot.issuedAt,
     engineVersion:snapshot.engineVersion,sha256:digest(snapshot)}]));
   const receipt=async (stamp:string)=>recordPreopenReceipt(root,day,snapshot.id,await readFile(file),index,stamp);
-  await receipt(evening);
+  const first=await receipt(evening);
   assert.equal((await inspect(evening))?.needsAttention,false);
   const early=await inspect(morning);
   assert.equal(early?.proof,"earlier");
@@ -488,4 +488,23 @@ test("a quiet issue still needs a same-day public check on its forecast morning"
   assert.equal(confirmed?.proof,"confirmed");
   assert.equal(confirmed?.needsAttention,false);
   assert.deepEqual(confirmed?.rows,[]);
+
+  // The board prefers the morning proof. Settlement always pins the first observation.
+  const {readClosingCheck}=await import("../lib/consensus/closing-checks.ts");
+  const archive=await readFile(file),closed=day+"T22:00:00.000Z";
+  t.mock.timers.setTime(Date.parse(closed));
+  const dir=join(root,".consensus/private-research/closing-checks");
+  await durableDirectory(dir,0o700);
+  const status={checkedAt:closed,verified:[],eligible:[]};
+  const saved={schema:1,session:day,edition:snapshot.id,observedAt:evening,
+    archiveSha256:first.archiveSha256,inventory:digest([]),...status};
+  const save=async (row:typeof saved)=>durableJSON(join(dir,day+".json"),{receipt:row,sha256:digest(row)});
+  await save(saved);
+  const review=(at:string,bytes=archive)=>readClosingCheck(root,day,snapshot.id,at,bytes,closed);
+  assert.deepEqual(await review(evening),status);
+  assert.deepEqual(await review(morning),status);
+  assert.equal(await review(day+"T12:46:00.000Z"),"review");
+  assert.equal(await review(morning,Buffer.concat([archive,Buffer.from(" ")])),"review");
+  await save({...saved,observedAt:"2026-12-13T23:31:00.000Z"});
+  assert.equal(await review(morning),"review");
 });
