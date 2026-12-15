@@ -724,6 +724,54 @@ test("owner-started closing evaluation catches up one provider at a time without
   assert.equal(total,requests.length);
 });
 
+test("an unpublished ETF does not block the remaining closing pairs or seal a partial request", async t => {
+  const {root,dir}=await nativeStudyFixture(t);
+  const {closingInputs,readClosingTask}=await import("../lib/consensus/closing-inputs.ts");
+  const csv=JSON.parse(await readFile(join(dir,"SPY-kibot.json"),"utf8")).csv;
+  for (const file of ["SPY-kibot.json","QQQ-kibot-split.json","TLT-kibot.json","TLT-kibot-split.json"])
+    await rm(join(dir,file));
+  const calls:string[]=[];
+  let late=true;
+  t.mock.method(globalThis,"fetch",async (input:string)=>{
+    const url=new URL(input), fund=url.searchParams.get("symbol")!;
+    assert.equal(url.host,"api.kibot.com");
+    calls.push(fund+(url.searchParams.has("splitadjusted")?" split":" raw"));
+    if (late && fund!=="TLT") return new Response("405 Data Not Found.\r\nNo data found for the specified period");
+    return new Response(csv);
+  });
+  const failure=await closingInputs(root,hoursDay,true).catch(e=>e);
+  assert.deepEqual(calls,["SPY raw","QQQ split","TLT raw","TLT split"]);
+  assert.equal(failure.name,"PendingClosingInputs");
+  assert.deepEqual(failure.matched,["IWM","DIA","TLT"]);
+  assert.deepEqual(failure.pending,[{fund:"SPY",day:hoursDay,basis:"as-traded"},{fund:"QQQ",day:hoursDay,basis:"split-only"}]);
+  assert.equal(await readClosingTask(root,hoursDay),null);
+  await assert.rejects(closingInputs(root,hoursDay,false),/No private closing study/);
+  assert.equal(calls.length,4);
+  late=false;
+  const proof=await closingInputs(root,hoursDay,true);
+  assert.equal(proof.body.funds.length,5);
+  assert.deepEqual(calls.slice(4),["SPY raw","QQQ split"]);
+  assert.deepEqual(await closingInputs(root,hoursDay,false),proof);
+  assert.equal(calls.length,6);
+});
+
+test("a transport failure, missing route or malformed response blocks further guest reads",async t=>{
+  const {root,dir}=await nativeStudyFixture(t);
+  const {closingInputs,readClosingTask}=await import("../lib/consensus/closing-inputs.ts");
+  for(const f of ["SPY","QQQ"])await rm(join(dir,f+"-kibot.json"));
+  let status=200, calls=0;
+  t.mock.method(globalThis,"fetch",async ()=>{
+    calls++;
+    return new Response("untrusted provider error",{status});
+  });
+  for (status of [200,404,429,503]) {
+    const before=calls;
+    await assert.rejects(closingInputs(root,hoursDay,true),/Check SPY/);
+    assert.equal(calls,before+1);
+    assert.equal(await readClosingTask(root,hoursDay),null);
+  }
+});
+
 test("staged raw inputs must match split-only controls. Invalid saved data never starts a new guest call",async t=>{
   const {root,dir}=await nativeStudyFixture(t);
   const {captureClosingPair,closingInputs}=await import("../lib/consensus/closing-inputs.ts");

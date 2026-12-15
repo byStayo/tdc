@@ -1,5 +1,10 @@
 # The Daily Consensus completion plan
 
+### December 15 at 4:06 p.m. New York · Closing intake
+
+- [x] Recover partial native deliveries by fund. Verify the five issuer histories after the close and separate 44 IWM windows across the ex-date from the three that start on it.
+- [ ] Check December 15 native and split-only files when delivered. Recheck eligibility on the remaining delayed independent sources. Never substitute an auction price or count a partial set as a model label.
+
 ### December 15 at 3:59 p.m. New York · Nasdaq closing trades
 
 - [x] Recover both 21-session QQQ and TLT closing receipts through December 14. Recheck all 32 overlapping prints and the two newest closes independently.

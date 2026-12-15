@@ -11,6 +11,7 @@ import { kibotPostCloseIssuerActions, nativeCapture, needsPrivateHours } from ".
 import { ETF_SYMBOLS } from "./marketparquet.ts";
 import { dailySessionOutcomes } from "./outcome-coverage-audit.ts";
 import { verifyPreopenReceipt } from "./preopen-receipt.ts";
+import { SourceMissingError } from "./source-failure.ts";
 import { rangeInstant } from "./regular-session-range.ts";
 import { readResearchReceipt } from "./research-price-capture.ts";
 
@@ -39,6 +40,35 @@ async function privateDir(path: string, create: boolean) {
     throw Error("Private closing input directory changed");
 }
 
+type MissingBar = { fund: Fund; day: string; basis: "as-traded" | "split-only" };
+class UnpostedBar extends Error {
+  readonly bar: MissingBar;
+  constructor(bar: MissingBar) {
+    super("No completed daily bar for " + bar.fund);
+    this.bar = bar;
+  }
+}
+export class PendingClosingInputs extends Error {
+  readonly matched: Fund[];
+  readonly pending: MissingBar[];
+  constructor(matched: Fund[], pending: MissingBar[]) {
+    super("The requested daily bars are not all available yet");
+    this.name = "PendingClosingInputs";
+    this.matched = matched;
+    this.pending = pending;
+  }
+}
+
+function barFailure(error: unknown, bar: MissingBar, collect: boolean): never {
+  // Only the parser's explicit empty period from an otherwise successful
+  // request is deferrable. A 404 also uses SourceMissingError, without
+  // this nested parser cause. Never retry a damaged or absent saved file.
+  if (collect && error instanceof SourceMissingError && error.cause instanceof SourceMissingError &&
+      error.cause.message === "The provider returned no completed sessions")
+    throw new UnpostedBar(bar);
+  throw error;
+}
+
 export async function captureClosingPair(directory: string, symbol: Fund, day: string, collect: boolean,
   asOf?: string, request: typeof fetch = fetch) {
   if (!ETF_SYMBOLS.includes(symbol)) throw Error("Unknown closing fund");
@@ -55,8 +85,10 @@ export async function captureClosingPair(directory: string, symbol: Fund, day: s
       if (!original || typeof original !== "object" || Array.isArray(original)) throw Error("Invalid original closing file");
     }
   }
-  const raw = await nativeCapture(directory,symbol,day,collect,request);
-  const split = await splitCapture(directory,symbol,day,collect,request);
+  const raw = await nativeCapture(directory,symbol,day,collect,request)
+    .catch(error => barFailure(error,{fund:symbol,day,basis:"as-traded"},collect));
+  const split = await splitCapture(directory,symbol,day,collect,request)
+    .catch(error => barFailure(error,{fund:symbol,day,basis:"split-only"},collect));
   const ceiling = asOf ?? now();
   if (![raw,split].every(v => rangeInstant(v.stamp.capturedAt) && v.stamp.capturedAt > clock.closeAt &&
         v.stamp.capturedAt <= ceiling && v.bar.session === day && v.bar.openAt === clock.openAt &&
@@ -131,10 +163,18 @@ export async function closingInputs(root: string, day: string, capture: boolean)
       saved.body.archiveSha256 !== pin.archiveSha256))
     throw Error("Private closing check is inconsistent with the witnessed issue");
   const funds: Body["funds"] = [];
+  const pending: MissingBar[] = [];
   for (const fund of ETF_SYMBOLS) {
     try { funds.push(await inputsFor(root,fund,day,!saved && capture,saved?.body.checkedAt)); }
-    catch { throw Error("Check " + fund + " as-traded, split-only and issuer originals for " + day); }
+    catch (error) {
+      if (capture && !saved && error instanceof UnpostedBar && error.bar.fund === fund)
+        pending.push(error.bar);
+      else throw Error("Check " + fund + " as-traded, split-only and issuer originals for " + day);
+    }
   }
+  // Individual immutable receipts survive a delayed fund. Neither a dated
+  // task nor a settlement is issued until every input passes together.
+  if (pending.length) throw new PendingClosingInputs(funds.map(row => row.fund),pending);
   const body: Body = {method,session:day,...pin,checkedAt:saved?.body.checkedAt ?? now(),funds};
   const proof = {body,sha256:digest(body)};
   if (saved && saved.sha256 !== proof.sha256) throw Error("The saved closing inputs changed");

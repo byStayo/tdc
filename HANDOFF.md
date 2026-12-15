@@ -1,3 +1,11 @@
+## December 15 at 4:06 p.m. New York · Five-fund closing intake
+
+The [private collector](web/lib/consensus/closing-inputs.ts) now checks later funds when an earlier one explicitly reports no completed bar. The CLI lists missing dates and bases and keeps verified originals. It still fails on invalid originals, access and transport errors. No partial seal, automatic guest request or model admission. All 29 closing and availability tests, focused types and 45 study pins passed. The December 14 native receipt replayed unchanged with the independent decimal check.
+
+All five issuer histories passed after today's close. Their 31 prior payments were unchanged. The new IWM distribution applies to nine open weekly and 35 open monthly forecasts. Three forecasts starting today earn none. The 4:03 p.m. check found zero completed as-traded responses for the five funds. Run the existing owner-started December 15 capture once the provider delivers, then verify and resume with the independent checks. The CTA final sweep cannot qualify before 8 p.m. New York. The latest regular consolidated minute records still end on December 11.
+
+The private board confirmed 54 enrolled comparisons for December 15 and nine for December 14. The strict audit verified all 68 issues and 615 outcomes. Of 1,020 targets, 175 now need price evidence and 230 await their horizon. The full check exits 2 with three voting families and no active model. No public change.
+
 ## December 15 at 3:59 p.m. New York · Nasdaq execution receipts
 
 The [auction reader](web/lib/consensus/market-history-auctions.ts) now accepts the explicit JSON Lines header on [official closing trades](https://getmarkethistory.com/docs/auction-close/) and retains it in each new receipt. It still checks the venue, size, execution time and every exchange day. December 13 originals without that header replay unchanged.

@@ -1,6 +1,6 @@
 import {fileURLToPath} from "node:url";
 import {acquirePublicationLock,finishPublicationLock} from "../lib/publication-lock.ts";
-import {closingInputs} from "../lib/consensus/closing-inputs.ts";
+import {closingInputs,PendingClosingInputs} from "../lib/consensus/closing-inputs.ts";
 
 const root = fileURLToPath(new URL("../",import.meta.url));
 const args = process.argv.slice(2);
@@ -22,8 +22,14 @@ try {
       check:"native_and_issuer_only",matched:body.funds.map(r=>r.fund),exDates:body.funds.filter(r=>r.cash).map(r=>r.fund),sha256}));
   }
 } catch (error) {
-  failure = {error};
-  throw error;
+  if (action === "--capture" && error instanceof PendingClosingInputs) {
+    console.log(JSON.stringify({session,status:"pending_native_bars",matched:error.matched,
+      pending:error.pending,staged:false}));
+    process.exitCode = 2;
+  } else {
+    failure = {error};
+    throw error;
+  }
 } finally {
   await finishPublicationLock(release,failure);
 }
