@@ -1306,7 +1306,8 @@ nodeTest("a separate depth check keeps the maximum 100 calls, uses exact raw slo
     for(const [j,row] of page.messages.entries()){
       const i=start+j;
       row.created_at=new Date(Date.parse(at)-i*1000).toISOString().replace(".000Z","Z");
-      if(i>=18)row.discussion={};
+      if(fund==="QQQ"&&i<20)row.body="$QQQ will "+(i%2?"fall":"rise")+" today. Example "+i;
+      else if(i>=18)row.discussion={};
       else if(i>=9&&fund==="IWM")row.entities.sentiment=null;
       else if(i>=9&&fund==="DIA")row.discussion={};
       else row.body="$"+fund+" at 100, my target is "+(i%2?95-i:102+i);
@@ -1318,6 +1319,13 @@ nodeTest("a separate depth check keeps the maximum 100 calls, uses exact raw slo
   assert.equal(result.attempts,94);
   assert.deepEqual([...calls],[["SPY",8],["QQQ",8],["IWM",26],["DIA",32],["TLT",20]]);
   assert.equal(result.comparison[0].language?.paired,18);
+  assert.equal(result.comparison[0].language?.groups,null);
+  assert.deepEqual(result.comparison[0].nativeTags,{upward:9,downward:9});
+  assert.equal(result.comparison[2].nativeTags,null);
+  const split={upward:{paired:10,matched:10},downward:{paired:10,matched:10}};
+  assert.deepEqual(result.comparison[1].language?.groups,split);
+  assert.deepEqual(result.comparison[1].strict?.groups,split);
+  assert.equal(result.comparison[2].strict,null);
   assert.equal(result.comparison[2].tagged,null);
   assert.equal(result.comparison[2].stage,"tagged authors");
   assert.equal(result.comparison[3].eligible,null);

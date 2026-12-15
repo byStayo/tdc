@@ -1,3 +1,9 @@
+## December 15 at 4:28 p.m. New York · Per-fund social language
+
+The [private depth check](web/docs/BLUESKY_SAMPLE.md) now compares the strict X text rules against Stocktwits self-tags, alongside the existing broad language and subject checks. It shows separate bullish and bearish agreement only if each side reaches the independent author floor. One complete after-close pass used 86 requests. The original saved morning readings remained byte-identical. This pass did not establish a usable two-sided classification on any fund.
+
+The subsequent native split reports what the authors chose even when the rules abstain. Verify on the next permitted visit. It uses the same latest tagged originals, discloses nothing under the group floor and adds no storage. The 53 scoring and integration checks plus five targeted checks on the final split passed. This supplies neither X coverage nor a forward vote. Preserve social expiry and the independent benchmark.
+
 ## December 15 at 4:21 p.m. New York · Treasury risk and next-session forecasts
 
 [Design a6a77d7](web/docs/TREASURY_RATE_RISK.md) was committed before fitting. [Reproduction](web/docs/CONSENSUS_OPERATIONS.md#treasury-volatility-and-etf-moves) uses existing, owner-only price controls and official Treasury records. The private board reads the current issue’s 2-, 10- and 30-year observations with no new request. Missing dates or a mixed delivery withhold the estimate. Direction and move size remain separate.

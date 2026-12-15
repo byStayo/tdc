@@ -15,7 +15,7 @@ import { addRecent, comparisonSize, comparisonScope, discussionReport, hour, max
 import { expressedPosition } from "./expressed-position.ts";
 import { AUTHOR_CHECK, authorLanguageCheck, languageViews, type LanguageTrial } from "./private-author-language.ts";
 import { authorTagCheck } from "./author-tag-check.ts";
-import { taggedCheck, taggedStart } from "./stocktwits-tagged.ts";
+import { compareTagged, nativeTagCounts, taggedCheck, taggedStart } from "./stocktwits-tagged.ts";
 import { fundLanguageCheck } from "./stocktwits-views.ts";
 import { currentFixedSample, fixedDelivery } from "./stocktwits-reader.ts";
 import {contextCheck,contextStart,contextTag} from "./fund-context.ts";
@@ -284,16 +284,20 @@ function pooledAgreement(frames:Frame[],dictionary:Polarity|null,trialCutoff?:st
   } as const;
 }
 
-function summarize(frame:Frame, compare?: {cutoff:string; dictionary:Polarity}) {
-  const perFund=compare ? fundLanguageCheck(frame.symbol,compare.cutoff) : null;
-  const state=frame.state ?? "skipped";
-  const complete=state==="window" || state==="end";
-  const usable=complete || state==="page_limit";
+function originalOwners(frame:Frame){
   const byText=new Map<string,number>();
   for (const r of frame.observations) {
     const seen=byText.get(r.text);
     byText.set(r.text,seen===undefined || seen===r.author ? r.author : -1);
   }
+  return byText;
+}
+
+function summarize(frame:Frame, compare?: {cutoff:string; dictionary:Polarity}, byText=originalOwners(frame)) {
+  const perFund=compare ? fundLanguageCheck(frame.symbol,compare.cutoff) : null;
+  const state=frame.state ?? "skipped";
+  const complete=state==="window" || state==="end";
+  const usable=complete || state==="page_limit";
   const score = (r: Omit<Contribution,"author"|"id"|"at"|"tag">, dictionary: Polarity) => languageViews({
     strict:r.cue,claim:r.claim,outlook:r.outlook.cue,position:r.position,tone:r.tone,
     finance:financeLanguage(r.text,dictionary),affect:r.affect ?? "neutral"
@@ -596,7 +600,9 @@ export async function compareStocktwitsDepth(cutoff:string,fetcher:typeof fetch,
   if (frames.some(f=>f.state!=="window" && f.state!=="end"))
     return {status:"incomplete",attempts,streams:frames.map(f=>({fund:f.symbol,state:f.state,...diagnostic(f)}))} as const;
   const comparison=frames.map(frame=>{
-    const summary=summarize(frame,{cutoff,dictionary});
+    const owners=originalOwners(frame);
+    const summary=summarize(frame,{cutoff,dictionary},owners);
+    const strict=compareTagged(frame.observations,owners,({cue})=>cue);
     const language=summary.taggedSample?.result, context=summary.fundContext?.result;
     const enough=(n:number|null) => n!==null && n>=MINIMUM_PARTICIPANTS;
     const stage=!enough(summary.participants) ? "original authors" : !language ? "tagged authors" :
@@ -605,13 +611,12 @@ export async function compareStocktwitsDepth(cutoff:string,fetcher:typeof fetch,
       fund:frame.symbol,limit:depthByFund[frame.symbol],
       stop:frame.inside===depthByFund[frame.symbol] ? "depth" : frame.state==="end" ? "end" : "week",
       stage,eligible:enough(summary.participants) ? summary.participants : null,
-      tagged:language?.selected??null,
-      language:language?.agreement ? {paired:language.agreement.paired,matched:language.agreement.matched,
-        majority:language.agreement.majority} : null,
+      tagged:language?.selected??null, nativeTags:nativeTagCounts(frame.observations,owners),
+      strict:strict?.agreement??null, language:language?.agreement??null,
       context:context?.context??null, common:context?.common??null,
     };
   });
-  return {status:"ok",method:"stocktwits-distinct-author-depth-v1",privateOnly:true,cutoff,
+  return {status:"ok",method:"stocktwits-distinct-author-depth-v1",strictMethod:X_STANCE_METHOD,privateOnly:true,cutoff,
     expiresAt:new Date(Date.parse(cutoff)+day).toISOString(),attempts,comparison} as const;
 }
 

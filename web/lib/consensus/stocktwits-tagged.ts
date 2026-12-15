@@ -29,8 +29,28 @@ export function latestTagged<T extends Original>(originals: readonly T[], owner:
   return selected;
 }
 
+/** Describes self-applied tags, even when the words abstain. Keep this isolated
+ * from all scoring, storage, pooled statistics and forward estimates. */
+export function nativeTagCounts(originals:readonly Original[],owner:ReadonlyMap<string,number>) {
+  const selected=latestTagged(originals,owner);
+  if(selected.size<floor)return null;
+  let upward=0,downward=0;
+  for (const {tag} of selected.values()) {
+    if(tag==="upward")upward++;
+    else if(tag==="downward")downward++;
+  }
+  return {upward,downward};
+}
+
 export function taggedCheck<T extends Original>(symbol: string, cutoff: string, originals: readonly T[],
   owner: ReadonlyMap<string,number>, predict: (body: Omit<T, "author" | "at" | "id" | "tag">) => LanguageCue) {
+  const result=compareTagged(originals,owner,predict);
+  return {method, result, sha256:seal(symbol,cutoff,result)};
+}
+
+// Alternative in-memory estimators must not inherit the saved language method or seal.
+export function compareTagged<T extends Original>(originals: readonly T[], owner: ReadonlyMap<string,number>,
+  predict: (body: Omit<T, "author" | "at" | "id" | "tag">) => LanguageCue): Result {
   const selected=latestTagged(originals,owner);
   const upward = {paired:0, matched:0}, downward = {paired:0, matched:0};
   for (const {author: _author, at: _at, id: _id, tag, ...body} of selected.values()) {
@@ -41,14 +61,13 @@ export function taggedCheck<T extends Original>(symbol: string, cutoff: string, 
     if (estimate === tag) group.matched++;
   }
   const paired = upward.paired + downward.paired;
-  const result: Result = selected.size < floor ? null : {
+  return selected.size < floor ? null : {
     selected:selected.size,
     agreement:paired < floor ? null : {
       paired, matched:upward.matched+downward.matched, majority:Math.max(upward.paired,downward.paired),
       groups:Math.min(upward.paired,downward.paired) >= floor ? {upward,downward} : null,
     },
   };
-  return {method, result, sha256:seal(symbol,cutoff,result)};
 }
 
 export type TaggedCheck = ReturnType<typeof taggedCheck>;

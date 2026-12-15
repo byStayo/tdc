@@ -1,11 +1,24 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { taggedCheck, taggedStart, validTaggedCheck } from "../lib/consensus/stocktwits-tagged.ts";
+import { nativeTagCounts, taggedCheck, taggedStart, validTaggedCheck } from "../lib/consensus/stocktwits-tagged.ts";
 import type { LanguageCue } from "../lib/consensus/bluesky.ts";
 
 const make = (n: number) => Array.from({length:n},(_,i)=>{
   const cue = (i%2 === 1 ? "upward" : "downward") as "upward"|"downward";
   return {author:100+i,id:900+i,at:1000+i,text:"test-"+i,tag:cue as typeof cue|null,cue:cue as LanguageCue};
+});
+
+test("native tags disclose only a complete independent group and never backfill text",()=>{
+  const rows=make(13);
+  for(const r of rows)r.cue="unclassified";
+  rows[0].author=rows[1].author; // The later positive tag wins.
+  rows[12].tag=null;
+  const owners=new Map(rows.map(r=>[r.text,r.author]));
+  owners.set(rows[2].text,-1);
+  assert.deepEqual(nativeTagCounts(rows,owners),{upward:6,downward:4});
+  assert.equal(taggedCheck("SPY",taggedStart,rows,owners,r=>r.cue).result?.agreement,null);
+  rows[3].tag=null;
+  assert.equal(nativeTagCounts(rows,owners),null);
 });
 
 test("self-tags, account, time and order never reach the text estimate",()=>{

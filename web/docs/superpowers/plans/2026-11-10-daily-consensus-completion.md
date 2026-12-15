@@ -1,5 +1,10 @@
 # The Daily Consensus completion plan
 
+### December 15 at 4:28 p.m. New York · Two-sided language check
+
+- [x] Use all five completed Stocktwits streams, compare the strict and broader rules and separate the two sides above the privacy minimum. Preserve both morning receipts.
+- [ ] Check the new native split on a later permitted visit. Independent annotations and direct X and Instagram coverage are still separate requirements.
+
 ### December 15 at 4:21 p.m. New York · Historical volatility test
 
 - [x] Run the same five-fund forecasts with and without the new Treasury measure. Confirm the probabilities and bounds independently and show both questions on the owner board.
