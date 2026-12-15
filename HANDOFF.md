@@ -1,3 +1,14 @@
+## December 14 at 10:57 p.m. New York · Sales growth and the TLT replay
+
+The relaunch branch includes the served reader from `b1c3f67` via `4091d08`. The [prelaunch comparison](web/docs/EARNINGS_GROWTH_STUDY.md) was pinned in `1a228c5` before opening any target prices. The two implementations reconstructed 1,094 dates from 22,704 comparable company quarters. The last 219 shared dates ran from October 31, 2025 through October 1, 2026.
+
+- Correct calls with sales growth versus profit growth and lagged ETF returns alone were SPY 113 vs 110, QQQ 108 vs 111, IWM 115 vs 108, DIA 100 vs 104 and TLT 120 vs 117. The pooled count was 556 vs 550 on 1,095 tests. IWM and TLT probability errors improved by less than 0.001. Zero passed.
+- The independent source check matched 25 receipts. The model verifier reproduced all five runs and 15 paired checks. The earlier retail auction replay was unchanged. On the owner board the five rows passed 44 layout and keyboard checks offline. This historical test adds no credit to the prospective studies.
+- One full private replay asked for a review of TLT currency. The identical signed issue reproduced alone and in a batch. The original run did not retain the underlying error. A [local check](web/docs/CONSENSUS_OPERATIONS.md#local-checks-of-the-tlt-issuer) now distinguishes missing inputs from a busy host, with bounded reuse of identical decoded originals inside a read-only report. The rebuilt board verified 98 of 101 points, all nine eligible witnesses and zero review issues. Three peer ratings overlapped. No change to the holdouts, issue or votes.
+- The final 643-module TypeScript check and 62 targeted Node tests passed. The independent issuer histories and all 31 distribution dates were present through December 14. Nine witnessed comparisons still awaited Monday prices.
+
+- All six newsletters and all five bounded private ETF streams returned. The two busiest full-day windows did not finish, and the DIA day failed the privacy minimum. An additional screen of 21 public Bluesky feeds found 20 nonempty pages, insufficient for an ETF sample. No new public social release.
+
 ## December 14 at 10:18 p.m. New York · Completed private earnings comparison
 
 The final document reuse check passed and `0c6520f` is on the relaunch branch. Reconciled the previously pending [Q3 profit comparison](web/docs/SPF_PROFIT_WITNESS.md) in Python and separately in the private board reader. The first release was public at 08:30 New York on November 25. Its two deliveries were both available at 07:52 on November 26. The board rechecks all 18 originals and the exact study before showing the two errors. No forecast levels, price inputs or private results entered the public site.

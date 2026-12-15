@@ -1,5 +1,11 @@
 # The Daily Consensus completion plan
 
+### December 14 at 10:43 p.m. New York
+
+- [x] Match 22,704 year-over-year company comparisons to original filing dates across 24 SEC master indexes. Freeze the disclosure windows before joining prices. Use the later quarterly report to avoid reading an unreleased figure.
+- [x] Test sales breadth on all five ETFs, including 219 held-out dates per ETF. Replicate the five runs and all 15 paired comparisons independently. Zero passed. Recheck the shared calculator on the earlier Treasury bill comparison.
+- [ ] Obtain a fresh post-registration observation before enrolling a forward comparison. Historical replays add zero training dates. Keep social on its own expiry.
+
 ### December 14 at 10 p.m. New York
 
 - [x] Confirm one IWM holding and its original earnings reconciliation. Include the company’s stated comparison in the next eligible report. Retain the competing estimate, filing times and limitations. No backdated test or new vote.

@@ -2,6 +2,18 @@
 
 Each production build generates `/research/connections.html` from the reviewed edition and completed evaluation. The home page and methodology link to it. From `web`, `npm run --silent consensus:connections -- --html` reproduces the standalone chart with the product features, every source label, its measurements and all 18 fund and horizon views. The chart includes the settled and pending forecast counts and the historical ETF price comparison. `--json` yields the same underlying counts. Supply an edition ID to reproduce only the information available when it was issued.
 
+## Local checks of the TLT issuer
+
+The read-only private board can decode identical TLT originals once per report. Every use still reopens the original file and checks its URL, timestamps, permissions and SHA-256. Only the immutable Python response can be reused and each caller receives a fresh array. A local timeout or a temporary process startup failure can try the same bytes once more. The diagnostic never retries bad data, reaches a provider or shares results with publication, settlement or opening enrollment. The board distinguishes missing files and busy readers without revealing private filenames or command text.
+
+## Checking sales growth against reported profits
+
+Use [the fixed earnings protocol](EARNINGS_GROWTH_STUDY.md) from `web`. This is an offline historical comparison. It does not fetch a new company universe during publication. On the original host, run `python3 -B scripts/sec_earnings_files.py`, `uv run --offline --with duckdb==1.4.4 python -B scripts/prepare-earnings-pairs.py`, then `npm run consensus:verify-earnings-growth -- --features`. These steps recheck original 8-K and 10-Q links, financial periods, disclosure windows and dates before any return lookup.
+
+Use `npm run consensus:earnings-growth` for a replay and `npm run consensus:verify-earnings-growth` for a separate reconstruction of all five tests. On first capture only, add `--capture` to the file reader and `--prepare` to the pair builder, then use `npm run consensus:earnings-growth -- --prepare` **before** the independent features check. The first score write uses `-- --seal`. Do not change the protocol or replace a sealed receipt. Retain all inputs in the private study directory.
+
+The [sales comparison](../lib/consensus/private-earnings-growth.ts) in `.consensus/private-research/study-progress.html#earnings-growth` only displays results from the verified feature and score receipts. It compares the proportion of companies reporting rising sales less the proportion reporting falling sales, conditional on profit changes and recent ETF returns. It cannot stand in for a measured surprise against an advance analyst estimate or a forward outcome.
+
 ## Checking retail participation in weekly Treasury bill sales
 
 When the Treasury calendar is available, the collector reuses its announcements and, where possible, its results. A separate 18 second limit applies to the optional retail comparison. For each eligible term in the most recent sale, match the latest result and the four previous weekly sales to TreasuryDirect originals. Bring forward a cached original only after checking it against the current listing. Compare the retail share of awards excluding SOMA with its geometric mean over the four earlier auctions. A change in the share can include reinvestment. No ETF holding is implied.

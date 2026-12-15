@@ -3,7 +3,8 @@ import { createHash } from "node:crypto";
 import { lstat, readFile, readdir } from "node:fs/promises";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { adjustETFPrices, ETF_CASH_SOURCES, officialCashLocation, type CashDistribution } from "./corporate-adjustment.ts";
+import { adjustETFPrices, officialCashLocation } from "./corporate-adjustment.ts";
+import { tltCashFromOriginal } from "./tlt-issuer-replay.ts";
 import { exchangeSession, exchangeSessions } from "./exchange-calendar.ts";
 import type { PriceEvidence, SessionPrice } from "./evaluation.ts";
 import { FIRST_RATE_LOCAL_REPLAY_MS } from "./firstrate-technicals.ts";
@@ -55,13 +56,10 @@ export async function readTltIssuer(root: string, location: IssuerLocation, asOf
     throw new Error("Invalid private TLT issuer capture");
   const input = await readFile(path);
   if (fingerprint(input) !== meta.sha256) throw new Error("TLT issuer original differs from its capture");
-  const output = execFileSync("python3", ["-B", "-c", "import json,sys\nfrom issuer_corporate_actions import issuer_cash\n" +
+  const cash = tltCashFromOriginal(meta.sha256, () => execFileSync("python3", ["-B", "-c", "import json,sys\nfrom issuer_corporate_actions import issuer_cash\n" +
     "print(json.dumps(issuer_cash('TLT',sys.stdin.buffer.read(),'2002-01-01')))"],
-  { cwd: issuerScripts, input, encoding: "utf8", timeout: FIRST_RATE_LOCAL_REPLAY_MS, maxBuffer: 100_000 });
-  const decoded = JSON.parse(output) as { symbol: string; source: string; sha256: string; cash: CashDistribution[] };
-  if (decoded.source !== ETF_CASH_SOURCES.TLT || decoded.symbol !== "TLT" || decoded.sha256 !== meta.sha256 || !decoded.cash.length)
-    throw new Error("TLT issuer history could not be reproduced");
-  return { ...meta, capturedAt, cash: decoded.cash, location };
+  { cwd: issuerScripts, input, encoding: "utf8", timeout: FIRST_RATE_LOCAL_REPLAY_MS, maxBuffer: 100_000 }));
+  return { ...meta, capturedAt, cash, location };
 }
 
 export function tltNativeBar(record: NativeOriginal, day: string, split: boolean, asOf: string) {

@@ -23,6 +23,17 @@ type Row=PublicCheck & {checks:Check[];ready:boolean};
 type Inspection=Pick<Check,"gate"|"detail"|"native">;
 const result=(gate:Gate,detail:string,native:boolean|null=null):Inspection=>({gate,detail,native});
 
+// The board can explain a local outage without leaking raw input, credentials or command text.
+export function originalCheckFailure(error:unknown,voting:boolean):string {
+  const code=(error as NodeJS.ErrnoException|null)?.code;
+  if(code==="ETIMEDOUT")return "The local evidence check timed out. Replay the saved issue before relying on this input.";
+  if(code==="EAGAIN" || code==="EMFILE" || code==="ENFILE")
+    return "Local resources were busy. Recheck the saved issue before collecting new data.";
+  if(code==="ENOENT")return "A local file or reader is missing. Check the original capture and the tools used to read it.";
+  return voting ? "A voting input lost its original evidence." :
+    "Check the original delivery, timestamps and calculation for this issue.";
+}
+
 async function examine(root:string,snapshot:Snapshot,seal:string,asOf:string,source:PublicCheck,row:TrialRow):Promise<Inspection> {
   const {rule,scope,target}=source;
   if(row.stage==="private_evidence_needs_review" || (row.registeredAt && row.registeredAt>asOf))
@@ -40,13 +51,9 @@ async function examine(root:string,snapshot:Snapshot,seal:string,asOf:string,sou
   const point=target && dailyPoint(snapshot,rule,scope,target);
   if(!window || !point || !target)return result("unverified","The date check did not reproduce.");
   const fresh=!!row.registeredAt && dailyReleaseAfter(snapshot,point,row.registeredAt);
-  let native=true;
-  try{await verifyDailyPoint(root,snapshot,point);}catch{native=false;}
-  if(source.state==="voting"){
-    if(!native)return result("unverified","A voting input lost its original evidence.",false);
-    return result("voting",source.reason,true);
-  }
-  if(!native)return result("unverified","Check the original delivery, timestamps and calculation for this issue.",false);
+  try{await verifyDailyPoint(root,snapshot,point);}
+  catch(error){return result("unverified",originalCheckFailure(error,source.state==="voting"),false);}
+  if(source.state==="voting")return result("voting",source.reason,true);
   if(!row.registeredAt)return result("unregistered","Register the rule before a new input arrives.",true);
   if(!fresh)return result("predates","The evidence predates registration. Only a new release can enter.",true);
   const trial=dailyRuleTrials.find(t=>t.rule===rule)!;
