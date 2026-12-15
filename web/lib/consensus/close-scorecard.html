@@ -1,0 +1,271 @@
+<!doctype html>
+<!-- Private Daily Consensus closing comparison -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'unsafe-inline'; script-src 'sha256-%%HASH%%'">
+<meta name="referrer" content="no-referrer">
+<title>Closing scorecard · The Daily Consensus</title>
+<style>
+:root{color-scheme:light dark;--paper:#f5f6f5;--card:#fff;--ink:#16201f;--quiet:#546460;--line:#dce4df;--wash:#edf1ef;--green:#096357;--mint:#d9efe7;--rust:#97412a;--coral:#fbe8e0;--accent:#22589d;--dark:#0c322e;--bright:#a6f4d8}
+@media(prefers-color-scheme:dark){
+ :root{--paper:#0e1414;--card:#171e1e;--ink:#f3f7f6;--quiet:#b1bfbc;--line:#30403e;--wash:#222d2c;--green:#91e3c9;--mint:#1b4439;--rust:#ffb298;--coral:#482c25;--accent:#99c9ff;--dark:#123d36}
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.52 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;letter-spacing:-.012em;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+header,main,footer{width:94%;max-width:1136px;margin:auto}
+header,footer,.line,.hero,nav,.symbols{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+header{border-bottom:1px solid var(--line);padding:21px 0}
+.brand{display:flex;align-items:center;gap:11px;font:600 21px/1.2 Georgia,serif;letter-spacing:-.05em}
+.brand svg{color:var(--green);width:29px}
+header p,footer{color:var(--quiet);font-size:13px}
+h1,h2,h3,p,figure{margin:0}h1,h2,h3{line-height:1.12;letter-spacing:-.042em;font-weight:620}
+h1{font-size:clamp(35px,5vw,56px)}
+h2{font-size:clamp(23px,3vw,29px)}
+h3{font-size:19px;letter-spacing:-.022em}
+.hero{padding:33px 0 25px}
+.hero p{color:var(--quiet);margin-top:9px;max-width:640px}
+button,select{font:inherit;font-size:14px;font-weight:570;letter-spacing:-.01em;padding:0;color:inherit;cursor:pointer;border:0;border-radius:10px;background:none;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+nav{margin-bottom:19px;justify-content:flex-start}
+#dates{display:flex;gap:6px;flex:1;flex-wrap:wrap}
+#dates button{min-width:111px;flex:1;min-height:52px;line-height:1.2;border:1px solid var(--line);background:var(--card);padding:10px}
+#dates button[aria-pressed=true]{background:var(--ink);color:var(--card);border-color:var(--ink)}
+#dates button b{display:block;font-size:16px;letter-spacing:-.023em}
+#dates button span{font-size:12px;opacity:.86;font-weight:460}
+#dates button:focus-visible{position:relative;z-index:1}
+#dates button:hover:not([aria-pressed=true]),.fund:hover:not([aria-pressed=true]){border-color:var(--green);color:var(--green)}
+[hidden]{display:none!important}
+nav label{display:flex;flex-direction:column;font-size:12px;font-weight:600;color:var(--quiet)}
+select{background:var(--card);border:1px solid var(--line);padding:8px 12px;min-height:44px;font-size:16px;color:var(--ink)}
+.layout{display:grid;grid-template-columns:minmax(278px,32fr) minmax(0,68fr);gap:17px;align-items:start}
+aside,.stack{display:grid;gap:15px}
+section,article{background:var(--card);border:1px solid var(--line);padding:22px;border-radius:19px}
+#brief{background:var(--dark);color:#f4fffc;border:0;padding:25px;letter-spacing:-.007em}
+#brief .line{gap:8px;align-items:baseline}
+#brief h2{font-size:32px}
+#date-label{font-size:14px;color:#c4e3d9}
+#actual{font:400 clamp(31px,3.3vw,44px)/1.06 Georgia,serif;letter-spacing:-.037em;margin:29px 0 10px;color:var(--bright)}
+#call{color:#dbece8}
+#split{border-top:1px solid #ffffff38;padding:18px 0 0;margin-top:21px}
+#split strong{font-size:20px;font-weight:540;letter-spacing:-.03em}
+#split p{color:#d3e9e4;font-size:14px;margin-top:5px}
+#meter{height:6px;background:#ffffff28;border-radius:6px;overflow:hidden;margin:11px 0}
+#meter i{display:block;height:100%;background:var(--bright)}
+.quiet,.help{color:var(--quiet);font-size:14px}
+#proof dl{margin:15px 0 0}
+#proof dl div{display:flex;justify-content:space-between;gap:6px;font-size:13px;padding:8px 0;border-top:1px solid var(--line)}
+dt{color:var(--quiet)}dd{margin:0;text-align:right}
+a{color:var(--green);text-underline-offset:3px;font-weight:550}
+#proof a{display:inline-block;margin-top:12px;font-size:14px}
+.matrix{min-width:0}
+.matrix p{margin-top:6px}
+table{border-collapse:separate;border-spacing:4px 3px;table-layout:fixed;width:100%}
+th,td{font-size:13px;font-weight:550;text-align:center;padding:0}
+tr th:first-child{text-align:left;width:33%;font-weight:500;line-height:1.2;padding-right:3px}
+tbody tr td{height:30px;border-radius:6px;font-size:17px;line-height:1;background:var(--wash);color:var(--quiet)}
+td.match{background:var(--mint);color:var(--green)}
+td.miss{background:var(--coral);color:var(--rust)}
+td.pending{color:var(--quiet);background:transparent;box-shadow:inset 0 0 0 1px var(--line)}
+td.missing{font-size:14px;font-weight:410;background:transparent}
+td.neutral{font-size:13px}
+td.selected{box-shadow:inset 0 0 0 1.5px currentColor}
+td.selected.missing{box-shadow:none}
+.fund{font-size:14px;min-height:48px;width:100%;font-weight:640;border:1px solid transparent;border-radius:9px}
+.fund[aria-pressed=true]{background:var(--ink);color:var(--card)}
+.fund small{font-weight:420;display:block;font-size:12px;opacity:.86}
+#matrix thead th{position:sticky;top:0;background:var(--card);z-index:2;padding:8px 0}
+.legend{margin-top:13px;display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap}
+.legend span{display:inline-flex;align-items:center;gap:5px;color:var(--quiet);font-size:12px}
+.legend b{border-radius:4px;width:21px;line-height:21px;text-align:center;font-size:14px}
+.legend .yes{color:var(--green);background:var(--mint)}
+.legend .no{color:var(--rust);background:var(--coral)}
+.legend .even{background:var(--wash)}
+.legend .hold{border:1px solid var(--line)}
+#history{margin:16px 0}
+summary{cursor:pointer;font-weight:610;letter-spacing:-.025em;font-size:19px;line-height:1.35}
+#history p{margin:12px 0 15px;max-width:790px}
+#history table{border-spacing:0}
+#history th{font-weight:570}
+#history th,#history td{font-size:14px;padding:10px 3px;border-bottom:1px solid var(--line)}
+#history td{font-weight:480;background:none;color:inherit;border-radius:0}
+#history .bar{display:inline-block;height:8px;border-radius:3px;background:var(--green);vertical-align:middle}
+#history .track{height:8px;background:var(--wash);width:100%;line-height:6px;text-align:left;border-radius:3px}
+footer{border-top:1px solid var(--line);padding:19px 0 35px;gap:10px}
+@media(max-width:900px){
+ .layout{grid-template-columns:minmax(240px,30fr) minmax(0,70fr);gap:10px}
+ section,article,#brief{padding:16px}
+ table{border-spacing:3px 3px}.fund,th,td{font-size:12px}
+}
+@media(max-width:760px){
+ .layout{display:flex;flex-direction:column;gap:13px}
+ aside{display:contents}#brief,.matrix,#proof{width:100%}#proof{order:3}
+ header,footer{gap:8px;padding:15px 0}.brand{font-size:19px}
+ .hero{padding:23px 0 18px}.hero p{font-size:14px}
+ nav{gap:8px;margin-bottom:12px}#dates{gap:4px}#dates button{min-width:60px;padding:8px 0}#dates button b{font-size:14px}
+ #dates button span{font-size:11px}
+ #brief{padding:20px}#brief h2{font-size:26px}#actual{font-size:31px;margin:18px 0 3px}#split{padding-top:12px;margin-top:16px}
+ #matrix{border-spacing:3px 4px}.fund{font-size:13px}tr th:first-child{font-size:13px;width:32%}
+ #history tr th:first-child{width:38%}#history tr :nth-child(4){display:none}
+ #history th,#history td{font-size:13px}
+}
+@media(max-width:445px){
+ .matrix{padding:15px 7px}.matrix>p,.matrix>h2,.legend{margin-left:7px;margin-right:7px}
+ #matrix{border-spacing:2px 4px}.fund{font-size:12px}.fund small{font-size:10px;margin-inline:-1px}
+ #matrix th:first-child{font-size:12px;overflow-wrap:anywhere}#matrix td{height:34px}
+}
+@media(max-width:359px){
+ #matrix th:first-child{font-size:11px;width:32%}.fund{font-size:11px}.fund small{font-size:9px;letter-spacing:-.18px;margin-inline:-1px}
+ #dates button span{font-size:10px}#dates button b{font-size:13px}
+}
+#matrix td[data-vote=true]{text-decoration:underline;text-underline-offset:.2em;text-decoration-thickness:1.5px}
+#matrix th{line-height:1.18}
+.fund small:last-child{font-size:11px;font-weight:600;margin-top:3px;letter-spacing:0}
+#matrix th:first-child{padding-right:2px}
+@media(max-width:430px){.fund{padding:4px 1px}.fund small:last-child{font-size:10px}}
+</style>
+</head>
+<body>
+<header id="top">
+ <div class="brand"><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="8" fill="currentColor"/><path d="M8 10h6m4 0h6M8 16h16M8 22h3m4 0h9" stroke="var(--card)" stroke-width="2.5" stroke-linecap="round"/></svg>The Daily Consensus</div>
+ <p id="updated">Private research</p>
+</header>
+<main>
+ <div class="hero"><div><h1>Closing scorecard</h1><p id="lead"></p></div><a href="#history" id="overall">Compare all dates ↓</a></div>
+ <nav aria-label="Choose a trading day"><div id="dates"></div><label id="more" hidden>Other dates<select id="earlier"></select></label></nav>
+ <div class="layout">
+  <aside>
+   <article id="brief" aria-live="polite">
+    <div class="line"><h2 id="symbol"></h2><span id="date-label"></span></div>
+    <div id="actual"></div><p id="call"></p>
+    <div id="split"><strong id="match"></strong><div id="meter" aria-hidden="true"><i></i></div><p id="reference"></p><p id="detail"></p></div>
+   </article>
+   <section id="proof">
+    <h3>When we knew</h3>
+    <dl id="times"></dl>
+    <a id="archive" target="_blank" rel="noopener noreferrer">Open the original edition ↗</a>
+   </section>
+  </aside>
+  <section class="matrix">
+   <h2>Inside each fund</h2>
+   <p class="help">Select a fund to see its close. The fraction shows how many readings matched the move. Underlined readings were published votes.</p>
+   <div class="legend" aria-label="How to read each cell">
+    <span><b class="yes">✓</b>Matched</span><span><b class="no">×</b>Missed</span><span><b class="even">–</b>Neutral</span>
+    <span><b class="hold">↑</b>Pending</span><span><b>·</b>Missing</span>
+   </div>
+   <table id="matrix" aria-label="Comparison with the regular-session move">
+    <thead><tr id="funds"><th scope="col">Family</th></tr></thead>
+    <tbody></tbody>
+   </table>
+   <p class="quiet">Arrows show each family’s direction at the open. Only published votes can influence a call. Private social samples expire and never enter these results.</p>
+  </section>
+ </div>
+ <section id="history">
+  <details><summary>Across all checked dates</summary>
+   <p class="quiet">Each row counts only verified fund sessions with a positive or negative reading. Always up uses that same set. A flat close belongs to the nonpositive group. Several families may describe the same move, so these counts cannot establish an accuracy rate for the product.</p>
+   <table aria-label="Family comparisons on all verified dates"><thead><tr><th scope="col">Family</th><th scope="col">Matched</th><th scope="col">Always up</th><th scope="col">Share matched</th></tr></thead><tbody></tbody></table>
+  </details>
+ </section>
+ <p class="quiet">This private review covers completed full sessions with independent closing checks and the latest witnessed full day. It compares the regular open and close for each fund. Public settlement and model approval are separate. These comparisons use the training period only.</p>
+ <p class="quiet" id="method"></p>
+</main>
+<footer><span>The Daily Consensus · Private research</span><a href="#top" id="back">Back to top ↑</a></footer>
+<noscript>This offline comparison needs JavaScript enabled.</noscript>
+<script type="application/json" id="evidence">%%DATA%%</script>
+<script>
+"use strict";
+const q = s => document.querySelector(s);
+const data = JSON.parse(q("#evidence").textContent);
+const et = new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
+const day = new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",month:"short",day:"numeric"});
+const full = new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",month:"short",day:"numeric",year:"numeric"});
+const stamp = t => et.format(new Date(t))+" ET";
+const make = (tag,text="")=>{const n=document.createElement(tag);n.textContent=text;return n;};
+const set = (s,t)=>q(s).textContent=t;
+const detail = d=>data.dates[d];
+const funds = detail(0).rows.map(r=>r.fund);
+const statuses={up:"Above open",down:"Below open",flat:"Unchanged"};
+const signs={1:"↑",0:"–","-1":"↓",null:"·"};
+const names={1:"positive",0:"neutral","-1":"negative",null:"missing"};
+const weekName = t=>day.format(new Date(t));
+const latest = data.dates.findIndex(d=>d.verified>0);
+let current=Math.max(0,latest),focus=latest<0?0:detail(latest).rows.findIndex(r=>r.actual!==null);
+set("#updated","Private research · "+stamp(data.asOf));
+set("#method","Method · "+data.method+" · "+data.panel);
+const checked=data.dates.filter(d=>d.verified).length;
+const calls=data.dates.flatMap(d=>d.rows).filter(r=>r.publishedMatch!==null).length;
+set("#lead",!data.verified?"All closes are awaiting verification.":data.verified+" verified fund results across "+checked+" trading day"+(checked===1?"":"s")+". "+(calls?calls+" published calls had verified closes.":"The publisher withheld every call with a verified close."));
+q("#more").hidden=data.dates.length<=4;
+const nav=[];
+for(const [i,d] of data.dates.entries()){
+ const text=weekName(d.openAt);
+ const opt=make("option",full.format(new Date(d.openAt))+" · "+d.verified+"/5");opt.value=String(i);q("#earlier").append(opt);
+ if(i>=4)continue;
+ const b=make("button");b.type="button";
+ b.append(make("b",text),make("span",d.verified?d.verified+"/5 verified":"Pending"));
+ b.addEventListener("click",()=>choose(i));q("#dates").append(b);nav.push(b);
+}
+q("#earlier").addEventListener("change",e=>choose(Number(e.target.value)));
+function choose(i){
+ current=i;
+ show();
+}
+const picks=[];
+for(const [i,fund] of funds.entries()){
+ const h=make("th"),b=make("button",fund);
+ h.scope="col";b.type="button";b.className="fund";
+ b.addEventListener("click",()=>{focus=i;show()});
+ b.append(make("small"),make("small"));h.append(b);q("#funds").append(h);picks.push(b);
+}
+function show(){
+ const d=detail(current), row=d.rows[focus], b=row.balance;
+ q("#earlier").value=String(current);
+ nav.forEach((n,i)=>n.setAttribute("aria-pressed",String(i===current)));
+ set("#symbol",row.fund);set("#date-label",full.format(new Date(d.openAt)));
+ set("#actual",statuses[row.actual]||"Close pending");
+ const call=row.call==="withheld"?"Withheld":row.call==="up"?"Up":"Down";
+ set("#call","Published call · "+call+(row.publishedMatch===null?"":row.publishedMatch?" · Matched":" · Missed"));
+ set("#match",row.paired?row.matches+" of "+row.paired+" readings matched":!row.actual?"Awaiting price checks":"No directional readings");
+ q("#meter").hidden=!row.paired;
+ q("#meter i").style.width=(row.paired?100*row.matches/row.paired:0)+"%";
+ set("#reference",row.paired?"Always up would match "+row.baseline+" of the same "+row.paired+".":!row.actual?"We need the original price records and an independent check before scoring.":"No matched comparison is possible.");
+ set("#detail",b.positive+" positive · "+b.negative+" negative · "+b.neutral+" neutral · "+b.pending+" missing");
+ q("#times").replaceChildren();
+ for(const [label,time] of [["Issued",d.issuedAt],["Seen publicly",d.observedAt],["Market open",d.openAt],["Market close",d.closeAt],["Fund checked",row.actual?d.checkedAt:null]]){
+   const line=make("div");line.append(make("dt",label),make("dd",time?stamp(time):"Pending"));q("#times").append(line);
+ }
+ q("#archive").href="https://thedailyconsensus.com/consensus/"+encodeURIComponent(d.edition)+".json";
+ picks.forEach((button,i)=>{
+  button.setAttribute("aria-pressed",String(i===focus));
+  const actual=d.rows[i].actual;
+  const firm=d.rows[i];
+  button.lastElementChild.textContent=firm.paired?firm.matches+"/"+firm.paired:"—";
+  button.querySelector("small").textContent=actual?actual==="up"?"Up":actual==="down"?"Down":"Flat":"Pending";
+ });
+ const body=q("#matrix tbody");body.replaceChildren();
+ for(const [idx,f] of data.families.entries()){
+   const tr=make("tr");const head=make("th",f.label);head.scope="row";tr.append(head);
+   for(const [i,firm] of d.rows.entries()){
+    const cell=firm.cells[idx],mark=cell.result==="match"?"✓":cell.result==="miss"?"×":"";
+    const td=make("td",signs[cell.score]+mark);
+    td.dataset.vote=String(cell.kind==="issued");
+    td.className=cell.result+(i===focus?" selected":"");
+    const text=firm.fund+" · "+f.label+" · "+(cell.kind==="issued"?"Vote":cell.kind==="observed"?"Comparison":"No reading")+" · "+names[cell.score]+(cell.score?" · "+cell.result:"");
+    td.title=text;td.setAttribute("aria-label",text);tr.append(td);
+   }
+   body.append(tr);
+ }
+}
+for(const f of data.families){
+ const tr=make("tr");const h=make("th",f.label);h.scope="row";tr.append(h);
+ for(const n of [f.matches,f.baseline])tr.append(make("td",f.paired?n+" / "+f.paired:"—"));
+ const td=make("td");
+ if(f.paired){const track=make("div"),bar=make("span");track.className="track";bar.className="bar";bar.style.width=(100*f.matches/f.paired)+"%";track.append(bar);td.append(track);}
+ tr.append(td);q("#history tbody").append(tr);
+}
+q("#overall").addEventListener("click",()=>q("#history details").open=true);
+show();
+</script>
+</body>
+</html>

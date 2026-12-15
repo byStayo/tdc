@@ -1,3 +1,9 @@
+## December 15 at 4:54 p.m. New York · What the original readings said
+
+The [private closing comparison](web/docs/PRIVATE_CLOSE_COMPARISON.md) now has a [repeatable offline scorecard](web/docs/CONSENSUS_OPERATIONS.md#private-closing-checks). After metadata changes, the original November 19 and November 20 records were independently verified again before renewing their two inventory receipts. No outcome was edited. The scorecard verified 5, 4 and 3 of 5 funds respectively on November 19, November 20 and December 14. December 15 remains open for independent checks. The published call was withheld for all twelve verified results.
+
+The morning plans for every fund are frozen before opening the checked training outcomes. An independent decimal calculation matched each fund and the 180 family cells, including 78 directional comparisons on those 12 outcomes. Seven tests and focused types passed. Chrome checked 900 rendered cells, 60 selections and the matched-date comparison on four widths with zero external requests. Prices, results, receipts and generated HTML remain private. No voting, settlement, study gate or production change.
+
 ## December 15 at 4:39 p.m. New York · International observations in a source outage
 
 The December 14–15 [Deutsche Bundesbank series](web/docs/CONSENSUS_OPERATIONS.md#keeping-the-international-comparison-available) passed its dated capture and independent CSV comparison at both maturities. The previous close preceded the receipt and the next opening is still ahead. A private rehearsal with Japan missing reproduced the German comparison at both cutoffs. Equity fallback tests distinguish the four regional returns from indicator counts and exclude the overlapping basket.

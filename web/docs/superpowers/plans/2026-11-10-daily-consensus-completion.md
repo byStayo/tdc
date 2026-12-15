@@ -1,5 +1,10 @@
 # The Daily Consensus completion plan
 
+### December 15 at 4:54 p.m. New York · Private closing comparisons
+
+- [x] Recreate the morning panel before reading checked closing originals. Show the actual published decision, the 15 separate readings and a same-date comparison with always up in a [private offline scorecard](../../CONSENSUS_OPERATIONS.md#private-closing-checks). Independent calculation and Chrome checks passed.
+- [ ] Extend only with original eligible checks. One November 20 fund, two December 14 funds and the five December 15 funds remain pending in this private view. It changes no public outcomes or approvals.
+
 ### December 15 at 4:39 p.m. New York · International alternatives
 
 - [x] Capture and cross-check Germany’s two latest long yields, wire them into the TLT comparison for missing Japanese data and check both regional alternatives for equities. Confirm the 60 comparable editions stayed unchanged.
