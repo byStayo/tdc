@@ -1,4 +1,4 @@
-import { measuredSentiSense, readSentiSenseUsage, socialRequestPlan } from "../lib/consensus/sentisense-usage.ts";
+import { measuredSentiSense, readSentiSenseUsage, scheduledSocialPlan } from "../lib/consensus/sentisense-usage.ts";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
@@ -27,9 +27,9 @@ if(!credential.apiKey || (scheduled && credential.access!=="configured")){
     return null;
   }) : null;
   const distinct=scheduled && tradingCoverageWindow(at).day!==coverageWindow(at).day;
-  const plan=usage?.reserve ? socialRequestPlan(usage.reserve.optionalToday,distinct) : undefined;
+  const plan=scheduled ? scheduledSocialPlan(at,usage,distinct) : undefined;
   if(plan && (!plan.daily || (distinct && !plan.session) || !plan.continuity || plan.xRequests<20))
-    console.log(JSON.stringify({status:"free_requests_reserved_for_openings",reserve:usage?.reserve,plan}));
+    console.log(JSON.stringify({status:"free_requests_reserved_for_openings",basis:usage?.reserve?"recent_free_limit":usage?"local_attempts":"counter_unavailable",reserve:usage?.reserve,plan}));
   const options={...measuredSentiSense(root),pause:async()=>{await wait(pace);}};
   function show(result:{status:string}) {
     console.log(JSON.stringify(result));

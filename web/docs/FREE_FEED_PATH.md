@@ -2,6 +2,12 @@
 
 ## December 15 checks
 
+### Two alternative API plans
+
+[Financial Datasets](https://www.financialdatasets.ai/pricing) lists Professional at $200 per month. [The terms](https://www.financialdatasets.ai/terms-of-use) allow redistribution with attribution during access but require deleting the data when access ends. A lasting replay archive and independent Nasdaq opening and closing executions remain unverified. No purchase or paid probe.
+
+[Adanos](https://api.adanos.com/docs) describes multi-ticker X and Reddit comparisons. [Its API terms](https://adanos.com/terms) require Professional for a product offered to others, including a public-facing service. The optional hosted widgets use a separate route. Do not repurpose those widgets or the non-commercial free API as a production input.
+
 ### US ETF prices from FinLab
 
 [The free ETF catalog](https://finlab.finance/data/us-stock-data/us-etf-price) reports a daily matrix of raw and adjusted fields. [Its financial-data terms](https://finlab.finance/terms) explicitly cover product use with attribution, including private retention. **財經資料來源：FinLab**. See the [reproducible five-fund check](FINLAB_SOURCE_CHECK.md). The displayed QQQ example’s six adjusted observations fit one common scale against the daily CSV. The [August 26 closing value](https://www.sec.gov/Archives/edgar/data/831001/000191870426025096/form424b2.htm) agreed with the CSV. The example contains no opens or ex-dates. The owner has no active local SDK connection on this publisher as of the first check. No purchase.

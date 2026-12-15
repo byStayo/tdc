@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import {
   usageGroup, readSentiSenseUsage, measuredSentiSense, estimateSentiSenseMonth,
-  reserveOpeningCalls, socialRequestPlan
+  reserveOpeningCalls, socialRequestPlan, scheduledSocialPlan
 } from "../lib/consensus/sentisense-usage.ts";
 
 const date = "2026-12-14T12:40:00.000Z";
@@ -100,8 +100,33 @@ test("monthly scenarios separate expected delivery from actual account activity"
   assert.equal(reserveOpeningCalls("2026-12-31T12:43:00.000Z", 963, 5)?.coreShortfall, 2);
   assert.equal(reserveOpeningCalls("2026-12-31T14:31:00.000Z", 982, 5)?.optionalToday, 18);
   assert.equal(reserveOpeningCalls("2027-01-01T01:00:00.000Z", 0, 0), null);
+  assert.equal(reserveOpeningCalls("2026-12-25T12:48:00.000Z", 900, 0)?.optionalToday,0);
+  assert.equal(reserveOpeningCalls("2026-12-25T12:48:00.000Z", 0, 0)?.coreReserve,4*44);
+  assert.equal(reserveOpeningCalls("2026-12-25T12:48:00.000Z", 0, 0)?.optionalToday,0);
   assert.throws(() => reserveOpeningCalls(date, -3, 5));
   assert.throws(() => reserveOpeningCalls(date, 2, 57));
+});
+
+test("a stale provider header, an unreadable counter or a holiday cannot unlock a full social run",async t=>{
+  const {root}=await sample(t);
+  const at="2026-12-31T12:48:00.000Z";
+  await measuredSentiSense(root,provider(30),()=>date).fetcher(actual("v1/stocks"));
+  const report=await readSentiSenseUsage(root,at);
+  assert.equal(report.reserve,null);
+  const usage={...report,attempts:953,discovery:2};
+  // A stale minute limit cannot prove paid access. Protect all 44 ordinary
+  // calls even with no new options response. Allow one X request per ETF.
+  const first=socialRequestPlan(5,false),none=socialRequestPlan(0,false);
+  assert.deepEqual(scheduledSocialPlan(at,usage,false),first);
+  assert.deepEqual(scheduledSocialPlan(at,{...usage,attempts:954},false),none);
+  assert.deepEqual(scheduledSocialPlan(at,null,true),none);
+  assert.deepEqual(scheduledSocialPlan("2026-12-25T12:48:00.000Z",
+    {...report,currentDate:"2026-12-25"},true),none);
+  assert.deepEqual(scheduledSocialPlan("2026-12-24T12:48:00.000Z",
+    {...report,currentDate:"2026-12-24"},true),socialRequestPlan(65,true));
+  assert.deepEqual(scheduledSocialPlan("2027-01-04T12:48:00.000Z",report,false),none);
+  assert.deepEqual(scheduledSocialPlan(at,{...usage,reserve:reserveOpeningCalls(at,954,5)},false),
+    socialRequestPlan(7,false));
 });
 
 test("fund screens have priority when capacity is tight and no partial survey or unbudgeted page is requested", () => {

@@ -1,3 +1,9 @@
+## December 15 at 12:54 a.m. New York · Protecting free requests
+
+- The existing weekday runner skips same-day analyst and rating work plus optional SentiSense social scans on reviewed exchange closures. Shortened sessions still qualify. No changes to registered model files, social thresholds, manual collection, price acceptance or the launch schedule.
+- Social readers stop after a verified zero social share. A stale minute header can no longer enable a full unbudgeted survey. See [operations](web/docs/CONSENSUS_OPERATIONS.md) for the fallback. 37 focused tests, a separate seven-test final meter run and scoped TypeScript checks passed.
+- A calendar simulation with a warm cache and no other API clients kept projected requests within 1,000 for each of the 13 months from December 2026 through December 2027. In a full December simulation starting with 1,000 requests, 968 core requests left room for six five-request X visits. This models capacity. Actual successful deliveries and the account balance are separate.
+
 ## December 15 at 12:41 a.m. New York · Can opposing fund flows improve a next-day forecast?
 
 - The [paired fund study](web/docs/ETF_FLOWS.md) now checks the issuer objective of each of ten funds against its SEC prospectus and reconciles the reporting date with the NAV session. The original comparison in `5c1b146` has just 11 common sessions. It remains unscored. The separately specified comparison in `0bb809a` uses 360 earlier sessions, with the final 100 reserved for this historical comparison. Neither uses the live model holdouts.

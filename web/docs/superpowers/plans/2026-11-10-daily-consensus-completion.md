@@ -1,5 +1,10 @@
 # The Daily Consensus completion plan
 
+### December 15 at 12:54 a.m. New York
+
+- [x] Retain the ordinary data checks on short sessions. Avoid date-specific holiday reads and empty social intersections. Apply the local request reserve when the rate header is stale.
+- [ ] Confirm continued owner access. Verify each ETF at each opening, including X on days when the free allowance covers all five requests.
+
 ### December 15 at 12:41 a.m. New York
 
 - [x] Verify ten opposing funds against SEC prospectuses. Preserve the gap in the original 15-fund design. Test the separate 360-session panel and reproduce all 500 later directions independently.

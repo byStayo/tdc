@@ -21,7 +21,7 @@ test("weekday analyst visits are ordered, retain the other delivery on failure a
       return {status:name};
     };
     const start=(args:string[])=>prepareAnalystSources(editorialPreparationMode(args),
-      ()=>visit("issuers"),()=>visit("ETFs"),async ms=>{calls.push("delay "+ms);});
+      ()=>visit("issuers"),()=>visit("ETFs"),async ms=>{calls.push("delay "+ms);},"2026-12-15T12:48:00.000Z");
     const skipped=await start(["--public-only"]);
     assert.equal(skipped.fundComparisons.status,"skipped_public_only");
     assert.equal(skipped.issuerAnalysts.status,"skipped_public_only");
@@ -32,6 +32,31 @@ test("weekday analyst visits are ordered, retain the other delivery on failure a
     assert.deepEqual(calls,["issuers","delay 2600","ETFs"]);
     assert.equal(done.issuerAnalysts.status, failure==="issuers"?"issuer_analysts_unavailable":"issuers");
     assert.equal(done.fundComparisons.status, failure==="ETFs"?"etf_evidence_unavailable":"ETFs");
+  }
+});
+
+test("skip only the weekday analyst visits that would expire on a reviewed New York closure",async()=>{
+  for (const [day,skip] of [
+    ["2026-12-24T12:48:00.000Z",false], // early close
+    ["2026-12-25T12:48:00.000Z",true],
+    ["2026-12-26T01:00:00.000Z",true],
+    ["2026-12-28T12:48:00.000Z",false],
+    ["2027-01-18T12:48:00.000Z",true],
+    ["2028-07-03T12:48:00.000Z",false], // unreviewed hours are not a holiday
+  ] as const) {
+    for(const args of [["--weekday"],[]]){
+      const calls:string[]=[];
+      const visit=async (status:string)=>{calls.push(status);return {status};};
+      const report=await prepareAnalystSources(editorialPreparationMode(args),
+        ()=>visit("issuer"),()=>visit("fund"),async()=>{calls.push("pause");},day);
+      const closed=skip && args.length>0;
+      assert.deepEqual(calls,closed?[]:["issuer","pause","fund"],day);
+      if(closed){
+        assert.equal(report.issuerAnalysts.status,"skipped_market_closed");
+        assert.equal(report.fundComparisons.status,"skipped_market_closed");
+        assert.equal(fundEvidenceWarning(report.fundComparisons),null);
+      }
+    }
   }
 });
 

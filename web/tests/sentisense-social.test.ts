@@ -67,6 +67,22 @@ test("a missing or malformed fund never inherits another ticker or a forecast",a
   assert.match(display,/Unverified · sentiment average/);
   assert.match(display,/Unverified · source share/);
 });
+test("no mean request for a verified distribution without a positive social share",async()=>{
+  const {visits,fetcher}=mockAPI(200,(d,u)=>{
+    if(d.valueType!=="SHARE_PERCENT")return;
+    if(u.pathname.includes("/SPY/"))d.distribution={News:100,X:0};
+    if(u.pathname.includes("/IWM/"))d.distribution={News:100};
+    if(u.pathname.includes("/DIA/"))d.distribution={};
+    if(u.pathname.includes("/TLT/"))d.distribution={News:100,Reddit:-1};
+  });
+  const r=await requestSourceCoverage(key,{fetcher,clock,pause:noPause});
+  assert.equal(visits.length,11);
+  assert.deepEqual(visits.filter(u=>u.endsWith("/sentiment")),["/api/v2/metrics/entity/QQQ/distribution/sentiment"]);
+  assert.deepEqual(r.rows.map(row=>row.status),["no_social_pair","checked","no_social_pair","no_social_pair","invalid"]);
+  assert.deepEqual(r.rows[1].sources,["X","Reddit"]);
+  assert.equal(r.rows[4].failedCheck,"share");
+});
+
 test("quiet days have no observation and a prior active day cannot fill them",async()=>{
   const api=mockAPI();
   const fetcher:typeof fetch=async(input,init)=>{

@@ -185,7 +185,7 @@ export function reserveOpeningCalls(at: string, consumed: number, completed: num
   if (!Number.isSafeInteger(consumed) || consumed < 0 || !Number.isSafeInteger(completed) || completed < 0 || completed > corePerDay)
     throw Error("Invalid request count");
   const today = newYorkDate(at);
-  if (at.slice(0, 7) !== today.slice(0, 7)) return null;
+  if (at.slice(0, 7) !== today.slice(0, 7) || !hasReviewedCalendar(today)) return null;
   let coreReserve = 0, laterSessions = 0;
   for (let ms = Date.parse(today); ; ms += dayMs) {
     const day = new Date(ms).toISOString().slice(0, 10);
@@ -200,8 +200,22 @@ export function reserveOpeningCalls(at: string, consumed: number, completed: num
   const beforeSocial = freeLimit - consumed - coreReserve;
   const extraRoom = Math.max(0, beforeSocial - 5 * laterSessions);
   // Permit at least a first page across all five when available today.
-  const optionalToday = Math.min(Math.max(0, beforeSocial), Math.max(5, extraRoom));
+  const optionalToday = exchangeSession(today) ? Math.min(Math.max(0, beforeSocial), Math.max(5, extraRoom)) : 0;
   return { coreReserve, laterSessions, optionalToday, coreShortfall: Math.max(0, -beforeSocial) };
+}
+
+// An old or absent minute header does not prove that the monthly
+// allowance is unlimited. For a healthy counter with no fresh tier reading,
+// count every non-discovery attempt, including failures, and take no credit
+// for visits that might already be complete. Never guess through a corrupt
+// counter, an unresolved calendar or a change of billing month.
+export function scheduledSocialPlan(at:string, usage:Awaited<ReturnType<typeof readSentiSenseUsage>>|null, distinct:boolean) {
+  const today=newYorkDate(at);
+  if(!usage || usage.month!==at.slice(0,7) || usage.currentDate!==today ||
+      !hasReviewedCalendar(today) || !exchangeSession(today))
+    return socialRequestPlan(0,distinct);
+  const budget=usage.reserve ?? reserveOpeningCalls(at,usage.attempts-usage.discovery,0);
+  return socialRequestPlan(budget?.optionalToday ?? 0,distinct);
 }
 
 export function socialRequestPlan(available: number, repeatTradingDay: boolean) {

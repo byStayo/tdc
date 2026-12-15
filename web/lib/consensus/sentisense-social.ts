@@ -132,6 +132,12 @@ export async function requestSourceCoverage(key:string,{fetcher=fetch,clock=time
       }
       failedCheck="share";
       const shares=checkedSources(await request(fund,"distribution/mentions") as Breakdown,"mentions",Date.parse(cutoff),Date.parse(clock()));
+      // The result is an intersection. With no positive social share,
+      // no sentiment response can make this a matched platform.
+      if(!shares.length){
+        rows.push({fund,status:"no_social_pair",sources:[]});
+        continue;
+      }
       failedCheck="mean";
       const means=checkedSources(await request(fund,"distribution/sentiment") as Breakdown,"sentiment",Date.parse(cutoff),Date.parse(clock()));
       const sources=shares.filter(ch=>means.includes(ch));

@@ -1,3 +1,13 @@
+import { exchangeSession, hasReviewedCalendar } from "./consensus/exchange-calendar.ts";
+import { newYorkDate } from "./consensus/time.ts";
+
+// The automatic visit exists for a specific opening. A missing calendar
+// is not proof of a closure. Do not suppress independent evidence jobs.
+export function reviewedMarketClosure(at:string) {
+  const day=newYorkDate(at);
+  return hasReviewedCalendar(day) && exchangeSession(day)===null;
+}
+
 export function editorialPreparationMode(args: string[]) {
   if (args.length > 1 || (args.length === 1 && args[0] !== "--public-only" && args[0] !== "--weekday"))
     throw new Error("Usage: npm run editorial:prepare -- [--public-only | --weekday]");
@@ -15,9 +25,16 @@ export async function prepareAnalystSources<I,F>(
   issuer: () => Promise<I>,
   funds: () => Promise<F>,
   pause: (ms:number)=>Promise<void> = ms=>new Promise(resolve=>setTimeout(resolve,ms)),
+  at=new Date().toISOString(),
 ) {
   const skipped={status:"skipped_public_only"};
   if (!mode.freePriceAccount) return {issuerAnalysts:skipped,fundComparisons:skipped};
+  // Only same-day targets and ratings qualify. Dated articles remain
+  // available through the ordinary five-session lookback at the next open.
+  if (mode.weekday && reviewedMarketClosure(at)) {
+    const closed={status:"skipped_market_closed"};
+    return {issuerAnalysts:closed,fundComparisons:closed};
+  }
   const issuerAnalysts=await issuer().catch(()=>({status:"issuer_analysts_unavailable"}));
   // A failed delivery may also have used the last request slot.
   await pause(2600);
@@ -26,7 +43,7 @@ export async function prepareAnalystSources<I,F>(
 }
 
 export function fundEvidenceWarning(check:{status:string; analysts?:number; news?:number; invalid?:number}) {
-  if (check.status==="skipped_public_only" || (check.analysts===4 && check.news===5)) return null;
+  if (check.status==="skipped_public_only" || check.status==="skipped_market_closed" || (check.analysts===4 && check.news===5)) return null;
   const gap = [
     ...(check.analysts===4 ? [] : ["four-fund ratings"]),
     ...(check.news===5 ? [] : ["five-fund news"]),
