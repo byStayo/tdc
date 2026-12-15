@@ -1,3 +1,9 @@
+## December 15 at 2:03 a.m. New York · Author checks by fund
+
+The [registered check](web/docs/TAGGED_LANGUAGE_CHECK.md) at `f28d46c` selected the latest self-tagged originals in each of five complete Stocktwits streams. All 79 requests fit the prior budget with no extra pages. The same reader will run on the regular weekday visit. Older deliveries remain readable. The 43 existing and integration tests, two focused checks and the scoped TypeScript build passed.
+
+Use `npm run --silent consensus:stocktwits-sample` in `web` for current results only. It verifies the completion hash before returning the separate per-fund check. Scores and contributor counts remain out of Git and the static board. No price claims, public signals or longer retention.
+
 ## December 15 at 1:46 a.m. New York · Compare the ex-date opening with the issuer payment
 
 IWM's official December 15 record, payable December 18, was captured at 06:29 UTC. The free morning command and weekday collector now confirm a scheduled fund against its original same-day document. When the opening chart passes, they can also report the first hour relative to the prior as-traded close less the issuer's gross cash. The chart must independently match the prior close before the comparison is calculated. The public edition carries only the rounded comparison, dates and receipt reference alongside the original unmodified gap. This does not confirm a closing price or move an outcome cutoff.

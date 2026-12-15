@@ -1007,6 +1007,49 @@ test("one private self-tag comparison uses the latest distinct original and supp
   assert.equal(copied.check?.lastHour,null);
 });
 
+nodeTest("the per-fund self-tag check isolates the latest tagged words and expires with the signed visit", async t => {
+  const at = "2026-12-15T07:10:00.000Z";
+  t.mock.timers.enable({apis:["Date"],now:Date.parse(at)+5_000});
+  const root=await mkdtemp(join(tmpdir(),"tdc-tagged-by-fund-"));
+  t.after(()=>rm(root,{recursive:true,force:true}));
+  const file=join(root,".editorial","stocktwits-sample.json");
+  const visit = await collectStocktwitsSample(at,async url=>{
+    const page=fixture(url,23);
+    const index=funds.findIndex(([fund])=>fund===page.symbol.symbol);
+    for (const [i,row] of page.messages.entries()) {
+      row.id+=index*1000;
+      row.user.id+=index*1000;
+      row.created_at=new Date(Date.parse(at)-i*1000).toISOString().replace(".000Z","Z");
+      row.body="$"+page.symbol.symbol+" at 100, my target is "+(i%2?95-i:102+i);
+    }
+    // A later untagged post, a newer unclear tagged original, and its older clear post.
+    page.messages[0].entities.sentiment=null;
+    page.messages[0].user.id=page.messages[2].user.id;
+    page.messages[1].body="$"+page.symbol.symbol+" at lunch";
+    page.messages[1].user.id=page.messages[3].user.id;
+    page.cursor.max=page.messages.at(-1)!.id;
+    return response(page);
+  },new Map());
+  assert.equal(visit.status,"ok");
+  const sealed=fixedDelivery(visit);
+  assert.doesNotMatch(JSON.stringify(sealed),/private-name|at lunch|my target|94002/);
+  for (const row of visit.readings) {
+    assert.equal(row.taggedParticipants,20);
+    assert.deepEqual(row.taggedSample?.result,{selected:21,agreement:{paired:20,matched:20,majority:11,groups:null}});
+  }
+  await durableJSON(file,visit);
+  assert.equal((await checkFixedTone(root))?.taggedFunds,undefined);
+  await durableJSON(file,sealed);
+  assert.deepEqual((await checkFixedTone(root))?.taggedFunds?.map(v=>v.fund),funds.map(f=>f[0]));
+  assert.equal(await checkFixedTone(root,sealed.expiresAt),null);
+  assert.doesNotMatch(JSON.stringify(fixedSampleStatus(sealed,new Date().toISOString())),/taggedFunds|matched|agreement/);
+  const damaged=structuredClone(visit);
+  damaged.readings[1].taggedSample=damaged.readings[0].taggedSample;
+  assert.throws(()=>fixedDelivery(damaged));
+  delete damaged.readings[1].taggedSample;
+  assert.throws(()=>fixedDelivery(damaged));
+});
+
 nodeTest("the existing private reader verifies both tag groups only on a fresh complete visit", async t => {
   const at = "2026-12-14T23:56:00.000Z";
   t.mock.timers.enable({apis:["Date"], now: Date.parse(at) + 5_000});

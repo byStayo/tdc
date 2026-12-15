@@ -15,6 +15,7 @@ import { addRecent, comparisonSize, comparisonScope, discussionReport, hour, max
 import { expressedPosition } from "./expressed-position.ts";
 import { AUTHOR_CHECK, authorLanguageCheck, languageViews, type LanguageTrial } from "./private-author-language.ts";
 import { authorTagCheck } from "./author-tag-check.ts";
+import { taggedCheck, taggedStart } from "./stocktwits-tagged.ts";
 import { fundLanguageCheck } from "./stocktwits-views.ts";
 import { fixedDelivery } from "./stocktwits-reader.ts";
 import { readResearchReceipt } from "./research-price-capture.ts";
@@ -289,6 +290,13 @@ function summarize(frame:Frame, compare?: {cutoff:string; dictionary:Polarity}) 
     const seen=byText.get(r.text);
     byText.set(r.text,seen===undefined || seen===r.author ? r.author : -1);
   }
+  const score = (r: Omit<Contribution,"author"|"id"|"at"|"tag">, dictionary: Polarity) => languageViews({
+    strict:r.cue,claim:r.claim,outlook:r.outlook.cue,position:r.position,tone:r.tone,
+    finance:financeLanguage(r.text,dictionary),affect:r.affect ?? "neutral"
+  });
+  const taggedSample = complete && compare && compare.cutoff >= taggedStart
+    ? taggedCheck(frame.symbol, compare.cutoff, frame.observations, byText,
+        body => score(body,compare.dictionary).sentiment) : null;
   const people=new Set<number>();
   const tone=toneCheck();
   const predicted=counts(), cross={upward:counts(),downward:counts()};
@@ -308,10 +316,7 @@ function summarize(frame:Frame, compare?: {cutoff:string; dictionary:Polarity}) 
     if (people.has(r.author)) continue;
     people.add(r.author);
     if (perFund && compare) {
-      const scores=languageViews({
-        strict:r.cue,claim:r.claim,outlook:r.outlook.cue,position:r.position,tone:r.tone,
-        finance:financeLanguage(r.text,compare.dictionary),affect:r.affect ?? "neutral"
-      });
+      const scores=score(r,compare.dictionary);
       perFund.add(scores.direct,scores.words,r.tag ?? null);
     }
     tone.add(r.tone,r.cue,r.tag);
@@ -338,6 +343,7 @@ function summarize(frame:Frame, compare?: {cutoff:string; dictionary:Polarity}) 
   }
   return { instrument:frame.symbol,state,complete,pages:frame.pages,received:frame.received,...diagnostic(frame),
     ...(perFund && complete ? { fundCheck:perFund.finish() } : {}),
+    ...(taggedSample ? { taggedSample } : {}),
     withinWindow:usable ? frame.inside : null,originals:usable ? frame.observations.length : null,
     copied:usable ? duplicates : null,participants:usable ? people.size : null,
     text:people.size>=MINIMUM_PARTICIPANTS ? predicted : null,

@@ -210,7 +210,11 @@ export async function checkFixedTone(root:string,asOf=new Date().toISOString()) 
   const language=p?.finance && result.financialLanguage ?
     checkedLanguageTrial(p.language,saved.cutoff,p.tagged,p.strict,p.finance):null;
   const bothSides = language ? checkedAuthorTags(p?.tagCheck, saved.cutoff, language.all.tagEstimate) : null;
-  return {...result,maxAgeDays:saved.maxAgeDays,size:saved.size,...(language?{language}:{}), ...(bothSides?{bothSides}:{})};
+  const readings: SavedFixedSample["readings"] = saved.readings;
+  const taggedFunds = saved.delivery && readings.every(r=>r.taggedSample) ?
+    readings.map(r=>({ fund:r.instrument, result:r.taggedSample!.result })) : null;
+  return {...result,maxAgeDays:saved.maxAgeDays,size:saved.size,...(language?{language}:{}),
+    ...(bothSides?{bothSides}:{}), ...(taggedFunds?{taggedFunds}:{})};
 }
 
 function tagCheck(d: Coverage) {

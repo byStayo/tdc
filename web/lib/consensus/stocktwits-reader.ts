@@ -5,6 +5,7 @@ import { X_STANCE_METHOD, MINIMUM_PARTICIPANTS as minimum, type CueCounts } from
 import { CLAIM_METHOD } from "./direct-fund-claims.ts";
 import { FUND_TONE_METHOD } from "./fund-tone.ts";
 import { comparisonScope, comparisonSize, discussionMethod, maxLookback, sampleSize, type discussionReport } from "./stocktwits-discussion.ts";
+import { validTaggedCheck, type TaggedCheck } from "./stocktwits-tagged.ts";
 import { validFundCheck, type FundCheck } from "./stocktwits-views.ts";
 import { INSTRUMENTS } from "./types.ts";
 
@@ -110,6 +111,7 @@ export type SavedFixedSample = Omit<SavedDiscussion, "discussion" | "readings"> 
   readings: (SavedDiscussion["readings"][number] & {
     pages: number; received: number; withinWindow: number | null; originals: number | null;
     fundCheck?: FundCheck;
+    taggedSample?: TaggedCheck;
   })[];
 };
 
@@ -139,6 +141,7 @@ export function currentFixedSample(saved: SavedFixedSample | null, asOf: string)
         delivery.checkedAt<sample.cutoff || delivery.checkedAt>asOf ||
         delivery.sha256!==deliveryHash(sample,delivery.checkedAt)) return null;
   }
+  const tagged = saved.readings.some(r=>r?.taggedSample !== undefined);
   let requests = 0;
   for (const [i, fund] of funds.entries()) {
     const row = saved.rows[i], r = saved.readings[i];
@@ -149,6 +152,8 @@ export function currentFixedSample(saved: SavedFixedSample | null, asOf: string)
         (row.stop === "depth") !== (r.withinWindow === comparisonSize) || row.stop === "week" && r.withinWindow >= r.received ||
         !validNatural(r.originals) || r.originals > r.withinWindow || !validNatural(r.participants) ||
         r.participants > r.originals || !validSummary(row.summary, comparisonSize) || !sameReading(row.summary, r)) return null;
+    if (tagged && (!r.taggedSample || !validTaggedCheck(r.taggedSample,fund,saved.cutoff,
+      r.participants,r.taggedParticipants))) return null;
     requests += r.pages;
   }
   if (requests !== saved.attempts) return null;

@@ -1,5 +1,10 @@
 # The Daily Consensus completion plan
 
+### December 15 at 2:03 a.m. New York
+
+- [x] Test estimates against the same post's tag separately for each fund with a frozen selection rule. Require a complete, verified current sample. Preserve standard daily limits, untagged latest-post behavior and the original expiry.
+- [ ] Independent, blinded market-language labels and predictive tests remain separate requirements. Self-tags cannot qualify either one.
+
 ### December 15 at 1:46 a.m. New York
 
 - [x] Verify the IWM issuer record before the open, keep the amount private, compare qualifying first-hour prices with and without cash, and reject previously adjusted references. Check the published value against independently parsed receipts.

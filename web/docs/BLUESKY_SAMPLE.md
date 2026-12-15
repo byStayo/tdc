@@ -50,6 +50,12 @@ The next complete fixed sample also runs `stocktwits-language-comparison-v1`. In
 * Report the full sample and, only if all five feeds include the entire most recent hour, that hour's subset of the same people. Overlapping full samples cannot be added together. Every comparison and shared subset requires at least ten participants to display a score. The ordinary daily reading must meet its own coverage rules.
 * Only current private aggregate counters survive. Expire them after 24 hours. No author tags, text, identifiers, market labels, public signals or training data are created by this comparison.
 
+### Per-fund tag agreement
+
+The [registered per-fund test](TAGGED_LANGUAGE_CHECK.md) is separate from latest-author coverage. It checks the text of each participant’s most recent **tagged** eligible original. The normal digest still reads the latest eligible original even if it lacks a tag. A post never inherits a tag from another post.
+
+From `web` use `npm run --silent consensus:stocktwits-sample` to inspect `taggedFunds` on a current complete receipt. A null result means there were fewer than ten qualifying authors. Null agreement means fewer than ten clear estimates. The majority comparison uses only those paired estimates. Separate group counts require at least ten authors for **each** tag. The field is absent on pre-registration, unsigned or expired visits. No extra calls, public totals, historical benchmark or family vote. Keep the output in the terminal and let it expire.
+
 ### Check for repeated coverage
 
 The scheduled run also checks two consecutive, non-overlapping 14-day New York windows ending yesterday. The separate `--continuity` option runs this part alone with the existing access. The reservation limits it to one attempt per completed day, ten reads and 135 seconds. When the daily collection encounters an access or quota refusal the second check stands down. A saved result must pass its digest, window and expiry checks before the board shows it.
