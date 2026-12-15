@@ -44,6 +44,8 @@
 .row[data-down=true] .track i{right:50%;left:auto;border-radius:5px 0 0 5px}
 .value{text-align:right;color:var(--ink);font-size:16px;letter-spacing:-.025em;white-space:nowrap}
 .foot{position:relative;border-top:1px solid var(--border-subtle);color:var(--text-muted);font-size:13px;padding:5px 0}
+.foot .receipt{margin:0 0 5px;padding:0 0 7px;font-size:13px;line-height:1.5}
+.foot .receipt a{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
 .foot summary,.foot button{min-height:44px;display:flex;align-items:center;gap:6px;font-weight:625}
 .foot button{color:var(--text-secondary);position:absolute;right:0;top:5px;gap:8px}
 .foot button i{display:flex;align-items:center;background:#74818c;width:36px;height:22px;border-radius:20px;padding:3px}

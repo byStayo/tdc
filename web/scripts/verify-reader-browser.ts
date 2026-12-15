@@ -1,6 +1,11 @@
 /** Opt-in mobile startup checks. Only delay scripts in this isolated browser. */
 import assert from "node:assert/strict";
 import { chromium, webkit, type Page } from "playwright-core";
+import { publishedSnapshot } from "../lib/consensus/published-snapshot.ts";
+import { publishedMoves } from "../lib/published-moves.ts";
+
+const expectedRows=publishedMoves(publishedSnapshot());
+const premarket=!!expectedRows[0]?.hourly;
 
 const [target, engine, ...extra] = process.argv.slice(2);
 if (!["--local", "--live"].includes(target) || !["webkit", "chrome"].includes(engine) || extra.length) {
@@ -49,8 +54,13 @@ async function check(path: string, interact: (page: Page) => Promise<void>, veri
   }
 }
 
-const days = (page: Page, period: number) => page.getByRole("group", { name: "Trading days" })
-  .getByRole("button", { name: period + (period === 1 ? " day" : " days"), exact:true });
+// Keep the delayed-start and Escape checks when closes are still pending.
+const group= !expectedRows.length ? "Instrument" : premarket ? "Premarket hours" : "Trading days";
+const field= !expectedRows.length ? "scope" : premarket ? "hour" : "days";
+const selected= !expectedRows.length ? "SPY" : "5";
+const choice = (page:Page, alternate:boolean) => page.getByRole("group",{name:group,exact:true})
+  .getByRole("button",{name:!expectedRows.length ? "SPY" : premarket ?
+    (alternate?"5–6 a.m. ET":"6–7 a.m. ET") : (alternate?"5 days":"1 day"),exact:true});
 const years = (page: Page, term: number) => page.getByRole("group", { name: "Treasury maturity" })
   .getByRole("button", { name: term + " years", exact:true });
 try {
@@ -75,18 +85,20 @@ try {
     assert.notEqual(await scrollState(),"hidden");
   });
 
-  await check("/", page => days(page, 5).tap(), async page => {
-    await days(page, 5).and(page.locator('[aria-pressed=true]')).waitFor();
-    assert.equal(new URL(page.url()).searchParams.get("days"), "5");
-    await days(page, 1).tap();
-    await days(page, 1).and(page.locator('[aria-pressed=true]')).waitFor();
+  const defaultState="[aria-pressed="+(expectedRows.length?"true":"false")+"]";
+  await check("/", page => choice(page,true).tap(), async page => {
+    await choice(page,true).and(page.locator('[aria-pressed=true]')).waitFor();
+    assert.equal(new URL(page.url()).searchParams.get(field), selected);
+    await choice(page,false).tap();
+    await choice(page,false).and(page.locator(defaultState)).waitFor();
+    assert.equal(new URL(page.url()).searchParams.has(field), false);
   }, 13000);
   await check("/", async page => {
-    await days(page, 5).tap();
+    await choice(page,true).tap();
     await page.keyboard.press("Escape");
   }, async page => {
-    assert.equal(await days(page, 1).getAttribute("aria-pressed"), "true");
-    assert.equal(new URL(page.url()).searchParams.has("days"), false);
+    assert.equal(await choice(page,false).getAttribute("aria-pressed"), expectedRows.length?"true":"false");
+    assert.equal(new URL(page.url()).searchParams.has(field), false);
   });
   await check("/research-desk", async page => {
     await years(page, 2).tap();

@@ -7,7 +7,7 @@ import PublicationFooter from "@/components/PublicationFooter";
 import { isCftcPosition } from "@/lib/consensus/cftc-provenance";
 import { useSearchParams } from "next/navigation";
 import { issuedOutlook, type briefingPerformance, type briefingSummary, type DisplayEdition } from "@/lib/edition-display";
-import { closingMoves } from "@/lib/market-moves";
+import { closingMoves, type ComparisonRow } from "@/lib/market-moves";
 import { easternTime as time } from "@/lib/date-format";
 import { useEdition } from "./useEdition";
 import dynamic from "next/dynamic";
@@ -594,7 +594,8 @@ export default function MorningBoard({
   }, [loadSources]);
   const edition = snapshot ?? initial;
   const signals = snapshot?.signals ?? [];
-  const moves = useMemo(() => snapshot ? closingMoves(snapshot) : initial.moves, [snapshot, initial.moves]);
+  const moves = useMemo<ComparisonRow[]>(() => snapshot && snapshot.id !== initial.id
+    ? closingMoves(snapshot) : initial.moves, [snapshot, initial.id, initial.moves]);
   const [family, setFamily] = useState<Family | null>(null);
   const [theme, setTheme] = useState<"dark" | "light">("dark");
   const query = useSearchParams();
@@ -603,10 +604,12 @@ export default function MorningBoard({
   const tab = (["morning", "signals", "history"] as const).find(value => value === query.get("view")) ?? "morning";
   const filter = (["voting", "context", "missing"] as const).find(value => value === query.get("group")) ?? "all";
   const [signalQuery,setSignalQuery] = useState("");
-  const period = query.get("days")==="20"?2:query.get("days")==="5"?1:0;
-  function selectView(key: "scope" | "horizon" | "view" | "days" | "group", value: string, group: typeof filter = "all") {
+  const hourly = !!moves[0]?.hourly;
+  const period = hourly ? (query.get("hour")==="4"?0:query.get("hour")==="5"?1:2)
+    : query.get("days")==="20"?2:query.get("days")==="5"?1:0;
+  function selectView(key: "scope" | "horizon" | "view" | "days" | "hour" | "group", value: string, group: typeof filter = "all") {
     const url = new URL(window.location.href);
-    if (value === { scope: "MARKET", horizon: "daily", view: "morning", days: "1", group: "all" }[key]) url.searchParams.delete(key);
+    if (value === { scope: "MARKET", horizon: "daily", view: "morning", days: "1", hour: "6", group: "all" }[key]) url.searchParams.delete(key);
     else url.searchParams.set(key, value);
     if (key === "view") {
       if (url.hash.startsWith("#history-")) url.hash = "";
@@ -908,7 +911,7 @@ export default function MorningBoard({
           {tab === "morning" && (
             <>
               <ClosingMoves rows={moves} historical={historical} instrument={instrument} period={period}
-                setPeriod={index=>selectView("days",["1","5","20"][index])} select={symbol=>selectView("scope",symbol)}/>
+                setPeriod={index=>hourly ? selectView("hour",String(4+index)) : selectView("days",["1","5","20"][index])} select={symbol=>selectView("scope",symbol)}/>
               {overview}
               <h2 className={layout.moreTitle}>Explore the evidence</h2>
               {!historical && horizon === "daily" && (

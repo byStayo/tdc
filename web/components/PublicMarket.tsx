@@ -1,26 +1,28 @@
 "use client";
 
 import { Star } from "lucide-react";
-import { type closingMoves, hundredDollars, periods, signedReturn } from "@/lib/market-moves";
+import { type ComparisonRow, earlyPeriods, hundredDollars, periods, signedReturn } from "@/lib/market-moves";
 import { dateLabel } from "@/lib/date-format";
 import TradingViewWidget from "./TradingViewWidget";
 import { PanelHeader } from "./ui";
 import { INSTRUMENTS } from "@/lib/consensus/types";
 import { CommunityLinks } from "./CommunityPanel";
+import { SentiSenseNotice } from "./SentiSenseNotice";
 import s from "./ReturnExample.module.css";
 
-type Close = ReturnType<typeof closingMoves>[number];
+type Close = ComparisonRow;
+const interval = (close:Close, i:number) => close.hourly ? earlyPeriods[i]+" a.m." : periods[i]+(i===0?" day":" days");
 
 // Use only the three reviewed returns for the selected fund. These are
-// separate periods with the same end date, never a continuous price series.
+// separate windows, never a continuous price series.
 function ReturnExample({ close }: { close: Close }) {
-  const changes = close.values.map(value => Number(value.toFixed(1)));
-  const scale = Math.max(0.1, ...changes.map(Math.abs));
+  const changes = close.values.map(value => Number(value.toFixed(close.hourly ? 2 : 1)));
+  const scale = Math.max(close.hourly ? .01 : .1, ...changes.map(Math.abs));
   return (
-    <figure className={s.example} aria-label={`${close.symbol} closing returns on a hypothetical $100`}>
+    <figure className={s.example} aria-label={`${close.symbol} ${close.hourly?"premarket":"closing"} returns on a hypothetical $100`}>
       <figcaption>
         <h3>What happened to $100?</h3>
-        <p>{close.symbol} · Each period ended <time dateTime={close.session}>{dateLabel(close.session)}</time></p>
+        <p>{close.symbol} · {close.hourly ? "Premarket hours, ET" : "Each period ended"} <time dateTime={close.session}>{dateLabel(close.session)}</time></p>
       </figcaption>
       <div className={s.plot}>
         <span className={s.origin} aria-hidden="true">$100</span>
@@ -28,12 +30,12 @@ function ReturnExample({ close }: { close: Close }) {
           {periods.map((days, index) => {
             const delta = changes[index];
             return <div key={days} data-move={Math.sign(delta)}>
-              <dt>{days} {days === 1 ? "day" : "days"}</dt>
+              <dt>{interval(close,index)}</dt>
               <dd>
                 <span aria-hidden="true" className={s.track}>
                   <i style={{width: Math.abs(delta) / scale * 50 + "%"}} />
                 </span>
-                <b>{hundredDollars(close.values[index])}</b>
+                <b>{hundredDollars(close.values[index],close.hourly)}</b>
               </dd>
             </div>;
           })}
@@ -80,18 +82,23 @@ export default function PublicMarket({
             <span>{isWatched ? "Watching" : "Watch"}</span>
           </button>
         </PanelHeader>
-        {close?.symbol === symbol && <section className="chart-returns" aria-label="Published closing returns">
+        {close?.symbol === symbol && <section className="chart-returns" aria-label={close.hourly ? "Published premarket returns" : "Published closing returns"}>
           <div>
             <h3>{close.name}</h3>
-            <a href={close.source}>Close · <time dateTime={close.session}>{dateLabel(close.session)}</time></a>
+            <a href={close.source}>{close.hourly ? "SentiSense · Premarket ET" : "Close"} · <time dateTime={close.session}>{dateLabel(close.session)}</time></a>
           </div>
           <dl>
             {periods.map((day,index) => <div key={day}>
-              <dt>{day} {day === 1 ? "day" : "days"}</dt>
-              <dd data-move={Math.sign(close.values[index])}>{signedReturn(close.values[index])}</dd>
+              <dt>{interval(close,index)}</dt>
+              <dd data-move={Math.sign(close.values[index])}>{signedReturn(close.values[index],close.hourly)}</dd>
             </div>)}
           </dl>
         </section>}
+        {close?.symbol === symbol && close.hourly && <details className={s.source}>
+          <summary>About these hours</summary>
+          <p>Closing comparisons are pending. Each change covers four consecutive 15-minute intervals before the open. Overnight changes are excluded.</p>
+          <SentiSenseNotice />
+        </details>}
         <TradingViewWidget kind="chart" symbol={symbol} theme={theme} lazy={compact}
           preview={close?.symbol === symbol ? <ReturnExample close={close}/> : undefined} />
         {fund && <div className={s.community}><CommunityLinks instrument={fund} review={false} /></div>}

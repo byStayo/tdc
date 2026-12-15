@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { getPublicWorkspace } from "@/lib/public-market";
 import { getPublishedBrief } from "@/lib/published-brief";
 import { quickRead } from "@/lib/quick-read";
-import { closingMoves } from "@/lib/market-moves";
+import { publishedMoves } from "@/lib/published-moves";
 import { getPublishedInstrumentBrief } from "@/lib/published-instrument-reports";
 import { publishedSnapshot } from "@/lib/consensus/published-snapshot";
 import { publicationValue } from "@/lib/publication-value";
@@ -21,7 +21,7 @@ import "./reading.css";
 type Props = { searchParams: Promise<Parameters<typeof deskSelection>[0]> };
 
 const yields = publicationValue(() => treasuryContext(publishedSnapshot().signals));
-const closes = publicationValue(() => closingMoves(publishedSnapshot()));
+const closes = publicationValue(() => publishedMoves(publishedSnapshot()));
 const reviews = currentReview.sources as ReviewedSource[];
 
 export async function generateMetadata({ searchParams }: Props) {

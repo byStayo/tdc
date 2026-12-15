@@ -1,15 +1,15 @@
 import type { HistoryEntry, Horizon, Instrument, Signal, Snapshot } from "./consensus/types.ts";
 import type { PerformanceReport } from "./consensus/performance-types.ts";
 import { editionTiming } from "./consensus/edition-timing.ts";
-import { closingMoves } from "./market-moves.ts";
+import { closingMoves, type ComparisonRow } from "./market-moves.ts";
 
 // The unopened briefing is a projection, never a partially populated Snapshot.
 // Include all issued verdicts so switching instrument or horizon stays local.
-export function briefingSummary(snapshot: Snapshot, history: HistoryEntry[]) {
+export function briefingSummary(snapshot: Snapshot, history: HistoryEntry[], moves: ComparisonRow[] = closingMoves(snapshot)) {
   const { id, issuedAt, cutoff, engineVersion, consensus } = snapshot;
   return {
     id, issuedAt, cutoff, engineVersion, consensus,
-    moves: closingMoves(snapshot),
+    moves,
     timing: editionTiming(snapshot, history),
     events: snapshot.catalysts.filter(item => item.kind !== "release")
       .map(({at, dateZone, title}) => ({at, dateZone, title})),

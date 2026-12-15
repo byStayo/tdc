@@ -12,7 +12,7 @@ import { hasRelatedContract, isPublicSymbol as validSymbol } from "@/lib/public-
 import { lookupTicker, positioningUrl } from "@/lib/reader-search";
 import type { ResearchResponse, Workspace } from "@/lib/contracts";
 import type { QuickRead } from "@/lib/quick-read";
-import type { closingMoves } from "@/lib/market-moves";
+import type { ComparisonRow } from "@/lib/market-moves";
 import MarketMark from "./MarketMark";
 import PublicationHeader from "./PublicationHeader";
 import ReaderInput from "./ReaderInput";
@@ -34,7 +34,7 @@ const PublicNews = dynamic(() => import("./PublicEvidencePanels").then(m => m.Pu
 
 type DeskWorkspace = Pick<Workspace, "symbol" | "fetchedAt" | "archive" | "sources" | "filings" | "positioning" | "macro"> & {
   quotes: Workspace["quotes"]["data"];
-  close?: ReturnType<typeof closingMoves>[number];
+  close?: ComparisonRow;
 };
 
 const labels = {

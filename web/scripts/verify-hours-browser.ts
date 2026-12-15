@@ -28,9 +28,17 @@ try{
  await page.route('**/*',route=>{const u=new URL(route.request().url());if(u.origin===site||['about:','blob:','data:'].includes(u.protocol))return route.continue();blocked++;return route.abort()});
  await page.goto(site+'/',{waitUntil:'domcontentloaded',timeout:180000});
  await page.waitForFunction(()=>{const b=document.querySelector('#history-tab');return b&&Object.keys(b).some(k=>k.startsWith('__react'))});
- for(const fund of ['All markets',...RANGE_FUNDS]){
-   const btn=page.getByRole('group',{name:'Instrument',exact:true}).getByRole('button',{name:fund,exact:true});
-   await btn.click();assert.equal(await btn.getAttribute('aria-pressed'),'true');
+ const funds=page.getByRole('group',{name:'Instrument',exact:true});
+ for(const fund of [...RANGE_FUNDS,'All markets']){
+   if(fund==='All markets'){
+     await page.getByRole('button',{name:'All funds',exact:true}).click();
+     await page.waitForURL(u=>!u.searchParams.has('scope'));
+     await funds.getByRole('button',{pressed:true}).waitFor({state:'detached'});
+   }else{
+     await funds.getByRole('button',{name:fund,exact:true}).click();
+     await funds.getByRole('button',{name:fund,exact:true,pressed:true}).waitFor();
+   }
+   assert.deepEqual(await funds.getByRole('button',{pressed:true}).allTextContents(),fund==='All markets'?[]:[fund]);
    const summary=page.locator('summary').filter({hasText:'Price chart & technicals'});
    if(!await summary.evaluate(el=>el.parentElement?.hasAttribute('open')))await summary.click();
    const panel=page.getByRole('region',{name:'Rising intervals by hour'});

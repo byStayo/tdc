@@ -1,6 +1,11 @@
 /** Read-only desktop walkthrough. All bookmarks and tickers use an isolated browser context. */
 import assert from "node:assert/strict";
 import { chromium, webkit } from "playwright-core";
+import { publishedSnapshot } from "../lib/consensus/published-snapshot.ts";
+import { publishedMoves } from "../lib/published-moves.ts";
+
+const expectedRows=publishedMoves(publishedSnapshot());
+const premarket=!!expectedRows[0]?.hourly;
 
 const [target,engine,...extra] = process.argv.slice(2);
 if (!["--local","--live"].includes(target) || !["chrome","webkit"].includes(engine) || extra.length) {
@@ -236,11 +241,12 @@ try {
   await charts.getByRole("link",{name:"QQQ chart"}).click();
   await urlIs(desk+"?section=market&symbol=QQQ");
   await page.getByRole("heading",{name:/QQQ · Market view/}).waitFor();
-  const closing=page.getByRole("region",{name:"Published closing returns"});
+  const closing=page.getByRole("region",{name:premarket?"Published premarket returns":"Published closing returns"});
+  assert.equal(await closing.count(),expectedRows.some(r=>r.symbol==="QQQ") ? 1 : 0);
   if (await closing.count()) {
     assert.equal(await closing.locator("dd").count(),3);
     assert.match(await closing.innerText(),/Nasdaq-100/);
-    const example=page.getByRole("figure",{name:/QQQ closing returns/});
+    const example=page.getByRole("figure",{name:premarket?/QQQ premarket returns/:/QQQ closing returns/});
     await example.waitFor();
     const returns=await closing.locator("dd").allTextContents();
     const amounts=returns.map(n=>"$"+(100+Number.parseFloat(n.replace("−","-"))).toFixed(2));
@@ -287,13 +293,20 @@ try {
 
   await openPage("/");
   const example=page.getByRole("switch",{name:"$100 example",exact:true});
+  assert.equal(await example.count(),expectedRows.length ? 1 : 0);
   if (await example.count()) {
-    for(const period of ["1 day","5 days","20 days"]) {
-      const days=page.getByRole("group",{name:"Trading days"}).getByRole("button",{name:period,exact:true});
+    const periods=premarket?["4–5 a.m. ET","5–6 a.m. ET","6–7 a.m. ET"]:["1 day","5 days","20 days"];
+    for(const [index,period] of periods.entries()) {
+      const days=page.getByRole("group",{name:premarket?"Premarket hours":"Trading days"}).getByRole("button",{name:period,exact:true});
       await days.click();
       await page.getByRole("button",{name:period,exact:true,pressed:true}).waitFor();
       const returns=page.locator('[id^="fund-return-"]');
       const values=await returns.allTextContents();
+      for (const row of expectedRows){
+        const v=row.values[index];
+        const shown=(v<0?"−":v>0?"+":"")+Math.abs(v).toFixed(premarket?2:1)+"%";
+        assert.ok((await page.locator("#fund-return-"+row.symbol).textContent())?.startsWith(shown),row.symbol+" "+period);
+      }
       await example.press("Space");
       await page.locator('[role="switch"][aria-checked="true"]').waitFor();
       const amounts=await returns.allTextContents();

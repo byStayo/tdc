@@ -2,6 +2,7 @@ import community from "@/lib/community-current.json";
 import { currentCommunity } from "@/lib/community";
 import MorningBoard from "@/components/MorningBoard";
 import { briefingPerformance, briefingSummary, packEdition } from "@/lib/edition-display";
+import { publishedMoves } from "@/lib/published-moves";
 import { publishedSnapshot } from "@/lib/consensus/published-snapshot";
 import { freezeConsensus } from "@/lib/consensus/as-issued";
 import { FAMILIES } from "@/lib/consensus/registry";
@@ -30,7 +31,7 @@ const issuedBriefing = publicationValue(() => {
   const snapshot = publishedSnapshot();
   return {
     snapshot,
-    initial: briefingSummary(snapshot, history),
+    initial: briefingSummary(snapshot, history, publishedMoves(snapshot)),
     packed: publicationValue(() => packEdition(snapshot.consensus ? snapshot : freezeConsensus(snapshot))),
     dailySettlements: recentDailySettlements(history, outcomes, performance.generatedAt),
     results: briefingPerformance(performance as PerformanceReport),

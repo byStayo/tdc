@@ -1,7 +1,7 @@
 .positions { margin: 8px 0 18px; min-width: 0; }
 .positions p { margin: 12px 0; font-size: 13px; color: var(--text-secondary); line-height: 1.6; }
 .table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 13px; line-height: 1.4; font-variant-numeric: tabular-nums; }
-.table caption { text-align: left; font-weight: 600; margin: 6px 0; }
+.table caption { white-space: normal; overflow-wrap: anywhere; text-align: left; font-weight: 600; margin: 6px 0; }
 .table :is(th,td) { padding: 10px 0; border-bottom: 1px solid var(--border); text-align: right; font-weight: 500; white-space: nowrap; }
 .table th { color: var(--text-secondary); }
 .table th:first-child { text-align: left; width: 35%; white-space: normal; overflow-wrap: normal; padding-right: 6px; }

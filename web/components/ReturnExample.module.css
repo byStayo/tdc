@@ -125,6 +125,9 @@
     font-size: 13px;
   }
 }
+.source { margin: 4px 20px 12px; font-size: 14px; line-height: 1.5; color:var(--text-secondary); }
+.source summary { cursor: pointer; min-height: 44px; align-content: center; color:var(--text); }
+.source p { margin: 0 0 8px; }
 @media (forced-colors: active) {
   .track i { border: 2px solid CanvasText; }
 }
