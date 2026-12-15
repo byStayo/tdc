@@ -2,31 +2,27 @@
 
 import { useState } from "react";
 import { ArrowUpRight, ChevronDown } from "lucide-react";
-import { panelBalance, type PanelRow } from "@/lib/consensus/directional-panel";
+import type { panelBalance, PanelRow } from "@/lib/consensus/directional-panel";
 import type { Instrument } from "@/lib/consensus/types";
 import { includesSentiSense, SentiSenseNotice } from "./SentiSenseNotice";
-import { CommunityLinks, useCurrentCommunity } from "./CommunityPanel";
+import { CommunityLinks, type useCurrentCommunity } from "./CommunityPanel";
 import s from "./DirectionalPanel.module.css";
 
 import { timestamp as date } from "@/lib/date-format";
 const categories = ["Positive", "Negative", "Neutral", "Social", "Pending"] as const;
 type Category = typeof categories[number];
 
-type PanelProps = { rows: PanelRow[]; instrument: Instrument; cutoff: string };
-
-export default function DirectionalPanel(props: PanelProps) {
-  const community = useCurrentCommunity();
-  return <DirectionalReadings {...props} community={community} />;
-}
-
-export function DirectionalReadings({ rows, instrument, cutoff, community }: PanelProps & {
+export function DirectionalReadings({ rows, totals, instrument, cutoff, community }: {
+  rows: PanelRow[];
+  totals: ReturnType<typeof panelBalance>;
+  instrument: Instrument;
+  cutoff: string;
   community: ReturnType<typeof useCurrentCommunity>;
 }) {
   const { active, loading } = community;
   const [filter, select] = useState<Category | "Everything" | null>(null);
   const reading = active?.readings.find(r => r.instrument === instrument);
   const social = reading?.distribution;
-  const totals = panelBalance(rows);
   const reporting = totals.measured + Number(!!social);
   const scope = instrument === "MARKET" ? "Market" : instrument;
   const category = (row: PanelRow): Category => row.score === 1 ? "Positive" : row.score === -1 ? "Negative"

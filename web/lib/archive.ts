@@ -77,10 +77,11 @@ export function archivePath(id: string): string {
   return `/research/${encodeURIComponent(id)}`;
 }
 
+const publishedDate = new Intl.DateTimeFormat('en-US', {
+  month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC',
+});
 export function archiveDate(publishedAt: string): string {
-  return new Intl.DateTimeFormat('en-US', {
-    month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC',
-  }).format(new Date(publishedAt));
+  return publishedDate.format(new Date(publishedAt));
 }
 
 export function relatedArchiveArticles(article: ArchiveArticle): ArchiveArticle[] {

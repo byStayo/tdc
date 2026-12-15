@@ -14,6 +14,7 @@
 .mark[data-color="jade"] { --ink:var(--jade); }
 .mark[data-color="iris"] { --ink:var(--iris); }
 .mark[data-color="honey"] { --ink:var(--honey); }
+.missing:not(:only-child) { display:none; }
 @media(max-width:520px) {
   .mark {width:34px;height:34px;border-radius:11px;}
   .mark svg {width:19px;height:19px;}

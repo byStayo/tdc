@@ -8,22 +8,20 @@ import {
 } from "lucide-react";
 import type { DataStatus, Envelope, Quote } from "@/lib/contracts";
 
+const amounts = new Map<number, Intl.NumberFormat>();
+const compact = new Intl.NumberFormat("en-US", {notation:"compact",maximumFractionDigits:2});
 export function number(value: number | null | undefined, digits = 2): string {
-  return value != null && Number.isFinite(value)
-    ? new Intl.NumberFormat("en-US", {
-        minimumFractionDigits: digits,
-        maximumFractionDigits: digits,
-      }).format(value)
-    : "—";
+  if (value == null || !Number.isFinite(value)) return "—";
+  let formatter = amounts.get(digits);
+  if (!formatter) {
+    formatter = new Intl.NumberFormat("en-US", {minimumFractionDigits:digits,maximumFractionDigits:digits});
+    amounts.set(digits,formatter);
+  }
+  return formatter.format(value);
 }
 
 export function compactNumber(value: number | null | undefined): string {
-  return value != null && Number.isFinite(value)
-    ? new Intl.NumberFormat("en-US", {
-        notation: "compact",
-        maximumFractionDigits: 2,
-      }).format(value)
-    : "—";
+  return value != null && Number.isFinite(value) ? compact.format(value) : "—";
 }
 
 export { dateLabel, timestamp, localDateLabel } from "@/lib/date-format";

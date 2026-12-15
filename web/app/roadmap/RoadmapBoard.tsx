@@ -3,7 +3,7 @@
 import FamilyComparison from "./FamilyComparison";
 import ReaderChoice from "@/components/ReaderChoice";
 import { ReaderSelect } from "@/components/ReaderInput";
-import { timestampWithYear } from "@/lib/date-format";
+import { localDateLabel, timestampWithYear } from "@/lib/date-format";
 import PriceGaps from "./PriceGaps";
 import TradingChecks from "./TradingChecks";
 import ModelEvidence from "./ModelEvidence";
@@ -11,11 +11,12 @@ import OutcomeHistory from "./OutcomeHistory";
 import { CommunityLinks, useCurrentCommunity } from "@/components/CommunityPanel";
 import { DirectionalReadings } from "@/components/DirectionalPanel";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, ArrowUpRight, ArrowRight } from "lucide-react";
-import { INSTRUMENTS, HORIZONS, type Family, type Instrument } from "@/lib/consensus/types";
+import { INSTRUMENTS, HORIZONS, type Family, type Horizon, type Instrument } from "@/lib/consensus/types";
 import type { SessionMonitor } from "@/lib/consensus/session-monitor";
 import type { Roadmap } from "@/scripts/product-roadmap";
+import type { panelBalance } from "@/lib/consensus/directional-panel";
 import s from "./roadmap.module.css";
 
 type Row = Roadmap["views"][number]["families"][number];
@@ -43,8 +44,7 @@ const steps: Record<Family, string> = {
 };
 const date = (iso: string, clock = false) => {
   if (clock) return timestampWithYear(iso);
-  const day = iso.length === 10;
-  return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: day ? "UTC" : "America/New_York" }).format(new Date(iso));
+  return localDateLabel(iso,true);
 };
 const signed = (score: number, places = 3) => (score > 0 ? "+" : "") + score.toFixed(places);
 const stageOrder = (a: Row, b: Row) => states.indexOf(b.stage) - states.indexOf(a.stage);
@@ -116,19 +116,44 @@ function Validation({ data }: { data: Roadmap }) {
   </section>;
 }
 
-export default function RoadmapBoard({ data, monitor }: { data: Roadmap; monitor: SessionMonitor }) {
+type Balances = Record<string, ReturnType<typeof panelBalance>>;
+const list = new Intl.ListFormat("en-US");
+
+// A community refresh changes only these two displays. Keep it independent
+// from the publication timeline, source lists and historical results.
+function CurrentReadings({ data, balances, instrument, horizon, inspect }: {
+  data: Roadmap;
+  balances: Balances;
+  instrument: Instrument;
+  horizon: Horizon;
+  inspect: (instrument: Instrument, family: Family) => void;
+}) {
+  const community = useCurrentCommunity(horizon !== "daily");
+  return <>
+    {horizon === "daily" && <DirectionalReadings community={community} key={instrument} instrument={instrument} cutoff={data.cutoff}
+      totals={balances[instrument]} rows={data.directions.instruments.find(item => item.instrument === instrument)!.rows} />}
+    <FamilyComparison community={community} data={data} horizon={horizon} inspect={inspect} />
+  </>;
+}
+
+export default function RoadmapBoard({ data, balances, monitor }: {
+  data: Roadmap; balances: Balances; monitor: SessionMonitor;
+}) {
   const params = useSearchParams();
   const [filter, setFilter] = useState<Stage | "all" | "changed" | "study" | "dated" | "needed">("all");
   const instrument = INSTRUMENTS.find(v => v === params.get("scope")) ?? "MARKET";
   const horizon = HORIZONS.find(v => v === params.get("horizon")) ?? "daily";
-  const community = useCurrentCommunity(horizon !== "daily");
   const view = data.views.find(v => v.instrument === instrument && v.horizon === horizon)!;
   const count = (stage: Stage) => view.families.filter(f => f.stage === stage).length;
   const change = (f: Row) => f.before !== null && f.before !== f.stage;
   const changed = view.families.filter(change);
   const previous = data.previous;
-  const studyFunds = (family: Family) => INSTRUMENTS.filter(symbol => data.studyScope.some(row =>
-    row.family === family && row.instrument === symbol && row.horizon === horizon));
+  const studyFunds = useMemo(() => {
+    const scopes = data.studyScope.filter(row => row.horizon === horizon);
+    const funds = new Map(view.families.map(f => [f.id, INSTRUMENTS.filter(symbol =>
+      scopes.some(row => row.family === f.id && row.instrument === symbol))]));
+    return (family: Family) => funds.get(family) ?? [];
+  }, [data.studyScope, horizon, view.families]);
   const inStudy = (row: Row) => instrument === "MARKET" ? studyFunds(row.id).length > 0 : studyFunds(row.id).includes(instrument);
   const studies = view.families.filter(inStudy);
   const dailyFilter = horizon === "daily" && filter === "study";
@@ -142,7 +167,20 @@ export default function RoadmapBoard({ data, monitor }: { data: Roadmap; monitor
     if(filter==="study")return !dailyFilter || inStudy(f);
     return filter==="all" || (filter==="changed" ? change(f) : f.stage===filter);
   }).sort(stageOrder);
-  const inputs = data.inputs.filter(i => i.instruments.includes(instrument));
+  const inputs = useMemo(() => {
+    const groups = new Map<Family, Roadmap["inputs"]>();
+    let current = 0, total = 0;
+    for (const item of data.inputs) {
+      if (!item.instruments.includes(instrument)) continue;
+      total++;
+      if (item.status === "available") current++;
+      const group = groups.get(item.family);
+      if (group) group.push(item);
+      else groups.set(item.family, [item]);
+    }
+    return { groups, current, total };
+  }, [data.inputs, instrument]);
+  const stripDates = useMemo(() => data.dates.map(d => date(d.issued)), [data.dates]);
   const pending = useRef<{ scope: Instrument; family: Family } | null>(null);
   function revealSources(family: Family) {
     const row = document.getElementById("sources-" + family) as HTMLDetailsElement | null;
@@ -195,9 +233,9 @@ export default function RoadmapBoard({ data, monitor }: { data: Roadmap; monitor
         <div className={s.legend}>{states.map(stage => <span key={stage}><i className={s[stage]} />{count(stage)} {labels[stage].toLowerCase()}</span>)}</div>
       </div>
       <div className={s.summary}><h2>{view.abstain ? "No forecast" : "Forecast issued"}</h2>
-        <p>{inputs.filter(i => i.status === "available").length} of {inputs.length} inputs were current.
+        <p>{inputs.current} of {inputs.total} inputs were current.
           {" "}{count("context")} {count("context") === 1 ? "group had" : "groups had"} data for context only.
-          {changed.length > 0 && <> Since the previous issue, {new Intl.ListFormat("en-US").format(changed.map(f => f.label))} changed status.</>}</p>
+          {changed.length > 0 && <> Since the previous issue, {list.format(changed.map(f => f.label))} changed status.</>}</p>
         <details><summary>How this was decided</summary>
           <p>Each family gets one equal vote. A score of zero is a neutral vote. A missing score carries no vote.
             Observation coverage averages the share of current inputs within each family and reached {(view.coverage * 100).toFixed(1)}%.</p>
@@ -207,9 +245,7 @@ export default function RoadmapBoard({ data, monitor }: { data: Roadmap; monitor
         </details>
       </div>
     </section>
-    {horizon === "daily" && <DirectionalReadings community={community} key={instrument} instrument={instrument} cutoff={data.cutoff}
-      rows={data.directions.instruments.find(item => item.instrument === instrument)!.rows} />}
-    <FamilyComparison community={community} data={data} horizon={horizon} inspect={inspect} />
+    <CurrentReadings data={data} balances={balances} instrument={instrument} horizon={horizon} inspect={inspect} />
     <section id="families" className={s.section}>
       <div className={s.heading}><div><span className={s.kicker}>Progress by family</span>
         <h2>What still needs work</h2></div>
@@ -231,9 +267,9 @@ export default function RoadmapBoard({ data, monitor }: { data: Roadmap; monitor
       </div>}
       <div className={s.table} key={instrument + horizon}>
         <div aria-hidden="true" className={s.columns}><span>Signal family</span><span>Status</span><span>Current</span>
-          <span>{date(data.dates[0].issued)} → {date(data.issued)}</span><span>Next step or vote</span></div>
+          <span>{stripDates[0]} → {date(data.issued)}</span><span>Next step or vote</span></div>
         {shown.map(f => {
-          const sources = inputs.filter(i => i.family === f.id);
+          const sources = inputs.groups.get(f.id) ?? [];
           const voting = f.contributors.map(id => sources.find(i => i.id === id)!.title);
           const funds = studyFunds(f.id);
           const hasStudy = inStudy(f);
@@ -248,8 +284,8 @@ export default function RoadmapBoard({ data, monitor }: { data: Roadmap; monitor
               <strong>{f.label}</strong>
               <span className={s.status}><i className={s[f.stage]}/>{labels[f.stage]}</span>
               <span className={s.count}>{f.current} / {f.expected}<small> current</small></span>
-              <span className={s.timeline} role="img" aria-label={f.stages.map((stage,i) => date(data.dates[i].issued) + " " + labels[stage]).join(", ")}>
-                {f.stages.map((stage,i) => <i className={s[stage]} key={data.dates[i].id} title={date(data.dates[i].issued) + " · " + labels[stage]}/>)}
+              <span className={s.timeline} role="img" aria-label={f.stages.map((stage,i) => stripDates[i] + " " + labels[stage]).join(", ")}>
+                {f.stages.map((stage,i) => <i className={s[stage]} key={data.dates[i].id} title={stripDates[i] + " · " + labels[stage]}/>)}
               </span>
               <span className={s.action}>{dailyFilter ? <>Daily test · {funds.join(", ")}<br/>{next}</> : f.score === null ? next : <>Score {signed(f.score)} from {voting.length} {voting.length === 1 ? "reading" : "readings"}.</>}</span>
               <ChevronDown className={s.chevron} size={16} aria-hidden="true"/>
@@ -258,7 +294,7 @@ export default function RoadmapBoard({ data, monitor }: { data: Roadmap; monitor
               {test && <RuleDetail check={test}/>}
               {change(f) && <p>The previous issue marked this family “{labels[f.before!]}”.</p>}
               {voting.length > 0 ? <p>Contributing inputs include {voting.join(", ")}.</p> :
-                <p>{hasStudy ? `Separate research study for ${new Intl.ListFormat("en-US").format(funds)}.` :
+                <p>{hasStudy ? `Separate research study for ${list.format(funds)}.` :
                   f.id === "social" ? "Social stays outside the vote. An aggregate requires at least ten eligible authors." : test ? null : "No eligible score for this instrument and horizon."}</p>}
               {f.id === "social" && <CommunityLinks instrument={instrument} />}
               {["technicals","premarket"].includes(f.id) && <a href="#connections">Review the separate session checks <ArrowRight size={14}/></a>}

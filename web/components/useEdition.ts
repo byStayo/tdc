@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useMemo, useRef, useState } from "react";
-import { readEdition, unpackEdition, type DisplayEdition } from "@/lib/edition-display";
+import { readDisplayEdition, unpackEdition, type DisplayEdition } from "@/lib/edition-display";
 import type { HistoryEntry, Snapshot } from "@/lib/consensus/types";
 
 // Keep the current edition and the chosen archive entry independent. A slower
@@ -24,7 +24,7 @@ export function useEdition(id: string, history: HistoryEntry[], inline: DisplayE
     if (!entry) { setFailed(true); return; }
     sourceRequest.current = true;
     setFailed(false);
-    try { setLatest(await readEdition(entry)); }
+    try { setLatest(await readDisplayEdition(entry)); }
     catch { setFailed(true); }
     finally { sourceRequest.current = false; }
   }, [history, id, snapshot]);
@@ -45,7 +45,7 @@ export function useEdition(id: string, history: HistoryEntry[], inline: DisplayE
       // without downloading and checking the same immutable file again.
       const cache = recent.current;
       const key = entry.id + ":" + entry.sha256;
-      const issue = cache.get(key) ?? readEdition(entry);
+      const issue = cache.get(key) ?? readDisplayEdition(entry);
       cache.delete(key);
       cache.set(key,issue);
       if (cache.size > 2) cache.delete(cache.keys().next().value!);
