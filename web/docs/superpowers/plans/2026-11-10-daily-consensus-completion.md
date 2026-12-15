@@ -1,5 +1,10 @@
 # The Daily Consensus completion plan
 
+### December 15 at 3:42 a.m. New York
+
+- [x] Remove the early exit that lost prior chart evidence during a reference-feed delay. On five real charts verify the 15 displayed hours independently. Verify source isolation, missing intervals, short sessions, pre-open expiry and unchanged forecast weights.
+- [ ] Compare the next witnessed archive with the original five-day charts and inspect the deployed price section on all six scopes.
+
 ### December 15 at 3:28 a.m. New York
 
 - [x] Reproduce the three earlier CTA reviews, parse the live 4,436-row prior-day file and compare the final Arca summary for six fund-days. All latest fields agreed, including one intervening change of venue.

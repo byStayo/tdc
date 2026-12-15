@@ -1,3 +1,10 @@
+## December 15 at 3:42 a.m. New York · Keep verified charts when the closing feed is late
+
+The [three-hour comparison](web/docs/CONSENSUS_OPERATIONS.md#three-hours-of-the-previous-full-trading-session) now travels through the daily collector, public signal checks, private replay and price section. A delayed independent prior close no longer prevents the separate chart collection. The registered gap still needs both sources. No votes, forecast scores or holdouts changed.
+
+- A private replay on the existing December 11 charts verified all 15 one-hour counts. The four equities had 3, 10 and 4 rising intervals out of 16 before the open, in the first hour and in the last hour respectively. TLT had 3, 3 and 1 out of four. Separate Python calculations matched all 12 fund and equity aggregate signals and rejected a changed count.
+- 41 focused tests, scoped type checking, offline Chrome at five widths and an in-memory rebuild of the 18 December 14 views passed. That exercise did not edit the archive. Check the first actual delivery against the next witnessed issue.
+
 ## December 15 at 3:28 a.m. New York · Repair the prior-day exchange review
 
 The [CTA check](web/docs/FREE_FEED_PATH.md#prior-day-amendments-and-the-final-listing-close) handles both prior-day record formats, a trade corrected across session boundaries, declared row totals and the optional final participant field. The new `--compare-final` option reads the existing local file and keeps the earlier reviews intact. Eight focused tests and scoped type checking passed.

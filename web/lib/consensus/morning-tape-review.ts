@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { readVerifiedPrivateRegularDaily } from "./free-regular-daily.ts";
 import { morningWindow } from "./morning-tape.ts";
 import { measureMorningBars } from "./morning-tape-bars.ts";
+import { collectPriorCharts } from "./prior-hour-source.ts";
 import { prepareMorningTape } from "./morning-tape-source.ts";
 import { RANGE_FUNDS, rangeInstant, type RangeFund } from "./regular-session-range.ts";
 import { sentisenseResponse } from "./sentisense.ts";
@@ -86,6 +87,10 @@ export async function prepareReviewedMorningTape(root: string, options: Options)
     }
     return result;
   } });
+  if (!frames.size && RANGE_FUNDS.every(f => report.states[f] === "prior_close")) {
+    const priorCharts = await collectPriorCharts(root, options).catch(() => "review" as const);
+    return { ...report, priorCharts };
+  }
   const failed = RANGE_FUNDS.filter(f => report.states[f] === "source_review");
   if (!failed.length) return report;
   const cutoff = new Date().toISOString();

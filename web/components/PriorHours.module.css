@@ -1,0 +1,29 @@
+.hours { margin-top: 12px; }
+.hours tr th:first-child { padding-left: 8px; }
+.hours tr :is(th, td):last-child { padding-right: 8px; }
+.times { text-wrap: pretty; }
+.times span { white-space: nowrap; }
+.value {
+  display: inline-flex;
+  align-items: center;
+  justify-content: end;
+  gap: clamp(6px, 1.8cqi, 12px);
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.bar {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  width: clamp(24px, 10cqi, 70px);
+  gap: 2px;
+}
+.bar i {
+  height: 7px;
+  border-radius: 1px;
+  background: var(--border);
+}
+.bar i[data-up="true"] { background: var(--accent); }
+@media (forced-colors: active) {
+  .bar i { border: 1px solid CanvasText; }
+  .bar i[data-up="true"] { background: CanvasText; forced-color-adjust: none; }
+}

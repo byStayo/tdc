@@ -16,6 +16,8 @@ import {isMove} from "../lib/consensus/etf-move-check.ts";
 import {moveRows} from "../lib/consensus/etf-move-source.ts";
 import { readChartEvidence, type ChartEvidence } from "../lib/consensus/regular-chart-source.ts";
 import { readMorningDistributions } from "../lib/consensus/morning-distribution-source.ts";
+import { readPriorHours } from "../lib/consensus/prior-hour-source.ts";
+import { HOUR_PREFIX, replacePriorHours } from "../lib/consensus/prior-hours.ts";
 import { readMorningTape } from "../lib/consensus/morning-tape-source.ts";
 import { readRegularComparisons, readTltMomentum } from "../lib/consensus/momentum-source.ts";
 import { replaceTltMomentum, TLT_MOMENTUM } from "../lib/consensus/tlt-momentum.ts";
@@ -243,6 +245,13 @@ if (updateSessions || withPremarket.some(s => s.id.startsWith(TAPE_PREFIX))) {
   if (!panel || panel.invalid.length) sourceProblem("An early trading receipt needs review.");
   withPremarket = replaceMorningTape(withPremarket, panel?.funds ?? [], snapshot.cutoff);
   if (panel?.funds.length) snapshot.sourcesAttempted++;
+}
+if (updateSessions || withPremarket.some(s => s.id.startsWith(HOUR_PREFIX))) {
+  const hours = await readPriorHours(root, snapshot.cutoff);
+  for (const fund of hours.invalid) sourceProblem("Prior session chart needs review for " + fund);
+  withPremarket = replacePriorHours(withPremarket, hours.rows, snapshot.cutoff);
+  // The two morning readings may share a five-day document. Count the feed once.
+  if (hours.rows.length && !withPremarket.some(s => s.id.startsWith(TAPE_PREFIX))) snapshot.sourcesAttempted++;
 }
 if (sessionRows !== undefined) snapshot.sourcesAttempted += 2;
 if (withPremarket !== snapshot.signals) {

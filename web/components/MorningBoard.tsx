@@ -23,6 +23,7 @@ import type { DailySettlementStatus } from "@/lib/consensus/outcome-coverage-aud
 import { type KibotResearch } from "@/lib/consensus/kibot-research";
 import type { Family, HistoryEntry, Instrument, Signal, Snapshot } from "@/lib/consensus/types";
 import styles from "./MorningBoard.module.css";
+import { HOUR_PREFIX } from "@/lib/consensus/prior-hour-labels";
 import { CHART_PREFIX } from "@/lib/consensus/regular-chart-labels";
 import { visibleSessionRanges } from "@/lib/consensus/regular-session-range";
 import PublicationHeader from "./PublicationHeader";
@@ -634,6 +635,8 @@ export default function MorningBoard({
   const chartRows = horizon === "daily" ? signals.filter(s =>
     s.id.startsWith(CHART_PREFIX) && (instrument === "MARKET" || s.instruments.includes(instrument)) &&
     effectiveStatus(s, reference) === "available") : [];
+  const priorHours = horizon === "daily" && signals.some(s => s.id.startsWith(HOUR_PREFIX) &&
+    (instrument === "MARKET" || s.instruments.includes(instrument)));
   const consensus = issuedOutlook(edition, instrument, horizon);
   const current = signals.filter((signal) =>
       signal.instruments.includes(instrument),
@@ -915,7 +918,7 @@ export default function MorningBoard({
               <ResearchSection {...disclosure}
                 number="07"
                 title="Price chart & technicals"
-                description={!snapshot ? "Price charts, volatility and session returns" : chartRows.length ? "First hour, volatility and 20-session returns" : sessionRanges.length ? "Saved regular-session range" : "Current TradingView display · separate from saved consensus"}
+                description={!snapshot ? "Price charts, volatility and session returns" : chartRows.length ? "First hour, volatility and 20-session returns" : priorHours ? "Prior session · before the open, first and last hour" : sessionRanges.length ? "Saved regular-session range" : "Current TradingView display · separate from saved consensus"}
               >
                 {snapshot && <PricesSection snapshot={snapshot} instrument={instrument} horizon={horizon}
                   sessionRanges={sessionRanges} chartRows={chartRows} historical={historical} theme={theme}/>}
