@@ -98,7 +98,7 @@ def main():
         print("Setup stopped. No credential values were printed. Check that Terminal is interactive and the local credential folder is private.", file=sys.stderr)
         return 2
     print("Saved privately for the local publisher (folder 0700, file 0600), outside Git and Vercel.")
-    print("Setup is saved; FINRA access has not been tested. You can tell Codex 'FINRA configured'.")
+    print("Setup saved. Access is verified separately by the private collector.")
     return 0
 
 

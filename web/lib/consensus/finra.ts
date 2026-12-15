@@ -47,7 +47,8 @@ export function finraQuery(at: string) {
     limit: 500,
   };
 }
-export function finraWeeks(input: unknown, cutoff: string): FinraWeek[] {
+export type TieredWeek = FinraWeek & { tier: "T1" | "T2" };
+export function finraWeeks(input: unknown, cutoff: string): TieredWeek[] {
   if (!Array.isArray(input) || input.length >= 500)
     throw new Error("Invalid or truncated FINRA response");
   const grouped = new Map<
@@ -55,7 +56,7 @@ export function finraWeeks(input: unknown, cutoff: string): FinraWeek[] {
     Partial<
       Record<
         "ATS_W_SMBL" | "OTC_W_SMBL",
-        { shares: number; trades: number; initial: string; updated: string }
+        { shares: number; trades: number; initial: string; updated: string; tier: TieredWeek["tier"] }
       >
     >
   >();
@@ -98,6 +99,7 @@ export function finraWeeks(input: unknown, cutoff: string): FinraWeek[] {
     const value = {
       shares: row.totalWeeklyShareQuantity,
       trades: row.totalWeeklyTradeCount,
+      tier: row.tierIdentifier,
       initial,
       updated,
     };
@@ -113,9 +115,11 @@ export function finraWeeks(input: unknown, cutoff: string): FinraWeek[] {
       const [instrument, weekStart] = key.split(":"),
         ats = pair.ATS_W_SMBL,
         otc = pair.OTC_W_SMBL;
+      if (ats.tier !== otc.tier) throw new Error("Conflicting FINRA reporting tiers");
       return [
         {
           instrument: instrument as FinraWeek["instrument"],
+          tier: ats.tier,
           weekStart,
           atsShares: ats.shares,
           nonAtsShares: otc.shares,
@@ -132,11 +136,11 @@ export function finraWeeks(input: unknown, cutoff: string): FinraWeek[] {
         a.instrument.localeCompare(b.instrument),
     );
 }
-async function boundedJSON(
+export async function readFinraResponse(
   response: Response,
   max: number,
 ): Promise<{ data: unknown; sha256: string }> {
-  if (!response.ok || !response.body)
+  if (response.status !== 200 || !response.body || response.headers.has("content-range"))
     throw new Error(`FINRA HTTP ${response.status}`);
   const reader = response.body.getReader(),
     parts: Uint8Array[] = [];
@@ -154,6 +158,7 @@ async function boundedJSON(
     throw error;
   }
   const bytes = Buffer.concat(parts);
+  if (!size) throw new Error("Empty FINRA response");
   try {
     return {
       data: JSON.parse(bytes.toString("utf8")),
@@ -177,7 +182,7 @@ export async function collectFinraPrivate(
     /[\r\n]/.test(credentials.clientSecret)
   )
     throw new Error("FINRA credentials are missing or invalid");
-  const auth = await boundedJSON(
+  const auth = await readFinraResponse(
     await fetcher(TOKEN_URL, {
       method: "POST",
       redirect: "error",
@@ -222,7 +227,7 @@ export async function collectFinraPrivate(
     (!Number.isSafeInteger(expected) || expected < 0 || expected >= 500)
   )
     throw new Error("FINRA result requires narrower filters");
-  const result = await boundedJSON(response, 2_000_000);
+  const result = await readFinraResponse(response, 2_000_000);
   if (
     expected !== null &&
     (!Array.isArray(result.data) || result.data.length !== expected)

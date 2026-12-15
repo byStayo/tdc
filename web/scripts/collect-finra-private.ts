@@ -1,49 +1,44 @@
-import { mkdir, writeFile, rename } from "node:fs/promises";
-import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { collectFinraPrivate } from "../lib/consensus/finra.ts";
+import { acquirePublicationLock, finishPublicationLock } from "../lib/publication-lock.ts";
 import { loadFinraCredentials } from "./finra-credentials.ts";
+import { finraAvailability, refreshFinra } from "./finra-weekly.ts";
 
-try {
-  const credentials = await loadFinraCredentials();
-  if (!credentials) {
-    console.error(
-      "FINRA setup required: run npm run consensus:finra-setup yourself in Terminal with an activated free Public credential. Alternatively provide both FINRA_CLIENT_ID and FINRA_CLIENT_SECRET in the secure environment. Do not put credentials in chat or source control.",
-    );
-    process.exitCode = 2;
-  } else {
+const root=fileURLToPath(new URL("../",import.meta.url));
+async function main() {
+  const args=process.argv.slice(2);
+  if (args.length===1 && args[0]==="--availability") {
     try {
-      const result = await collectFinraPrivate(credentials);
-      const directory = resolve(
-        dirname(fileURLToPath(import.meta.url)),
-        "../.consensus/finra-private",
-      );
-      await mkdir(directory, { recursive: true, mode: 0o700 });
-      const temporary = resolve(directory, `latest-${process.pid}.tmp`);
-      await writeFile(temporary, JSON.stringify(result, null, 2), {
-        mode: 0o600,
-      });
-      await rename(temporary, resolve(directory, "latest.json"));
-      console.log(
-        JSON.stringify({
-          status: "private-verified",
-          weeks: result.weeks.length,
-          symbols: [...new Set(result.weeks.map((w) => w.instrument))],
-          latestWeek: result.weeks.at(-1)?.weekStart,
-          published: false,
-        }),
-      );
+      console.log(JSON.stringify({status:"catalog-only",...await finraAvailability(),queried:false,published:false}));
     } catch {
-      // Provider bodies and transport errors can contain request headers. Never log them.
-      console.error(
-        "FINRA private collection failed. No data published and no credentials logged. Verify the free Public credential and availability in FINRA's console.",
-      );
-      process.exitCode = 1;
+      console.error("FINRA weekly catalog is missing, delayed or changed. No account or weekly query was used.");
+      process.exitCode=2;
     }
+    return;
   }
-} catch {
-  console.error(
-    "FINRA credential setup could not be loaded safely. Check the private local setup or supply both environment variables. No query was sent and no credential values were logged.",
-  );
-  process.exitCode = 2;
+  if (args.length) {
+    console.error("Usage: npm run consensus:finra-private [-- --availability]");
+    process.exitCode=2;
+    return;
+  }
+  const credentials=await loadFinraCredentials();
+  if (!credentials) {
+    console.error("FINRA setup required. Open scripts/connect-finra.command in Terminal with an activated free Public credential. No request was sent. Keep account details out of chat and Git.");
+    process.exitCode=2;
+    return;
+  }
+  const unlock=await acquirePublicationLock(root,"finra-private");
+  let failure;
+  try {
+    console.log(JSON.stringify(await refreshFinra(root,credentials)));
+  } catch {
+    // Never include provider bodies, URLs with query values, or credentials.
+    failure={error:new Error("Private FINRA verification incomplete")};
+    console.error("FINRA could not verify a current weekly pair for all five funds. Check the account and --availability. The prior display was not republished.");
+    process.exitCode=1;
+  } finally {await finishPublicationLock(unlock,failure);}
+}
+try {await main();}
+catch {
+  console.error("Check private FINRA setup and the publisher lock. No credential values were logged.");
+  process.exitCode=2;
 }

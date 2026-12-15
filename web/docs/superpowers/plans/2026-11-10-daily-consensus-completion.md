@@ -1,5 +1,10 @@
 # The Daily Consensus completion plan
 
+### December 15 at 10:12 a.m. New York
+
+- [x] Check FINRA's real public weekly schema and release dates. Repair the foreground credential handoff, prevent cross-tier pairing, require five current pairs and preserve the prior receipt on partial or unchanged results.
+- [ ] Restore owner-approved FINRA Public API access using [the existing workflow](../../FINRA_SETUP.md). Verify the authenticated pairs and governed display independently. This is contextual volume only.
+
 ### December 15 at 10:07 a.m. New York
 
 - [x] Read all 28 CTA prior-day reports through December 14, reproduce the 14 regular-hour records independently, and catch late items beyond the following session. Preserve every prior source and separate weekend records.

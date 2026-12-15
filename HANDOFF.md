@@ -1,3 +1,9 @@
+## December 15 at 10:12 a.m. New York · Verify the FINRA connection before requesting data
+
+- Replaced a dead path and stale account instructions with [the local connection command](web/scripts/connect-finra.command) and a public availability check. The live catalog matched eight required fields of 17. The latest weeks were November 23 for Tier 1 and November 9 for Tier 2. No publisher credential or local receipt was present. The authenticated route exited before any network request.
+- The private workflow checks the catalog before authorization, then requires both venue totals for every fund in its own current reporting tier. Partial, regressing and unchanged results preserve the prior receipt. The current-only display remains separate from archived research and votes.
+- Verified 18 focused tests including simulated private responses, hidden local prompts, scoped types and all 45 frozen registrations. The public catalog result is real. No authenticated weekly observations or public build were produced.
+
 ## December 15 at 10:07 a.m. New York · Check late trade reports across dates
 
 - Replayed [all 28 CTA prior-day reports](web/docs/FREE_FEED_PATH.md#prior-day-amendments-and-the-final-listing-close) after archiving 27 missing reports. Streaming checks reduced about 1.35 GB of source material to 131 MB on disk. Weekday preparation now checks one completed file, without requesting an existing original or writing a settlement.
