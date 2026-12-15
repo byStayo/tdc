@@ -6,6 +6,8 @@ This private check uses actual prices from before the first public edition. Othe
 
 ## Inputs and timing
 
+The [SDMX-JSON field guide](https://github.com/sdmx-twg/sdmx-json/blob/master/data-message/docs/1-sdmx-json-field-guide.md) permits trailing optional observation attributes to be absent. The first published value in the December 11–14 Bundesbank response had its mandatory change and no trailing empty status. The collector accepts this form only for the initial numeric observation with the status column last and an empty default. It still requires explicit closure flags, both endpoints and the matching change in hundredths. On December 15 the paired official CSV confirmed all four values and both dates without observations in both series.
+
 Use the same signs as the registered previous-session, Taiwan total-return and German long-yield comparisons. Study the two signals together and separately for SPY, QQQ, IWM, DIA and TLT. Each fund has its own results. The public rule trials retain their own signed inputs, controls, thresholds, time of observation and start date.
 
 1. For the four equity ETFs use the change in Taiwan's total-return index on the **same calendar date** as the US opening, relative to the preceding TWSE observation. Taiwan's regular close is 05:30 UTC. This is the earliest possible close, with actual delivery time unknown for historical sessions. Match the full total-return and price report calendars every month. Price-index values never substitute for total return. At each month boundary check the last preceding observation, first observation, signed point change and rounded return against the separate dated daily table. Do not carry the last change over a closure.

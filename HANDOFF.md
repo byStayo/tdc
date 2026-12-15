@@ -1,3 +1,9 @@
+## December 15 at 8:19 a.m. New York · German yields and ETF deliveries
+
+- The next-release preflight returned `already_live` with the correct website deployment. The [German yield reader](web/docs/INTERNATIONAL_REPLAY.md) now verifies both the 20- and 30-year series across December 11–14. The original capture after the cutoff and the independent Bundesbank CSV agreed on every value and absence. No earlier publication or pre-open record was changed.
+- Today's news batch contained all 30 deliveries. The IWM and DIA responses for December 14 each reported zero documents. The collector reopened the private batch with zero new calls and identified gaps on that session for both funds. Three fund news summaries and all four rating ranges passed. Future free scheduled access still requires a configured key.
+- Eighteen international and sixteen preparation and fund tests passed. Scoped TypeScript passed.
+
 ## December 15 at 8:14 a.m. New York · Five funds during delayed closes
 
 - Website commit `a1438b8fad59bd25e9c5de7975ea83e35a063bf2` staged on the existing project and was promoted once as `dpl_PM9Pv2PcvxKmS3fV2WxySFSgMNmU`. The alias record, pinned Git revision, website, 18 consensus views, six reports and seven public comparisons confirmed the change. The edition and the pre-open witness remain unchanged. No further issue or social sample was submitted.

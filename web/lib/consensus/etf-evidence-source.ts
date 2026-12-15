@@ -6,7 +6,7 @@ import {
   analystSignals, EQUITY_FUNDS, etfEvidence, newsSignal, newsWindow, validateEtfEvidence,
 } from "./etf-evidence.ts";
 import {
-  analystPath,articlePath,articleVotes,evidenceHash,fundDirectory,newsBreadth,ratingsRange,type EtfDocument,
+  analystPath,articlePath,articleVotes,evidenceHash,fundDirectory,reviewNewsBreadth,ratingsRange,type EtfDocument,
 } from "./etf-evidence-reader.ts";
 import {RANGE_FUNDS,rangeInstant} from "./regular-session-range.ts";
 import {readResearchReceipt} from "./research-price-capture.ts";
@@ -50,14 +50,20 @@ const stamp=(docs:EtfDocument[])=>({
 });
 
 export async function loadEtfEvidence(root:string,cutoff:string) {
+  return (await inspectEtfEvidence(root,cutoff)).signals;
+}
+
+async function inspectEtfEvidence(root:string,cutoff:string) {
   const {directory,ratings,pages,days}=plan(cutoff);
+  const gaps:({fund:typeof RANGE_FUNDS[number]} & ReturnType<typeof reviewNewsBreadth>["counts"])[]=[];
   const reference=await load(root,directory,cutoff).catch(()=>null);
   const signals:Signal[]=[];
-  if(!reference) return signals;
+  if(!reference) return {signals,gaps};
   if(days.length===5)for(const [i,fund] of RANGE_FUNDS.entries()){
     try {
       const docs=await Promise.all(pages[i].map(p=>load(root,p,cutoff)));
-      const breadth=newsBreadth(docs.map((doc,j)=>articleVotes(fund,days[j],doc,cutoff)));
+      const {breadth,counts}=reviewNewsBreadth(docs.map((doc,j)=>articleVotes(fund,days[j],doc,cutoff)));
+      if(!breadth) gaps.push({fund,...counts});
       if(breadth) signals.push(newsSignal(fund,breadth,stamp([reference,...docs]),cutoff));
     } catch { /* An incomplete page affects only this fund. */ }
   }
@@ -69,7 +75,7 @@ export async function loadEtfEvidence(root:string,cutoff:string) {
     signals.push(...analystSignals(rows.map(r=>r.bounds),times[3],stamp([reference,...docs]),cutoff));
   } catch { /* The peer ranges require all four funds. */ }
   validateEtfEvidence(signals,cutoff);
-  return signals;
+  return {signals,gaps};
 }
 
 export async function verifyEtfOriginals(root:string,signals:Signal[],cutoff:string){
@@ -147,10 +153,14 @@ export async function collectEtfEvidence(root:string,{scheduled,pause=wait,recei
     await durableJSON(file(root,r),doc,true);
     checked++;
   }
-  const signals=await loadEtfEvidence(root,clock());
-  return {
-    status:signals.length===9?"complete":!enabled?"access":stop?"interrupted":invalid?"source_review":"partial",
-    attempted, checked, invalid, news:signals.filter(s=>s.family==="news").length,
-    analysts:signals.filter(s=>s.family==="analysts").length,
-  };
+  const {signals,gaps}=await inspectEtfEvidence(root,clock());
+  const news=signals.filter(s=>s.family==="news").length, analysts=signals.filter(s=>s.family==="analysts").length;
+  const retained=checked===1+ratings.length+pages.flat().length;
+  // A signed, complete batch can be read offline, including after a
+  // temporary key expires. Distinguish sparse news from missing access.
+  const status=signals.length===9?"complete":invalid?"source_review":stop?"interrupted":
+    !retained ? (enabled?"partial":"access") :
+    pages.some(items=>items.length!==5) ? "calendar" :
+    analysts===4 && news+gaps.length===5 && gaps.length ? "sparse_news" : "source_review";
+  return {status,attempted,checked,invalid,news,analysts,...(gaps.length ? {gaps} : {})};
 }

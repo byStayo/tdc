@@ -145,10 +145,31 @@ test("a calendar gap suppresses news without breaking same-day analyst collectio
     const d=delivery(path,obj,stamp);
     return {...d,body:Buffer.from(d.text),temporary:false};
   }});
-  assert.deepEqual([checked.attempted,checked.invalid,checked.news,checked.analysts],[5,0,0,4]);
+  assert.deepEqual([checked.status,checked.attempted,checked.invalid,checked.news,checked.analysts],["calendar",5,0,0,4]);
   const readings=await loadEtfEvidence(root,stamp);
   assert.equal(readings.length,4);
   await verifyEtfOriginals(root,readings,stamp);
+});
+
+test("offline news gaps keep their measured cause after scheduled account access ends",async t=>{
+  const {root,options,requests,files}=await testRoot(t);
+  const collected=await collectEtfEvidence(root,{...options, receive:async path=>{
+    if(!path.startsWith("documents/ticker/IWM/") && path!==articlePath("DIA",days[4]))return options.receive(path);
+    const saved=await options.receive(path);
+    const obj=JSON.parse(saved.text);
+    obj.documents=obj.documents.slice(0,path.includes("/IWM/")?1:0);
+    obj.totalCount=obj.documents.length;
+    const doc=delivery(path,obj);
+    return {...doc,body:Buffer.from(doc.text),temporary:false};
+  }});
+  assert.deepEqual(collected,{status:"sparse_news",attempted:30,checked:30,invalid:0,news:3,analysts:4,gaps:[
+    {fund:"IWM",stories:5,sites:1,dates:5,latest:true},{fund:"DIA",stories:16,sites:3,dates:4,latest:false}]});
+  await unlink(join(files,"..","credentials.json"));
+  assert.deepEqual(await collectEtfEvidence(root,options),{...collected,attempted:0});
+  assert.equal(requests.length,30);
+  await unlink(join(files,"news-"+days[2]+"-TLT.json"));
+  assert.equal((await collectEtfEvidence(root,options)).status,"access");
+  assert.equal(requests.length,30);
 });
 
 test("30 delivery bootstrap, no weekend news refetch, and only ten incremental requests on next trading day",async t=>{

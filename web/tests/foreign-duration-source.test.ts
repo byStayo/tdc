@@ -130,6 +130,29 @@ test("Friday and Monday must both have values, only internal flagged closures ca
   assert.deepEqual(row?.metrics.map(m => m.date), ["2026-12-11", "2026-12-11", "2026-12-14", "2026-12-14"]);
 });
 
+test("the first printed Friday yield can omit only its trailing empty status", async t => {
+  const root=await sandbox(t), at="2026-12-15T13:12:00.000Z";
+  const packet=fixture(true), series=packet.data.dataSets[0].series;
+  series[twenty].observations[0].pop();
+  const check=()=>collectForeignDuration(root,fetchPacket(JSON.stringify(packet), at),()=>at);
+  for (const [i,bad] of [[0,["2.93"]],[0,[null,0]],[0,["2.93",1,1]],
+    [1,[null,0]],[3,["2.91",2]],[3,["2.92",2,0]]] as const){
+    const save=series[twenty].observations[i];
+    series[twenty].observations[i]=[...bad];
+    await assert.rejects(check,/SDMX/);
+    series[twenty].observations[i]=save;
+  }
+  const clock=packet.data.structure.attributes.observation[1].values;
+  clock[0]={name:"K"};
+  await assert.rejects(check,/SDMX/);
+  clock[0]=null;
+  const result=await check();
+  assert.equal(result.through,"2026-12-14");
+  assert.equal((await check()).requests,0);
+  const row=(await loadForeignDuration(root,at))!;
+  await verifyForeignDurationOriginals(root,[row],at);
+});
+
 test("wrong provider, test data, missing or inconsistent maturities, units and dates are rejected before storage", async t => {
   const root = await sandbox(t);
   const mutate: ((p: ReturnType<typeof fixture>) => void)[] = [

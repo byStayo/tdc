@@ -42,14 +42,21 @@ export async function prepareAnalystSources<I,F>(
   return {issuerAnalysts,fundComparisons};
 }
 
-export function fundEvidenceWarning(check:{status:string; analysts?:number; news?:number; invalid?:number}) {
+export function fundEvidenceWarning(check:{status:string; analysts?:number; news?:number; invalid?:number;
+  gaps?:{fund:string;stories:number;sites:number;dates:number;latest:boolean}[]}) {
   if (check.status==="skipped_public_only" || check.status==="skipped_market_closed" || (check.analysts===4 && check.news===5)) return null;
+  if (check.status==="calendar") return "No reviewed five-session news window. Check the exchange calendar.";
+  if (check.status==="sparse_news" && check.gaps?.length) {
+    const entries=check.gaps.map(g=>g.fund+" ("+[g.stories+"/6 stories",g.sites+"/3 publishers",g.dates+"/3 days",
+      ...(g.latest?[]:["missing latest day"])].join(", ")+")");
+    return "Verified deliveries. Insufficient news for "+entries.join(" and ")+".";
+  }
   const gap = [
     ...(check.analysts===4 ? [] : ["four-fund ratings"]),
     ...(check.news===5 ? [] : ["five-fund news"]),
   ].join(" and ");
   const reason = check.invalid || check.status==="source_review"
-    ? "A retained response failed verification. Check the source and issue dates."
+    ? "Retained evidence failed verification. Check the source, peer timing and issue dates."
     : check.status==="access"
     ? "Scheduled access is unavailable. Check whether the free SentiSense key has been kept."
     : check.status==="interrupted"

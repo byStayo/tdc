@@ -1,5 +1,10 @@
 # The Daily Consensus completion plan
 
+### December 15 at 8:19 a.m. New York
+
+- [x] Restore the German long-yield parser and reconcile the two maturities with an independent export. Distinguish insufficient daily news from a disconnected account.
+- [ ] Resolve the fund-specific retail date mismatch against ETFIQ's own confirmation, retaining the original report month and source links.
+
 ### December 15 at 8:14 a.m. New York
 
 - [x] Publish the current hour comparisons and responsive options table on the same immutable edition. Verify the five ETFs across three hours, both reader engines, Research Desk and canonical deployment identity.

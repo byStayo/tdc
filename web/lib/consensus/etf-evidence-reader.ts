@@ -91,6 +91,12 @@ export function articleVotes(t:RangeFund,day:string,d:EtfDocument,cutoff:string)
 }
 const average=(values:number[])=>values.reduce((a,b)=>a+b,0)/values.length;
 export function newsBreadth(days:Vote[][]):NewsBreadth | null {
+  return reviewNewsBreadth(days).breadth;
+}
+
+// Preserve only aggregate coverage in the preparation report. Keep the
+// same eligibility test for the reader and for the published observation.
+export function reviewNewsBreadth(days:Vote[][]) {
   if(days.length!==5) throw Error("Incomplete news window");
   const ids=new Map<string,Vote>(),addresses=new Map<string,Vote>(),dates=new Set<string>();
   const sites=new Map<string,Map<string,number[]>>();
@@ -110,10 +116,11 @@ export function newsBreadth(days:Vote[][]):NewsBreadth | null {
     scores.push(row.score); group.set(row.day,scores); sites.set(row.site,group);
     dates.add(row.day); stories++;
   }
-  if(stories<6 || sites.size<3 || dates.size<3 || !days[4].length) return null;
+  const counts={stories,sites:sites.size,dates:dates.size,latest:days[4].length>0};
+  if(stories<6 || sites.size<3 || dates.size<3 || !counts.latest) return {counts,breadth:null};
   const mean=average([...sites.values()].map(d=>average([...d.values()].map(average))));
   const tone=Math.sign(mean)*Math.round(1000*Math.abs(mean))/10 || 0;
-  return {stories,sites:sites.size,dates:dates.size,siteDays,tone};
+  return {counts,breadth:{stories,sites:sites.size,dates:dates.size,siteDays,tone}};
 }
 
 type Contributor={ticker:string;weightPct:number;upsidePercent:number;contributionPp:number;consensusLabel:string};

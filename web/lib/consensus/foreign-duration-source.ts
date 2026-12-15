@@ -128,8 +128,8 @@ export function readGermanYieldSeries(c: Pick<Capture,"raw"|"retrievedAt"|"serve
       requireData(Array.isArray(point));
       const [value, ...indices] = point;
       const diff = indices[changeColumn], flag = indices[statusColumn];
-      // The SDMX JSON representation can omit the trailing empty difference
-      // before the first observation. A missing status is never inferred.
+      // SDMX-JSON can omit trailing, unset observation attributes. A
+      // missing yield must still have an explicit K status.
       if (value === null) {
         requireData(status && flag && name(status, flag) === "K" &&
           ((indices.length === 2 && diff === 0) ||
@@ -137,8 +137,13 @@ export function readGermanYieldSeries(c: Pick<Capture,"raw"|"retrievedAt"|"serve
         values.push(null);
         continue;
       }
-      requireData(indices.length === a.observation.length && diff !== undefined &&
-        (!status || (flag === 0 && status.values[0] === null)));
+      // When the first numeric observation precedes a weekend the
+      // Bundesbank can omit its trailing OBS_STATUS. The change, both
+      // endpoint levels and explicit closures remain mandatory.
+      const omittedStatus = i === 0 && statusColumn === 1 && changeColumn === 0 &&
+        indices.length === 1 && status.values[0] === null;
+      requireData(diff !== undefined && (omittedStatus ||
+        (indices.length === a.observation.length && (!status || (flag === 0 && status.values[0] === null)))));
       const level = percent(value), change = percent(name(difference, diff));
       if (previous !== null)
         requireData(Math.round(level * 100) - Math.round(previous * 100) === Math.round(change * 100));

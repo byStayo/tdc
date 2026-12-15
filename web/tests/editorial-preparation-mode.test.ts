@@ -66,5 +66,10 @@ test("weekday gaps identify the affected feeds and never echo private errors",()
   assert.match(fundEvidenceWarning({status:"access",analysts:0,news:5})!,/ratings\. Scheduled access/);
   assert.match(fundEvidenceWarning({status:"interrupted",analysts:4,news:3})!,/^Missing five-fund news\..*interrupted/);
   assert.match(fundEvidenceWarning({status:"access",invalid:1})!,/ratings and five-fund news\..*failed verification/);
+  const sparse=fundEvidenceWarning({status:"sparse_news",analysts:4,news:3,gaps:[
+    {fund:"DIA",stories:7,sites:2,dates:3,latest:true},{fund:"IWM",stories:0,sites:0,dates:0,latest:false}]});
+  assert.match(sparse!,/DIA .*2\/3 publishers.*IWM .*0\/6 stories.*missing latest day/);
+  assert.doesNotMatch(sparse!,/access|key/i);
+  assert.match(fundEvidenceWarning({status:"calendar"})!,/calendar/);
   assert.doesNotMatch(fundEvidenceWarning({status:"sensitive response"})!,/sensitive/);
 });
