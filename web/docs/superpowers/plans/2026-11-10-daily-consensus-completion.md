@@ -1,5 +1,10 @@
 # The Daily Consensus completion plan
 
+### December 15 at 1:36 p.m. New York
+
+- [x] Reconcile all five futures options exposures to printed reports and use the dated change only in uncovered views. Respect the CFTC transition and enforce publication clocks.
+- [ ] Measure incremental evidence beyond the futures-only position. Preserve the independent validation and forward gates.
+
 ### December 15 at 1:28 p.m. New York
 
 - [x] Retain technical evidence through a provider outage. Confirmed all six paths on original observations and no historical changes.

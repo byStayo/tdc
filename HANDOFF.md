@@ -1,3 +1,8 @@
+## December 15 at 1:36 p.m. New York · Dated options on futures
+
+- Wired [CFTC comparisons](web/docs/CFTC_OPTION_CHANGE.md) into panel v16 as a final fallback for options. This shares a positioning source and earns no extra vote. The weekly pair expires at the December 16 scheduled transition. New reports require observed delivery evidence.
+- The independent Python reconstruction matched 20 table rows against four dated reports and rejected five altered inputs. Six isolated views retained options evidence when SentiSense was withheld. All 46 focused tests, type checking, 45 study pins and the 5,400-row historical comparison passed. No issue or price change.
+
 ## December 15 at 1:28 p.m. New York · Technical comparisons during a source outage
 
 - Added a last-choice [technical comparison](web/docs/ETFIQ_TECHNICALS.md) in panel v15. It requires the complete preceding ETFIQ session already inside the issue. Stale, partial or conflicted evidence cannot replace a primary reading. Replay never queries the network.

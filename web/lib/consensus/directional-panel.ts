@@ -1,3 +1,4 @@
+import {changeFromOptions} from "./cftc-option-change.ts";
 import {checkTechnicalSignals,technicalExpiry} from "./etfiq-technical-panel.ts";
 import { disclosureId, validateDisclosureCounts } from "./fund-current-reports.ts";
 import { HOUR_PREFIX, HOUR_SOURCE } from "./prior-hour-labels.ts";
@@ -44,7 +45,8 @@ import { INSTRUMENTS, type Family, type Instrument, type Signal, type Snapshot }
 // v14 compares the signs of eight TLT chart returns only when the
 // primary auction is absent. It never supplies the registered trial.
 // v15 uses the prior indicator balance only when every regular-session comparison is absent.
-export const PANEL_VERSION = "daily-evidence-balance-v15";
+// v16 adds a current leveraged futures-options comparison on otherwise uncovered issues.
+export const PANEL_VERSION = "daily-evidence-balance-v16";
 export type PanelScore = -1 | 0 | 1 | null;
 export type PanelRow = {
   id: Family;
@@ -185,6 +187,12 @@ export function directionalPanel(snapshot: Snapshot, instrument: Instrument, ent
             (!entryAt || isPriorExchangeSession(point.date,entryAt)))
           return measured("relative-option-turnover",3-point.value,
             "Put trading relative to open interest ranked in band "+point.value+" of 5. The lower two bands favor calls and the upper two favor puts. Trade intent is unknown.",window);
+        const matched=sample&&pair?.status==="observed"&&currentOptionActivity(sample.session,at,sample.method);
+        if(!s&&!breadth&&!matched&&!window){
+          const backup=changeFromOptions(snapshot,instrument,entryAt);
+          if(backup && backup.inputs.every(v=>index.has(v.id)&&(!entryAt||known(v,entryAt))))
+            return measured("leveraged-futures-options",backup.delta,backup.reason,...backup.inputs);
+        }
         return pending("No current term spread, matched option pair or fund turnover comparison.");
       }
       case "technicals":
