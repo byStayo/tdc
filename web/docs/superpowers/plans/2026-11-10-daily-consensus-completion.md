@@ -1,5 +1,11 @@
 # The Daily Consensus completion plan
 
+### December 15 at 12:14 a.m. New York
+
+- [x] Measure duplicate ETF mentions on April X data twice, restrict local retention to daily totals, and make the overlap inspectable in the private board. Never infer signed calls from ticker counts.
+- [x] Add a reproducible full-panel check for the FinLab ETF table. Check the small public example, the SEC reference and the SDK environment independently.
+- [ ] After owner sign-in, check all five funds, trade definitions, the abbreviated session and both corporate actions. Continue pursuing original market prints independently.
+
 ### December 15 at 12:05 a.m. New York
 
 - [x] Verify all 75 expected ETF inputs against a single edition. Check the latest private comparison’s actual completion, threshold and expiry in both the owner board and `consensus:inputs`. Reject a later window against the December 14 issue.

@@ -12,6 +12,41 @@ The private historical comparison covered 149 regular sessions per ETF. Distinct
 
 Each score is a mean squared probability error on the last 30 dates. Lower is better. The preceding 89 dates trained each model. The next 30 selected regularization. All five comparisons used the same calendar. A second Python implementation reconstructed every input, matched the open-to-close signs on both price bases and reproduced all 20 aggregate error scores to an absolute tolerance of 0.000000000003.
 
+## Do the five ETF counts double-count X posts?
+
+The private [ETF comparison](../.consensus/private-research/study-progress.html#x-overlap) uses the latest **complete** calendar month in the pinned [X (Twitter) Cashtag Mentions 2024–2026, TwitterAPI.io](https://huggingface.co/datasets/twitterapi-io/x-cashtag-mentions-2024-2026) release. Credit the provider and [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The changes here select a date range and five ticker tags, apply an author threshold, then compute the union of posts across the tags. The [X aggregate-analysis guidance](https://docs.x.com/developer-terms/restricted-use-cases) remains relevant. Never publish individual content or identifiers.
+
+Across April 2026 the two independently delivered tables matched all 142 reported day-and-fund counts and all 157 reported day-and-query counts, including verification of absent cells. Of 30 UTC dates, 21 had at least ten distinct contributing accounts in **each** of the five full fund totals. All six collection methods reported posts on 19 of those days. A day may be missing a collection method. Cashtags can also collide with other financial products. These are coverage checks, with no directional labels or returns.
+
+| Statistic on 21 qualifying dates | Count |
+| --- | ---: |
+| SPY mentions | 45,708 |
+| QQQ mentions | 23,086 |
+| IWM mentions | 5,881 |
+| DIA mentions | 1,996 |
+| TLT mentions | 1,273 |
+| Sum of mentions | 77,944 |
+| Distinct posts | 54,991 |
+| Original posts among them | 36,346 |
+| Posts mentioning multiple tracked funds | 17,729 |
+| Extra counts if summed | 22,953 |
+
+A post mentioning three tracked funds adds three to the sum and one to the union. The threshold applies to each fund's complete daily total. This source cannot establish how many distinct contributors wrote just the originals or the subset mentioning multiple funds. The coverage file contains no texts. The requested live author and language benchmark remains separate.
+
+### Reproduction
+
+From `web` on the publisher, run `npm run --silent consensus:x-overlap` for the offline report or `python3 -B scripts/verify-x-overlap.py` for a separate inventory check. The owner board reads only the independently pinned aggregate and database checksum. No daily query or paid X call is required.
+
+The [policy](../scripts/x-overlap-policy.json) fixes the April 2026 object, grant, five ETF codes and minimum. Use the existing `collect-x-attention.py` input inventories. The initial download and the independent monthly cross-check used the following commands. A first capture needs only the public archive and the standard Python environment. The source file stays in memory. Repeating the first command with an intact receipt makes no further network call.
+
+```sh
+uv run --no-project --no-config --no-build --no-python-downloads --python 3.11 --with pyarrow==26.0.1 python -B scripts/x_overlap.py --collect
+uv run --no-project --no-config --no-build --no-python-downloads --python 3.11 --with pyarrow==26.0.1 python -B scripts/verify-x-overlap.py --source
+uv run --no-project --no-config --no-build --no-python-downloads --python 3.11 --with pyarrow==26.0.1 python -B tests/test_x_overlap.py
+```
+
+The main check validates a single complete monthly partition of 1,124,510 records by size, SHA-256, schema and distinct non-null post keys. The only operation on those keys is an in-memory cardinality check. It then projects dates, ticker sets, record type and query names. The second implementation reads only dates, ticker sets and record type and repeats the intersection one record at a time. Both calculations reproduce all 21 retained days. No text is requested and no account, identifier, post row, language classification or URL for a post is saved. `.consensus/private-research/x-overlap-v1/x-coverage.sqlite` contains one table, `coverage`, with daily totals only. This fixed historical audit never extends a live receipt’s expiry, reopens a holdout or adds a forecast date.
+
 ## What was observable
 
 TwitterAPI.io first published this revision on November 16, 2026. Its historical counts cover January 1, 2024 through May 1, 2026. No contemporary morning copy of these counts was available for the 2024 comparison. This measures a retrospectively reconstructed relationship. It contributed zero as-issued forecasts and consumed zero production holdout reservations.

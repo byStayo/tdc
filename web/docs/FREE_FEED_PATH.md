@@ -1,5 +1,17 @@
 # Free feed access and alternatives
 
+## December 15 checks
+
+### US ETF prices from FinLab
+
+[The free ETF catalog](https://finlab.finance/data/us-stock-data/us-etf-price) reports a daily matrix of raw and adjusted fields. [Its financial-data terms](https://finlab.finance/terms) explicitly cover product use with attribution, including private retention. **財經資料來源：FinLab**. See the [reproducible five-fund check](FINLAB_SOURCE_CHECK.md). The displayed QQQ example’s six adjusted observations fit one common scale against the daily CSV. The [August 26 closing value](https://www.sec.gov/Archives/edgar/data/831001/000191870426025096/form424b2.htm) agreed with the CSV. The example contains no opens or ex-dates. The owner has no active local SDK connection on this publisher as of the first check. No purchase.
+
+Access and trade definitions are separate. Require the full SDK comparison before assessing how this data handles the two distributions and the shortened day. Keep the price-source and auction gates. [Premium Data](https://www.premiumdata.net/products/premiumdata/ushistorical.php) leads back to the previously reviewed Norgate service. The [FinMind client](https://github.com/FinMind/FinMind) lists US daily data but free project materials alone do not establish commercial output rights.
+
+### X coverage
+
+[TwitterAPI.io’s CC BY 4.0 cashtag archive](https://huggingface.co/datasets/twitterapi-io/x-cashtag-mentions-2024-2026) supports an [independent historical count of shared posts](X_ATTENTION_RESEARCH.md#do-the-five-etf-counts-double-count-x-posts). The April download contained 1,124,510 rows. The five-fund sample contains 54,991 distinct posts after the daily contributor checks. There is no post text. The latest checked [Adanos ranking](https://github.com/adanos-software/x-cashtag-rankings/blob/main/data/latest.json) still ended on November 26. Do not count either feed as a current approved daily stance.
+
 ## December 14 checks
 
 ### Are the alternate API catalogs usable?
