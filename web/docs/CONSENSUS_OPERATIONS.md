@@ -1336,6 +1336,14 @@ The following sequence requires the enrolled publisher's existing local original
 
 This comparison reads no prospective outcomes, consumes no test reservations and grants no vote. Keep all nine records and both HTML files out of Git and the public build.
 
+### Recheck historical ETF results on a second price feed
+
+Use the original publisher only. The [frozen comparison](FUND_CALENDAR_PRICE_CHECK.md) reopens the five individual calendars and the archived Kibot controls. The signed [Market History files](https://getmarkethistory.com/docs/bars/) must cover the same 1,213 sessions per ETF. Keep the private account store, source packets, forecasts and results outside Git. This diagnostic cannot resolve a live forecast.
+
+- The publisher already holds ten immutable originals in `.consensus/private-research/fund-price-check-v1`. Run `npm run consensus:fund-price-check -- --verify` for an offline source check. The initial `--free-only` invocation checks the available free balance before each download and never replaces an existing file. No later delivery can replace the sealed comparison.
+- Run the same command with `--compare` to reproduce all price and label differences, then `--refit` to recompute the alternate series, earlier-only technical inputs and predictions. Omitting flags replays all stages without writing. The date list, first price source and original model are fixed throughout.
+- Independently verify the measured differences, regenerated probabilities and scores with `OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 uv run --offline --no-project --python 3.11 --with numpy==2.3.5 python -B scripts/verify-fund-price-check.py`.
+
 ### Daily evidence and private study progress
 
 The FirstRate sampler takes new downloads only from the official x01 endpoint and replays older ticker-specific S3 originals. Use `npm run consensus:prepare-firstrate`, followed by `--ranges-only` and `--premarket-only` on the same command, when recovering a delayed daily delivery outside normal preparation. A late source can qualify part of the fund list. Reuse successful captures. Preserve all independent, dividend and session checks. For a technical-only release prepare with `node --experimental-strip-types scripts/publish-consensus.ts --technicals-only`, review each changed observation and publish the printed digest and base using the usual pinned publisher.

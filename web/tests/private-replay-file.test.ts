@@ -5,6 +5,7 @@ import {join} from "node:path";
 import {tmpdir} from "node:os";
 import {createHash} from "node:crypto";
 import {calendarFolder,fundCalendarStatus,renderFundCalendar,renderFundCalendarSummary} from "../lib/consensus/private-fund-calendar.ts";
+import {priceCheckMarkup,readPriceCheck} from "../lib/consensus/private-fund-price.ts";
 import {installReplay,privateReplayMarkup,reportMatches} from "../lib/consensus/private-replay-file.ts";
 
 test("offline calendar has one hashed script, escapes embedded data and bounds the report",async()=>{
@@ -77,5 +78,19 @@ test("owner file preserves other reports, rejects shared paths and checks withou
     await chmod(path,0o600);
     await chmod(root,0o755);
     await assert.rejects(install(html));
+  }finally{await rm(root,{recursive:true,force:true});}
+});
+
+test("a price check stays hidden until the independently verified packet is complete",async()=>{
+  const root=await mkdtemp(join(tmpdir(),"tdc-second-feed-"));
+  try{
+    const folder=join(root,".consensus/private-research/fund-price-check-v1");
+    assert.equal(await readPriceCheck(root,[]),null);
+    assert.equal(priceCheckMarkup(null),"");
+    await mkdir(folder,{mode:0o700,recursive:true});
+    await writeFile(join(folder,"scores.json"),'{"results":[{"fund":"invented"}]}',{mode:0o600});
+    const view=await readPriceCheck(root,[]);
+    assert.equal(view,"review");
+    assert.doesNotMatch(priceCheckMarkup(view),/invented|provider-fund|<table/);
   }finally{await rm(root,{recursive:true,force:true});}
 });

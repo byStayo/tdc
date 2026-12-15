@@ -2,6 +2,7 @@
 import {lstat,readFile} from "node:fs/promises";
 import {join} from "node:path";
 import {sha} from "./confluence-inputs.ts";
+import {priceCheckMarkup,readPriceCheck,type PriceCheck} from "./private-fund-price.ts";
 import type {ReaderData} from "./fund-calendar-reader.ts";
 import {privateStudyPacket} from "./private-study-packet.ts";
 import {installReplay,ownerOnly,privateReplayMarkup,reportMatches} from "./private-replay-file.ts";
@@ -20,7 +21,7 @@ const pins={
   "prices.json":"3cc70b123e0c8ca6b08b28902798b65aff301e532e41988b70759fe37ec0b5ca",
 };
 type Packet={reader:Omit<ReaderData,"results">;results:ReaderData["results"]};
-export type CalendarView={results:ReaderData["results"];linked:boolean}|"review"|null;
+export type CalendarView={results:ReaderData["results"];linked:boolean;prices?:PriceCheck}|"review"|null;
 const file=(root:string)=>join(root,calendarFolder,"report.html");
 
 async function calendarEvidence(root:string){
@@ -40,7 +41,7 @@ export async function fundCalendarStatus(root:string):Promise<CalendarView>{
   try{
     const data=await calendarEvidence(root);
     if(!data||data==="review")return data;
-    return {results:data.results,linked:await reportMatches(file(root),await markup(root,data))};
+    return {results:data.results,prices:await readPriceCheck(root,data.results),linked:await reportMatches(file(root),await markup(root,data))};
   }catch{return "review";}
 }
 
@@ -69,5 +70,6 @@ export function renderFundCalendarSummary(view:CalendarView){
     </div>
     <p>${linked?'<a href="fund-calendars-v1/report.html">See forecasts and missing dates →</a>':
       'Run <code>npm run consensus:fund-calendar-report</code> to refresh the private report.'}</p>
+    ${priceCheckMarkup(view.prices??null)}
   </section>`;
 }

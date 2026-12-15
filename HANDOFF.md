@@ -1,3 +1,11 @@
+## December 15 at 6:51 p.m. New York · Verify the historical labels twice
+
+The [second-source comparison](web/docs/CONSENSUS_OPERATIONS.md#recheck-historical-etf-results-on-a-second-price-feed) was fixed at `31977db` before collecting ten signed regular-session histories. The provider debited 13,000 free units. Each fund supplied 1,213 daily rows on both bases. Raw and splits-only prices agreed within each feed. Both providers agreed on direction on all 6,065 dates by fund. Of 58 fund-days with a price difference, 43 were shortened sessions. Retain the November 27 controls.
+
+The two sources agreed on both prices on every modeled date. Replacing the series changed a single earlier SPY input. The [owner panel](web/.consensus/private-research/study-progress.html#feed-check) compares the original, rescored and refitted results. The independent NumPy replay reproduced all 20,920 second-series forecasts including the two fixed controls and 300 comparisons. No eligible outcome, vote or production model changed. Seventeen tests passed, scoped types passed and the existing board showed all 75 readings. Five tables verified at 375 and 1280 pixels. Seven more widths checked 1,995 cells with no overflow or external requests.
+
+Also verified the next opening's savings observation against six Treasury statements and the German curve against its official originals. The standalone Stocktwits depth check reached all five windows, left the morning files unchanged and withheld the new bond comparison below its minimum. Keep all article, social and price evidence private. No public release.
+
 ## December 15 at 6:15 p.m. New York · Test all eligible fund dates
 
 Method `55b2ea0` preceded the outcome join. The [individual calendars](web/docs/CONSENSUS_OPERATIONS.md#which-historical-dates-worked-for-each-fund) preserve the original social exclusions and every fund's own premarket requirement. The change adds 99 early training observations and 296 tests. The original training run reproduced all 750 shared predictions. A separate NumPy calculation rebuilt all 71,128 probabilities and 285 simultaneous comparisons. No study cleared the full historical requirements. No public score, price, trial admission, vote or archive change.

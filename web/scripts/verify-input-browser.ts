@@ -1,4 +1,5 @@
 /** Offline proof of the owner's actual delivery matrix and score. No screenshots, profiles, or network. */
+import {fundCalendarStatus} from "../lib/consensus/private-fund-calendar.ts";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -62,6 +63,9 @@ const expectation=await privateFedReview(root);
 assert(expectation!=="review","Check the original Fed study");
 const risk=await privateRateReview(root,current);
 assert(risk.study!=="review","Check the original Treasury study");
+const dates=await fundCalendarStatus(root);
+assert(dates!=="review"&&dates?.prices!=="review","Recheck private historical sources and forecasts");
+const priceData=dates?.prices;
 const widths = [375,1280];
 let connections = 0;
 try {
@@ -80,6 +84,23 @@ try {
   for (const width of widths) {
     await page.setViewportSize({width,height:880});
     assert.equal(await page.locator('a[href="closing-cards-v1/index.html"]').count(),Number(!!linkedCard));
+    const priceViews=page.locator(".two-feeds .provider-fund");
+    assert.equal(await priceViews.count(),priceData?5:0);
+    if(priceData){
+      for(const [i,row] of priceData.results.entries()){
+        const section=priceViews.nth(i),control=section.locator("summary");
+        assert((await control.innerText()).startsWith(row.fund+" · "));
+        await control.click();
+        const table=section.locator("table");
+        assert(await table.isVisible());
+        const sums=await table.locator("tbody tr").evaluateAll(rows=>rows.map(r=>
+          [...r.querySelectorAll("td")].map(c=>Number(c.textContent))));
+        assert.deepEqual(sums,row.fits.filter(r=>r.id!=="coin").map(r=>
+          [r.original.hits,r.refit.hits,r.changedCalls]));
+        assert(await section.evaluate(el=>el.scrollWidth<=el.clientWidth+1),"Price table overflow");
+        await control.click();
+      }
+    }
     const fed=page.locator("#fed-expectations");
     assert.equal(await fed.count(),Number(!!expectation));
     if(expectation){
@@ -271,7 +292,7 @@ try {
   assert(html.equals(await lockedBytes(file)), "The board changed during verification");
   if (expected.expiresAt && expected.expiresAt <= now()) throw Error("Comparison expired during review");
   console.log(JSON.stringify({edition:current.id,checkedAt:now(),widths,inputs:expected.available,
-    completeFamilies:expected.completeFamilies,etfVotes:expected.votes,
+    completeFamilies:expected.completeFamilies,etfVotes:expected.votes,verifiedSourceTables:priceData?.results.length??0,
     checks:readiness.rules.comparisons,excluded:readiness.rules.breakdown.excluded,
     missingReadings:readiness.rules.breakdown.readings,allBeforeOpen:expected.allBeforeOpen,sharedTest:!!shared,sourceEntries:book.rows.flatMap(r=>r.cells.flatMap(c=>c.sources)).length,optionComparisons:optionRevisions?.checked??null,monthlyChecks:monthly?.reviewed??null,connections}));
   if (requireAll && !expected.allBeforeOpen) process.exitCode=2;

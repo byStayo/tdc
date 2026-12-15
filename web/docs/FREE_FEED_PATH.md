@@ -2,6 +2,12 @@
 
 ## December 15 checks
 
+### Cross prices, marks and volume
+
+[LOBSTER](https://php.lobsterdata.com/info/help_faq_general.php) includes [type 6 cross events](https://php.lobsterdata.com/info/DataStructure.php). Its academic access does not cover this publisher and its books do not apply later trade cancellations. [SpiderRock's historical marks](https://docs.spiderrockconnect.com/docs/HistoricalData/Data%20Dictionaries/StockCloseMarkHist/) include an opening price and a close mark state. A mark timestamp alone cannot establish the execution time or a complete corrections history. The [Nasdaq ETP notice](https://www.nasdaqtrader.com/TraderNews.aspx?id=ETA2025-43) also distinguishes small crosses from the official price calculation. A matched volume is only a size check.
+
+[Market History](https://getmarkethistory.com/docs/terms/) permits internal analysis and derived outputs with restrictions on reconstruction. Its regular-session [bars](https://getmarkethistory.com/docs/bars/) qualify for the [private provider comparison](FUND_CALENDAR_PRICE_CHECK.md). Even complete historical agreement on direction cannot establish two timed listing trades on November 27 or turn a single IEX venue into Nasdaq. Keep the short-session exception open. The latest US minute job had not recovered at 23:38 UTC on December 15.
+
 ### Federal funds expectations and historical distributions
 
 [Diercks, Katz and Wright](https://econfutures.com/) provide research data dated by UTC day. Their [replication package](https://github.com/jdkatz21/Prediction_Markets_Public) calculates a 0.125 percentage point adjustment and can carry quotes through inactive dates. Their two official FOMC files agreed on 7,238 date-contract pairs through December 14, including 1,749 with zero volume. The [historical experiment](FED_EXPECTATIONS_RESEARCH.md) excludes those rows. No general commercial redistribution grant was established. The [Atlanta Fed tracker](https://www.atlantafed.org/research-and-data/data/market-probability-tracker) describes three-month SOFR estimates based on CME prices. Its [terms](https://www.atlantafed.org/en/terms-of-use) restrict reproduction for profit and do not offer third-party rights. Neither source replaces the attributed daily Fed decision series.

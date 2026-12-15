@@ -1003,6 +1003,12 @@ export function renderStudyBoard(progress: Progress, replay: Replay, preview?: I
     @media(max-width:460px){.delta{font-size:12px}.delta th,.delta td{padding-inline:1px}}
     @media(min-width:760px){.checks.historical{grid-template-columns:repeat(2,minmax(0,1fr))}}
     ${confluenceStyles}
+    .two-feeds{margin-top:24px}.provider-fund{max-width:48rem}
+    .provider-fund th{font-weight:500}.provider-fund thead th{color:#a2d5bb;vertical-align:bottom}
+    .provider-fund tbody tr:first-child,.provider-fund tbody tr:last-child{background:#141d20}
+    .provider-fund th:first-child{width:40%}.provider-fund td{width:20%}
+    @media(max-width:460px){.provider-fund table{font-size:12px;line-height:1.3}
+      .provider-fund th,.provider-fund td{padding:9px 3px}.provider-fund summary{font-size:16px}}
     ${deliveryStyles}
     ${xArchiveStyles}
     ${sharedStyles}

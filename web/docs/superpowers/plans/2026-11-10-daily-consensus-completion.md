@@ -1,5 +1,11 @@
 # The Daily Consensus completion plan
 
+### December 15 at 6:51 p.m. New York · Refit on a second price provider
+
+- [x] Freeze the comparison before retrieving raw and split-only histories for all five ETFs. Verify each of 6,065 pairs including the original 1,770 training and test rows. Refit every original window using only replacement technical inputs and labels. Independently verify all 1,046 forecasts, the twenty model and baseline columns and 300 comparisons.
+- [x] Integrate the independently verified comparison into the publisher’s [private dashboard](../../../.consensus/private-research/study-progress.html#feed-check). Check all funds at nine widths. Keep the late-registration rules, historical exceptions, public settlement policy and holdouts unchanged.
+- [ ] Resolve the separate November 27 listing and correction evidence. An identical daily label is insufficient for that check.
+
 ### December 15 at 6:15 p.m. New York · Test every eligible ETF date
 
 - [x] Rebuild all 15 historical predictors for each fund, preserve missing data and shared samples, seal predictions before scoring and independently verify the 1,046 historical tests. Inspect exclusions in the [publisher report](../../../.consensus/private-research/fund-calendars-v1/report.html).
