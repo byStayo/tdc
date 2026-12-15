@@ -1,4 +1,5 @@
 import { checkInputDelivery, deliveryStyles, renderInputDelivery } from "./input-delivery.ts";
+import { privateReturnReview, renderReturnReview, returnStyles, type ReturnReview } from "./private-return-review.ts";
 import { pairStyles, privatePairs, renderPairs, type PairProgress } from "./private-pair-progress.ts";
 import { readSharedProgress, renderSharedProgress, sharedStyles, type SharedProgress } from "./private-x-shared.ts";
 import { readXArchive, renderXArchive, xArchiveStyles, type ArchiveCoverage } from "./private-x-archive.ts";
@@ -651,7 +652,7 @@ export function renderUpcomingReleases(result?:RevenueProgress){
       ${"basis" in row.filing?`<small>${row.filing.basis==="exact"?"Exact filing match":"Overlapping rounding intervals"}</small>`:""}</section>`).join("")}</div>`;
 }
 
-type ExtraStudies = {holders:HolderCheck; attention:AttentionCheck; xArchive?:ArchiveCoverage; shared?:SharedProgress; pairs?:PairProgress; txo?:TxoCheck; bills?:BillReview; profits?:ProfitCheck; growth?:GrowthCheck};
+type ExtraStudies = {holders:HolderCheck; attention:AttentionCheck; xArchive?:ArchiveCoverage; shared?:SharedProgress; pairs?:PairProgress; month?:ReturnReview; txo?:TxoCheck; bills?:BillReview; profits?:ProfitCheck; growth?:GrowthCheck};
 const noExtraStudies:ExtraStudies={holders:null,attention:null};
 function renderMonitor(progress: Progress, replay: Replay, intake: Intake, collection: PendingCollection, prices: Prices, international: International, filings: Filings, japan: Japan, archive: ArchivePrices, rules?:TrackedRules, releases?:RevenueProgress, prelaunch?:Prelaunch, delta:Delta=null, confluence:PrivateConfluence=null, futures:PrivateFutures=null, fifteen:PrivateFifteen=null, hedges:PrivateHedges=null, hasProvider=false, hasOverseas=false, hasSocial=false, hasAdditions=false, morning:MorningReport=null, revisions:RevisionReport=null, hasTurnover=false, hasPriceQueue=false, hasFlows=false, hasSensitivity=false, hasSettlement=false, extra:ExtraStudies=noExtraStudies, fixed?:Awaited<ReturnType<typeof socialStatus>>["fixed"]) {
   const clearing = { before_cutoff:"All five reports arrived before this edition’s cutoff.",
@@ -679,7 +680,7 @@ function renderMonitor(progress: Progress, replay: Replay, intake: Intake, colle
   return `<h1>${market.voting} of ${rows.length} daily market votes</h1>
     <p>Published ${text(issued)} ET · ${market.measured} families have a market reading, including the ${market.voting} voting rules.
     Open a family to see its next requirement. Each ETF has its own inputs and eligible outcomes.</p>
-    <nav>${rules?'<a href="#vote-progress">Vote progress</a>':""}${hasSocial?'<a href="#input-delivery">ETF inputs</a>':""}<a href="#family-grid">All families</a>${morning?'<a href="#morning-hour">Early trading</a>':""}${revisions?'<a href="#target-revisions">Analyst targets</a>':""}${fifteen?'<a href="#fifteen">15-input test</a>':""}${hasAdditions?'<a href="#family-additions">Added inputs</a>':""}${hasSettlement?'<a href="#settlement-check">Settlement</a>':""}${extra.holders?'<a href="#holder-check">ETF holders</a>':""}${extra.bills?'<a href="#retail-bills">Treasury bills</a>':""}${extra.txo?'<a href="#txo-turnover">Taiwan options</a>':""}${extra.attention?'<a href="#page-attention">Wikipedia views</a>':""}${hasSensitivity?'<a href="#price-sensitivity">Price source test</a>':""}${confluence?'<a href="#confluence">12-input test</a>':""}${futures?'<a href="#futures-test">CFTC test</a>':""}${hedges?'<a href="#hedge-test">Volatility test</a>':""}${rules?.delivery?'<a href="#delivery">Opening checks</a>':""}${rules?.recentOpenings?.length?'<a href="#opening-history">Recent openings</a>':""}${rules?'<a href="#qualification">Daily voting rules</a>':""}${hasPriceQueue?'<a href="#price-queue">Price queue</a>':""}${hasFlows?'<a href="#sec-flows">ETF flows</a>':""}${extra.pairs?'<a href="#pair-flows">Opposite funds</a>':""}${archive?'<a href="#archive-checks">Pending outcomes</a>':""}${prices?'<a href="#price-checks">Price checks</a>':""}${international?'<a href="#international-test">International test</a>':""}${filings?'<a href="#filing-test">News test</a>':""}${hasTurnover?'<a href="#turnover">Put trading</a>':""}${delta?'<a href="#option-delta">Option delta</a>':""}${japan?'<a href="#japan-test">TLT test</a>':""}${releases?'<a href="#next-earnings">Revenue checks</a>':""}${extra.profits?'<a href="#profit-comparison">Profit check</a>':""}${extra.growth?'<a href="#earnings-growth">Sales growth</a>':""}${prelaunch?.some(r=>r.status!=="missing")?'<a href="#prelaunch-results">Historical tests</a>':""}${hasProvider?'<a href="#provider-usage">SentiSense usage</a>':""}${hasOverseas?'<a href="#overseas">Overseas comparison</a>':""}${hasSocial?'<a href="#social-connections">Social connections</a>':""}${extra.xArchive?'<a href="#x-overlap">X archive</a>':""}${extra.shared?'<a href="#x-shared">X test</a>':""}<a href="#scores">Daily replay</a><a href="#family-impact">Family impact</a><a href="#studies">Next open</a></nav>
+    <nav>${rules?'<a href="#vote-progress">Vote progress</a>':""}${hasSocial?'<a href="#input-delivery">ETF inputs</a>':""}<a href="#family-grid">All families</a>${morning?'<a href="#morning-hour">Early trading</a>':""}${revisions?'<a href="#target-revisions">Analyst targets</a>':""}${fifteen?'<a href="#fifteen">15-input test</a>':""}${hasAdditions?'<a href="#family-additions">Added inputs</a>':""}${hasSettlement?'<a href="#settlement-check">Settlement</a>':""}${extra.holders?'<a href="#holder-check">ETF holders</a>':""}${extra.bills?'<a href="#retail-bills">Treasury bills</a>':""}${extra.txo?'<a href="#txo-turnover">Taiwan options</a>':""}${extra.attention?'<a href="#page-attention">Wikipedia views</a>':""}${hasSensitivity?'<a href="#price-sensitivity">Price source test</a>':""}${confluence?'<a href="#confluence">12-input test</a>':""}${futures?'<a href="#futures-test">CFTC test</a>':""}${hedges?'<a href="#hedge-test">Volatility test</a>':""}${rules?.delivery?'<a href="#delivery">Opening checks</a>':""}${rules?.recentOpenings?.length?'<a href="#opening-history">Recent openings</a>':""}${rules?'<a href="#qualification">Daily voting rules</a>':""}${hasPriceQueue?'<a href="#price-queue">Price queue</a>':""}${extra.month?'<a href="#month-review">Dividend comparison</a>':""}${hasFlows?'<a href="#sec-flows">ETF flows</a>':""}${extra.pairs?'<a href="#pair-flows">Opposite funds</a>':""}${archive?'<a href="#archive-checks">Pending outcomes</a>':""}${prices?'<a href="#price-checks">Price checks</a>':""}${international?'<a href="#international-test">International test</a>':""}${filings?'<a href="#filing-test">News test</a>':""}${hasTurnover?'<a href="#turnover">Put trading</a>':""}${delta?'<a href="#option-delta">Option delta</a>':""}${japan?'<a href="#japan-test">TLT test</a>':""}${releases?'<a href="#next-earnings">Revenue checks</a>':""}${extra.profits?'<a href="#profit-comparison">Profit check</a>':""}${extra.growth?'<a href="#earnings-growth">Sales growth</a>':""}${prelaunch?.some(r=>r.status!=="missing")?'<a href="#prelaunch-results">Historical tests</a>':""}${hasProvider?'<a href="#provider-usage">SentiSense usage</a>':""}${hasOverseas?'<a href="#overseas">Overseas comparison</a>':""}${hasSocial?'<a href="#social-connections">Social connections</a>':""}${extra.xArchive?'<a href="#x-overlap">X archive</a>':""}${extra.shared?'<a href="#x-shared">X test</a>':""}<a href="#scores">Daily replay</a><a href="#family-impact">Family impact</a><a href="#studies">Next open</a></nav>
     <div class="scope-grid">${scopes.map(({ instrument, voting, measured }) =>
       `<div><b>${text(instrument)}</b><strong>${voting}/${rows.length} votes</strong>${measured} readings</div>`).join("")}</div>
     ${hasSocial ? renderInputDelivery(checkInputDelivery(replay.monitor,fixed??null,replay.asOf)) : ""}
@@ -883,6 +884,7 @@ export function renderStudyBoard(progress: Progress, replay: Replay, preview?: I
     ${xArchiveStyles}
     ${sharedStyles}
     ${pairStyles}
+    ${returnStyles}
     ${fifteenStyles}
     ${futuresStyles}
     ${progressStyles}
@@ -956,6 +958,7 @@ export function renderStudyBoard(progress: Progress, replay: Replay, preview?: I
     ${renderSharedProgress(extra.shared??null)}
     ${renderPriceQueue(priceQueue)}
     ${renderDistributions(distributions)}
+    ${renderReturnReview(extra.month??null)}
     ${renderFlowReview(flows)}
     ${renderPairs(extra.pairs??null)}
     ${renderArchivePrices(archive)}
@@ -1024,6 +1027,7 @@ async function saveStudyBoard(root: string, pin?: CollectionPin, witness?: Openi
   const xArchive=await readXArchive(root,replay.asOf);
   const shared=await readSharedProgress(root);
   const pairs=await privatePairs(root,replay.asOf);
+  const month=await privateReturnReview(root,replay.asOf);
   const attention=await attentionCheck(root).catch(()=>"review" as const);
   const holders=await holderCheck(root).catch(()=>"review" as const);
   const settlement=await settlementReview(root).catch(()=>"review" as const);
@@ -1060,7 +1064,7 @@ async function saveStudyBoard(root: string, pin?: CollectionPin, witness?: Openi
   await durableJSON(resolve(directory, "directional-panel.json"), replay);
   const target = resolve(directory, "study-progress.html");
   const tmp = target + "." + randomUUID() + ".tmp";
-  await writeFile(tmp, renderStudyBoard(progress,replay,preview,intake,social,collection,prices,international,filings,japan,archive,receipts,prelaunch,rules,releases,delta,confluence,futures,fifteen,hedges,provider,overseas,additions,morning,revisions,turnover,priceQueue,distributions,flows,extraPrices,sensitivity,contracts,settlement,{holders,attention,xArchive,shared,pairs,txo,bills,profits,growth}), { flag:"wx", mode:0o600 });
+  await writeFile(tmp, renderStudyBoard(progress,replay,preview,intake,social,collection,prices,international,filings,japan,archive,receipts,prelaunch,rules,releases,delta,confluence,futures,fifteen,hedges,provider,overseas,additions,morning,revisions,turnover,priceQueue,distributions,flows,extraPrices,sensitivity,contracts,settlement,{holders,attention,xArchive,shared,pairs,month,txo,bills,profits,growth}), { flag:"wx", mode:0o600 });
   try { await rename(tmp,target); await syncDirectory(directory); }
   finally { await unlink(tmp).catch((e: NodeJS.ErrnoException) => { if (e.code !== "ENOENT") throw e; }); }
   const pending=collection?.status==="pending"?collection.rules:null;

@@ -42,6 +42,7 @@ import { collectSessionMonitor } from "../lib/consensus/session-monitor.ts";
 import { prepareKibotPrimary } from "../lib/consensus/kibot-eod-primary.ts";
 import { prepareFirstRateRanges } from "../lib/consensus/firstrate-ranges.ts";
 import { prepareRegularCharts } from "../lib/consensus/regular-chart-source.ts";
+import {prepareReturnCheck} from "../lib/consensus/etfiq-return-source.ts";
 import { prepareTltCoreRange } from "../lib/consensus/tlt-core-range.ts";
 import { prepareTltPremarket } from "../lib/consensus/market-history-premarket.ts";
 import { prepareMarketHistoryRanges } from "../lib/consensus/market-history-ranges.ts";
@@ -121,6 +122,7 @@ const analystJob = prepareAnalystSources(mode,
   () => prepareIssuerAnalysis(PROJECT_ROOT, {scheduled:true, receive}),
   () => collectEtfEvidence(PROJECT_ROOT, {scheduled:true, receive}));
 // Join the independent range checks before issuing a draft or releasing the lock.
+let monthlyReturnJob: ReturnType<typeof prepareReturnCheck> | undefined;
 let morningJob: Promise<Awaited<ReturnType<typeof prepareReviewedMorningTape>> | {status:string}> | undefined;
 const rangeJob = prepareMarketHistoryRanges(PROJECT_ROOT, { live: mode.freePriceAccount, signal: rangeAbort.signal })
   .catch((error: Error) => ({ status: "unavailable", reason: error.message }));
@@ -213,6 +215,10 @@ try {
     ({ status: "unavailable", error: error.message.slice(0, 220) }));
   const regularCharts = await prepareRegularCharts(PROJECT_ROOT,
     {live:mode.freePriceAccount,signal:AbortSignal.timeout(55_000)}).catch(()=>({status:"regular_chart_unavailable"}));
+  // Compare only completed charts. The summary excludes returns, daily prices and cash amounts.
+  // Reuse the sealed ETFIQ file when present, and keep gaps independent of the approved price ledger.
+  monthlyReturnJob=prepareReturnCheck(PROJECT_ROOT,"checked" in regularCharts && regularCharts.checked>0
+    ? regularCharts.day : null);
   const kibotSubscriber = mode.freePriceAccount
     ? await prepareKibotPrimary(PROJECT_ROOT).catch(() => ({ status: "source_unavailable" }))
     : { status: "skipped_public_only" };
@@ -327,6 +333,7 @@ try {
     tltPremarket,
     tltCoreRange,
     regularCharts,
+    monthlyReturnCheck:await monthlyReturnJob,
     tltClosingTrend,
     tltSettlementQualification,
     kibotSubscriber,
@@ -339,6 +346,6 @@ try {
   throw error;
 } finally {
   rangeAbort.abort();
-  await Promise.all([earningsReleaseJob, federalTransfersJob, taiwanCloseJob, morningJob, joltsJob, projectionsJob, rangeJob, tltPremarketJob, freeFeeds, analystJob, wholesaleJob, japanLongJob, buybackJob, dealerJob, foreignDurationJob,savingsJob,twInstitutionsJob,twMarginsJob,euroEquityJob,irishJob,danishJob,realYieldsJob]);
+  await Promise.all([earningsReleaseJob, federalTransfersJob, taiwanCloseJob, morningJob, monthlyReturnJob, joltsJob, projectionsJob, rangeJob, tltPremarketJob, freeFeeds, analystJob, wholesaleJob, japanLongJob, buybackJob, dealerJob, foreignDurationJob,savingsJob,twInstitutionsJob,twMarginsJob,euroEquityJob,irishJob,danishJob,realYieldsJob]);
   await finishPublicationLock(release, failure);
 }

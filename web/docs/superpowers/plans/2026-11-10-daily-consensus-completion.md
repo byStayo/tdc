@@ -1,5 +1,10 @@
 # The Daily Consensus completion plan
 
+### December 15 at 3:11 a.m. New York
+
+- [x] Check all ten ETFIQ daily targets against 497K identities. Connect the independent computed return comparison to the existing publisher. Test exact ex-date treatment, missing and revised prices, older chart overlaps and both daily resets.
+- [ ] Reopen the actual November 13–December 14 path on every available fund once the remaining provider deliveries have arrived. Report each gap. A monthly return cannot replace an opening trade.
+
 ### December 15 at 2:53 a.m. New York
 
 - [x] Check long Treasury rates against the complete dated curves, reuse the same evidence for the editorial review and require nominal and real citations together.

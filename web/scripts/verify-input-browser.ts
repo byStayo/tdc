@@ -7,6 +7,7 @@ import { lockedBytes } from "../lib/consensus/confluence-inputs.ts";
 import type { DailyRuleBoard } from "../lib/consensus/daily-rule-board.ts";
 import { verifyPublicationTree } from "../lib/consensus/history.ts";
 import { checkInputDelivery, publishedInputs } from "../lib/consensus/input-delivery.ts";
+import { privateReturnReview } from "../lib/consensus/private-return-review.ts";
 import { readSharedProgress } from "../lib/consensus/private-x-shared.ts";
 import { FAMILIES } from "../lib/consensus/registry.ts";
 import { readResearchReceipt } from "../lib/consensus/research-price-capture.ts";
@@ -28,6 +29,8 @@ const sample = await readResearchReceipt<SavedFixedSample>(join(root,".editorial
 const matrix = publishedInputs(current);
 const expected = checkInputDelivery(matrix, fixedSampleStatus(sample,now()), now());
 const shared = await readSharedProgress(root);
+const monthly = await privateReturnReview(root,readiness.asOf);
+assert(monthly !== "review", "Check the original ETF return inputs");
 assert(shared !== "review", "The independent comparison failed integrity checks");
 const documentText = html.toString("utf8");
 assert(documentText.includes("Edition "+current.id+" ·") && documentText.includes("default-src 'none'") &&
@@ -88,6 +91,22 @@ try {
         eligible, entered, checks.filter(c=>c.gate === "admitted").length];
       assert.deepEqual(meters,values.map(n=>[String(checks.length),String(n)]));
     }
+    if(monthly) {
+      const section=page.locator("#month-review");
+      assert((await section.innerText()).includes(monthly.through));
+      assert(!documentText.includes(monthly.reference),"Source receipt exposed");
+      const values=await section.locator(":scope > table tbody tr").evaluateAll(rows=>rows.map(r=>
+        Array.from(r.querySelectorAll("th,td"),c=>c.textContent?.trim())));
+      assert.deepEqual(values,monthly.checks.map(r=>r.missing?[r.fund,"Waiting for "+r.missing]:
+        [r.fund,String(r.exDates.length),r.withoutCashBp[0].toFixed(2),r.errorBp[0].toFixed(2)]));
+      await section.locator("summary").click();
+      const resets=await section.locator("details table tbody tr").evaluateAll(rows=>rows.map(r=>
+        Array.from(r.querySelectorAll("th,td"),c=>c.textContent?.trim())));
+      assert.deepEqual(resets,monthly.checks.map(r=>r.missing?[r.fund,"Waiting for "+r.missing]:
+        [r.fund,...r.errorBp.map(n=>n.toFixed(2))]));
+      assert.equal(await section.locator("details table").evaluate(t=>t.scrollWidth>t.clientWidth+1),false);
+      await section.locator("summary").click();
+    }
     if (shared) {
       const section = page.locator("section[aria-labelledby=x-shared]");
       const values = await section.locator("tbody tr").evaluateAll(rows=>rows.map(r=>
@@ -101,7 +120,7 @@ try {
       await section.locator("summary").click();
     }
     const spill = await page.evaluate(()=>Array.from(document.querySelectorAll(
-      "#input-delivery,#vote-progress,.vp-page,.x-split")).filter(n=>n.clientWidth && n.scrollWidth>n.clientWidth+1).length);
+      "#input-delivery,#vote-progress,.vp-page,.x-split,#month-review")).filter(n=>n.clientWidth && n.scrollWidth>n.clientWidth+1).length);
     assert.equal(spill,0,"Horizontal clipping on the owner board");
   }
   assert.equal(connections,0);
@@ -109,7 +128,7 @@ try {
   if (expected.expiresAt && expected.expiresAt <= now()) throw Error("Comparison expired during review");
   console.log(JSON.stringify({edition:current.id,checkedAt:now(),widths,inputs:expected.available,
     completeFamilies:expected.completeFamilies,etfVotes:expected.votes,
-    checks:readiness.rules.comparisons,allBeforeOpen:expected.allBeforeOpen,sharedTest:!!shared,connections}));
+    checks:readiness.rules.comparisons,allBeforeOpen:expected.allBeforeOpen,sharedTest:!!shared,monthlyChecks:monthly?.reviewed??null,connections}));
   if (requireAll && !expected.allBeforeOpen) process.exitCode=2;
 } finally {
   await browser.close();

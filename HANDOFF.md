@@ -1,3 +1,10 @@
+## December 15 at 3:11 a.m. New York · Verify the full adjusted closing path
+
+The [ETFIQ check](web/docs/CONSENSUS_OPERATIONS.md#checking-one-month-of-adjusted-closes) replays the official cash history and the raw and split-checked Market History charts. It compares month-end movement and two daily resets using the same dates with and without issuer cash. The [method](web/docs/ETF_RETURN_REVIEW.md) was committed at `40605a3` before comparing price returns. ETFIQ’s ten identities, unlevered funds and benchmark windows passed the source checks for November 13–December 14. The first receipt is private. It contains no issuer or vendor prices.
+
+- On December 11’s existing five histories an independent calculation matched all 105 chart days, the five rounded chart changes and 30 path calculations with and without distributions. It covers the DIA and TLT payments. This is a software and input check. The December 14 comparison with the independent ETFIQ file is still awaiting verified charts.
+- 33 focused Node tests, five Python tests and the scoped compiler passed. An offline Chrome test covered the actual waiting state and a mixed fixture at four widths from 320 to 1280 px. Recheck the complete board using `consensus:verify-input-browser` after the next issue. No forecast, reservation or public archive was changed.
+
 ## December 15 at 2:53 a.m. New York · Treasury evidence for the market and TLT
 
 The [editorial collector](web/docs/EDITORIAL.md) now attaches a six-date comparison of 20- and 30-year nominal and inflation-indexed par yields when both 30-year endpoints match the annual nominal table. It reuses the current monthly captures and the H.15 review. The publisher reopens the originals and requires both citations. An unmatched curve is omitted without displacing another source.

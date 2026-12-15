@@ -139,6 +139,7 @@ function policyText(html:string){
   if(!main)throw Error("Missing published terms");
   return main.replace(/<script[\s\S]*?<\/script>/gi," ").replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim().split(" Copy and cite ")[0];
 }
+export { licenseSha as etfiqLicenseSha, policyText as etfiqPolicyText };
 type Permit={license:string;at:string;methodology:string;through:string};
 type Delivery={version:string;issuers:string;grant:Permit;series:PairSeries[]};
 export type FlowPacket={data:Delivery;sha256:string};
