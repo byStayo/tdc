@@ -1,10 +1,10 @@
 import { createHash } from "node:crypto";
-import { lstat, open, readFile, rename, unlink } from "node:fs/promises";
+import { correctionFile, privateBytes } from "../lib/consensus/cta-correction-source.ts";
 import { isAbsolute, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { acquirePublicationLock, finishPublicationLock } from "../lib/publication-lock.ts";
-import { durableDirectory, durableJSON, syncDirectory } from "../lib/publication-storage.ts";
-import { collectCtaCorrectionReport, compareCtaUpdates, ctaPriorReportsForSession, CTA_REFERENCE_SYMBOLS, type CtaCorrectionKind } from "../lib/consensus/cta-reference.ts";
+import { durableDirectory, durableJSON } from "../lib/publication-storage.ts";
+import { compareCtaUpdates, ctaPriorReportsForSession, CTA_REFERENCE_SYMBOLS } from "../lib/consensus/cta-reference.ts";
 import { exchangeSession, EXCHANGE_CALENDAR } from "../lib/consensus/exchange-calendar.ts";
 import { historicalResearchSession } from "../lib/consensus/research-session-calendar.ts";
 
@@ -26,39 +26,12 @@ const next = sameDayOnly ? null : Array.from({ length: 9 }, (_, index) =>
 if (!sameDayOnly && (!next || Date.parse(schedule(next)!.closeAt) >= Date.now()))
   throw new Error("The next-session correction file needs a completed reviewed session");
 
-async function privateBytes(file: string, limit: number) {
-  let stat;
-  try { stat = await lstat(file); }
-  catch (error) { if ((error as NodeJS.ErrnoException).code === "ENOENT") return null; throw error; }
-  if (!stat.isFile() || stat.mode & 0o077 || !stat.size || stat.size > limit) throw new Error("Correction inputs require bounded owner-only files");
-  return readFile(file);
-}
-
-async function correction(date: string, kind: CtaCorrectionKind) {
-  const file = resolve(directory, `${date.replaceAll("-", "")}-${kind}.csv`);
-  const cached = await privateBytes(file, 5_000_000);
-  const { report, bytes } = await collectCtaCorrectionReport(date, kind, cached ?? undefined);
-  if (!cached) {
-    const temporary = `${file}.${process.pid}.tmp`;
-    const output = await open(temporary, "wx", 0o600);
-    try {
-      try { await output.writeFile(bytes); await output.sync(); }
-      finally { await output.close(); }
-      await rename(temporary, file);
-      await syncDirectory(directory);
-    } finally {
-      await unlink(temporary).catch((error: NodeJS.ErrnoException) => { if (error.code !== "ENOENT") throw error; });
-    }
-  }
-  return report;
-}
-
 const unlock = await acquirePublicationLock(root, "private-cta-correction-review");
 let failure: { error: unknown } | undefined;
 try {
   await durableDirectory(directory, 0o700);
-  const current = await correction(day, "CXE");
-  const followup = next ? await correction(next, "PRIORDAY") : null;
+  const current = await correctionFile(directory, day, "CXE");
+  const followup = next ? await correctionFile(directory, next, "PRIORDAY") : null;
   const nportBytes = nportPath ? await privateBytes(nportPath, 300_000) : null;
   if (nportPath && !nportBytes) throw new Error("Missing private N-PORT reference");
   const nport = nportBytes ? JSON.parse(nportBytes.toString("utf8")) : null;
@@ -94,14 +67,20 @@ try {
   };
   const id = `${day}-${next ?? "same-day"}-${current.sha256.slice(0, 12)}${nportBytes ? "-nport" : ""}${compareFinal ? "-final" : ""}`;
   const output = resolve(directory, `${id}.json`);
-  const receipt = { schemaVersion: 1, summary, schedule: bounds, current, followup,
-    nportSha256: nportBytes ? createHash("sha256").update(nportBytes).digest("hex") : null };
   const existing = await privateBytes(output, 2_000_000);
+  // Keep previous receipts exactly reproducible. Large new reports are
+  // retained as source files. Duplicating all their rows can exceed 2 MB.
+  const compact = followup && (!existing || JSON.parse(existing.toString("utf8")).schemaVersion === 2);
+  const receipt = { schemaVersion: compact ? 2 : 1, summary, schedule: bounds, current,
+    followup: compact && followup ? { reportDate:followup.reportDate, kind:followup.kind,
+      source:followup.source, sha256:followup.sha256, records:followup.rows.length } : followup,
+    nportSha256: nportBytes ? createHash("sha256").update(nportBytes).digest("hex") : null };
+  if (Buffer.byteLength(JSON.stringify(receipt,null,2)) >= 2_000_000) throw Error("CTA receipt exceeds bounded size");
   if (existing && JSON.stringify(JSON.parse(existing.toString("utf8"))) !== JSON.stringify(receipt))
     throw new Error("Stored CTA correction receipt differs from its inputs");
   if (!existing) await durableJSON(output, receipt, true);
   console.log(JSON.stringify(summary));
-  if (finalReview?.counts.some(row => row.afterSummary || row.latestMatchesArca !== true) ||
+  if (following.some(row => row.auction) || finalReview?.counts.some(row => row.afterSummary || row.latestMatchesArca !== true) ||
       counts.some(row => (row.postCloseRegulatoryCloseMatches !== null &&
       (row.postCloseUpdates === 0 || row.postCloseRegulatoryCloseMatches !== row.postCloseUpdates)) ||
       (row.nextSessionCoreTrades ?? 0) > 0)) process.exitCode = 2;

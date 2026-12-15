@@ -82,7 +82,7 @@ type CtaCorrectionEvent = {
   correctedTradeAt?: string;
 };
 
-function correctionUrl(date: string, kind: CtaCorrectionKind) {
+export function correctionUrl(date: string, kind: CtaCorrectionKind) {
   return `${ARCHIVE}CTA.Summary.${kind}.${date.replaceAll("-", "")}.csv`;
 }
 
@@ -127,12 +127,14 @@ function priorTradeTime(raw: string) {
   return summaryTime(`${year}-${month}-${day}`, `_${time}`);
 }
 
+export const ctaAuctionFlag = (row: CtaCorrectionEvent) => /[MOQ69]/.test(row.condition + row.originalCondition);
+
 /** A report can affect either trade clock. Count it at most once per reviewed session. */
 export function ctaPriorReportsForSession(rows: readonly CtaCorrectionEvent[], bounds: Session) {
   return rows.flatMap(row => {
     const stamps = [row.priorTradeAt, row.correctedTradeAt]
       .filter((at): at is string => typeof at === "string" && newYorkDate(at) === bounds.session);
-    return stamps.length ? [{ symbol: row.symbol, core: stamps.some(at => at >= bounds.openAt && at <= bounds.closeAt) }] : [];
+    return stamps.length ? [{ symbol: row.symbol, auction: ctaAuctionFlag(row), core: stamps.some(at => at >= bounds.openAt && at <= bounds.closeAt) }] : [];
   });
 }
 
@@ -144,11 +146,19 @@ export function parseCtaCorrectionReport(bytes: Uint8Array, reportDate: string, 
   if (lines.at(-1) === "") lines.pop();
   const trailer = lines.pop();
   if (trailer !== `total ${lines.length}`) throw new Error("Incomplete CTA correction file");
-  const columns = header.split(",");
+  const parser = correctionParser(reportDate,kind);
+  for (const line of lines) parser.add(line);
+  return parser.finish(createHash("sha256").update(bytes).digest("hex"));
+}
+
+/** Same row and identity checks for the small reader and streaming archive. */
+function correctionParser(reportDate:string, kind:CtaCorrectionKind) {
+  const columns = correctionHeaders[kind].split(",");
   const type = kind === "CXE"
     ? /^(?:Fractional)?Trade(?:CancelError|Correction)$/
     : /^(?:Fractional)?PriorDayTrade(?:Cancel(?:Error)?|Corr(?:ection)?)?$/;
-  const rows = lines.flatMap<CtaCorrectionEvent>(line => {
+  const rows:CtaCorrectionEvent[]=[];
+  function add(line:string) {
     const fields = line.split(",");
     // The same-day CSV omits the last optional participant indicator.
     if (fields.length !== columns.length && !(kind === "CXE" && fields.length === columns.length - 1))
@@ -157,7 +167,7 @@ export function parseCtaCorrectionReport(bytes: Uint8Array, reportDate: string, 
     const ticker = value("Symbol");
     if (!ticker || ticker !== ticker.trim()) throw new Error("Invalid CTA correction symbol");
     const symbol = CTA_REFERENCE_SYMBOLS.find(name => name === ticker);
-    if (!symbol) return [];
+    if (!symbol) return;
     const message = value("Msg Cat/Type");
     const action = value(kind === "CXE" ? "cancelErrorAct" : "cancelErrorAction");
     if (!type.test(message) || (message.includes("Cancel") ? !/^[12]$/.test(action) : action !== "") ||
@@ -172,8 +182,9 @@ export function parseCtaCorrectionReport(bytes: Uint8Array, reportDate: string, 
       // The reference ETFs all list on Arca. A FINRA correction carries FINRA's
       // participant open. It cannot answer what the primary listing opened at.
       if (listing !== "ARCA" || !value("cons lastPartiId")) throw new Error("Missing CTA listing or consolidated trade venue");
-      return [{ ...event, action, listing, lastVenue: value("cons lastPartiId"),
-        consolidatedLast: positivePrice(value("cons lastPrice")), priorTradeAt: null }];
+      rows.push({ ...event, action, listing, lastVenue: value("cons lastPartiId"),
+        consolidatedLast: positivePrice(value("cons lastPrice")), priorTradeAt: null });
+      return;
     }
     // A cancel carries the affected time in priorDay/Time. A correction
     // can move the trade to a different day or across the core boundary.
@@ -183,12 +194,54 @@ export function parseCtaCorrectionReport(bytes: Uint8Array, reportDate: string, 
     const priorTradeAt = correction ? priorTradeTime(value("origPriorDay")) : stamp;
     if ([stamp, priorTradeAt].some(at => newYorkDate(at) >= reportDate))
       throw new Error("Prior-day CTA trade must precede its report date");
-    return [{ ...event, action, listing: null, lastVenue: null, consolidatedLast: null, priorTradeAt,
-      ...(correction ? { correctedTradeAt: stamp } : {}) }];
-  });
-  const duplicateKey = (event: typeof rows[number]) => `${event.symbol}/${event.participant}/${event.sequence}/${event.eventAt}`;
-  if (new Set(rows.map(duplicateKey)).size !== rows.length) throw new Error("Duplicate target CTA correction record");
-  return { reportDate, kind, source: correctionUrl(reportDate, kind), sha256: createHash("sha256").update(bytes).digest("hex"), rows };
+    rows.push({ ...event, action, listing: null, lastVenue: null, consolidatedLast: null, priorTradeAt,
+      ...(correction ? { correctedTradeAt: stamp } : {}) });
+  }
+  function finish(sha256:string) {
+    const duplicateKey = (event: typeof rows[number]) => `${event.symbol}/${event.participant}/${event.sequence}/${event.eventAt}`;
+    if (new Set(rows.map(duplicateKey)).size !== rows.length) throw new Error("Duplicate target CTA correction record");
+    return { reportDate, kind, source:correctionUrl(reportDate,kind), sha256, rows };
+  }
+  return {add,finish};
+}
+
+// Historical prior-day files can exceed 100 MB. Bound expansion and one
+// line separately. Hash the original bytes including their line endings.
+export const CTA_PRIOR_BYTES = 145_000_000;
+export async function parsePriorArchive(chunks:AsyncIterable<Uint8Array>,day:string) {
+  const decoder=new TextDecoder("utf-8",{fatal:true}), hash=createHash("sha256");
+  const parser=correctionParser(day,"PRIORDAY");
+  let bytes=0, lines=0, pending="", trailer=false;
+  function line(raw:string) {
+    if (trailer || !raw.length || raw.length>4096) throw Error("Invalid prior-day archive line");
+    if (raw.endsWith("\r")) raw=raw.slice(0,-1);
+    if (lines===0) {
+      if(archiveDay(raw)!==day) throw Error("Unexpected CTA report date");
+    } else if(lines===1) {
+      if(raw!==correctionHeaders.PRIORDAY) throw Error("Unexpected prior-day schema");
+    } else if(raw.startsWith("total ")) {
+      if(raw!=="total "+(lines-2)) throw Error("CTA row count differs");
+      trailer=true;
+    } else parser.add(raw);
+    lines++;
+  }
+  for await (const chunk of chunks) {
+    bytes+=chunk.byteLength;
+    if (bytes>CTA_PRIOR_BYTES) throw Error("Excessive CTA expansion");
+    hash.update(chunk);
+    const block=pending+decoder.decode(chunk,{stream:true});
+    let start=0;
+    for(let i=block.indexOf("\n");i!==-1;i=block.indexOf("\n",start)) {
+      line(block.slice(start,i));
+      start=i+1;
+    }
+    pending=block.slice(start);
+    if(pending.length>4096) throw Error("Unbounded prior-day line");
+  }
+  pending+=decoder.decode();
+  if(pending.length) line(pending);
+  if (!trailer) throw Error("Incomplete prior-day archive");
+  return parser.finish(hash.digest("hex"));
 }
 
 type ClosingSummary = { at: string; close: number; venue: string; open?: number };
@@ -289,9 +342,9 @@ export async function collectCtaReference(
   return { reference: parseCtaReference(bytes, bounds), bytes };
 }
 
-export async function collectCtaCorrectionReport(reportDate: string, kind: CtaCorrectionKind, cachedBytes?: Uint8Array) {
+export async function collectCtaCorrectionReport(reportDate: string, kind: CtaCorrectionKind, cachedBytes?: Uint8Array, fetcher?: Fetcher) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(reportDate)) throw new Error("Invalid CTA correction report date");
-  const bytes = cachedBytes ?? await fetchCtaArchive(correctionUrl(reportDate, kind), MAX_CORRECTION_BYTES);
+  const bytes = cachedBytes ?? await fetchCtaArchive(correctionUrl(reportDate, kind), MAX_CORRECTION_BYTES, fetcher);
   return { report: parseCtaCorrectionReport(bytes, reportDate, kind), bytes };
 }
 

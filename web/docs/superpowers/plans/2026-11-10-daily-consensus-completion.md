@@ -1,5 +1,10 @@
 # The Daily Consensus completion plan
 
+### December 15 at 10:07 a.m. New York
+
+- [x] Read all 28 CTA prior-day reports through December 14, reproduce the 14 regular-hour records independently, and catch late items beyond the following session. Preserve every prior source and separate weekend records.
+- [x] Verify the latest-day step from weekday preparation and the original December 11 review with retained sources. The additional three-fund check does not supply Nasdaq auction evidence.
+
 ### December 15 at 9:45 a.m. New York
 
 - [x] Check the opening history against the witnessed Tuesday issue. Keep the 54 daily entries distinct from the four analyst revisions.

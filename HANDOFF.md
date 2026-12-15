@@ -1,3 +1,9 @@
+## December 15 at 10:07 a.m. New York · Check late trade reports across dates
+
+- Replayed [all 28 CTA prior-day reports](web/docs/FREE_FEED_PATH.md#prior-day-amendments-and-the-final-listing-close) after archiving 27 missing reports. Streaming checks reduced about 1.35 GB of source material to 131 MB on disk. Weekday preparation now checks one completed file, without requesting an existing original or writing a settlement.
+- Independent Python matched source hashes, date and fund groups and 14 core-hour records across 10,565,058 rows. A November 17 SPY cancellation only turned up in the November 20 file. No auction conditions appeared on the 14 records. No Nasdaq evidence or additional vote resulted.
+- Verified the older and compact receipt paths, offline replay and zero-request weekday reuse. All 42 distinct focused tests, scoped types and 45 frozen registrations passed. The full check returns review for nine report and session pairs with core records plus two with Sunday dates. No public edition changed.
+
 ## December 15 at 9:45 a.m. New York · Keep price checks running through a delivery failure
 
 - Confirmed the witnessed opening of edition 68. The 54 entries broke down as SPY 12, QQQ 12, IWM 12, DIA 11 and TLT 7. Four analyst revisions remained separate. The study board recorded zero admissions at the open.

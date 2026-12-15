@@ -145,6 +145,7 @@
     "consensus:collect-sentisense-social-private": "node --experimental-strip-types scripts/collect-sentisense-social-private.ts",
     "consensus:collect-sentisense-options-private": "node --experimental-strip-types scripts/collect-sentisense-options-private.ts",
     "consensus:research-cta-reference": "node --experimental-strip-types scripts/research-cta-reference.ts",
+    "consensus:check-cta-prior": "node --experimental-strip-types scripts/check-cta-prior.ts",
     "consensus:research-cta-corrections": "node --experimental-strip-types scripts/research-cta-corrections.ts",
     "consensus:research-nasdaq-crosses": "node --experimental-strip-types scripts/research-nasdaq-crosses.ts",
     "consensus:research-sentisense-skew": "node --experimental-strip-types scripts/research-sentisense-skew.ts",

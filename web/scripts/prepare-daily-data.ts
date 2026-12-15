@@ -285,6 +285,14 @@ try {
   })().catch(() => ({status:"review"})) : undefined;
   if (closingStudies?.status === "review")
     console.error("Check the pending private closing originals. The reviewed draft is independent.");
+  // One completed CTA report after draft sealing. A report may move a trade
+  // between two dates, or refer to a session older than the previous open.
+  const priorDayTrades = mode.weekday ? await (async () => {
+    const {reviewCtaWindow} = await import("../lib/consensus/cta-prior-window.ts");
+    return reviewCtaWindow(PROJECT_ROOT,"latest");
+  })().catch(() => ({status:"review"})) : undefined;
+  if (priorDayTrades && priorDayTrades.status!=="checked")
+    console.error("Check CTA prior-day reports and all affected session dates. No settlement was changed.");
   const studyBoard = mode.weekday ? await (async () => {
     try {
       const {refreshStudyBoard} = await import("../lib/consensus/private-study-board.ts");
@@ -313,6 +321,7 @@ try {
     providerRequests: mode.freePriceAccount ? await readSentiSenseUsage(PROJECT_ROOT).catch(() => ({status:"counter_unavailable"})) : undefined,
     studyBoard,
     closingStudies,
+    priorDayTrades,
     following,
     consensus,
     issuerRevenue,
