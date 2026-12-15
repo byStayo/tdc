@@ -1,3 +1,9 @@
+## December 14 at 7:39 p.m. New York · Free account confirmation between weekday runs
+
+Local SentiSense state remains temporary. The preview ends December 16 at 12:31 a.m. New York. The owner has until December 27 at the same time to keep this specific binding. After the owner confirms, use the [free discovery check](web/docs/CONSENSUS_OPERATIONS.md#confirming-free-access-across-a-preview-expiry). The publisher does not try an expired preview during ordinary collection. Retain the separate owner confirmation and never copy the private link to Git.
+
+All 53 final targeted checks of options, activation, social and X passed, along with the six usage checks and the scoped TypeScript check for 602 modules plus dependencies. All five December 11 option receipts replayed offline. New options reads need the explicit Free ceiling as well as five verified responses without temporary headers before recognizing the owner's change. No new account, paid plan or vote.
+
 ## December 14 at 7:30 p.m. New York · Dated financing balances for four Taiwan funds
 
 The [new daily comparison](web/docs/CONSENSUS_OPERATIONS.md#margin-balances-in-taiwan-funds) reads two exchange originals through Taiwan’s open government catalog. At 7:22 p.m. New York the December 14 files were available. A second CSV parser checked both body digests, 2,251 unique venue listings, native dates and all four changes. The S&P 500 and Dow funds were unchanged. The Nasdaq-100 and long Treasury funds were down 0.3876% and 10.408%, respectively. The metric covers financed balances in separate funds. These observations supply zero directional votes.

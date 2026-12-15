@@ -1,5 +1,11 @@
 # The Daily Consensus completion plan
 
+### December 14 at 7:39 p.m. New York
+
+- [x] Verify the documented owner sign-in window. Support late recognition of the same SentiSense Free account while preserving automatic expiry, fee limits and the separate owner step.
+- [x] Require the documented Free limit on all five new options responses for recognition. Recheck the five prior profiles offline.
+- [ ] Confirm actual Free access after the owner signs in. Test the first eligible options, X, issuer and morning deliveries on the next trading date.
+
 ### December 14 at 7:30 p.m. New York
 
 - [x] Add the two government-licensed Taiwan financing files to daily preparation, verify the four shared benchmarks, protect the first delivery, and independently reproduce the calculations.

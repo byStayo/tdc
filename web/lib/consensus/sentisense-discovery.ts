@@ -5,7 +5,7 @@ import { durableDirectory, durableJSON } from "../publication-storage.ts";
 import { fundDirectory } from "./etf-evidence-reader.ts";
 import { ANALYST_NAMES } from "./issuer-analyst.ts";
 import { rangeInstant } from "./regular-session-range.ts";
-import { recognizeKeptAccess, sentisenseCredential, sentisenseResponse } from "./sentisense.ts";
+import { discoveryAccess, recognizeDiscovery, sentisenseResponse } from "./sentisense.ts";
 import { newYorkDate } from "./time.ts";
 
 const clock = () => new Date().toISOString();
@@ -34,15 +34,26 @@ function kpis(response: Delivery, startedAt: string) {
 /** A cached options delivery carries no current access information. Under
  * the publisher lock, do a bounded discovery check once per New York day.
  * Nothing here activates a key, signs in, starts a plan or saves a response.
- * A missing, expired or already configured credential costs no requests. */
+ * Scheduled checks spend no requests on expired or configured access. */
 export async function checkRetainedAccess(directory: string, { receive = sentisenseResponse, pause = wait }: Options = {}) {
-  const { access, apiKey } = await sentisenseCredential(directory);
+  return checkDiscovery(directory, false, receive, pause);
+}
+
+/** One additional check per date after the owner confirms on the provider's
+ * website. Only the quota-free directory and KPI metadata are requested. */
+export async function verifyOwnerConfirmation(directory: string, { receive = sentisenseResponse, pause = wait }: Options = {}) {
+  return checkDiscovery(directory, true, receive, pause);
+}
+
+async function checkDiscovery(directory: string, confirmed: boolean, receive: Read, pause: (ms: number) => Promise<void>) {
+  const candidate = await discoveryAccess(directory, confirmed);
+  const { access, apiKey } = candidate;
   let requests = 0;
   const state = (status: string) => ({ status, requests });
-  if (access !== "temporary" || !apiKey) return state(access);
+  if ((access !== "temporary" && access !== "owner-check") || !apiKey) return state(access);
   const startedAt = clock();
   const day = newYorkDate(startedAt);
-  const attempts = join(directory, "discovery-attempts");
+  const attempts = join(directory, confirmed ? "confirmation-attempts" : "discovery-attempts");
   await durableDirectory(attempts, 0o700);
   try {
     await durableJSON(join(attempts, day + ".json"), { startedAt }, true);
@@ -54,7 +65,7 @@ export async function checkRetainedAccess(directory: string, { receive = sentise
     if (requests) await pause(2600);
     const at = clock();
     if (newYorkDate(at) !== day || Date.parse(at) - Date.parse(startedAt) > 75_000 ||
-      (await sentisenseCredential(directory)).apiKey !== apiKey) throw Error("Access changed during discovery");
+      (await discoveryAccess(directory, confirmed)).apiKey !== apiKey) throw Error("Access changed during discovery");
     requests++;
     return receive(path, apiKey);
   }
@@ -62,9 +73,9 @@ export async function checkRetainedAccess(directory: string, { receive = sentise
     const response = await read("etfs");
     const { retrievedAt, sha256 } = response;
     fundDirectory({ path: "etfs", text: decoded(response, startedAt), retrievedAt, sha256 }, clock());
-    if (response.temporary) return state("temporary");
+    if (response.temporary === true) return state("temporary");
     // Never infer owner activation just because a proxy dropped a header.
-    if (response.perMinute !== 30) return state("unconfirmed");
+    if (response.temporary !== false || response.perMinute !== 30) return state("unconfirmed");
     const flags: boolean[] = [];
     for (const ticker of ANALYST_NAMES) {
       const sample = await read("stocks/" + ticker + "/kpis/types");
@@ -72,7 +83,7 @@ export async function checkRetainedAccess(directory: string, { receive = sentise
       if (sample.temporary !== false || sample.perMinute !== response.perMinute) return state("unconfirmed");
       flags.push(sample.temporary);
     }
-    return state(await recognizeKeptAccess(directory, apiKey, flags) ? "confirmed_free" : "unconfirmed");
+    return state(await recognizeDiscovery(directory, candidate, flags) ? "confirmed_free" : "unconfirmed");
   } catch {
     // Responses can include a private keep URL. Never send them to logs.
     return state("unconfirmed");

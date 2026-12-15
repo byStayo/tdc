@@ -126,6 +126,14 @@ The first hour and full day must match exactly on high, low and close. The openi
 
 The TLT technical reading also needs the independently replayed range, all 21 matching as-traded and split-basis sessions, the iShares cash record and the first-hour, volatility, trend and Fibonacci checks. The other funds keep their own status. This comparison supplies no forecast outcomes, no auction marks, no directional votes and no override of the correction or model rules.
 
+## Confirming free access across a preview expiry
+
+`npm run consensus:confirm-sentisense` reports local state without contacting the provider. Only the owner can sign in and keep the same free key at the [provider](https://sentisense.ai/docs/api/keys/). The private shortcut on the Mac is `.consensus/private-sentisense/Keep SentiSense.webloc`. Never paste its contents or the credential into a message. Do not replace an unrelated account key.
+
+If the owner has confirmed the same key on the website, run `npm run consensus:confirm-sentisense -- --owner-confirmed`. This is useful if today's cached check preceded the sign-in, or if the provider's 72-hour preview ended between daily checks. The original [14-day confirmation window](https://sentisense.ai/docs/api/keys/#keeping-the-key) must still be open for late recognition. A normal harvest makes zero requests with expired preview access.
+
+This extra check runs once per New York date at most. It verifies the five funds in the directory and five issuer KPI lists. These six [Discovery reads](https://sentisense.ai/docs/api/) spend minute capacity only. All six need an explicit Free response limit of 30 per minute and no temporary headers. A refusal, a changed account, a missing fund, a paid limit or an unverifiable response leaves the application unconfirmed. No automatic account creation, replacement or renewal is involved. A verified receipt binds the existing key by digest and actual verification time. A late receipt must also match both original deadlines. Neither credentials nor responses enter the receipt.
+
 ## SentiSense request budget
 
 Run `npm run consensus:provider-usage` offline, or open **SentiSense usage** on the private study board. The daily requests are counted locally by UTC month. “Today” follows New York time. The provider returns minute limits, so this cannot recover an account balance, earlier activity, or requests from another device. The [API guide](https://sentisense.ai/docs/api/) lists the free monthly allowance and the Discovery exceptions. Only successful responses on the 30-per-minute tier outside Discovery count toward the local estimate. Failed requests stay visible. The ignored, owner-only `.consensus/private-sentisense/usage/YYYY-MM.jsonl` stores the minute, feed category, response category and minute ceiling. No query strings, keys, documents or account details are logged.

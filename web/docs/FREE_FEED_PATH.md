@@ -2,6 +2,12 @@
 
 ## December 14 checks
 
+### US trade records and account continuity
+
+[OneTick’s equity catalog](https://www.onetick.com/equity-etf-markets-market-data-coverage) lists US Nasdaq data from May 1, 2025, independently of its imbalance product. The [TV-ITCH loader](https://docs.cloud.onetick.com/omd_docs/resources/docs_latest/docs/tvitch_loader.html) can represent cross types, price, size, match ID and broken trades. Require the actual QQQ and TLT executions on November 27, 2026 and subsequent corrections under a permitted license. The [cloud service](https://www.onetick.com/cloud-services) requests registration. No exact public sample or retained-output grant was established.
+
+[SentiSense](https://sentisense.ai/docs/api/keys/) supports owner confirmation of the original key after the 72-hour preview until 14 days from creation. [Verification](CONSENSUS_OPERATIONS.md#confirming-free-access-across-a-preview-expiry) now covers both sides of this deadline and the same-day case when the earlier check saw temporary access.
+
 ### Four overseas financing balances
 
 [Dataset 11680](https://data.gov.tw/en/datasets/11680) and [dataset 11387](https://data.gov.tw/en/datasets/11387) name the two approved exchange downloads under [OGDL 1.0](https://data.gov.tw/en/license). The first December 14 originals had 1,320 distinct TWSE codes and 931 distinct TPEx codes. The two CSV readers agreed on the trading day, the benchmark matches and all four percentage changes. See [collection and replay](CONSENSUS_OPERATIONS.md#margin-balances-in-taiwan-funds). No Russell 2000 substitute was used.

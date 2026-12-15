@@ -112,6 +112,7 @@
     "editorial:feeds": "node --experimental-strip-types scripts/collect-following-feeds.ts",
     "editorial:publish": "node --experimental-strip-types scripts/publish-editorial-brief.ts",
     "consensus:check-x-tone": "node --experimental-strip-types scripts/check-x-tone.ts",
+    "consensus:confirm-sentisense": "node --experimental-strip-types scripts/confirm-sentisense.ts",
     "consensus:provider-usage": "node --experimental-strip-types scripts/provider-usage.ts",
     "consensus:stocktwits-sample": "node --experimental-strip-types scripts/stocktwits-sample.ts",
     "consensus:check-social-tone": "node --experimental-strip-types scripts/check-social-tone.ts",

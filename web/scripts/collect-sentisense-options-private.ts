@@ -46,11 +46,11 @@ async function collect() {
   const reports=[];
   for (const symbol of funds) {
     const route=optionHistoryRoute(symbol);
-    const {body,sha256,retrievedAt,temporary}=await receive(route,apiKey);
+    const {body,sha256,retrievedAt,temporary,perMinute}=await receive(route,apiKey);
     const doc={route,symbol,sha256,retrievedAt,text:new TextDecoder("utf-8",{fatal:true}).decode(body)};
     reports.push(dailyOptionReport(doc,symbol,reportDate,clock()));
     originals.push(doc);
-    flags.push(temporary);
+    flags.push(temporary !== false || perMinute !== 30);
   }
   const capturedAt=clock();
   if (!saved) await durableJSON(dailyOptionFile(root,reportDate),{
