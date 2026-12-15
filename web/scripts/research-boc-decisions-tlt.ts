@@ -4,7 +4,7 @@ import { readFile, readdir } from "node:fs/promises";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { durableDirectory, durableJSON } from "../lib/publication-storage.ts";
-import { kibotHistorySource, MAX_KIBOT_RESPONSE_BYTES, parseKibotDaily } from "../lib/consensus/kibot.ts";
+import { kibotHistorySource, MAX_KIBOT_RESPONSE_BYTES, parseKibotDaily } from "../lib/consensus/kibot-boc-study-v1.ts";
 import { chronologicalSplit, predict, trainCandidate, type TrainingRow } from "../lib/consensus/learning.ts";
 import { readResearchReceipt } from "../lib/consensus/research-price-capture.ts";
 
@@ -45,7 +45,8 @@ async function freeze(root: string, create: boolean) {
   const computation=(source:string)=>source.slice(source.indexOf(startMarker)).replace(typeOnly,"");
   assert.equal(computation(currentSource),computation(registeredSource),"Registered market decoding, fit or runtime changed");
   const data = {method,before,cohort:pinnedCohort,script:digest(registeredSource),learning:await checked("lib/consensus/learning.ts"),
-    kibot:await checked("lib/consensus/kibot.ts"),eligible:cohort.eligible.length,strict:cohort.strictEligible.length,
+    // The study was sealed with the November 24 reader, before weekend segmentation.
+    kibot:await checked("lib/consensus/kibot-boc-study-v1.ts"),eligible:cohort.eligible.length,strict:cohort.strictEligible.length,
     validationFrom:cohort.validationFrom,testFrom:cohort.testFrom};
   assert.equal(data.eligible,139);
   assert.equal(data.strict,88);

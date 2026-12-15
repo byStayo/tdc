@@ -3,11 +3,20 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { BOC_DECISION_RESEARCH, isBocDecisionStudyRow } from "../lib/consensus/boc-decision-study.ts";
-import { kibotHistorySource } from "../lib/consensus/kibot.ts";
+import { kibotHistorySource } from "../lib/consensus/kibot-boc-study-v1.ts";
 import { agreeingCanadianOutcome, selectCanadianStudyPrices } from "../scripts/research-boc-decisions-tlt.ts";
 import { readBocDecisionStudy } from "../scripts/stage-boc-decisions-tlt.ts";
 import { researchStudyFor, validateKibotResearch } from "../lib/consensus/kibot-research.ts";
 import { assertRetainedStudyRows } from "../scripts/stage-kibot-research.ts";
+
+test("Canadian policy replay retains the exact registered price decoder as live requests evolve",async()=>{
+  const bytes=await readFile(new URL("../lib/consensus/kibot-boc-study-v1.ts",import.meta.url));
+  assert.equal(createHash("sha256").update(bytes).digest("hex"),
+    "0ae11ce2a22c78e7b683df39712153623f218e197e9f3bc827470b70dad1914e");
+  const script=await readFile(new URL("../scripts/research-boc-decisions-tlt.ts",import.meta.url),"utf8");
+  assert(script.includes('from "../lib/consensus/kibot-boc-study-v1.ts"'));
+  assert(script.includes('checked("lib/consensus/kibot-boc-study-v1.ts")'));
+});
 
 const published = {
   studyId: BOC_DECISION_RESEARCH.id, family: "international", instrument: "TLT", timingBasis: "dated-release",

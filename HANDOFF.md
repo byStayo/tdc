@@ -1,3 +1,9 @@
+## December 15 at 4:57 a.m. New York · Repair the historical validation release
+
+The updated weekend collector correctly failed the Canadian study's November code fingerprint. Restored the registered reader in its own [versioned module](web/lib/consensus/kibot-boc-study-v1.ts). The QQQ guidance study also now checks all four pinned library dependencies and uses the same price reader as the payroll study. Original reservations, decision rules and the live downloader are unchanged.
+
+The December 14 bulk private evaluation added 45 edition outcomes and reached 330. There were 75 unique daily fund outcomes, 30 eligible for the current model, zero eligible models. Independent controls have passed for three of five on December 14. MarketParquet skipped for no licensed access. The dry run of all 36 historical comparisons now passes with none qualifying. All 19 targeted tests and the scoped type check passed. The public audit still has 615 resolved, 170 due and 220 future. Stage only the reviewed aggregate with the next edition.
+
 ## December 15 at 4:53 a.m. New York · Restore missing session comparisons from the actual chart
 
 The [prior-session chart](web/docs/CONSENSUS_OPERATIONS.md#which-direction-did-the-full-session-move) supplies a separate comparison for late feeds with no new request. The regular move requires all 26 bars. The premarket window requires its opening bar, activity every clock hour and a complete final hour. It discloses how many intervals were reported. Only the existing price feeds can enter the registered trials. There is no vote or settlement change.

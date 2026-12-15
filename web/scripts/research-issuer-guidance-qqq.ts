@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { gunzipSync } from "node:zlib";
 import { digest, verifyPublicationTree } from "../lib/consensus/history.ts";
 import { extendedResearchSession } from "../lib/consensus/extended-research-calendar.ts";
-import { isFullKibotSession, parseKibotDaily } from "../lib/consensus/kibot.ts";
+import { isFullKibotSession, parseKibotDaily } from "../lib/consensus/kibot-bls-study-v1.ts";
 import { chronologicalSplit, predict, trainCandidate, type TrainingRow } from "../lib/consensus/learning.ts";
 import { newYorkDate, newYorkTimestamp } from "../lib/consensus/time.ts";
 import { readResearchReceipt, type ResearchPriceReceipt } from "../lib/consensus/research-price-capture.ts";
@@ -485,6 +485,17 @@ export function guidanceBlockInterval(differences: number[]): [number, number] {
   return [deltas[249], deltas[9749]];
 }
 
+/** Both this study and the payroll replay registered the same original price reader.
+ * Match the original policy keys even when that code has since moved. */
+export async function verifyGuidanceReaders(dependencies: Record<string,string>) {
+  for (const name of ["learning.ts","model.ts","extended-research-calendar.ts","kibot.ts"]) {
+    const path = name==="kibot.ts" ? "kibot-bls-study-v1.ts" : name;
+    const expected = dependencies["../../lib/consensus/"+name];
+    if (!expected || sha(await readFile(resolve(web,"lib/consensus",path)))!==expected)
+      throw new Error("QQQ guidance registration differs from the historical implementation of "+name);
+  }
+}
+
 /** Recompute the frozen historical target set and the matched models using original, private receipts. */
 export async function replayIssuerGuidanceQqq(cached = true, sourcesOnly = false, expectedBefore?: string) {
   if (!cached) throw new Error("Registered earnings validation requires offline replay");
@@ -501,6 +512,7 @@ export async function replayIssuerGuidanceQqq(cached = true, sourcesOnly = false
     digest(publicPolicy) !== digest(reg.policy)
   )
     throw new Error("The portable policy differs from the original earnings registration");
+  await verifyGuidanceReaders(reg.policy.dependencies);
   const { old, targets, sourceSummary } = await loadSources(reg);
   if (sourcesOnly) return { sourceSummary, result: null };
   const original = await sealed<PriceSeal>("qqq-sealed-validation.json", fileSHA.result);

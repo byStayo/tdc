@@ -1,11 +1,23 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { readFile } from "node:fs/promises";
 import { extendedResearchSession } from "../lib/consensus/extended-research-calendar.ts";
 import {
+  verifyGuidanceReaders,
   firstEligibleGuidanceSession,
   guidanceBlockInterval,
   matchesStatutoryQuarter,
 } from "../scripts/research-issuer-guidance-qqq.ts";
+
+test("QQQ original readers match the recorded model, evaluator, calendar and price decoder",async()=>{
+  const {dependencies}=JSON.parse(await readFile(new URL("../scripts/issuer-guidance-qqq-study-policy.json",import.meta.url),"utf8"));
+  await verifyGuidanceReaders(dependencies);
+  for (const [path] of Object.entries(dependencies).filter(([file])=>file.includes("/lib/consensus/")))
+    await assert.rejects(verifyGuidanceReaders({...dependencies,[path]:"a".repeat(64)}),/registration differs/);
+  await assert.rejects(verifyGuidanceReaders({}),/registration differs/);
+  const script=await readFile(new URL("../scripts/research-issuer-guidance-qqq.ts",import.meta.url),"utf8");
+  assert(script.includes('from "../lib/consensus/kibot-bls-study-v1.ts"'));
+});
 
 const original = {
   ticker: "AMD" as const,

@@ -1,5 +1,11 @@
 # The Daily Consensus completion plan
 
+### December 15 at 4:57 a.m. New York
+
+- [x] Restore the registered Canadian policy price decoder. Validate all four historical QQQ dependencies against the original policy and reproduce all 36 comparisons. Preserve the new weekend downloader for current collection.
+- [x] Validate the December 14 bulk private update. There are 30 eligible model rows, six per ETF. No call or qualifying model.
+- [ ] Stage the verified aggregate for the next material public release and check the published totals.
+
 ### December 15 at 4:53 a.m. New York
 
 - [x] Retain the prior premarket and regular direction when the primary delivery is late. Confirm all 12 December 11 readings against the issued sources and preserve the 5,310 prior readings, price contract and trial eligibility.
