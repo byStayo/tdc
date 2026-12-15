@@ -51,6 +51,25 @@ function fixture(at: string, failure = ""): typeof fetch {
   };
 }
 
+test("a broken gap stream reconnects once without combining bodies or repeating healthy requests", async ()=>{
+  const original=fixture(winter), calls=new Map<string,number>();
+  const rows=await collectPriorPremarketEvidence(undefined,async(input,init)=>{
+    const key=String(input),count=(calls.get(key)??0)+1;
+    calls.set(key,count);
+    if(key.includes("/QQQ/gaps?") && count===1) {
+      const headers={"content-type":"application/json","x-bars-charged":"0"};
+      return new Response(new ReadableStream<Uint8Array>({
+        start(controller){controller.enqueue(new TextEncoder().encode("broken fragment"));},
+        pull(controller){controller.error(new TypeError("terminated",{cause:{code:"UND_ERR_SOCKET"}}));},
+      }),{headers});
+    }
+    return original(input,init);
+  },fixed);
+  assert.equal(rows.filter(r=>r.status==="observed").length,5);
+  assert.equal(calls.size,15);
+  assert.equal([...calls.values()].reduce((a,b)=>a+b,0),16);
+});
+
 test("both US offsets read only the premarket boundaries and disclose a delayed first trade", async () => {
   for (const at of [summer, winter]) {
     const rows = await collectPriorPremarketEvidence(undefined, fixture(at), () => at);

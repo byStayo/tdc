@@ -1,5 +1,10 @@
 # The Daily Consensus completion plan
 
+### December 15 at 12:15 p.m. New York
+
+- [x] Isolate the broken public session request. Test a single reconnect, discard partial bytes and preserve error, timing and metering limits.
+- [ ] Check the next current provider delivery. Only a complete on-time original can enter an eligible morning.
+
 ### December 15 at 12:12 p.m. New York
 
 - [x] Fix the built-in private proof replay and recover sealed references across an interruption. Reproduce the December 14 result without changing the ledger. Use independent proof for a morning recheck.

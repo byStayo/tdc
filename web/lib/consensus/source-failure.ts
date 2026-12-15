@@ -11,12 +11,14 @@ export const sourceFailureKind = (error: unknown): "transport" | "validation" =>
  * exact URL once after a broken connection. HTTP responses (including rate
  * limits), access challenges and invalid deliveries are final.
  */
-export async function readWithOneReconnect<T>(read: (url: string) => Promise<T>, url: string): Promise<T> {
+export async function readWithOneReconnect<T>(read: (url: string) => Promise<T>, url: string,
+  allow?: (error: SourceTransportError) => boolean): Promise<T> {
   try {
     return await read(url);
   } catch (error) {
     if (!(error instanceof SourceTransportError) ||
-        !["Source connection failed", "Source connection interrupted"].includes(error.message)) throw error;
+        !["Source connection failed", "Source connection interrupted"].includes(error.message) ||
+        (allow && !allow(error))) throw error;
     await new Promise(resolve => setTimeout(resolve, 750));
     return read(url);
   }

@@ -1,3 +1,8 @@
+## December 15 at 12:15 p.m. New York · Reconnect an interrupted public session request
+
+- Reconnect only an identified I/O failure for the five funds' raw, unmetered, keyless daily and premarket requests. Start over at the identical URL within the original 15-second timeout. A rejected response, blocked redirect, charge, cancellation, malformed payload or repeated failure stays final. Catalogue, wider research and licensed deliveries are outside this change.
+- Reproduced losses of a daily connection and a partially delivered premarket gap file. All 36 focused checks and scoped types passed. All 45 method registrations matched. The [official minute status](https://getmarkethistory.com/status.json) still reported a failed run at 12:15 p.m. This is a separate upstream delay. No new signals, prices or publication.
+
 ## December 15 at 12:12 p.m. New York · Recover interrupted independent price checks
 
 - The built-in after-close proof now resolves to the private capture directory. Replayed the original December 14 proof before and after the change. SPY, IWM and DIA now verify from the same originals. QQQ and TLT remain pending. No additions and no byte changes in the ledger.

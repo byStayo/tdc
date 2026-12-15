@@ -40,6 +40,62 @@ function sample(change?: Change, status = 200): typeof fetch {
   };
 }
 
+test("a lost daily connection retries just the affected public fund, then seals all five original responses",async t=>{
+  const {root}=await setup(t);
+  const requests=new Map<string,number>(), original=sample();
+  const result=await collectFreeRegularDaily(root,async (input,init)=>{
+    const key=String(input), count=(requests.get(key)??0)+1;
+    requests.set(key,count);
+    if(key.includes("/TLT/") && count===1) throw new TypeError("fetch failed",{cause:{code:"ECONNRESET"}});
+    return original(input,init);
+  });
+  assert.equal(result.rows.length,5);
+  assert.deepEqual([...requests.values()].sort(),[1,1,1,1,2]);
+  assert.deepEqual(await loadFreeRegularDaily(root),result);
+});
+
+test("an offline ticker cannot trigger unlimited retries or authorize a partial price file",async t=>{
+  const {root,path}=await setup(t);
+  const calls:string[]=[];
+  await assert.rejects(collectFreeRegularDaily(root,async(input,init)=>{
+    calls.push(String(input));
+    if(String(input).includes("/IWM/"))throw new TypeError("fetch failed",{cause:{code:"ECONNRESET"}});
+    return sample()(input,init);
+  }));
+  assert.equal(calls.length,6);
+  assert.equal(calls.filter(url=>url.includes("/IWM/")).length,2);
+  await assert.rejects(stat(path),{code:"ENOENT"});
+  const {marketHistoryPreview}=await import("../lib/consensus/market-history-preview.ts");
+  for(const path of ["stocks/us/IWM","bars/stocks/us/XYZ/1d?hours=regular&adjust=raw",
+    "bars/stocks/us/SPY/1d?hours=regular&adjust=raw&token=x","bars/stocks/us/SPY/1h"]){
+    let attempts=0;
+    await assert.rejects(marketHistoryPreview(path,async()=>{
+      attempts++;
+      throw new TypeError("fetch failed",{cause:{code:"ECONNRESET"}});
+    }));
+    assert.equal(attempts,1,path);
+  }
+});
+
+test("daily previews never repeat rejected responses, redirects, charging or explicit cancellation",async t=>{
+  const {root}=await setup(t);
+  for(const problem of [403,404,408,429,503,"redirect","abort","charge","invalid","bad network"]){
+    const seen=new Map<string,number>();
+    await assert.rejects(collectFreeRegularDaily(root,async(input,init)=>{
+      const url=String(input);
+      seen.set(url,(seen.get(url)??0)+1);
+      if(!url.includes("/TLT/"))return sample()(input,init);
+      if(typeof problem==="number")return new Response("unavailable",{status:problem});
+      if(problem==="redirect") throw new TypeError("fetch failed",{cause:new Error("unexpected redirect")});
+      if(problem==="abort")throw new DOMException("aborted","AbortError");
+      if(problem==="bad network")throw new Error("unclassified application error");
+      if(problem==="invalid")return new Response("<html>",{headers:{"content-type":"text/html"}});
+      return sample((_,headers)=>{headers["x-bars-charged"]="1";})(input,init);
+    }));
+    assert.deepEqual([...seen.values()],[1,1,1,1,1],String(problem));
+  }
+});
+
 test("regular daily keeps exact prior short-session close, omits the current day and exposes only directions", async t=>{
   const {root, path} = await setup(t);
   const daily = await collectFreeRegularDaily(root, sample((_r,h) => {h["x-adjustment"] = "raw";}));
