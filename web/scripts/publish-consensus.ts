@@ -38,7 +38,7 @@ import {savingsId} from "../lib/consensus/treasury-savings-point.ts";
 import {REAL_YIELDS_ID} from "../lib/consensus/treasury-real-yields.ts";
 import {loadRealYields} from "../lib/consensus/treasury-real-yields-source.ts";
 import { FEDERAL_TRANSFERS } from "../lib/consensus/federal-transfers.ts";
-import { DocumentReadTimeout } from "../lib/consensus/read-document.ts";
+import { DocumentReadTimeout, startReadOnlyReview } from "../lib/consensus/read-document.ts";
 import { loadFederalTransfers } from "../lib/consensus/federal-transfer-source.ts";
 import {EURO_PE_ID} from "../lib/consensus/ecb-private-equity.ts";
 import {loadEuroEquity} from "../lib/consensus/ecb-private-source.ts";
@@ -111,6 +111,7 @@ function sourceProblem(message: string) {
 }
 if (checkCurrent && process.argv.length !== 3)
   throw Error("Run --check-current alone. It never stages or publishes a draft.");
+if (checkCurrent) startReadOnlyReview();
 if (process.argv[2] === "--publish-collected") {
   const [hash, base] = process.argv.slice(3);
   if (process.argv.length !== 5 || !/^[a-f0-9]{64}$/.test(hash) || !/^(?:none|[0-9TZ-]{20,30})$/.test(base))

@@ -103,8 +103,17 @@ try {
     } else {
       await table.waitFor();
       assert.equal(await table.count(),1,fund);
-      assert.match(await dialog.innerText(), /World Money Roadmap.*CC BY 4\.0/);
       const holdings = await table.locator("caption a").getAttribute("href");
+      if (match.fund === "IWM") {
+        assert(holdings?.includes("/data/1100663/"));
+        assert.match(await dialog.innerText(), /Peoples Bancorp.*earnings presentation/);
+        assert.doesNotMatch(await dialog.innerText(), /World Money Roadmap/);
+        assert.equal(await dialog.getByRole("link",{name:"earnings call",exact:true}).getAttribute("href"),match.results[0].call);
+        assert.equal(await dialog.getByRole("link",{name:"quarterly filing",exact:true}).getAttribute("href"),match.results[0].financials);
+        assert.equal(await table.locator("..").locator('a[href*="creativecommons.org"]').count(),0);
+      } else {
+        assert.match(await dialog.innerText(), /World Money Roadmap.*CC BY 4\.0/);
+      }
       assert(holdings?.endsWith(match.accession+"-index.htm"));
       assert.equal(await table.locator("tbody tr").count(),match.results.length);
       for (const r of match.results) {

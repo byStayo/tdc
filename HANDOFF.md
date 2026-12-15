@@ -1,3 +1,13 @@
+## December 14 at 10 p.m. New York · IWM earnings and two recovered inputs
+
+Synced production reader `d9afc8f` at `7fb601f`. In a [fresh issuer comparison](web/docs/CONSENSUS_OPERATIONS.md), the IWM fund filing and nine other originals identify Peoples Bancorp and support the bank’s third-quarter adjustment. The issuer reconciled 91 cents plus 10 and 3 to 104 cents, compared with the 93-cent estimate it cited. Other surveys differ. Use the October 20 filing time. This is a retrospective result. No credit for a prospective forecast.
+
+At 21:43:27 New York, the read-only publisher replay against edition 67 reported 182 inputs, 161 available, with zero source errors. It included the new IWM observation and both documents that had timed out. The streaming reader reproduced the Irish totals across 32,694 worksheet rows. A separate offline check confirmed all three federal retirement months, including the reviewed August scan. Only a matching original, rendered page and exact OCR receipt permit reuse. A further read-only integration check reverified both original files with three local processes on the first pass and zero new processes on the second. Issuance does its own checks.
+
+The 24 adjusted earnings and 19 document tests passed in Node, along with 23 Python checks in the two groups. The original 632-module type check passed. A fresh pass includes the final document reuse change.
+
+Edition 67 remains live. At 21:35, the post-close check found Monday’s CTA file, with both required Nasdaq funds still through Friday. No price substitutions. The current private social visit reached the five equal-depth comparisons. Its SPY and QQQ daily windows were incomplete. DIA had fewer than ten qualifying daily contributors.
+
 ## December 14 at 9:25 p.m. New York · Treasury bill demand
 
 After freezing [the protocol](web/docs/TREASURY_RETAIL_BILLS.md) in `6e1771e`, checked 1,318 Treasury results against 1,562 source records. Matched 745 sessions, excluding 14 on calendar grounds and eight for insufficient prior sales. The last 149 shared sessions ran January 8 to October 1, 2026. The retail model got 378 of 745 fund calls correct against 380 for the price and offering size control. Python reproduced the full source and feature sets, all five fits and 15 paired tests. Zero qualified. No prospective credit, protected observations or votes changed.

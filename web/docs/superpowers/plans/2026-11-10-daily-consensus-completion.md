@@ -1,5 +1,11 @@
 # The Daily Consensus completion plan
 
+### December 14 at 10 p.m. New York
+
+- [x] Confirm one IWM holding and its original earnings reconciliation. Include the company’s stated comparison in the next eligible report. Retain the competing estimate, filing times and limitations. No backdated test or new vote.
+- [x] Replay both reports that timed out. Match all six Irish worksheets and the August federal chart. Confirm the two document readers recheck the originals on the second pass without repeating their subprocesses in a read-only review.
+- [ ] Check the Monday closes after both Nasdaq-listed funds are delivered. A delayed file must leave existing prices intact. Keep the two November 27 auction reviews open.
+
 ### December 14 at 9:25 p.m. New York
 
 - [x] Match the Treasury retail share to 1,318 original releases, freeze 745 sessions, and run independent five-fund model checks. None beat every control. Keep forward samples sealed.

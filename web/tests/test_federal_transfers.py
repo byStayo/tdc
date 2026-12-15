@@ -1,3 +1,6 @@
+import base64
+import hashlib
+import json
 import runpy
 import subprocess
 import unittest
@@ -88,6 +91,45 @@ class TransfersTest(unittest.TestCase):
         for two in [[500, -1000], [0, 0], [-850, 350], [1000, -500]]:
             with self.assertRaises(ValueError):
                 verify(pixels(two + amounts[2:]), amounts, centers, baseline, scale)
+
+    def test_receipt_only_reuses_the_verified_scan_and_rechecks_pixels(self):
+        doc, image = b"synthetic reviewed TSP scan", b"checked raster"
+        fake = {"document":hashlib.sha256(doc).hexdigest(), "page":12,
+                "raster":hashlib.sha256(image).hexdigest(), "tsv":"b2Ny"}
+        signature = hashlib.sha256(json.dumps(fake, sort_keys=True, separators=(",",":")).encode()).hexdigest()
+        replay = reader["replay_scan"]
+        with patch.dict(replay.__globals__, {"REVIEWED_OCR":signature, "SCANNED":{fake["document"]:12},
+                        "read_scan":lambda img: b"fresh"}):
+            self.assertEqual(replay(fake["document"], 12, image, fake), b"ocr")
+            self.assertEqual(replay(fake["document"], 12, image+b"changed", fake), b"fresh")
+            for source, page, proof in [("0"*64, 12, fake), (fake["document"], 11, fake),
+                                        (fake["document"], 12, {**fake, "tsv":"YmFk"}),
+                                        (fake["document"], 12, {**fake, "info":""})]:
+                with self.assertRaises(ValueError):
+                    replay(source, page, image, proof)
+
+    def test_real_scan_rechecks_amounts_even_if_reused(self):
+        source, = reader["SCANNED"]
+        directory = Path(__file__).resolve().parents[1]/".consensus/private-frtib/v1"
+        file = directory/("ocr-"+source+".json")
+        if not file.is_file():
+            self.skipTest("The publisher’s reviewed scan is absent")
+        original = base64.b64decode(json.loads((directory/"bytes"/(source+".json")).read_bytes())["raw"])
+        receipt = json.loads(file.read_bytes())
+        review = reader["review"]
+        def no_ocr(_):
+            self.fail("Ran OCR on an identical raster")
+        # A different renderer must fall back to a fresh extraction.
+        same = hashlib.sha256(reader["image_at"](original,12)).hexdigest() == receipt["raster"]
+        with patch.dict(review.__globals__, {"read_scan":no_ocr} if same else {}):
+            item = review(original,"2026-08-31","2026-09-22",receipt)
+            self.assertEqual(item["mode"],"reviewed-scan")
+            self.assertEqual(len(item["values"]),7)
+            with patch.dict(review.__globals__, {"REVIEWED_AMOUNTS": "0"*64}), self.assertRaises(ValueError):
+                review(original,"2026-08-31","2026-09-22",receipt)
+            with patch.dict(review.__globals__, {"check_chart":lambda *args: reader["check"](False, "bars")}), \
+                    self.assertRaisesRegex(ValueError,"bars"):
+                review(original,"2026-08-31","2026-09-22",receipt)
 
     def test_no_new_ocr_fallback_or_restricted_reports(self):
         title = ("FEDERAL RETIREMENT THRIFT INVESTMENT BOARD DATE: August 5, 2026 "

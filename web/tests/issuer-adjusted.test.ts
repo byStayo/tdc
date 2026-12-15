@@ -3,7 +3,7 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import test from "node:test";
-import { ADJUSTED_REVIEWED as now } from "../lib/consensus/issuer-adjusted-review.ts";
+import { ADJUSTED_REVIEWED as now, PEBO_REVIEWED } from "../lib/consensus/issuer-adjusted-review.ts";
 import { issuerAdjusted, isAdjusted } from "../lib/consensus/issuer-adjusted.ts";
 import { issuerMargin, replaceIssuerMargin, validateIssuerMargin } from "../lib/consensus/issuer-margin.ts";
 import { loadAdjustedPanel, verifyIssuerMargin } from "../lib/consensus/issuer-margin-source.ts";
@@ -87,12 +87,53 @@ test("independent source failure, no extra directional influence, and exact scop
   }
 });
 
+test("IWM uses only the bank’s own adjusted comparison and keeps the conflicting report dates visible",async()=>{
+  const cutoff=PEBO_REVIEWED;
+  const early=new Date(Date.parse(cutoff)-1).toISOString();
+  assert.equal(issuerAdjusted("IWM",early),null);
+  assert.equal(issuerAdjusted("IWM","2027-02-28T00:00:00.000Z"),null);
+  const row=issuerAdjusted("IWM",cutoff)!;
+  const match=row.issuerAdjusted!;
+  assert(match.fund==="IWM");
+  const item=match.results[0];
+  assert.deepEqual([item.symbol,item.weightBp,item.estimateCents,item.adjustedCents,item.gaapCents],["PEBO",4,93,104,91]);
+  assert.deepEqual(row.series,[{date:"2026-09-30",value:11}]);
+  assert.equal(row.source.releasedAt,"2026-10-20T10:09:10.000Z");
+  assert.equal(row.source.url,item.release);
+  for (const url of [row.source.url,item.call,item.financials]) validateSourceCitation(url);
+  assert(!/World Money Roadmap|CC BY/.test(JSON.stringify(row)));
+  assert.match(row.limitation,/October 19.*October 20/);
+  assert(match.holdingAcceptedAt>item.confirmedAt && item.confirmedAt>item.acceptedAt);
+  assert(row.source.vintageAt!<row.source.retrievedAt && row.source.retrievedAt<row.source.approvedAt!);
+  assert.deepEqual(row.scores,{daily:null,weekly:null,monthly:null});
+  assert.deepEqual(row.directionalInstruments,[]);
+  const snapshot={...await base(),cutoff,issuedAt:cutoff};
+  const margin=issuerMargin(cutoff)!;
+  const previous=[issuerAdjusted("SPY",cutoff)!,issuerAdjusted("DIA",cutoff)!];
+  const before=replaceIssuerMargin(snapshot,margin,previous);
+  const after=replaceIssuerMargin(before,margin,[...previous,row]);
+  assert.deepEqual(gap(after),["MARKET","TLT"]);
+  assert.deepEqual(gap(replaceIssuerMargin(after,margin,previous)),gap(before));
+  assert.deepEqual(gap(replaceIssuerMargin(after,null,[row])),INSTRUMENTS.filter(f=>f!=="IWM"));
+  for(const fund of INSTRUMENTS) assert.deepEqual(directionalPanel(after,fund),directionalPanel(before,fund));
+  assert.throws(()=>validateIssuerMargin(after.signals,early));
+  for (const mutation of [{weightBp:44},{estimateCents:92},{adjustedCents:91},{call:item.release},
+    {acceptedAt:"2026-10-19T08:00:00Z"},{financials:item.preview},{confirmedAt:undefined}]) {
+    const copy=structuredClone(after.signals);
+    Object.assign(copy.find(s=>s.id===row.id)!.issuerAdjusted!.results[0],mutation);
+    assert.throws(()=>validateIssuerMargin(copy,cutoff));
+  }
+});
+
 test("without the private WMR, N-PORT and 8-K archives no adjusted result can issue",async t=>{
   const root=await mkdtemp(join(tmpdir(),"tdc-eps-"));
   t.after(()=>rm(root,{recursive:true,force:true}));
   const missed:string[]=[];
   assert.deepEqual(await loadAdjustedPanel(root,now,f=>missed.push(f)),[]);
   assert.deepEqual(missed,["SPY","DIA"]);
+  const allMissed:string[]=[];
+  assert.deepEqual(await loadAdjustedPanel(root,PEBO_REVIEWED,f=>allMissed.push(f)),[]);
+  assert.deepEqual(allMissed,["SPY","DIA","IWM"]);
   const panel=replaceIssuerMargin(await base(),null,[issuerAdjusted("DIA",now)!]);
   await assert.rejects(verifyIssuerMargin(root,panel.signals,now));
   await verifyIssuerMargin(root,replaceIssuerMargin(panel,null).signals,now);

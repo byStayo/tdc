@@ -12,6 +12,8 @@ from xml.etree import ElementTree as ET
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 a = importlib.import_module("verify-issuer-adjusted")
 w = a.wmr
+pebo = importlib.import_module("verify-peoples-quarter")
+PEBO = w.WEB / ".consensus/private-sec-fund-reports/pebo-2026-q3"
 
 
 def visa():
@@ -29,6 +31,57 @@ def equity(isin):
 
 
 class Adjusted(unittest.TestCase):
+    def test_specific_diluted_quarter_and_unit(self):
+        doc = b"""<xbrl xmlns="http://www.xbrl.org/2003/instance" xmlns:c="http://xbrl.sec.gov/dei/2026"
+          xmlns:g="http://fasb.org/us-gaap/2026" xmlns:iso4217="http://www.xbrl.org/2003/iso4217">
+         <c:EntityCentralIndexKey>0000318300</c:EntityCentralIndexKey>
+         <c:EntityRegistrantName>PEOPLES BANCORP INC.</c:EntityRegistrantName>
+         <c:DocumentType>10-Q</c:DocumentType><c:TradingSymbol>PEBO</c:TradingSymbol>
+         <c:DocumentPeriodEndDate>2026-09-30</c:DocumentPeriodEndDate>
+         <c:DocumentFiscalPeriodFocus>Q3</c:DocumentFiscalPeriodFocus>
+         <c:DocumentFiscalYearFocus>2026</c:DocumentFiscalYearFocus><c:AmendmentFlag>false</c:AmendmentFlag>
+         <unit id="per"><divide><unitNumerator><measure>iso4217:USD</measure></unitNumerator>
+         <unitDenominator><measure>shares</measure></unitDenominator></divide></unit>
+         <context id="q"><entity><identifier scheme="http://www.sec.gov/CIK">0000318300</identifier></entity>
+          <period><startDate>2026-07-01</startDate><endDate>2026-09-30</endDate></period></context>
+         <g:EarningsPerShareDiluted id="f-284" decimals="2" contextRef="q" unitRef="per">0.91</g:EarningsPerShareDiluted>
+         <g:EarningsPerShareDiluted id="f-2870" decimals="2" contextRef="q" unitRef="per">0.91</g:EarningsPerShareDiluted>
+        </xbrl>"""
+        self.assertEqual(91, pebo.gaap_earnings(doc))
+        for key, alt in ((b"0.91", b"0.90"), (b"0.91", b"0.910"), (b"PEBO", b"V"),
+                         (b"f-2870", b"f-284"), (b"false", b"true"), (b"2026-07-01", b"2026-01-01"),
+                         (b":USD", b":EUR"), (b"shares", b"USD"), (b"</entity>", b"<segment/></entity>"),
+                         (b"</context>", b"<scenario/></context>"), (b'decimals="2"', b'decimals="3"')):
+            with self.subTest(key=key, alt=alt), self.assertRaises(ValueError):
+                pebo.gaap_earnings(doc.replace(key, alt, 1))
+
+    @unittest.skipUnless((PEBO / "fiscal.xml").exists(), "Private SEC originals unavailable")
+    def test_bank_confirmation_and_evidence_replay(self):
+        now = datetime.now(timezone.utc)
+        r = a.replay(w.WEB, "IWM", now)
+        self.assertEqual(r["sha256"], "d22b4d90dbf648f98dd39814305c7be45e825d45cf7098effdc8646f2044a40a")
+        item, = r["results"]
+        self.assertEqual((item["symbol"], item["weightBp"], item["adjustedCents"]-item["estimateCents"]), ("PEBO", 4, 11))
+        with self.assertRaises(ValueError):
+            a.replay(w.WEB, "IWM", a.sec.timestamp("2026-12-15T02:15:45Z"))
+        class NoFetch:
+            def get(self, *args):
+                raise AssertionError("unexpected fetch")
+        result, sources = pebo.evidence(w.WEB, now, NoFetch())
+        self.assertEqual(len(sources), 10)
+        self.assertEqual(result, {k:v for k,v in item.items() if k!="weightBp"})
+        text = [a.m.plain((PEBO / (key+".htm")).read_bytes()) for key in ("presentation", "call", "earnings")]
+        self.assertEqual((91,104,93), pebo.components(*text))
+        for slot, original, other in ((0, "$0.10", "$0.12"), (1, "$1.04", "$1.05"), (2, "$0.91", "$0.93"),
+                                        (0, "$0.93", "$0.92"), (1, "$0.03", "$0.01")):
+            changed = text.copy()
+            changed[slot] = changed[slot].replace(original, other)
+            with self.subTest(slot=slot, original=original), self.assertRaises(ValueError):
+                pebo.components(*changed)
+        raw=(PEBO/"fiscal.xml").read_bytes()
+        with self.assertRaises(ValueError):
+            pebo.gaap_earnings(raw.replace(b'unitRef="usdPerShare">0.91', b'unitRef="usdPerShare">0.98', 1))
+
     def test_unreviewed_basis_precision_clock_and_duplicate(self):
         self.assertEqual((348, 344), a.expectation("V", visa()))
         for key, value in (("eps_basis", "GAAP"), ("eps", "3.480"), ("eps", "1e3"),
@@ -98,7 +151,7 @@ class Adjusted(unittest.TestCase):
                          "Local publisher originals unavailable")
     def test_real_replay_and_independently_mutated_filings(self):
         now = datetime.now(timezone.utc)
-        for fund in a.FUNDS:
+        for fund in ('SPY','DIA'):
             rows = a.replay(w.WEB, fund, now)
             self.assertEqual([r["adjustedCents"] - r["estimateCents"] for r in rows["results"]],
                              [4] if fund == "DIA" else [4, 1, 7])

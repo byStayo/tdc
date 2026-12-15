@@ -96,8 +96,28 @@ def native_words(doc, end):
     return choices[0]
 
 
-def scan_words(image):
-    tsv = call(["tesseract", "stdin", "stdout", "-l", "eng", "--psm", "6", "tsv"], image)
+# Reuse only the text positions from an independently verified Tesseract pass.
+# The issuer PDF, page raster, signed labels, axes and bar heights still have to match.
+REVIEWED_OCR = "b0b3dfc86e5ea5da20ed79efddafde603e41d42d7af8f7d03c9cea5b40c8040b"
+
+
+def read_scan(image):
+    return call(["tesseract", "stdin", "stdout", "-l", "eng", "--psm", "6", "tsv"], image)
+
+
+def replay_scan(source, page, image, receipt):
+    raw = json.dumps(receipt, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
+    check(hashlib.sha256(raw).hexdigest() == REVIEWED_OCR and
+          SCANNED.get(source) == page == receipt["page"] and source == receipt["document"],
+          "OCR receipt differs from the reviewed chart")
+    # A new rasterizer can change pixels without changing the source document.
+    # Re-read that scan rather than using coordinates from the previous rendering.
+    if hashlib.sha256(image).hexdigest() != receipt["raster"]:
+        return read_scan(image)
+    return base64.b64decode(receipt["tsv"], validate=True)
+
+
+def scan_words(tsv):
     words = []
     for line in tsv.decode().splitlines()[1:]:
         parts = line.split("\t")
@@ -194,7 +214,7 @@ def check_chart(image, labels, anchors, zero, scale):
               "Transfer bar disagrees with amount or sign")
 
 
-def review(doc, end, meeting_at):
+def review(doc, end, meeting_at, ocr=None, export=False):
     text = prose(doc)
     subject = "SUBJECT: " + month(end) + " Investment Program Review"
     stamp = dt.date.fromisoformat(meeting_at)
@@ -203,11 +223,14 @@ def review(doc, end, meeting_at):
           "interfund transfer activity" in text.lower(), "Review identity, meeting or period mismatch")
     check(not re.search(r"copyright|confidential|proprietary|do not distribute|distribution prohibited|©", text, re.I),
           "Review document use notice requires inspection")
-    scanned = SCANNED.get(hashlib.sha256(doc).hexdigest())
+    source = hashlib.sha256(doc).hexdigest()
+    scanned = SCANNED.get(source)
+    check(ocr is None or (scanned and not export), "Unexpected OCR receipt")
     if scanned:
         page = scanned
         image = image_at(doc, page)
-        words = scan_words(image)
+        tsv = replay_scan(source, page, image, ocr) if ocr is not None else read_scan(image)
+        words = scan_words(tsv)
     else:
         check("Monthly Net Interfund Transfers (millions)" in text, "Unknown transfer chart unit")
         page, words = native_words(doc, end)
@@ -217,7 +240,15 @@ def review(doc, end, meeting_at):
         signature = hashlib.sha256(json.dumps(values, separators=(",", ":")).encode()).hexdigest()
         check(end == "2026-08-31" and signature == REVIEWED_AMOUNTS, "Scanned transfers differ from review")
     check_chart(image, values, x, zero, scale)
-    return {"page": page, "mode": "reviewed-scan" if scanned else "native", "values": values}
+    row = {"page": page, "mode": "reviewed-scan" if scanned else "native", "values": values}
+    if scanned and export:
+        receipt = {"document": source, "page": page, "raster": hashlib.sha256(image).hexdigest(),
+                   "tsv": base64.b64encode(tsv).decode()}
+        # Different rasterizers and OCR versions may produce valid signed labels.
+        # Keep the full slow check unless this is the exact reviewed extraction.
+        if hashlib.sha256(json.dumps(receipt, sort_keys=True, separators=(",", ":")).encode()).hexdigest() == REVIEWED_OCR:
+            row["ocr"] = receipt
+    return row
 
 
 def main():
@@ -228,7 +259,14 @@ def main():
         doc = base64.b64decode(item["raw"], validate=True)
         check(0 < len(doc) <= 2_940_000 and doc.startswith(b"%PDF-") and doc.strip().endswith(b"%%EOF"),
               "Unexpected TSP document")
-        rows.append(meeting(doc, item["date"]) if "meeting" not in item else review(doc, item["date"], item["meeting"]))
+        if "meeting" not in item:
+            check(set(item) == {"raw", "date"}, "Unexpected meeting fields")
+            rows.append(meeting(doc, item["date"]))
+        else:
+            check(set(item) <= {"raw", "date", "meeting", "ocr", "export"} and
+                  ("ocr" not in item or isinstance(item["ocr"], dict)) and type(item.get("export", False)) is bool,
+                  "Unexpected chart fields")
+            rows.append(review(doc, item["date"], item["meeting"], item.get("ocr"), item.get("export", False)))
     print(json.dumps(rows, separators=(",", ":")))
 
 

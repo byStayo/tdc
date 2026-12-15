@@ -85,6 +85,33 @@ def synthetic_book():
 
 
 class IrishWorkbookTests(unittest.TestCase):
+    def test_streaming_retains_exact_rows_and_rejects_changes_across_chunks(self):
+        def check_sheet(rows, extra="", raw=True):
+            doc = '<worksheet xmlns="'+shs.NS[1:-1]+'"><sheetData>'+rows+"</sheetData>"+extra+"</worksheet>"
+            buf = io.BytesIO()
+            with ZipFile(buf, "w", ZIP_DEFLATED) as archive:
+                archive.writestr("sheet", doc)
+            with ZipFile(buf) as archive:
+                return shs.worksheet(archive, "sheet", ["holder"], raw)
+
+        def row(i):
+            return f'<row r="{i}"><c r="A{i}" t="s"><v>0</v></c><c r="B{i}"><v>-{i}</v></c></row>'
+
+        source = "".join(row(i) for i in range(1, 1001))
+        parsed = check_sheet(source)
+        self.assertEqual({i:{"A":"holder","B":-i} for i in range(1,1001)}, parsed)
+        for bad in [row(1000), row(1001).replace("A1001","A1000"), row(1001).replace("B1001","A1001"),
+                    row(1001).replace("A1001","A01001"), row(1001).replace("A1001","A１001"),
+                    row(1001).replace("<v>0","<f>5+2</f><v>0"), row(1001).replace("<v>0","<v>12</v><v>0"),
+                    row(1001).replace("<v>0</v>",""), row(70001), "<row/>", "<other/>"]:
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                check_sheet(source + bad)
+        self.assertEqual({}, check_sheet('<row r="1"><c r="F1"/></row>', raw=False))
+        with self.assertRaises(ValueError):
+            check_sheet(row(1), "<sheetData/>")
+        with self.assertRaises(ValueError):
+            check_sheet(row(1), "<!---->")
+
     def test_currencies_negatives_pivots_and_every_period(self):
         parsed = shs.workbook(synthetic_book())
         self.assertEqual(parsed, tables())

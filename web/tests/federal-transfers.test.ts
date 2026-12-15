@@ -6,7 +6,7 @@ import test from "node:test";
 import { calculateConsensus, effectiveStatus } from "../lib/consensus/engine.ts";
 import {
   collectFederalTransfers, federalSourceIndex, loadFederalTransfers,
-  verifiedTransferAmounts, verifyFederalTransfers
+  verifiedTransferAmounts, verifyFederalTransfers, verifyFederalOcr
 } from "../lib/consensus/federal-transfer-source.ts";
 import { federalMinutesURL, FEDERAL_RETIREMENT_INDEX } from "../lib/consensus/federal-transfer-url.ts";
 import { federalTransferSignal, transferMonths, validateFederalTransfers } from "../lib/consensus/federal-transfers.ts";
@@ -103,6 +103,13 @@ test("any date, provenance, scope or total inconsistency prevents publication", 
   c.scores.daily = 1;
   d.instruments.push("TLT");
   for (const r of [a, b, c, d]) assert.throws(() => validateFederalTransfers([r], now));
+});
+
+test("a plausible scan receipt cannot substitute an unreviewed set of words or pixels", () => {
+  const example = {document:"3185db0c9bad1bbbb513c1fe11b0fec8713ad65e3351a1d7acd8d0e113d32b9b",
+    page:12, raster:"e847879c1864f37f9c84c17cf4bc3994ee6fc40614ddef0beef3abf5bbfc9815", tsv:"RElGRkVSRU5U"};
+  for (const receipt of [example, {...example, extra:true}, {...example, page:11}, {...example, tsv:""}])
+    assert.throws(() => verifyFederalOcr(receipt));
 });
 
 test("an incomplete board directory leaves no publishable reading or substitute", async () => {

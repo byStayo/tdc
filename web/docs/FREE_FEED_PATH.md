@@ -2,6 +2,12 @@
 
 ## December 14 checks
 
+### Checking a free options API and EOD licenses
+
+[SquawkFlow](https://squawkflow.com/docs) advertises ten daily anonymous requests. The API schema showed four routes. The SPY option sample on December 14 New York time was marked as a fallback. Its open interest was dated December 11 and it contained payout estimates at 25 levels for 31 strikes. That does not reproduce a full strike chain. The [December 11 terms](https://squawkflow.com/terms) and the response attribution restrict this free access to personal, noncommercial use. The [Pro page](https://squawkflow.com/docs/pro) is an interest survey. No recurring fetch or public result.
+
+[Xignite](https://website.xignite.com/product/historical-stock-prices) lists end-of-day ETF history. Check its [adjustment rules](https://cdn.xignite.com/site/media/1776/corporate-actions-handling-in-xignite-globalhistorical-v3.pdf) carefully. PriceReturn excludes ordinary dividends but still includes other events. No verified independent listing trades, correction pairs or output license. [Finance Data Cloud](https://www.financedatacloud.com/legal/data-license) permits qualifying derived publications in section 4. Its [presale](https://www.financedatacloud.com/pricing) covers future Hyperliquid data. [DataHub](https://datahub.io/core/finance-vix) identifies Cboe’s file and an assumption about reuse. That cannot establish independent verification rights.
+
 ### Treasury bill awards and other data checks
 
 The [US Treasury](https://www.treasurydirect.gov/auctions/announcements-data-results/) publishes [weekly bills](https://www.treasurydirect.gov/marketable-securities/treasury-bills/) with identifiable awards. We used Treasury releases under the [government works terms](https://www.treasurydirect.gov/legal-information/terms/) for the [private comparison](TREASURY_RETAIL_BILLS.md). All 1,318 historical results matched, as did both terms and all ten original reports needed on December 14. The historical test passed for zero of five funds. Keep retail participation out of directional totals.

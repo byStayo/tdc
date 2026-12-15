@@ -30,9 +30,13 @@ def require(ok, reason):
 
 
 def xml(book, member):
+    return ET.fromstring(xml_bytes(book, member))
+
+
+def xml_bytes(book, member):
     raw = book.read(member)
     require(b"<!" not in raw and b"\x00" not in raw, "Unexpected workbook XML declaration")
-    return ET.fromstring(raw)
+    return raw
 
 
 def workbook(body):
@@ -58,36 +62,66 @@ def workbook(body):
                     and link.get("Target") == "worksheets/sheet%d.xml" % i, "Unexpected worksheet link")
         strings = ["".join(si.itertext()) for si in xml(book, "xl/sharedStrings.xml")]
         require(0 < len(strings) <= 1500, "Unexpected workbook dictionary")
-        return {i: sheet_rows(xml(book, "xl/worksheets/sheet%d.xml" % i), strings, i == 8)
+        return {i: worksheet(book, "xl/worksheets/sheet%d.xml" % i, strings, i == 8)
                 for i in range(3, 9)}
 
 
-def sheet_rows(sheet, strings, raw):
-    require(sheet.tag == NS + "worksheet" and len(sheet.findall(NS + "sheetData")) == 1, "Missing worksheet")
+def worksheet(book, member, strings, raw):
+    data = xml_bytes(book, member)
+    tag, body, row = NS+"worksheet", NS+"sheetData", NS+"row"
+    depth, found, sheet = 0, False, None
     rows, last = {}, 0
-    for row in sheet.find(NS + "sheetData"):
-        i = int(row.get("r", "0"))
-        require(row.tag == NS + "row" and last < i <= 70000, "Invalid or duplicated row")
-        cells, last, seen = {}, i, set()
-        for cell in row.findall(NS + "c"):
-            address = re.fullmatch(r"([A-Z]{1,3})" + str(i), cell.get("r", ""))
-            require(address and address[1] not in seen and cell.find(NS + "f") is None, "Repeated or calculated cell")
-            col = address[1]
-            seen.add(col)
-            values = cell.findall(NS + "v")
-            if not values and not raw and not list(cell):
-                continue
-            require(len(values) == 1 and values[0].text is not None, "Missing or ambiguous cell")
-            value = values[0].text
-            if cell.get("t") == "s":
-                require(value.isdecimal() and int(value) < len(strings), "Bad dictionary key")
-                cells[col] = strings[int(value)]
-            else:
-                require(cell.get("t", "n") == "n" and re.fullmatch(r"-?\d{1,10}", value), "Expected integer cell")
-                cells[col] = int(value)
-        if cells:
-            rows[i] = cells
+    for kind, node in ET.iterparse(io.BytesIO(data), events=("start","end")):
+        if kind == "start":
+            depth += 1
+            if depth == 1:
+                require(node.tag == tag, "Missing worksheet")
+            elif depth == 2 and node.tag == body:
+                require(not found, "Repeated worksheet data")
+                sheet, found = node, True
+            continue
+        if depth == 3 and sheet is not None:
+            i = int(node.get("r", "0"))
+            require(node.tag == row and last < i <= 70000, "Invalid or duplicated row")
+            last = i
+            cells = row_values(node, str(i), strings, raw)
+            if cells:
+                rows[i] = cells
+            # Only retain the decoded values, never the complete cell tree.
+            sheet.clear()
+        elif depth == 2:
+            node.clear()
+            sheet = None
+        depth -= 1
+    require(found, "Missing worksheet data")
     return rows
+
+
+address_pattern = re.compile(r"([A-Z]{1,3})([1-9][0-9]{0,4})")
+integer_pattern = re.compile(r"-?\d{1,10}")
+CELL, FORMULA, VALUE = (NS + key for key in ("c", "f", "v"))
+
+
+def row_values(row, number, strings, raw):
+    cells, seen = {}, set()
+    for cell in row.findall(CELL):
+        address = address_pattern.fullmatch(cell.get("r", ""))
+        require(address and address[2] == number and address[1] not in seen and cell.find(FORMULA) is None,
+                "Repeated, misaddressed or calculated cell")
+        col = address[1]
+        seen.add(col)
+        if not raw and not len(cell):
+            continue
+        content = cell.findall(VALUE)
+        require(len(content) == 1 and content[0].text is not None, "Missing or ambiguous cell")
+        value = content[0].text
+        if cell.get("t") == "s":
+            require(value.isdecimal() and int(value) < len(strings), "Bad dictionary key")
+            cells[col] = strings[int(value)]
+        else:
+            require(cell.get("t", "n") == "n" and integer_pattern.fullmatch(value), "Expected integer cell")
+            cells[col] = int(value)
+    return cells
 
 
 def end_date(quarter):

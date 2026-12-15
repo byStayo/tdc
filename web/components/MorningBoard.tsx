@@ -90,7 +90,7 @@ const pct = (value: number | null) =>
 const number = (value: number, decimals = 2) =>
   value.toLocaleString("en-US", { maximumFractionDigits: decimals });
 const visibleAttribution = new Set([
-  "holding-adjusted-eps-spy", "holding-adjusted-eps-dia",
+  "holding-adjusted-eps-spy", "holding-adjusted-eps-dia", "holding-adjusted-eps-iwm",
   "taiwan-semiconductor-relative",
   "nyfed-sce-stock-outlook", "nyfed-desk-year-end-policy-expectations", "nyfed-dealer-policy-revision", "japan-mof-equity-flows",
   "bls-payroll-revision-news", "nyfed-dealer-long-treasury-positions",
@@ -475,7 +475,7 @@ function Divergence({
 }
 function AdjustedEarningsTable({ evidence }: { evidence: NonNullable<Signal["issuerAdjusted"]> }) {
   const dollars = (cents: number) => "$" + (cents / 100).toFixed(2);
-  const cik = evidence.fund === "SPY" ? "884394" : "1041130";
+  const cik = {SPY: "884394", IWM: "1100663", DIA: "1041130"}[evidence.fund];
   const id = evidence.accession;
   const holdings = `https://www.sec.gov/Archives/edgar/data/${cik}/${id.replaceAll("-", "")}/${id}-index.htm`;
   return (
@@ -508,6 +508,12 @@ function AdjustedEarningsTable({ evidence }: { evidence: NonNullable<Signal["iss
       <p className={styles.finePrint}>GAAP earnings per share were{" "}
         {new Intl.ListFormat("en-US").format(evidence.results.map(r => dollars(r.gaapCents) + " for " + r.name))}.
         {" "}The gaps use adjusted earnings.</p>
+      {evidence.fund === "IWM" && <p className={styles.finePrint}>
+        Peoples explained its adjustments on the{" "}
+        <a href={evidence.results[0].call} target="_blank" rel="noreferrer">earnings call</a>.
+        {" "}The <a href={evidence.results[0].financials} target="_blank" rel="noreferrer">quarterly filing</a>{" "}
+        confirms the GAAP result. The announcement dates differ, so we use the SEC filing time.
+      </p>}
     </>
   );
 }
@@ -804,7 +810,7 @@ function SourceDrawer({
               <summary>Calculation & limitations</summary>
               <p>{signal.methodology}</p>
               <p>{signal.limitation}</p>
-              {signal.issuerAdjusted && <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">
+              {signal.issuerAdjusted && signal.issuerAdjusted.fund !== "IWM" && <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">
                 Creative Commons Attribution 4.0
               </a>}
               {(signal.status !== "available" || !visibleAttribution.has(signal.id)) && <p>{signal.source.attribution}</p>}

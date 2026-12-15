@@ -1,4 +1,4 @@
-"""Verify the selected WMR adjusted-EPS observations, SEC exhibits and N-PORT scopes.
+"""Verify the selected issuer and WMR adjusted-EPS observations, SEC exhibits and N-PORT scopes.
 
 The preview links are manually corroborated publication dates and amounts.
 These are retrospective comparisons, never pre-release inputs or return labels.
@@ -42,7 +42,9 @@ EVENTS = {
     "KR": ("Kroger Q3 earnings call (before the open)", "Adjusted EPS", "22:00",
            "https://www.cnbc.com/2026/12/03/stocks-moving-the-most-today-live-updates.html"),
 }
+POSITIONS = {"PEBO": ("Peoples Bancorp, Inc.", "US7097891011", "709789101")}
 FUNDS = {
+    "IWM": ("0002071691-26-029078", "2026-09-30", ("PEBO",)),
     "SPY": ("0001410368-26-123764", "2026-09-30", ("V", "MDT", "KR")),
     "DIA": ("0001410368-26-095867", "2026-07-31", ("V",)),
 }
@@ -159,7 +161,7 @@ def holdings(root, fund, cutoff):
 
 
 def weight(symbol, stocks):
-    name, isin, cusip = COMPANIES[symbol][-3:]
+    name, isin, cusip = POSITIONS[symbol] if symbol in POSITIONS else COMPANIES[symbol][-3:]
     def ids(stock):
         return [x.get("value") for x in stock.findall("{*}identifiers/{*}isin")]
 
@@ -205,15 +207,19 @@ def replay(root, fund, cutoff):
     receipt, weights = holdings(root, fund, cutoff)
     docs = {"fund": {k: receipt[k] for k in ("verifiedAt", "indexSha256", "xmlSha256")}}
     tables = {}
-    for key in (["listing", "earnings", "macro"] if fund == "SPY" else ["listing", "earnings"]):
-        docs[key], tables[key] = wmr.read(root, key, wmr.REVIEW[key], cutoff)
+    if fund != "IWM":
+        for key in (["listing", "earnings", "macro"] if fund == "SPY" else ["listing", "earnings"]):
+            docs[key], tables[key] = wmr.read(root, key, wmr.REVIEW[key], cutoff)
     rows = []
     for symbol, bp in weights.items():
-        result, originals = verify_result(root, cutoff, symbol, tables)
+        if symbol == "PEBO":
+            result, originals = importlib.import_module("verify-peoples-quarter").evidence(root, cutoff)
+        else:
+            result, originals = verify_result(root, cutoff, symbol, tables)
+            source = docs["earnings" if symbol == "V" else "macro"]
+            require(sec.timestamp(source["retrievedAt"]) > sec.timestamp(result["acceptedAt"]),
+                    "Expected a retrospective comparison")
         docs.update({symbol + "-" + key: value for key, value in originals.items()})
-        source = docs["earnings" if symbol == "V" else "macro"]
-        require(sec.timestamp(source["retrievedAt"]) > sec.timestamp(result["acceptedAt"]),
-                "Expected a retrospective comparison")
         rows.append({**result, "weightBp": bp})
     stamp = max(sec.timestamp(r.get("retrievedAt") or r["verifiedAt"]) for r in docs.values())
     return {"fund": fund, "holdingsDate": receipt["periodEnd"], "accession": receipt["accession"],

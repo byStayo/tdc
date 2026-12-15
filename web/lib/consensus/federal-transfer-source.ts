@@ -21,7 +21,18 @@ type Reference = { url: string; retrievedAt: string; sha256: string };
 type Meeting = { url: string; meeting: string };
 type Chart = { values: number[]; page: number; mode: "native" | "reviewed-scan" };
 type Bundle = { version: typeof version; index: Reference; minutes: Reference[]; reports: Reference[] };
-type Item = { raw: string; date: string; meeting?: string };
+type OcrReceipt = {document:string; page:number; raster:string; tsv:string};
+type Item = { raw: string; date: string; meeting?: string; ocr?: OcrReceipt; export?:boolean };
+const reviewedScan = "3185db0c9bad1bbbb513c1fe11b0fec8713ad65e3351a1d7acd8d0e113d32b9b";
+const reviewedOCR = "b0b3dfc86e5ea5da20ed79efddafde603e41d42d7af8f7d03c9cea5b40c8040b";
+const scanName = "ocr-" + reviewedScan + ".json";
+
+export function verifyFederalOcr(doc: OcrReceipt) {
+  exact(doc, ["document", "page", "raster", "tsv"]);
+  const { document, page, raster, tsv } = doc;
+  if (document !== reviewedScan || page !== 12 || typeof tsv !== "string" ||
+      sha(JSON.stringify({document,page,raster,tsv})) !== reviewedOCR) throw Error("Federal chart OCR differs from review");
+}
 type Bytes = { raw: string };
 function exact(item: object, keys: string[]) {
   if (!item || typeof item !== "object" || !isDeepStrictEqual(Object.keys(item).sort(), keys.slice().sort()))
@@ -130,7 +141,7 @@ async function reviewsFor(root: string, index: Reference, minutes: Reference[], 
   return { entries, updated, meetings };
 }
 
-async function reconstruct(root: string, bundle: Bundle, cutoff: string) {
+async function reconstruct(root: string, bundle: Bundle, cutoff: string, retainOcr = false) {
   exact(bundle, ["version", "index", "minutes", "reports"]);
   const { index, minutes, reports } = bundle;
   if (bundle.version !== version || !rangeInstant(cutoff) || !Array.isArray(reports) || reports.length !== 3)
@@ -139,18 +150,36 @@ async function reconstruct(root: string, bundle: Bundle, cutoff: string) {
   const lastMeeting = minutes.map(m => m.retrievedAt).sort().at(-1)!;
   const files = await Promise.all(meetings.map(async ({ meeting, url }, i) => {
     checkRef(reports[i], url, cutoff, lastMeeting);
-    return { raw: await original(root, reports[i]), meeting, date: entries[i].date };
+    const item: Item = { raw: await original(root, reports[i]), meeting, date: entries[i].date };
+    if (reports[i].sha256 === reviewedScan) {
+      const ocr = await readResearchReceipt<OcrReceipt>(join(dir(root), scanName));
+      if (ocr !== null) { verifyFederalOcr(ocr); item.ocr = ocr; }
+      else if (retainOcr) item.export = true;
+    }
+    return item;
   }));
   const retrievedAt = reports.map(r => r.retrievedAt).sort().at(-1)!;
   if (newYorkDate(index.retrievedAt) !== newYorkDate(retrievedAt)) throw Error("Split-day TSP capture");
-  const amounts = await extract<Chart>(files);
+  const amounts = await extract<Chart & {ocr?:OcrReceipt}>(files);
+  let fresh: OcrReceipt | undefined;
   const rows = amounts.map((a, i) => {
-    exact(a, ["mode", "page", "values"]);
+    if ("ocr" in a) {
+      if (!files[i].export || a.mode !== "reviewed-scan" || a.page !== 12 || !a.ocr || fresh)
+        throw Error("Unexpected federal chart OCR");
+      verifyFederalOcr(a.ocr);
+      fresh = a.ocr;
+      exact(a, ["mode", "page", "values", "ocr"]);
+    } else exact(a, ["mode", "page", "values"]);
     if (!Number.isInteger(a.page) || a.page < 1 || a.page > 36 || !["native", "reviewed-scan"].includes(a.mode))
       throw Error("Invalid federal report page");
     return { date: entries[i].date, ...verifiedTransferAmounts(a.values) };
   });
-  return federalTransferSignal(rows, { updated, report: reports[2].url, retrievedAt, sha256: sha(JSON.stringify(bundle)) }, cutoff);
+  const signal = federalTransferSignal(rows, { updated, report: reports[2].url, retrievedAt, sha256: sha(JSON.stringify(bundle)) }, cutoff);
+  if (fresh) {
+    const receipt = fresh;
+    await immutableSourceReceipt(dir(root), scanName, async () => receipt, verifyFederalOcr);
+  }
+  return signal;
 }
 
 function fileFor(at: string) {
@@ -159,16 +188,19 @@ function fileFor(at: string) {
 }
 
 export async function loadFederalTransfers(root: string, cutoff: string) {
+  return currentBundle(root, cutoff, false);
+}
+async function currentBundle(root: string, cutoff: string, retainOcr: boolean) {
   const bundle = await readResearchReceipt<Bundle>(join(dir(root), fileFor(cutoff)));
   if (!bundle) return null;
-  const row = await reconstruct(root, bundle, cutoff);
+  const row = await reconstruct(root, bundle, cutoff, retainOcr);
   if (fileFor(row.source.retrievedAt) !== fileFor(cutoff)) throw Error("Wrong TSP retrieval date");
   return row;
 }
 
 export async function collectFederalTransfers(root: string, fetcher: Fetcher = fetch) {
   const now = current();
-  const existing = await loadFederalTransfers(root, now);
+  const existing = await currentBundle(root, now, true);
   if (existing) return existing;
   const index = await record(root, FEDERAL_RETIREMENT_INDEX, fetcher);
   const minutes: Reference[] = [], reports: Reference[] = [];
@@ -177,7 +209,7 @@ export async function collectFederalTransfers(root: string, fetcher: Fetcher = f
   for (const item of (await reviewsFor(root, index, minutes, current())).meetings)
     reports.push(await record(root, item.url, fetcher));
   const fresh: Bundle = { version, index, minutes, reports };
-  const signal = await reconstruct(root, fresh, current());
+  const signal = await reconstruct(root, fresh, current(), true);
   const name = fileFor(index.retrievedAt);
   if (name !== fileFor(current())) throw Error("TSP check crossed midnight");
   await immutableSourceReceipt(dir(root), name, async () => fresh, winner => {
