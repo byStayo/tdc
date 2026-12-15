@@ -689,7 +689,7 @@ Each instrument still needs exact agreement on all 61 regular-session closes. Fa
 
 ### Additional free daily prices
 
-Daily preparation checks [the five Trading-Commodity tables](TRADING_COMMODITY_REVIEW.md) against regular daily prices after verifying source identity and terms. Read `tradingCommodity` in the private preparation receipt or the [owner comparison](../.consensus/private-research/study-progress.html#etf-history). Receipt timestamps and hashes remain private. When a prior-day capture is incomplete, preserve it for review. Continue with the other sources. This check grants no authority to replace, settle or publish a price.
+Daily preparation checks [the five Trading-Commodity tables](TRADING_COMMODITY_REVIEW.md) after verifying source identity and terms, even if Market History is late. The [dated private replay](TRADING_COMMODITY_REVIEW.md#when-the-other-feed-is-delayed) preserves the first delivery, checks revisions and compares the last session with any sealed native study. Read `tradingCommodity` in the private preparation receipt or the [owner comparison](../.consensus/private-research/study-progress.html#etf-history). Receipt timestamps and hashes remain private. When a prior-day capture is incomplete, preserve it for review. Continue with the other sources. This check grants no authority to replace, settle or publish a price.
 
 ### Archive price comparison
 

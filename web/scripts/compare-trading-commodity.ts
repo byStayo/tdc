@@ -4,6 +4,7 @@ import { readResearchReceipt } from "../lib/consensus/research-price-capture.ts"
 import { durableJSON } from "../lib/publication-storage.ts";
 import { fileURLToPath } from "node:url";
 import { acquirePublicationLock, finishPublicationLock } from "../lib/publication-lock.ts";
+import { checkDatedDelivery } from "../lib/consensus/trading-commodity-delivery.ts";
 import { checkTradingCommodity } from "../lib/consensus/trading-commodity.ts";
 import { compareArcaHistory } from "../lib/consensus/trading-commodity-cta.ts";
 
@@ -13,12 +14,16 @@ const record = args.at(-1) === "--record";
 if (record) args.pop();
 const collect = args.at(-1) === "--collect";
 if (collect) args.pop();
-if ((record && !args.length) || args.length && (args.length !== 2 || args[0] !== "--cta" || !/^\d{4}-\d\d-\d\d$/.test(args[1])))
-  throw Error("Usage: npm run consensus:compare-trading-commodity -- [--cta YYYY-MM-DD] [--collect] [--record]");
-const release = collect || record ? await acquirePublicationLock(root, "free-ETF-source-review") : null;
+const date = args.length === 2 && /^\d{4}-\d\d-\d\d$/.test(args[1]);
+const delivery = args[0] === "--delivery" && (args.length === 1 || (date && !collect));
+const cta = args[0] === "--cta" && date;
+if ((record && !cta) || (args.length && !delivery && !cta))
+  throw Error("Expected [--collect], --delivery [YYYY-MM-DD | --collect], or --cta YYYY-MM-DD [--collect] [--record]");
+const release = collect || record || delivery ? await acquirePublicationLock(root, "free-ETF-source-review") : null;
 let failure;
 try {
-  const result = args.length ? await compareArcaHistory(root, args[1], collect) : await checkTradingCommodity(root, collect);
+  const result = delivery ? await checkDatedDelivery(root, collect, undefined, args[1])
+    : cta ? await compareArcaHistory(root, args[1], collect) : await checkTradingCommodity(root, collect);
   if (record) {
     const file = join(root, ".consensus/private-trading-commodity/cta", args[1] + ".json");
     const data = { fields: result, sha256: digest(result) };
@@ -27,6 +32,7 @@ try {
     if (!current) await durableJSON(file, data, true);
   }
   console.log(JSON.stringify(result));
+  if (delivery && "review" in result && result.review) process.exitCode = 2;
 } catch (error) {
   failure = { error };
   throw error;

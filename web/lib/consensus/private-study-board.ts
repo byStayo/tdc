@@ -42,7 +42,8 @@ import { attentionCheck,renderAttentionCheck,type AttentionCheck } from "./priva
 import { holderCheck, renderHolderCheck, type HolderCheck } from "./private-holder-review.ts";
 import { renderSettlement, settlementReview, type SettlementReview } from "./private-settlement.ts";
 import { compareBankCloses } from "./sec-contract-closes.ts";
-import { checkTradingCommodity, OfflinePriceReplayTimeout } from "./trading-commodity.ts";
+import { type checkTradingCommodity, OfflinePriceReplayTimeout } from "./trading-commodity.ts";
+import { preparePriceTables, type DatedDelivery } from "./trading-commodity-delivery.ts";
 import { privatePriceStatus } from "./private-price-status.ts";
 import { privateOptionIntake } from "./family-monitor.ts";
 import { FAMILIES } from "./registry.ts";
@@ -435,12 +436,30 @@ export function renderContracts(rows: ContractRows) {
       Banks may use fallback prices. These filings cannot confirm an opening trade or subsequent corrections.</p>`;
 }
 
-type DownloadCheck = Awaited<ReturnType<typeof checkTradingCommodity>> | "review" | "timeout" | null;
+export function renderDatedDelivery(r: DatedDelivery) {
+  const overlap = r.overlap==="review" ? "Check the previous table before comparing revisions." :
+    !r.overlap ? "No previous table is on file." : r.overlap.changes.length ?
+      `Review ${r.overlap.changes.length} changes across ${r.overlap.compared} overlapping fund dates. ${r.overlap.changes.map(c =>
+        text(c.fund+" "+c.session+" "+(c.open && c.close ? "both" : c.open ? "open" : "close"))).join(", ")}.` :
+      `All ${r.overlap.compared} overlapping fund dates matched the last download.`;
+  const match=(same:boolean,within:boolean)=>same?"Exact":within?"In range":"Check";
+  const checks = !r.native ? "<p>No private closing study was recorded for this date.</p>" :
+    r.native==="review" ? "<p>Check the original closing inputs and the pre-open record.</p>" :
+    `<table aria-label="Private closing comparison"><caption>${text(r.through)} · Kibot comparison</caption>
+    <thead><tr><th scope="col">ETF</th><th scope="col">Open</th><th scope="col">Close</th><th scope="col">Direction</th></tr></thead>
+    <tbody>${r.native.funds.map(f=>`<tr><th scope="row">${text(f.fund)}</th><td>${match(f.openEqual,f.openOK)}</td><td>${match(f.closeEqual,f.closeOK)}</td><td>${f.sameDirection?"Agrees":"Check"}</td></tr>`).join("")}</tbody></table>
+    <p>In range means within 3 basis points at the open or 15 at the close. The issuer and both price bases passed the source check. A position opened on the ex-date receives no payment for that day.</p>`;
+  return `<section id="price-delivery"><p>Trading-Commodity.com delivered ${r.sessions} sessions per fund from ${text(r.from)} through ${text(r.through)}. ${overlap}</p>${checks}
+    <p>Market History’s full comparison remains open. These private checks leave published outcomes unchanged.</p></section>`;
+}
+
+type DownloadCheck = Awaited<ReturnType<typeof checkTradingCommodity>> | DatedDelivery | "review" | "timeout" | null;
 export function renderDownloadCheck(report: DownloadCheck) {
   if (!report) return "";
   const title = '<h2 id="etf-history">Daily ETF cross-check</h2>';
   if (report==="timeout") return title+'<p>Local verification timed out. Retry the saved 15-session check before using the comparison.</p>';
   if (report==="review") return title+'<p>Waiting for a complete 15-session history and current regular prices for every ETF.</p>';
+  if (!("byFund" in report)) return title+renderDatedDelivery(report);
   const {byFund, sessions} = report;
   const total = byFund.length*sessions;
   const same = byFund.reduce((n,r) => n+r.sameDirection,0);
@@ -1106,7 +1125,7 @@ async function saveStudyBoard(root: string, pin?: CollectionPin, witness?: Openi
   const holders=await holderCheck(root).catch(()=>"review" as const);
   const settlement=await settlementReview(root).catch(()=>"review" as const);
   const contracts=await compareBankCloses(root,replay.asOf).catch(()=>"review" as const);
-  const extraPrices = await checkTradingCommodity(root, false, replay.asOf)
+  const extraPrices = await preparePriceTables(root, true, false, replay.asOf)
     .catch(error => error instanceof OfflinePriceReplayTimeout ? "timeout" as const : "review" as const);
   const prices=await privatePriceStatus(root,replay.asOf).catch(()=>"review" as const);
   const international = await privateInternationalStatus(root, replay.asOf).catch(() => "review" as const);
@@ -1156,6 +1175,9 @@ async function saveStudyBoard(root: string, pin?: CollectionPin, witness?: Openi
         laterOnly:morning.delivery.laterOnly,review:morning.delivery.review} }),
     issuerDates:issuerSummary(distributions),
     dailyDownload: typeof extraPrices === "string" ? { status: extraPrices } :
+      "native" in extraPrices ?
+        { status: extraPrices.status, through: extraPrices.through, funds: extraPrices.funds,
+          sessions: extraPrices.sessions, review: extraPrices.review } :
       { status: "verified", through: extraPrices.through, funds: extraPrices.byFund.length, sessions: extraPrices.sessions },
     intakeFailures:intakeProblems(receipts), needsReview: (priceQueue==="review" || distributions==="review" ? 1 : 0)+rules.review+(revisions==="review"?1:revisions?.review??0)+(morning==="review"?1:(morning?.review??0)+(morning?.delivery==="review"?1:morning?.delivery.review??0))+progress.rows.filter(r => r.stage === "private_evidence_needs_review").length,
     pendingRules:pending?.status==="checked"?{target:pending.target,verified:pending.verified,

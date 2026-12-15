@@ -1,3 +1,10 @@
+## December 15 at 9:45 a.m. New York · Keep price checks running through a delivery failure
+
+- Confirmed the witnessed opening of edition 68. The 54 entries broke down as SPY 12, QQQ 12, IWM 12, DIA 11 and TLT 7. Four analyst revisions remained separate. The study board recorded zero admissions at the open.
+- The morning run had skipped the free [Trading-Commodity tables](web/docs/TRADING_COMMODITY_REVIEW.md#when-the-other-feed-is-delayed) because Market History had no consolidated December 14 delivery. Daily preparation now keeps the dated pages when that happens. Verified the current delayed path, refusal of a late capture for an earlier cutoff and the unchanged December 11 comparison. The next weekday collection has yet to run this change.
+- Confirmed 75 dated pairs, 70 unchanged overlaps and five same-day direction matches in the private study. Independent decimal arithmetic matched all ten boundary checks. The November 27 share-basis difference on QQQ and closing differences on IWM and DIA remain visible in the earlier sample. TLT passed all four overlapping weekly distribution checks. These checks produce no settlement or vote.
+- Verified the private table at 320, 375, 390, 768 and 1280 pixels with Chrome and WebKit, with zero network requests. Passed 32 distinct Node tests, 14 Python tests, scoped type checks and all 45 registration checks. No public build or issue changed.
+
 ## December 15 at 9:25 a.m. New York · Verify past release checks
 
 - Compared the live [Monday](https://thedailyconsensus.com/consensus/2026-12-14T13-27-52-107Z.json) and [Tuesday](https://thedailyconsensus.com/consensus/2026-12-15T12-53-18-971Z.json) files with the retained archives and pre-open records. Rechecked the original Taiwan, SEC, issuer, hourly and currency evidence. The [checklist](web/docs/superpowers/plans/2026-11-10-daily-consensus-completion.md) now links 22 prior verification tasks to their results. They overlap across releases and do not measure model completion.

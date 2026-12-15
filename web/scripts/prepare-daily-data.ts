@@ -38,7 +38,7 @@ import { collectWholesale } from "../lib/consensus/wholesale-source.ts";
 import { prepareEtfEvidence } from "../lib/consensus/etf-evidence-report.ts";
 import { prepareIssuerAnalysis } from "../lib/consensus/holding-target-source.ts";
 import { collectInternationalFunds } from "../lib/consensus/international-equity-source.ts";
-import { checkTradingCommodity } from "../lib/consensus/trading-commodity.ts";
+import { preparePriceTables } from "../lib/consensus/trading-commodity-delivery.ts";
 import { sessionDeliveryGap } from "../lib/consensus/market-history-health.ts";
 import { collectSessionMonitor } from "../lib/consensus/session-monitor.ts";
 import { prepareKibotPrimary } from "../lib/consensus/kibot-eod-primary.ts";
@@ -203,10 +203,11 @@ try {
     : { status: "regular_daily_unavailable" };
   // Seven public pages at most, read serially once per prior trading day.
   // Compare in private even if a Nasdaq closing cross is still pending.
-  const tradingCommodity = lastComplete && sessionMonitor.funds.every(f => f.regular?.session === lastComplete)
-    ? await checkTradingCommodity(PROJECT_ROOT, true).then(report => ({ status:"checked", ...report }))
-        .catch(() => ({ status:"source_check_unavailable" }))
-    : { status:"regular_daily_unavailable" };
+  const allRegular = !!lastComplete && sessionMonitor.funds.every(f => f.regular?.session === lastComplete);
+  const tradingCommodity = await preparePriceTables(PROJECT_ROOT, allRegular, true)
+    .catch(() => ({ status:"source_check_unavailable" as const }));
+  if ("review" in tradingCommodity && tradingCommodity.review)
+    console.error("Check the ETF table revisions and private controls before using this comparison.");
   // Reuse the Friday listing check. Only a midweek, completed session
   // can initiate the bounded follow-up and it must leave the free reserve.
   const tltAuctionTrend = lastComplete && sessionMonitor.funds.every(f => f.regular?.session === lastComplete)

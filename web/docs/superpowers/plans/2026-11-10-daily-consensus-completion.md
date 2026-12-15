@@ -1,5 +1,11 @@
 # The Daily Consensus completion plan
 
+### December 15 at 9:45 a.m. New York
+
+- [x] Check the opening history against the witnessed Tuesday issue. Keep the 54 daily entries distinct from the four analyst revisions.
+- [x] Remove the dependency that skipped all five free tables during a consolidated delivery failure. Verify the retained and live missing-feed cases, daily endpoints, earlier matches, late-cutoff rejection and offline tracker.
+- [ ] Compare the December 15 close with the December 16 delivery, including the IWM distribution. Check the normal weekday receipt with both sources when available. The delayed independent controls and the November 27 executions are still required.
+
 ### December 15 at 9:25 a.m. New York
 
 - [x] Match the December 14 and 15 files, pre-open timestamps, original evidence and rendered comparisons to the release tasks below. Confirm private sample expiry separately. The previous-close test, blind annotations and delayed price checks remain open.

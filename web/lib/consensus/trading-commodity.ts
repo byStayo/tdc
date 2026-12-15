@@ -64,8 +64,22 @@ async function capture(root: string, days: string[], online: boolean) {
 
 /** Explicit historical replay uses retained private pages only. */
 export async function retainedTradingCommodity(root: string, through: string, cutoff = now()) {
-  const days = sessions(through);
-  const papers = await capture(root, days, false);
+  return verifiedPages(await capture(root, sessions(through), false), through, cutoff);
+}
+
+/** Keep a dated table even if the regular-hours provider is late. The Python
+ * reader owns the one-visit limit, terms checks and immutable first response. */
+export async function currentTradingCommodity(root: string, online = false, asOf = now()) {
+  const through = priorRegularDay(asOf);
+  if (asOf > now() || (online && priorRegularDay(now()) !== through))
+    throw Error("A live ETF download requires the current prior session");
+  const sources = await capture(root, sessions(through), online);
+  const checkedAt = online ? now() : asOf;
+  if (priorRegularDay(checkedAt) !== through) throw Error("ETF collection crossed a New York session");
+  return { through, checkedAt, pages: verifiedPages(sources, through, checkedAt) };
+}
+
+function verifiedPages(papers: Source[], through: string, cutoff: string) {
   if (!Array.isArray(papers) || papers.length !== RANGE_FUNDS.length) throw Error("Missing download pages");
   return RANGE_FUNDS.map((fund, i) => ({ fund, bars: tradingCommodityBars(papers[i], fund, through, cutoff), sha256: papers[i].sha256 }));
 }
@@ -170,9 +184,10 @@ export function verifiedArcaTotals(receipt: { fields: Arca; sha256: string }, th
 export async function checkTradingCommodity(root: string, online = false, dayCutoff = now()) {
   const through = priorRegularDay(dayCutoff);
   const dates = sessions(through);
-  const daily = await readVerifiedPrivateRegularDaily(root, dayCutoff);
+  if (online && priorRegularDay(now()) !== through) throw Error("Not the current prior trading date");
   const papers = await capture(root, dates, online);
-  const checkedAt = now();
+  const daily = await readVerifiedPrivateRegularDaily(root, dayCutoff);
+  const checkedAt = online ? now() : dayCutoff;
   if (!Array.isArray(papers) || papers.length !== RANGE_FUNDS.length || daily.length !== RANGE_FUNDS.length ||
     priorRegularDay(checkedAt) !== through) throw Error("Missing fund or New York date changed");
   const window = completedListingWindow(through);

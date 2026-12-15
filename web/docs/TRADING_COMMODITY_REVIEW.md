@@ -4,11 +4,19 @@
 
 ## Weekday checks
 
-The existing preparation runs the cross-check after it sees a completed regular session for all five funds. It checks both source policies before requesting the fund tables. The collector makes at most seven successive page requests for the prior trading date and has no alternate endpoints. A second run replays the exact retained pages. A partial or changed batch requires review. A failed comparison never overwrites a price or interrupts the other sources.
+Preparation requests the five tables for the previous completed New York session even if the consolidated daily feed is late. It checks both source policies before requesting the fund tables. The collector makes at most seven successive page requests for the prior trading date and has no alternate endpoints. A second run replays the exact retained pages. A partial or changed batch requires review. A failed comparison never overwrites a price or interrupts the other sources.
 
 From `web`, use `npm run consensus:compare-trading-commodity` to reproduce the current comparison locally. Only an explicit `-- --collect` allows a first capture. The [private board](../.consensus/private-research/study-progress.html#etf-history) checks the retained files again. It compares each price to the verified Market History regular session through the prior exchange day and uses available closing prints for QQQ and TLT. Exact equality, three and fifteen basis point thresholds and opening-to-closing direction are separate tests.
 
 For the original [15-session comparison](../scripts/trading-commodity-review.json), use `npm run consensus:review-trading-commodity`. This replay includes independent split checks and gross issuer cash once on each ex-date after entry. Ignore distributions already detached at the opening purchase. A five-day or monthly comparison requires every session. No missing endpoint can be borrowed from another provider.
+
+### When the other feed is delayed
+
+Read `tradingCommodity` in the private weekday receipt. A normal `checked` result compares all 15 sessions with Market History as before. If the primary feed is absent or the regular comparison fails, check `scope` for `private_table_delivery`. Open the [price check](../.consensus/private-research/study-progress.html#etf-history) on the owner board. A missing native comparison means there is no verified request for this session. A review flag needs an inspection of the originals. A confirmed delivery alone settles zero forecasts.
+
+Run `npm run consensus:compare-trading-commodity -- --delivery` offline, or append the session date to replay stored pages, for example `--delivery 2026-12-14`. Use `--delivery --collect` for a first request for the current prior day when the regular feed is missing. It cannot refresh a previous request. The collector reopens all five pages and their policy records. It compares the 14 common dates with the preceding file, identifying changes by date and field. For an existing private closing study it verifies the pre-open witness, both native price bases and issuer evidence before checking each ETF separately. The limits are 3 basis points at the open and 15 at the close with the same direction. A purchase at the opening does not receive an ex-date payment on that date. No paid or guest requests result from that replay.
+
+On December 15, 70 overlapping fund dates were unchanged. For December 14 all five directions matched the private native records. Four opens and two closes matched exactly. QQQ and TLT matched on both. The largest opening difference was below 0.38 basis points and the largest closing difference was below 0.42. Independently, the final Arca file agreed on all 45 closing marks across SPY, IWM and DIA. Of the 45 Arca openings, 43 fell within 3 basis points. Shared providers remain possible. The table cannot identify the individual opening execution.
 
 ## Listing markets
 
