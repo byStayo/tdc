@@ -196,13 +196,19 @@ function replay(receipt:Receipt, cutoff:string) {
   checkNominal(docs.at(-2)!.text,dates,rates);
   const count=checkBoard(docs.at(-1)!,dates,rates);
   const latest=docs.map(d => d.retrievedAt).sort().at(-1)!;
-  return realYieldSignal(rates[0],rates[5],rates.map(r=>r[3]),count,latest,sha256,cutoff);
+  const signal=realYieldSignal(rates[0],rates[5],rates.map(r=>r[3]),count,latest,sha256,cutoff);
+  return {signal,dates,rates,latest,count,sha256,realFile:docs.at(-3)!.url};
 }
 
-export async function loadRealYields(root:string, cutoff:string):Promise<Signal|null> {
+// The brief may use the six verified rows without copying any of the source files.
+export async function readRealYieldComparison(root:string,cutoff:string) {
   const path=join(directory(root),realYieldDates(cutoff)[5]+".json");
   const receipt=await readResearchReceipt<Receipt>(path);
   return receipt ? replay(receipt,cutoff) : null;
+}
+
+export async function loadRealYields(root:string, cutoff:string):Promise<Signal|null> {
+  return (await readRealYieldComparison(root,cutoff))?.signal ?? null;
 }
 
 export async function collectRealYields(root:string, fetcher:Fetcher=fetch):Promise<Signal> {
@@ -214,7 +220,7 @@ export async function collectRealYields(root:string, fetcher:Fetcher=fetch):Prom
   const packet:Packet={version:1,dates,documents};
   const receipt={packet,sha256:fingerprint(JSON.stringify(packet))};
   requireMatch(Buffer.byteLength(JSON.stringify(receipt,null,2)) < 4_000_000,"receipt size");
-  const signal=replay(receipt,new Date().toISOString());
+  const {signal}=replay(receipt,new Date().toISOString());
   const dir=directory(root);
   await durableDirectory(dir,0o700);
   await durableJSON(join(dir,dates[5]+".json"),receipt,true);

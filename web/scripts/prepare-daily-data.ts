@@ -5,6 +5,7 @@ import { promisify } from "node:util";
 import { acquirePublicationLock, finishPublicationLock } from "../lib/publication-lock.ts";
 import { durableJSON } from "../lib/publication-storage.ts";
 import { digest } from "../lib/consensus/history.ts";
+import { includeLongRates } from "../lib/treasury-long-editorial.ts";
 import { TREASURY_CURVE_ID } from "../lib/treasury-curve-editorial.ts";
 import { completedListingWindow, reviewListingWindow } from "../lib/consensus/listing-comparison.ts";
 import { prepareTaiwanClose, TaiwanCloseConflict } from "../lib/consensus/taiwan-close-source.ts";
@@ -133,7 +134,15 @@ try {
       error: error.killed ? "SEC Form 144 check exceeded 60 seconds"
         : error.stderr?.match(/^Error: (.+)$/m)?.[1] || "SEC Form 144 check did not complete",
     }));
-  const evidence = attachForm144Sources(baseEvidence, editorialSources, new Date().toISOString());
+  // Reuse the existing two monthly curves and H.15 checks. No extra visit.
+  // Do not replace a Form 144 notice when its list already fills the packet.
+  const notices = attachForm144Sources(baseEvidence, editorialSources, new Date().toISOString());
+  const evidence = (await realYieldsJob).status==="verified" && notices.sources.length<30
+    ? await includeLongRates(PROJECT_ROOT,notices,new Date().toISOString()).catch(()=>{
+        console.error("Inflation-indexed yields did not match the dated editorial curve. Comparison withheld.");
+        return notices;
+      })
+    : notices;
   const output = await saveEditorialEvidence(evidence);
   const editorial = {
     output,

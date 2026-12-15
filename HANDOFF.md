@@ -1,3 +1,10 @@
+## December 15 at 2:53 a.m. New York · Treasury evidence for the market and TLT
+
+The [editorial collector](web/docs/EDITORIAL.md) now attaches a six-date comparison of 20- and 30-year nominal and inflation-indexed par yields when both 30-year endpoints match the annual nominal table. It reuses the current monthly captures and the H.15 review. The publisher reopens the originals and requires both citations. An unmatched curve is omitted without displacing another source.
+
+- Independent XML replay for December 7–14 matched all six dates. At 30 years nominal yield fell 13 bp to 5.24% and real yield fell 9 bp to 3.15%. The difference narrowed 4 bp to 209. For 20 years the change in the difference was −2 bp to 227. The final two sessions each use the actual date. Five overlapping H.15 dates through December 11 agreed. Do not describe the difference as a pure inflation forecast.
+- A dry run against the preceding evidence matched both endpoints and verified 24 sources without changing that packet. All 37 related tests and both scoped compiler checks passed. Review the new packet separately before publishing anything. [Additional data checks](web/docs/FREE_FEED_PATH.md#stock-archives-and-exchange-records) did not qualify new ETF closes or volatility settlements.
+
 ## December 15 at 2:30 a.m. New York · Verify delivery before publication
 
 The weekday collector already awaits the social visit before the consensus cutoff. `consensus:check-collected` now also checks each fund and family in that pinned draft. The private preview names failed cells and tells a late or expired visit apart from an absent reading, a source without a fund comparison and a contributor count below the privacy minimum. Append `--require-inputs` for an optional pre-open exit check. No new request or private reading enters the archive.

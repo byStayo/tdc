@@ -2,6 +2,12 @@
 
 ## December 15 checks
 
+### Stock archives and exchange records
+
+- The [20,070-file daily dataset](https://huggingface.co/datasets/AYUSHKHAIRE/all-stock-market-data-daily-updates/tree/dc4df435e36997f37023dd40f9da809dfe35d526) omitted all five ETF tickers in its file list. All five direct file requests returned 404 at 07:47 UTC on December 15. The [Qlib universe](https://github.com/akane-cooo/us-stock-data/blob/main/us_stock_list.csv) at blob `96f2678f30db3a933f615ab288058c37da61a200` also omitted all five. A screen of 32 GitHub repositories located 25 readable project descriptions. A licence for downloader code cannot settle the conditions for the upstream data.
+- [OrderMap](https://orderflow.sh/docs/reference/stocks-trades) describes trade corrections. The advertised resource was absent from the [201-path service description](https://api.ordermap.si/v1/openapi.json). The [terms](https://orderflow.sh/tos) address internal use. [Microverse](https://microversesystems.com/feeds/itch5.html) offers a five-minute Nasdaq file from 10 a.m. on December 30, 2019. It covers neither boundary of the required session.
+- The [OCC settlement page](https://www.theocc.com/market-data/market-data-reports/series-and-trading-data/futures-settlement-prices) refers users to Cboe. The [OCC margin files](https://www.theocc.com/risk-management/ofra) describe risk parameters. For the referenced infrastructure, [CME notice 25-264](https://www.cmegroup.com/notices/clearing/2025/08/25-264.html) describes the move from public FTP to licensed access. These checks supplied no exchange settlement series for the volatility comparison.
+
 ### What the Pyth catalog can establish
 
 The [unauthenticated catalog](https://docs.pyth.network/api-reference/hermes/price-feeds) delivered 2,048 entries at 07:05 UTC on December 15. Each of `Equity.US.{SPY,QQQ,IWM,DIA,TLT}/USD` occurred once. The symbols identify feeds. The [ordinary aggregate price](https://docs.pyth.network/pro/understanding-price-data) is a median and can remain unchanged when too few publishers update. The [historical bar API](https://docs.pyth.network/api-reference/historical-prices/history) requires access. [Pyth’s separate Nasdaq Basic route](https://www.pyth.network/blog/pyth-external-distributor-of-nasdaq-basic) includes official opening and closing values but requires prior written Nasdaq approval. No authenticated access, historical executed trades, correction identifier or public archive rights were established.

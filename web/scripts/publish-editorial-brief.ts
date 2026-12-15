@@ -11,7 +11,8 @@ import { instrumentReport } from '../lib/instrument-reports.ts';
 import { assertPublicURL, PROJECT_ROOT, type EditorialEvidence, type EditorialSource } from './collect-editorial-evidence.ts';
 import { validateForm144Source } from '../lib/sec-form144-editorial.ts';
 import { validateFedMinutesSource } from '../lib/fed-minutes-editorial.ts';
-import { validateTreasuryCurveSource } from '../lib/treasury-curve-editorial.ts';
+import { LONG_RATES_ID, validateLongRates, verifyLongRates } from '../lib/treasury-long-editorial.ts';
+import { TREASURY_CURVE_ID, validateTreasuryCurveSource } from '../lib/treasury-curve-editorial.ts';
 
 const record = (value: unknown): Record<string, unknown> => {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Expected a JSON object');
@@ -45,7 +46,7 @@ export function validateEditorialPublication(candidateInput: unknown, evidenceIn
   for (const entry of evidence.sources) {
     const source = record(entry), id = text(source.id, 64);
     if (Object.keys(source).some(key => !['id', 'kind', 'title', 'url', 'retrievalUrl', 'retrievedAt', 'observationDates', 'status', 'data', 'error'].includes(key))) throw new Error('Unknown evidence source fields');
-    if (!/^[A-Z][A-Z0-9_]*$/.test(id) || sources.has(id) || !['cftc', 'fred', 'sec', 'sec_form144', 'methodology', 'bls', 'boe_mpc', 'fed_minutes', 'treasury_curve'].includes(String(source.kind)) || !['ok', 'unavailable'].includes(String(source.status))) throw new Error('Invalid or duplicate evidence source');
+    if (!/^[A-Z][A-Z0-9_]*$/.test(id) || sources.has(id) || !['cftc', 'fred', 'sec', 'sec_form144', 'methodology', 'bls', 'boe_mpc', 'fed_minutes', 'treasury_curve', 'treasury_real_curve'].includes(String(source.kind)) || !['ok', 'unavailable'].includes(String(source.status))) throw new Error('Invalid or duplicate evidence source');
     text(source.title, 400); const url = assertPublicURL(source.url); assertPublicURL(source.retrievalUrl);
     const retrievedAt = time(source.retrievedAt, now); if (retrievedAt > collectedAt) throw new Error('Source retrieval occurred after the manifest collection time');
     if (!Array.isArray(source.observationDates) || source.observationDates.length > 1000 || source.observationDates.some(date => !publicDate(date) || Date.parse(`${publicDate(date)}T00:00:00Z`) > retrievedAt)) throw new Error('Invalid evidence observation dates');
@@ -53,7 +54,7 @@ export function validateEditorialPublication(candidateInput: unknown, evidenceIn
     if (source.status === 'unavailable' && source.data !== null) throw new Error('Unavailable evidence must not contain substitute data');
     validateForm144Source(source as unknown as EditorialSource);
     validateFedMinutesSource(source as unknown as EditorialSource, now);
-    validateTreasuryCurveSource(source as unknown as EditorialSource);
+    if (source.kind !== 'treasury_real_curve') validateTreasuryCurveSource(source as unknown as EditorialSource);
     const boe = source.kind === 'boe_mpc';
     if ((new URL(url).hostname === 'www.bankofengland.co.uk') !== boe ||
         (new URL(String(source.retrievalUrl)).hostname === 'www.bankofengland.co.uk') !== boe)
@@ -97,6 +98,7 @@ export function validateEditorialPublication(candidateInput: unknown, evidenceIn
   const instrument = candidate.scope === 'instrument' ? instrumentReport(candidate.symbol) : undefined;
   if (candidate.scope === 'instrument' && !instrument) throw new Error('Unsupported instrument report symbol');
   if (candidate.scope === 'market' && candidate.symbol !== undefined) throw new Error('Market-wide briefs must not be labelled as an instrument');
+  validateLongRates(evidence.sources as EditorialSource[]);
   const createdAt = time(candidate.createdAt, now); if (createdAt < collectedAt) throw new Error('The brief must be written after its evidence was collected');
   if (!Array.isArray(candidate.sources) || !candidate.sources.length || candidate.sources.length > 30) throw new Error('Citation sources are required');
   const citationIds = new Set<string>();
@@ -104,9 +106,11 @@ export function validateEditorialPublication(candidateInput: unknown, evidenceIn
     const source = record(entry), id = text(source.id, 64), evidenceSource = sources.get(id), url = assertPublicURL(source.url);
     if (!evidenceSource || evidenceSource.status !== 'ok' || citationIds.has(id) || evidenceSource.url !== url) throw new Error('Citation does not match available collected evidence');
     const title = text(source.title, 400);
+    if (id === LONG_RATES_ID && title !== evidenceSource.title) throw new Error('Cite the verified inflation-indexed curve');
     if (evidenceSource.kind === 'sec_form144' && title !== evidenceSource.title) throw new Error('Form 144 citations must identify the verified proposed sale');
     citationIds.add(id); return { id, title, url };
   });
+  if (citationIds.has(LONG_RATES_ID) && !citationIds.has(TREASURY_CURVE_ID)) throw new Error('Cite both Treasury curves for a long yield comparison');
   const data = validateResearch(candidate.data, citationIds);
   if (!data.limitations.length || ![...data.bull, ...data.bear, ...data.watch].length) throw new Error('A published brief needs observations and limitations');
   // Original Form 144 evidence contains proposed-sale facts. Require corroboration
@@ -150,11 +154,15 @@ export async function publishEditorialBrief(candidatePath: string, evidencePath:
     ? resolve(root, `lib/published-instruments/${brief.symbol}.json`) : resolve(root, 'lib/published-brief.json');
   const briefArchive = resolve(reports, `${stem}-brief.json`), evidenceArchive = resolve(reports, `${stem}-evidence.json`);
   const result = { checked: true as const, published: false, latest, briefArchive, evidenceArchive };
-  if (options.checkOnly) return result;
+  if (options.checkOnly) {
+    await verifyLongRates(root,evidence);
+    return result;
+  }
   const release = await acquirePublicationLock(root, 'editorial');
   let failure: {error: unknown} | undefined;
   const staged: string[] = [], createdArchives: string[] = []; let replaced = false;
   try {
+    await verifyLongRates(root,evidence);
     try {
       const previous = JSON.parse(await readFile(latest, 'utf8')) as { createdAt?: string };
       if (previous.createdAt && Date.parse(previous.createdAt) > Date.parse(brief.createdAt)) throw new Error('Candidate predates the current publication');

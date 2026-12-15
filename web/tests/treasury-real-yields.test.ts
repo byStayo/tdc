@@ -4,6 +4,10 @@ import { mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
+import { collectTreasuryCurve } from "../lib/treasury-curve-editorial.ts";
+import { includeLongRates,validateLongRates,verifyLongRates } from "../lib/treasury-long-editorial.ts";
+import { assertPublicURL, type EditorialEvidence } from "../scripts/collect-editorial-evidence.ts";
+import { publishEditorialBrief,validateEditorialPublication } from "../scripts/publish-editorial-brief.ts";
 import type { Fetcher } from "../lib/consensus/public-source.ts";
 import {
   REAL_YIELDS_ID, realYieldDates, validateRealYields,
@@ -195,5 +199,65 @@ test("H.15 may have a holiday column, but it cannot have a price there or lose a
     const s=await collectRealYields(root,source((k,text)=>k==="board"?board(true):text));
     assert.equal(s.metrics[14].value,4);
     await verifyRealYieldOriginals(root,[s],today);
+  });
+});
+
+async function annualEditorial(root:string) {
+  const nominal=await collectTreasuryCurve(async url=>{
+    const i=url.endsWith("2027") ? 5 : 4;
+    const text='<feed xmlns:d="http://schemas.microsoft.com/ado/2007/08/dataservices">'+
+      '<entry><m:properties><d:NEW_DATE>'+days[i]+'T00:00:00</d:NEW_DATE>'+
+      '<d:BC_2YEAR>4.60</d:BC_2YEAR><d:BC_10YEAR>4.70</d:BC_10YEAR>'+
+      '<d:BC_30YEAR>'+pct(bp[i][2])+'</d:BC_30YEAR></m:properties></entry></feed>';
+    return {text,retrievedAt:today,sha256:createHash("sha256").update(text).digest("hex")};
+  },root);
+  assert.equal(nominal.status,"ok");
+  const evidence:EditorialEvidence={schemaVersion:1,scope:"market",collectedAt:today,
+    sources:[nominal],limitations:["Dated Treasury data."]};
+  return evidence;
+}
+
+test("a dated long rate comparison requires both citations and the two matching annual observations",async t=>{
+  t.mock.timers.enable({apis:["Date"],now:Date.parse(today)});
+  await isolated(async root=>{
+    const packet=await annualEditorial(root);
+    assert.equal(await includeLongRates(root,packet,today),packet);
+    await collectRealYields(root,source());
+    const combined=await includeLongRates(root,packet,today);
+    const long=validateLongRates(combined.sources)!;
+    assert.equal(packet.sources.length,1);
+    assert.equal(combined.sources.length,2);
+    assert.deepEqual(long.observationDates,[...days].reverse());
+    assert.ok(!/d:BC_|<feed|<td|<table/.test(JSON.stringify(long)));
+    assert.equal(assertPublicURL(long.url),long.url);
+    assert.throws(()=>assertPublicURL(long.url+"&other=1"));
+    assert.throws(()=>assertPublicURL(long.retrievalUrl.replace("202701","202713")));
+    assert.throws(()=>validateLongRates([long]));
+    assert.throws(()=>validateLongRates([...combined.sources,long]));
+    const rows=(long.data as {rows:{date:string;nominal30:number;real20:number}[]}).rows;
+    assert.equal(rows[0].real20,bp[0][1]);
+    assert.equal(rows[5].nominal30,bp[5][2]);
+    for (const row of [rows[4],rows[5]]) {
+      row.nominal30++;
+      assert.throws(()=>validateLongRates(combined.sources));
+      row.nominal30--;
+    }
+    await verifyLongRates(root,combined);
+    const draft={scope:"market",createdAt:today,status:"ok",message:"Treasury report.",
+      data:{headline:"Long Treasury yields",summary:"Quoted yields for two maturities.",bull:[],bear:[],
+        watch:[{text:"Compare the two curves.",sourceIds:[long.id]}],limitations:["These are market benchmarks."]},
+      sources:combined.sources.map(({id,title,url})=>({id,title,url}))};
+    assert.throws(()=>validateEditorialPublication({...draft,sources:draft.sources.slice(1)},combined),/both Treasury/);
+    validateEditorialPublication(draft,combined);
+    const candidate=join(root,"draft.json"),proof=join(root,"proof.json");
+    await writeFile(candidate,JSON.stringify(draft));
+    await writeFile(proof,JSON.stringify(combined));
+    const checked=await publishEditorialBrief(candidate,proof,{root,checkOnly:true});
+    assert.equal(checked.published,false);
+    rows[0].real20++;
+    await writeFile(proof,JSON.stringify(combined));
+    await assert.rejects(publishEditorialBrief(candidate,proof,{root,checkOnly:true}),/Long Treasury/);
+    await assert.rejects(publishEditorialBrief(candidate,proof,{root}),/Long Treasury/);
+    await assert.rejects(stat(checked.latest),{code:"ENOENT"});
   });
 });

@@ -1,5 +1,10 @@
 # The Daily Consensus completion plan
 
+### December 15 at 2:53 a.m. New York
+
+- [x] Check long Treasury rates against the complete dated curves, reuse the same evidence for the editorial review and require nominal and real citations together.
+- [ ] Review the market and TLT against the actual next packet. Recheck all four equity briefs separately.
+
 ### December 15 at 2:30 a.m. New York
 
 - [x] Identify late or insufficient social evidence and fund-specific input losses on the exact draft, before issuance. Confirm the delivered stage of all 75 prior cells against the corresponding archive.
