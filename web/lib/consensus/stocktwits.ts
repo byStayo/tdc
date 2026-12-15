@@ -40,7 +40,10 @@ class RejectedPage extends Error {
   reason:Rejection;
   constructor(reason:Rejection){super("Invalid Stocktwits page");this.reason=reason;}
 }
-type Frame={ symbol:Fund; normalizedPages?:number; rejected?:Rejection; bounded:boolean; hourSkipped?:boolean; cursor:number|null; received:number; pages:number; inside:number;
+// Standalone diagnostic. Fix all cutoffs before reading any content. At
+// 30 posts per page this uses 94 full pages, leaving six for partial pages.
+const depthByFund = { SPY:240, QQQ:240, IWM:780, DIA:960, TLT:600 } as const;
+type Frame={ symbol:Fund; depth?:number; normalizedPages?:number; rejected?:Rejection; bounded:boolean; hourSkipped?:boolean; cursor:number|null; received:number; pages:number; inside:number;
   observations:Contribution[]; state:State|null; lastAt:number; recent:Recent };
 const counts=():CueCounts=>({upward:0,downward:0,mixed:0,unclassified:0});
 const fail=(reason:Rejection="shape"):never=>{throw new RejectedPage(reason);};
@@ -154,7 +157,7 @@ function accept(frame:Frame,data:unknown,cutoff:number,observedAt:number,cache:M
       // Count all raw messages toward the same depth before filtering. Check
       // the rest of the page for clock and cursor continuity, even at the cap.
       if (at<=cutoff-maxLookback) continue;
-      if (frame.inside+inside>=comparisonSize) {
+      if (frame.inside+inside>=(frame.depth??comparisonSize)) {
         if(at>cutoff-hour)frame.hourSkipped=true;
         continue;
       }
@@ -189,7 +192,7 @@ function accept(frame:Frame,data:unknown,cutoff:number,observedAt:number,cache:M
     frame.normalizedPages=(frame.normalizedPages??0)+1;
   }
   if (!cursor.more && !frame.recent.state) frame.recent.state="end";
-  const reached=frame.bounded ? frame.inside===comparisonSize || lastAt<=cutoff-maxLookback : lastAt<=cutoff-day;
+  const reached=frame.bounded ? frame.inside===(frame.depth??comparisonSize) || lastAt<=cutoff-maxLookback : lastAt<=cutoff-day;
   frame.state=reached ? "window" : !cursor.more ? "end" : null;
 }
 
@@ -433,14 +436,15 @@ async function getPage(frame:Frame,cutoff:number,fetcher:typeof fetch,deadline:A
 /** Budget all attempts across the five streams. Round-robin so that a busy
  * SPY stream never starves a quieter ETF. No author, message, cursor,
  * user content, profile, price or link goes into the result. */
-async function streamPages(cutoff:string,fetcher:typeof fetch,bounded:boolean,shared=false) {
+async function streamPages(cutoff:string,fetcher:typeof fetch,bounded:boolean,shared=false,depth=false) {
   const end=Date.parse(cutoff);
   if (!Number.isFinite(end) || new Date(end).toISOString()!==cutoff || end>Date.now() || Date.now()-end>300_000)
     throw Error("A fresh private Stocktwits cutoff is required");
   // A bounded wall clock also covers a slow local machine. Aborting mid-window suppresses that fund.
   const start=(symbol:Fund,fixed:boolean):Frame=>({symbol,bounded:fixed,cursor:null,received:0,pages:0,inside:0,
     observations:[],state:null,lastAt:Infinity,recent:startRecent()});
-  const frames=funds.map(symbol=>start(symbol,bounded));
+  if (depth && (!bounded || shared)) throw Error("Private depth comparison requires a separate visit");
+  const frames:Frame[]=funds.map(symbol=>({...start(symbol,bounded),...(depth ? {depth:depthByFund[symbol]} : {})}));
   // In a joint visit each round advances a symbol exactly once. As soon as
   // either scope is complete it freezes, and only the other scope advances.
   const matched=shared?funds.map(symbol=>start(symbol,true)):[];
@@ -583,13 +587,43 @@ export function privateStocktwits(folder:string,cutoff:string) {
   });
 }
 
-export async function privateStocktwitsSample(root:string,fetcher:typeof fetch=fetch,mode:"save"|"context"="save") {
+/** Evaluate a predetermined redistribution of the existing request allowance.
+ * No receipt or source page survives. Suppress every aggregate below the floor.
+ * The ordinary digest and same-size comparison never call this method. */
+export async function compareStocktwitsDepth(cutoff:string,fetcher:typeof fetch,dictionary:Polarity) {
+  if (cutoff < contextStart) throw Error("Depth diagnostic requires the current language methods");
+  const {frames,attempts}=await streamPages(cutoff,fetcher,true,false,true);
+  if (frames.some(f=>f.state!=="window" && f.state!=="end"))
+    return {status:"incomplete",attempts,streams:frames.map(f=>({fund:f.symbol,state:f.state,...diagnostic(f)}))} as const;
+  const comparison=frames.map(frame=>{
+    const summary=summarize(frame,{cutoff,dictionary});
+    const language=summary.taggedSample?.result, context=summary.fundContext?.result;
+    const enough=(n:number|null) => n!==null && n>=MINIMUM_PARTICIPANTS;
+    const stage=!enough(summary.participants) ? "original authors" : !language ? "tagged authors" :
+      !language.agreement && !context ? "clear language" : "compared";
+    return {
+      fund:frame.symbol,limit:depthByFund[frame.symbol],
+      stop:frame.inside===depthByFund[frame.symbol] ? "depth" : frame.state==="end" ? "end" : "week",
+      stage,eligible:enough(summary.participants) ? summary.participants : null,
+      tagged:language?.selected??null,
+      language:language?.agreement ? {paired:language.agreement.paired,matched:language.agreement.matched,
+        majority:language.agreement.majority} : null,
+      context:context?.context??null, common:context?.common??null,
+    };
+  });
+  return {status:"ok",method:"stocktwits-distinct-author-depth-v1",privateOnly:true,cutoff,
+    expiresAt:new Date(Date.parse(cutoff)+day).toISOString(),attempts,comparison} as const;
+}
+
+export async function privateStocktwitsSample(root:string,fetcher:typeof fetch=fetch,mode:"save"|"context"|"depth"="save") {
   const release=await acquirePublicationLock(root,"stocktwits-sample","following-digest.lock");
   let failure:{error:unknown}|undefined;
   try {
     const folder=join(root,".editorial");
     const cutoff=new Date(Date.now()-15_000).toISOString();
     return await visit(folder,cutoff,async dictionary=>{
+      if(mode==="depth")return dictionary ? compareStocktwitsDepth(cutoff,fetcher,dictionary) :
+        {status:"vocabulary_unavailable"} as const;
       if(mode==="context"&&!dictionary)return {status:"vocabulary_unavailable"} as const;
       const sample=await collectStocktwitsSample(cutoff,fetcher,dictionary);
       if (sample.status==="incomplete")return sample;
@@ -604,7 +638,7 @@ export async function privateStocktwitsSample(root:string,fetcher:typeof fetch=f
       await durableJSON(join(folder,"stocktwits-sample.json"),fixedDelivery(sample));
       return {status:sample.status,cutoff:sample.cutoff,expiresAt:sample.expiresAt,attempts:sample.attempts,
         funds:sample.rows.map(({fund,stop,summary})=>({fund,stop,discussion:!!summary,tags:!!summary?.tags}))};
-    },mode==="context");
+    },mode!=="save");
   } catch (error) {
     failure={error};
     throw error;

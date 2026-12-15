@@ -12,7 +12,7 @@ import { renderFixedCoverage } from "../lib/consensus/private-study-board.ts";
 import { checkFixedTone, checkSocialTone, socialStatus } from "../lib/consensus/private-social-status.ts";
 import { acquirePublicationLock } from "../lib/publication-lock.ts";
 import { durableJSON } from "../lib/publication-storage.ts";
-import { collectStocktwits, collectStocktwitsVisit, collectStocktwitsSample, privateStocktwitsSample, privateStocktwits, weekdayStocktwits } from "../lib/consensus/stocktwits.ts";
+import { compareStocktwitsDepth, collectStocktwits, collectStocktwitsVisit, collectStocktwitsSample, privateStocktwitsSample, privateStocktwits, weekdayStocktwits } from "../lib/consensus/stocktwits.ts";
 
 const funds=[["SPY",7271,"NYSEArca"],["QQQ",9581,"NASDAQ"],["IWM",5930,"NYSEArca"],
   ["DIA",4979,"NYSEArca"],["TLT",7428,"NASDAQ"]] as const;
@@ -1291,4 +1291,57 @@ nodeTest("a complete fixed visit compares ETF context without changing earlier t
   assert.equal(result.status,"vocabulary_unavailable");
   assert.equal(calls,0);
   assert.deepEqual(await readFile(file),bytes);
+});
+
+nodeTest("a separate depth check keeps the maximum 100 calls, uses exact raw slots and emits no posts",async t=>{
+  const at="2026-12-15T19:38:00.000Z";
+  t.mock.timers.enable({apis:["Date"],now:Date.parse(at)+10_000});
+  const calls=new Map<string,number>();
+  const fetcher=(size:number):typeof fetch=>async url=>{
+    const req=new URL(String(url)),prev=req.searchParams.get("max");
+    const start=prev?810001-Number(prev):0;
+    const page=fixture(url,size,start,true);
+    const fund=page.symbol.symbol;
+    calls.set(fund,1+(calls.get(fund)??0));
+    for(const [j,row] of page.messages.entries()){
+      const i=start+j;
+      row.created_at=new Date(Date.parse(at)-i*1000).toISOString().replace(".000Z","Z");
+      if(i>=18)row.discussion={};
+      else if(i>=9&&fund==="IWM")row.entities.sentiment=null;
+      else if(i>=9&&fund==="DIA")row.discussion={};
+      else row.body="$"+fund+" at 100, my target is "+(i%2?95-i:102+i);
+    }
+    return response(page);
+  };
+  const result=await compareStocktwitsDepth(at,fetcher(30),new Map());
+  assert.equal(result.status,"ok");
+  assert.equal(result.attempts,94);
+  assert.deepEqual([...calls],[["SPY",8],["QQQ",8],["IWM",26],["DIA",32],["TLT",20]]);
+  assert.equal(result.comparison[0].language?.paired,18);
+  assert.equal(result.comparison[2].tagged,null);
+  assert.equal(result.comparison[2].stage,"tagged authors");
+  assert.equal(result.comparison[3].eligible,null);
+  assert.equal(result.comparison[3].stage,"original authors");
+  assert.doesNotMatch(JSON.stringify(result),/my target|private-name|94002|https?:|\bbody\b|\bmessage\b|cursor/);
+  calls.clear();
+  const exhausted=await compareStocktwitsDepth(at,fetcher(27),new Map());
+  assert.equal(exhausted.status,"incomplete");
+  assert.equal(exhausted.attempts,100);
+  assert.ok(!("comparison" in exhausted));
+});
+
+nodeTest("depth comparisons end at seven days and withhold all counts on partial delivery",async t=>{
+  const at="2026-12-15T19:38:00.000Z";
+  t.mock.timers.enable({apis:["Date"],now:Date.parse(at)+10_000});
+  const done=await compareStocktwitsDepth(at,async url=>{
+    const page=fixture(url,10,0,true);
+    page.messages.at(-1)!.created_at=new Date(Date.parse(at)-7*86400000).toISOString().replace(".000Z","Z");
+    return response(page);
+  },new Map());
+  assert.equal(done.status,"ok");
+  assert.ok(done.comparison.every(row=>row.stop==="week" && row.eligible===null && row.tagged===null));
+  const stopped=await compareStocktwitsDepth(at,async()=>new Response(null,{status:429}),new Map());
+  assert.equal(stopped.status,"incomplete");
+  assert.equal(stopped.attempts,1);
+  assert.ok(!("comparison" in stopped));
 });

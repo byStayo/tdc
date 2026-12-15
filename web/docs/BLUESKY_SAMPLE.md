@@ -40,6 +40,22 @@ The existing weekday collector and `npm run editorial:feeds -- --free-only` now 
 
 Both commands share a 65-minute wait between starts. The 210-second visit allows at most 100 requests across all funds. Any unfinished stream prevents the new comparison. Only a complete visit can replace the private sample, which expires 24 hours after cutoff. No author IDs or text are written. Discussion, self-tags and language comparisons each have their own minimum of ten people. A missing result must stay missing. `npm run consensus:stocktwits-sample` checks the current file without making a request. The [owner board](../.consensus/private-research/study-progress.html#discussion-sample) displays its age and coverage. Author tags cannot stand in for independent interpretation labels.
 
+### Do more messages help the quieter funds?
+
+The standalone `npm run --silent consensus:stocktwits-sample -- --depth` check is private. The request allocation was fixed on December 15 before its first visit. The morning digest and its equal 480-message samples stay unchanged. One diagnostic uses the same [approved public streams](https://github.com/stocktwits/stocktwits-mcp) under the [service terms](https://stocktwits.com/about/legal/terms/). It shares the digest lock, 65-minute cooldown, 100-request ceiling, seven-day limit and 210-second timeout. It makes no new account and uses only the local financial dictionary.
+
+| Fund | Maximum raw messages | Full pages |
+| --- | ---: | ---: |
+| SPY | 240 | 8 |
+| QQQ | 240 | 8 |
+| IWM | 780 | 26 |
+| DIA | 960 | 32 |
+| TLT | 600 | 20 |
+
+All five streams must reach their own cap, a week or the end of the stream. Every eligible raw slot counts before filtering. Allow up to six additional requests for partially filled pages or messages newer than the common cutoff. Never restart a stream, change an allocation after seeing labels or combine overlapping visits.
+
+Apply the same eligibility, copy and latest tagged original checks and the same two text estimators. Report each estimator against the author’s tag and the more frequent tag on its own matched subset. A neutral or ambiguous prediction cannot qualify a pair. Each count requires at least ten authors in its denominator. Keep a smaller group withheld. No content, account data or file of results survives the check. The cooldown marker still applies. A match measures agreement with a writer’s own tag. It supplies no independent label, training data or public direction.
+
 ### Which words refer to the ETF?
 
 The private [subject comparison](FUND_CONTEXT.md) uses the same latest tagged author selection for each fund. The digest’s **Does identifying the subject help?** table shows the original and revised sample sizes. It then gives matches against self-tags for the common sample alongside the most frequent self-tag. An insufficient sample remains blank. A table generated before the comparison was introduced remains readable with its original expiry.
