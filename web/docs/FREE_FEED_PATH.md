@@ -10,6 +10,13 @@ Check the dates inside each resource. The [bulk data release](https://huggingfac
 
 The [market-data mirror](https://huggingface.co/datasets/sankevtshahane/market-data/tree/9976f04cbe8ba32b94103083681e44fee84c1875) placed four equity ETFs under Alpaca and only offered TLT under Stooq. Its empty licence file establishes no common permission. [Sifting](https://sifting.io/pricing) returned public stock pages for SPY, QQQ and DIA, with IWM and TLT returning 404. Its free internal-use plan does not demonstrate the necessary public output rights. The [datafeedfs reader](https://github.com/larytet/datafeedfs) requires a separate capture. None replaced an approved regular-session open or close.
 
+### Can these substitute for current ETF data?
+
+For all five ETFs the options files and the machine-readable fund pages still reported November 19. The December 14 site heading is a different field. Confirm dates inside the [SPY](https://etfiq.com/funds/spy/options/index.json), [QQQ](https://etfiq.com/funds/qqq/options/index.json), [IWM](https://etfiq.com/funds/iwm/options/index.json), [DIA](https://etfiq.com/funds/dia/options/index.json) and [TLT](https://etfiq.com/funds/tlt/options/index.json) option records before use.
+
+- [Lician](https://lician.com/data-licence) excludes external display of its stock prices. [Chartempo](https://chartempo.com/data-sources.html) identifies its US sector-history archive as historical. Its current quote display has a separate publisher.
+- The [perpetual discovery data](https://huggingface.co/datasets/dataforge-labs/equity-perp-price-discovery) identify perpetual marks and index prices. Market History's [official closing prices](https://getmarkethistory.com/docs/auction-close/) and [corrections](https://getmarkethistory.com/docs/reliability/) document the closing auction. The uncredentialed ticker catalogue did not accept trades as a product and the TLT stock-trade sample returned 404. Neither establishes the opening executions. The [Nasdaq sample directory](https://emi.nasdaq.com/ITCH/Nasdaq%20ITCH/) still omitted November 27, 2026.
+
 ### Tick archives and capture dates
 
 [Refinitiv's U.S. equity packet sample](https://aws.amazon.com/marketplace/pp/prodview-wwjx7cze6ijaq) includes Nasdaq TotalView. [Its SIP sample](https://aws.amazon.com/marketplace/pp/prodview-dzly5ytgtt77i) covers CTA and UTP. Both describe one sample day. Neither listing establishes coverage on November 27 or a release licence for the missing QQQ and TLT trades.

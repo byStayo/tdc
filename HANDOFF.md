@@ -1,3 +1,9 @@
+## December 15 at 1:28 p.m. New York · Technical comparisons during a source outage
+
+- Added a last-choice [technical comparison](web/docs/ETFIQ_TECHNICALS.md) in panel v15. It requires the complete preceding ETFIQ session already inside the issue. Stale, partial or conflicted evidence cannot replace a primary reading. Replay never queries the network.
+- In an isolated technical-source test using December 14 data, withholding SentiSense required only the TLT backup. Withholding SentiSense, Market History and FirstRate recovered all five fund comparisons and the market. In a separate test of edition 68 without SentiSense, 16 of 70 public ETF inputs would have been missing before using backups. No change to the issued outcome or forecast.
+- Replayed the previous commit’s panel and the candidate against 68 archived editions. Matched 5,400 individual entries across 360 supported views. All 48 views under the two prior engines stayed unsupported. 30 distinct tests, six entry type checks, 45 policy registrations and current-time publisher checks passed. Original edition and deployment preserved.
+
 ## December 15 at 1:19 p.m. New York · Compare fund wording on a common sample
 
 - The [tag comparison](web/docs/FUND_CONTEXT.md) identifies the subject of a financial statement. Separate the bond ETF from long yields and exclude derivative, reported and conditional views. The original method and the alternative use the same eligible authors and the same complete API visit. The private digest shows the two sample sizes and tag matches on the overlap, alongside the most frequent tag. Never infer a price prediction from the comparison.

@@ -1,5 +1,10 @@
 # The Daily Consensus completion plan
 
+### December 15 at 1:28 p.m. New York
+
+- [x] Retain technical evidence through a provider outage. Confirmed all six paths on original observations and no historical changes.
+- [ ] Replace at-risk options, premarket, analyst and TLT currency evidence on their own merits. Verify authorizations before tomorrow’s issue. Do not use a newer page stamp for older options values.
+
 ### December 15 at 1:19 p.m. New York
 
 - [x] Compare the original and subject-specific self-tag readers on the same authors in a complete five-stream visit. Leave the pre-open sample and expiry intact. Integrate the check into the existing private digest.

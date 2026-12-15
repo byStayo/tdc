@@ -1,3 +1,4 @@
+import {checkTechnicalSignals,technicalExpiry} from "./etfiq-technical-panel.ts";
 import { disclosureId, validateDisclosureCounts } from "./fund-current-reports.ts";
 import { HOUR_PREFIX, HOUR_SOURCE } from "./prior-hour-labels.ts";
 import {latestFlow} from "./etf-flow-window.ts";
@@ -42,7 +43,8 @@ import { INSTRUMENTS, type Family, type Instrument, type Signal, type Snapshot }
 // article sample exists. This change in activity never enters a tone trial.
 // v14 compares the signs of eight TLT chart returns only when the
 // primary auction is absent. It never supplies the registered trial.
-export const PANEL_VERSION = "daily-evidence-balance-v14";
+// v15 uses the prior indicator balance only when every regular-session comparison is absent.
+export const PANEL_VERSION = "daily-evidence-balance-v15";
 export type PanelScore = -1 | 0 | 1 | null;
 export type PanelRow = {
   id: Family;
@@ -227,6 +229,17 @@ export function directionalPanel(snapshot: Snapshot, instrument: Instrument, ent
           if (usable && !market && finite(direction) && [-1,0,1].includes(direction))
             return measured(rule,direction,"The fund "+(direction===0?"was flat":direction>0?"rose":"fell")+
               " over "+period+"."+provenance,chart);
+        }
+        if(!early && !s && !chart){
+          const technical=read("etfiq-technical-"+instrument);
+          if(technical){
+            checkTechnicalSignals(snapshot.signals,at,snapshot.issuedAt);
+            const point=technical.series[0];
+            if(!entryAt || (entryAt<technicalExpiry(point.date) && isPriorExchangeSession(point.date,entryAt)))
+              return measured("etfiq-indicator-balance",point.value,technical.summary+
+                (market?" Each equity ETF contributes at most one reading.":" The 17 indicators share price history.")+
+                " This compares indicators, independently of the open-to-close test.",technical);
+          }
         }
         return pending(early ? "Needs a verified previous premarket window." : "Needs a verified completed session.");
       }
