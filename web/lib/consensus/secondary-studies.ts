@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises";
+import { lstat, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { digest } from "./history.ts";
 import { readReservations, reservationAnchors, type EvaluationReservation } from "./learning-audit.ts";
@@ -122,6 +122,35 @@ export function nativeStudyIntake(firstNewOutcome: number, history: HistoryEntry
   return { firstNewOutcome, historySha256: digest(history), reservationHeadsSha256: digest(reservationAnchors(reservations)) };
 }
 
+// Stage and recover the same set of trials. The diagnostics have the
+// same transaction lifecycle but never enter publisherSecondaryStudies.
+type Study = (typeof publisherSecondaryStudies)[number]["study"];
+async function forEachSettlementStudy(visit:(name:IntakeStudy,study:Study)=>Promise<void>) {
+  for (const {name,study} of [...publisherSecondaryStudies,morningDiagnostic,revisionDiagnostic])
+    await visit(name,study);
+  const {dailyRuleTrials,withDailyRuleBatch}=await import("./daily-rule-trials.ts");
+  await withDailyRuleBatch(async()=>{
+    for(const {rule,study} of dailyRuleTrials)await visit(rule,study);
+  });
+}
+
+/** Under the evaluator lock, resume only work journaled by the first settlement. */
+export async function advancePendingStudies(root:string) {
+  await forEachSettlementStudy(async (name,study)=>{
+    try {
+      const pending=await lstat(join(root,study.advanceMarker)).catch((e:NodeJS.ErrnoException)=>{
+        if(e.code==="ENOENT") return null;
+        throw e;
+      });
+      if(!pending) return;
+      if(!pending.isFile()) throw Error("Invalid study marker");
+      const status=await study.status(root,true);
+      console.error("Private secondary study",name,JSON.stringify({status:status.status,
+        cohorts:status.cohorts.length, needsReview:status.cohorts.filter(c=>c.stage==="private_evidence_needs_review").length}));
+    } catch { console.error("Private secondary advance failed for",name); }
+  });
+}
+
 /** Called only by a pending native transaction before its first core release write. */
 export async function stageNativeStudyIntake(root: string, transaction: string, plan: NativeStudyIntake, suffix: Outcome[],
   observe?: (name: IntakeStudy) => StudyIntakeObserver) {
@@ -135,19 +164,12 @@ export async function stageNativeStudyIntake(root: string, transaction: string, 
     issuedAt: row.issuedAt, entryAt: row.entryAt, exitAt: row.exitAt, adjustment: row.adjustment, calendarVersion: row.calendarVersion,
     direction: () => row.returnPct > 0 ? 1 : 0,
   }));
-  async function stage(name:IntakeStudy,study:(typeof publisherSecondaryStudies)[number]["study"]) {
+  await forEachSettlementStudy(async (name,study)=>{
     const report = observe?.(name);
     try { await study.stage(root, transaction, fresh, history, reservations, report); }
     catch {
       if (report) report("stage_failed");
       else console.error("Private secondary settlement failed for", name);
     }
-  }
-  for (const {name,study} of publisherSecondaryStudies) await stage(name,study);
-  await stage(morningDiagnostic.name, morningDiagnostic.study);
-  await stage(revisionDiagnostic.name, revisionDiagnostic.study);
-  const {dailyRuleTrials,withDailyRuleBatch}=await import("./daily-rule-trials.ts");
-  await withDailyRuleBatch(async()=>{
-    for(const {rule,study} of dailyRuleTrials)await stage(rule,study);
   });
 }

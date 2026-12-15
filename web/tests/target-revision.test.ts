@@ -18,7 +18,7 @@ import { analystRoute, preserveAnalystOriginals, readTargetSample } from "../lib
 import { COMPLETED_EVALUATIONS, PUBLIC_OUTCOME_INDEX } from "../lib/consensus/outcome-ledger.ts";
 import { recordPreopenReceipt } from "../lib/consensus/preopen-receipt.ts";
 import { OUTCOME_PRICE_BASIS } from "../lib/consensus/price-basis.ts";
-import { enrollWitnessedStudies, nativeStudyIntake, stageNativeStudyIntake } from "../lib/consensus/secondary-studies.ts";
+import { advancePendingStudies, enrollWitnessedStudies, nativeStudyIntake, stageNativeStudyIntake } from "../lib/consensus/secondary-studies.ts";
 import { renderRevisions, targetRevisionBoard } from "../lib/consensus/target-revision-board.ts";
 import { revisionPoints, revisionComparison, revisionWindow, revisedAfterRegistration } from "../lib/consensus/target-revision-input.ts";
 import { TARGET_REVISION_POLICY, TARGET_REVISION_SHA } from "../lib/consensus/target-revision-policy.ts";
@@ -179,7 +179,16 @@ test("the native publisher records only witnessed fresh revisions and admits pri
   await durableJSON(join(root, PUBLIC_OUTCOME_INDEX), funds.map(instrument => ({
     snapshotId: edition, instrument, horizon: "daily", engineVersion: ENGINE_VERSION
   })));
-  const final = await revisionStudy.status(root, true);
+  const marker=join(root,revisionStudy.advanceMarker);
+  assert.deepEqual(JSON.parse(await readFile(marker,"utf8")),{transaction});
+  const resume=t.mock.method(revisionStudy,"status");
+  await advancePendingStudies(root);
+  assert.equal(resume.mock.callCount(),1);
+  assert.deepEqual(resume.mock.calls[0].arguments,[root,true]);
+  await assert.rejects(readFile(marker),{code:"ENOENT"});
+  await advancePendingStudies(root);
+  assert.equal(resume.mock.callCount(),1);
+  const final = await revisionStudy.status(root);
   assert.equal(final.automaticPromotion, false);
   assert.equal(final.cohorts.length, 4);
   assert.deepEqual(final.cohorts.map(c => "train" in c ? c.train : null), [1, 1, 0, 0]);

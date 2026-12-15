@@ -19,7 +19,7 @@ import { permitsModelInputs } from "../lib/consensus/model.ts";
 import { FIRST_RATE_SOURCE } from "../lib/consensus/firstrate.ts";
 import { auditProspectiveRetailOutcomes } from "../lib/consensus/prospective-retail-outcomes.ts";
 import { RETAIL_REGISTRATION } from "../lib/consensus/prospective-retail.ts";
-import { nativeStudyIntake, publisherSecondaryStudies } from "../lib/consensus/secondary-studies.ts";
+import { advancePendingStudies, nativeStudyIntake } from "../lib/consensus/secondary-studies.ts";
 import { FAMILY_FEATURE_REGISTRATION } from "../lib/consensus/prospective-family-features.ts";
 import { refreshStudyBoard } from "../lib/consensus/private-study-board.ts";
 import { auditProspectiveFamilyOutcomes } from "../lib/consensus/prospective-family-outcomes.ts";
@@ -353,21 +353,7 @@ try {
     );
   }
   // Complete previously journaled private admissions under the same lock, including after core crash recovery.
-  const {dailyRuleTrials} = await import("../lib/consensus/daily-rule-trials.ts");
-  const { morningDiagnostic } = await import("../lib/consensus/secondary-studies.ts");
-  for (const {name, study} of [...publisherSecondaryStudies,morningDiagnostic,...dailyRuleTrials.map(({rule,study})=>({name:rule,study}))]) {
-    try {
-      const pending = await lstat(resolve(root, study.advanceMarker)).catch((e: NodeJS.ErrnoException) => {
-        if (e.code === "ENOENT") return null;
-        throw e;
-      });
-      if (pending) {
-        const status=await study.status(root,true);
-        console.error("Private secondary study",name,JSON.stringify({status:status.status,
-          cohorts:status.cohorts.length, needsReview:status.cohorts.filter(c=>c.stage==="private_evidence_needs_review").length}));
-      }
-    } catch { console.error("Private secondary advance failed for", name); }
-  }
+  await advancePendingStudies(root);
 } catch (error) {
   failure = {error};
   throw error;

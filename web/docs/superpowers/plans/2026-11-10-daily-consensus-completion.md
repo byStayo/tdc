@@ -1,5 +1,9 @@
 # The Daily Consensus completion plan
 
+### December 15 at 8:27 a.m. New York
+
+- [x] Exercise the analyst revision study through settlement and recovery. Use the same study roster in both paths and confirm that repeating recovery does not duplicate admissions.
+
 ### December 15 at 8:23 a.m. New York
 
 - [x] Verify five monthly activity reports from ETFIQ, including both TLT formats. Retain original dates and the combined-order restriction.
