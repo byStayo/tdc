@@ -1,5 +1,13 @@
 # Private first-release corporate-profits comparison
 
+## Offline owner view
+
+The original [Q3 estimate](https://www.philadelphiafed.org/surveys-and-data/cprof) was sealed on November 24 before [BEA’s November 25 release](https://www.bea.gov/news/2026/gdp-second-estimate-and-corporate-profits-3rd-quarter-2026). The publisher received both matching copies by November 26. Run `npm run consensus:evaluate-directions -- --board` and use the [profit check](../.consensus/private-research/study-progress.html#profit-comparison). The card compares errors for the one prospective quarter, omitting the retrospective Q2 example.
+
+The owner board checks the exact two envelopes first verified with the Python replay, the policy and all 18 originals with their retrieval records. TypeScript independently recomputes both signed errors and the difference in absolute errors before rounding. The board excludes the result before the last delivery, withholds it if the package changes, and shows nothing on a host without a witness. The original forecast levels, individual responses and source files stay private. The check has no ETF price input, automatic promotion or effect on directional scores.
+
+## Scope
+
 This research measures how accurately a separately published survey forecast aggregate US corporate profits for a named quarter. The target is US after-tax corporate profits with inventory valuation and capital consumption adjustments, in billions of dollars at a seasonally adjusted annual rate. The study has one prospective quarter and one retrospective example. Neither supplies an ETF return, trade call or model vote. [Philadelphia Fed survey definition](https://www.philadelphiafed.org/surveys-and-data/cprof) · [BEA corporate profits](https://www.bea.gov/data/income-saving/corporate-profits)
 
 The August 14 survey contains the Q3 nowcast. The checker matches the dated PDF to the native median workbook and recomputes the median and participating-forecaster count from individual responses. It requires the same quarter and accounting basis in all three. The November 16 PDF still identifies the third-quarter actual as unavailable. The previous-quarter column of a later survey workbook cannot settle this comparison. [August survey](https://www.philadelphiafed.org/surveys-and-data/real-time-data-research/spf-q3-2026) · [November survey](https://www.philadelphiafed.org/surveys-and-data/real-time-data-research/spf-q4-2026)

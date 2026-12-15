@@ -2,6 +2,14 @@
 
 ## December 14 checks
 
+### Other free API and file sources
+
+[FinancialMD permits personal and commercial analysis](https://financial.md/terms). Its daily bars use IEX executions. A separate venue cannot identify a closing execution on Nasdaq or verify a consolidated US opening price. The provider limits bulk duplication.
+
+[OpenTerminal](https://github.com/georgesimos/openterminal) is an application. The [US Stock Market database](https://huggingface.co/datasets/yimisiyang/us-stock-market-db) credits Yahoo Finance and limits the files to personal research. The [speb archive](https://huggingface.co/datasets/speb/financial-data) last changed in August. There was no current, production-cleared auction alternative among those sources. No paid calls.
+
+[ZipLime’s earnings calendar](https://huggingface.co/datasets/ZipLime/earnings-calendar/tree/b8a956f4f956d1706ccf1139a81a2e8f4c899933) is useful for studying company releases. It supplies no investor consensus. In this revision 262,381 of 262,402 announcement times precede the statement accepted time. Anchor any retrospective test of the reported financial figures to the later filing and verify against [EDGAR indexes](https://www.sec.gov/search-filings/edgar-search-assistance/accessing-edgar-data). No credit for a delivery before this archive existed.
+
 ### Checking a free options API and EOD licenses
 
 [SquawkFlow](https://squawkflow.com/docs) advertises ten daily anonymous requests. The API schema showed four routes. The SPY option sample on December 14 New York time was marked as a fallback. Its open interest was dated December 11 and it contained payout estimates at 25 levels for 31 strikes. That does not reproduce a full strike chain. The [December 11 terms](https://squawkflow.com/terms) and the response attribution restrict this free access to personal, noncommercial use. The [Pro page](https://squawkflow.com/docs/pro) is an interest survey. No recurring fetch or public result.

@@ -26,6 +26,7 @@ import { privateJapanStatus } from "./private-japan-status.ts";
 import { privateFilingStatus } from "./private-filing-status.ts";
 import { privateInternationalStatus } from "./private-international-status.ts";
 import { privateArchivePriceStatus } from "./private-archive-price-status.ts";
+import { profitCheck, renderProfitCheck, type ProfitCheck } from "./private-profit-study.ts";
 import { billReview, renderBillReview, type BillReview } from "./private-bill-study.ts";
 import { txoCheck, renderTxo, type TxoCheck } from "./private-txo-turnover.ts";
 import { attentionCheck,renderAttentionCheck,type AttentionCheck } from "./private-page-attention.ts";
@@ -644,7 +645,7 @@ export function renderUpcomingReleases(result?:RevenueProgress){
       ${"basis" in row.filing?`<small>${row.filing.basis==="exact"?"Exact filing match":"Overlapping rounding intervals"}</small>`:""}</section>`).join("")}</div>`;
 }
 
-type ExtraStudies = {holders:HolderCheck; attention:AttentionCheck; txo?:TxoCheck; bills?:BillReview};
+type ExtraStudies = {holders:HolderCheck; attention:AttentionCheck; txo?:TxoCheck; bills?:BillReview; profits?:ProfitCheck};
 const noExtraStudies:ExtraStudies={holders:null,attention:null};
 function renderMonitor(progress: Progress, replay: Replay, intake: Intake, collection: PendingCollection, prices: Prices, international: International, filings: Filings, japan: Japan, archive: ArchivePrices, rules?:TrackedRules, releases?:RevenueProgress, prelaunch?:Prelaunch, delta:Delta=null, confluence:PrivateConfluence=null, futures:PrivateFutures=null, fifteen:PrivateFifteen=null, hedges:PrivateHedges=null, hasProvider=false, hasOverseas=false, hasSocial=false, hasAdditions=false, morning:MorningReport=null, revisions:RevisionReport=null, hasTurnover=false, hasPriceQueue=false, hasFlows=false, hasSensitivity=false, hasSettlement=false, extra:ExtraStudies=noExtraStudies) {
   const clearing = { before_cutoff:"All five reports arrived before this edition’s cutoff.",
@@ -672,7 +673,7 @@ function renderMonitor(progress: Progress, replay: Replay, intake: Intake, colle
   return `<h1>${market.voting} of ${rows.length} daily market votes</h1>
     <p>Published ${text(issued)} ET · ${market.measured} families have a market reading, including the ${market.voting} voting rules.
     Open a family to see its next requirement. Each ETF has its own inputs and eligible outcomes.</p>
-    <nav>${rules?'<a href="#vote-progress">Vote progress</a>':""}<a href="#family-grid">All families</a>${morning?'<a href="#morning-hour">Early trading</a>':""}${revisions?'<a href="#target-revisions">Analyst targets</a>':""}${fifteen?'<a href="#fifteen">15-input test</a>':""}${hasAdditions?'<a href="#family-additions">Added inputs</a>':""}${hasSettlement?'<a href="#settlement-check">Settlement</a>':""}${extra.holders?'<a href="#holder-check">ETF holders</a>':""}${extra.bills?'<a href="#retail-bills">Treasury bills</a>':""}${extra.txo?'<a href="#txo-turnover">Taiwan options</a>':""}${extra.attention?'<a href="#page-attention">Wikipedia views</a>':""}${hasSensitivity?'<a href="#price-sensitivity">Price source test</a>':""}${confluence?'<a href="#confluence">12-input test</a>':""}${futures?'<a href="#futures-test">CFTC test</a>':""}${hedges?'<a href="#hedge-test">Volatility test</a>':""}${rules?.delivery?'<a href="#delivery">Opening checks</a>':""}${rules?.recentOpenings?.length?'<a href="#opening-history">Recent openings</a>':""}${rules?'<a href="#qualification">Daily voting rules</a>':""}${hasPriceQueue?'<a href="#price-queue">Price queue</a>':""}${hasFlows?'<a href="#sec-flows">ETF flows</a>':""}${archive?'<a href="#archive-checks">Pending outcomes</a>':""}${prices?'<a href="#price-checks">Price checks</a>':""}${international?'<a href="#international-test">International test</a>':""}${filings?'<a href="#filing-test">News test</a>':""}${hasTurnover?'<a href="#turnover">Put trading</a>':""}${delta?'<a href="#option-delta">Option delta</a>':""}${japan?'<a href="#japan-test">TLT test</a>':""}${releases?'<a href="#next-earnings">Revenue checks</a>':""}${prelaunch?.some(r=>r.status!=="missing")?'<a href="#prelaunch-results">Historical tests</a>':""}${hasProvider?'<a href="#provider-usage">SentiSense usage</a>':""}${hasOverseas?'<a href="#overseas">Overseas comparison</a>':""}${hasSocial?'<a href="#social-connections">Social connections</a>':""}<a href="#scores">Daily replay</a><a href="#family-impact">Family impact</a><a href="#studies">Next open</a></nav>
+    <nav>${rules?'<a href="#vote-progress">Vote progress</a>':""}<a href="#family-grid">All families</a>${morning?'<a href="#morning-hour">Early trading</a>':""}${revisions?'<a href="#target-revisions">Analyst targets</a>':""}${fifteen?'<a href="#fifteen">15-input test</a>':""}${hasAdditions?'<a href="#family-additions">Added inputs</a>':""}${hasSettlement?'<a href="#settlement-check">Settlement</a>':""}${extra.holders?'<a href="#holder-check">ETF holders</a>':""}${extra.bills?'<a href="#retail-bills">Treasury bills</a>':""}${extra.txo?'<a href="#txo-turnover">Taiwan options</a>':""}${extra.attention?'<a href="#page-attention">Wikipedia views</a>':""}${hasSensitivity?'<a href="#price-sensitivity">Price source test</a>':""}${confluence?'<a href="#confluence">12-input test</a>':""}${futures?'<a href="#futures-test">CFTC test</a>':""}${hedges?'<a href="#hedge-test">Volatility test</a>':""}${rules?.delivery?'<a href="#delivery">Opening checks</a>':""}${rules?.recentOpenings?.length?'<a href="#opening-history">Recent openings</a>':""}${rules?'<a href="#qualification">Daily voting rules</a>':""}${hasPriceQueue?'<a href="#price-queue">Price queue</a>':""}${hasFlows?'<a href="#sec-flows">ETF flows</a>':""}${archive?'<a href="#archive-checks">Pending outcomes</a>':""}${prices?'<a href="#price-checks">Price checks</a>':""}${international?'<a href="#international-test">International test</a>':""}${filings?'<a href="#filing-test">News test</a>':""}${hasTurnover?'<a href="#turnover">Put trading</a>':""}${delta?'<a href="#option-delta">Option delta</a>':""}${japan?'<a href="#japan-test">TLT test</a>':""}${releases?'<a href="#next-earnings">Revenue checks</a>':""}${extra.profits?'<a href="#profit-comparison">Profit check</a>':""}${prelaunch?.some(r=>r.status!=="missing")?'<a href="#prelaunch-results">Historical tests</a>':""}${hasProvider?'<a href="#provider-usage">SentiSense usage</a>':""}${hasOverseas?'<a href="#overseas">Overseas comparison</a>':""}${hasSocial?'<a href="#social-connections">Social connections</a>':""}<a href="#scores">Daily replay</a><a href="#family-impact">Family impact</a><a href="#studies">Next open</a></nav>
     <div class="scope-grid">${scopes.map(({ instrument, voting, measured }) =>
       `<div><b>${text(instrument)}</b><strong>${voting}/${rows.length} votes</strong>${measured} readings</div>`).join("")}</div>
     ${rules?renderVoteProgress(replay.monitor,rules):""}
@@ -965,6 +966,7 @@ export function renderStudyBoard(progress: Progress, replay: Replay, preview?: I
     ${renderJapanTest(japan)}
     ${renderPrelaunch(prelaunch)}
     ${renderUpcomingReleases(releases)}
+    ${extra.profits?`<section aria-labelledby="profit-comparison">${renderProfitCheck(extra.profits)}</section>`:""}
     <h2 id="scores">Daily evidence replay</h2>
     <p>${replay.approvedFundSessions} eligible ETF outcomes. The balance got ${ratio(correct,n)} directions right. Always up got ${ratio(baseline,n)} on the same calls. Ties sit out. Several ETFs can share one date. This retrospective check supplies no training credit.</p>
     <table><thead><tr><th>ETF</th><th>Paired</th><th>Ties</th><th>Correct</th><th>Always up</th></tr></thead><tbody>${scores}</tbody></table>
@@ -1001,6 +1003,7 @@ async function saveStudyBoard(root: string, pin?: CollectionPin, witness?: Openi
   const morning=await morningHourBoard(root,replay.edition,replay.asOf).catch(()=>"review" as const);
   const archive=await privateArchivePriceStatus(root,replay.asOf).catch(()=>"review" as const);
   const bills=await billReview(root,replay.asOf);
+  const profits=await profitCheck(root,replay.asOf);
   const txo=await txoCheck(root).catch(()=>"review" as const);
   const attention=await attentionCheck(root).catch(()=>"review" as const);
   const holders=await holderCheck(root).catch(()=>"review" as const);
@@ -1038,7 +1041,7 @@ async function saveStudyBoard(root: string, pin?: CollectionPin, witness?: Openi
   await durableJSON(resolve(directory, "directional-panel.json"), replay);
   const target = resolve(directory, "study-progress.html");
   const tmp = target + "." + randomUUID() + ".tmp";
-  await writeFile(tmp, renderStudyBoard(progress,replay,preview,intake,social,collection,prices,international,filings,japan,archive,receipts,prelaunch,rules,releases,delta,confluence,futures,fifteen,hedges,provider,overseas,additions,morning,revisions,turnover,priceQueue,distributions,flows,extraPrices,sensitivity,contracts,settlement,{holders,attention,txo,bills}), { flag:"wx", mode:0o600 });
+  await writeFile(tmp, renderStudyBoard(progress,replay,preview,intake,social,collection,prices,international,filings,japan,archive,receipts,prelaunch,rules,releases,delta,confluence,futures,fifteen,hedges,provider,overseas,additions,morning,revisions,turnover,priceQueue,distributions,flows,extraPrices,sensitivity,contracts,settlement,{holders,attention,txo,bills,profits}), { flag:"wx", mode:0o600 });
   try { await rename(tmp,target); await syncDirectory(directory); }
   finally { await unlink(tmp).catch((e: NodeJS.ErrnoException) => { if (e.code !== "ENOENT") throw e; }); }
   const pending=collection?.status==="pending"?collection.rules:null;

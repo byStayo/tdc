@@ -1,3 +1,9 @@
+## December 14 at 10:18 p.m. New York · Completed private earnings comparison
+
+The final document reuse check passed and `0c6520f` is on the relaunch branch. Reconciled the previously pending [Q3 profit comparison](web/docs/SPF_PROFIT_WITNESS.md) in Python and separately in the private board reader. The first release was public at 08:30 New York on November 25. Its two deliveries were both available at 07:52 on November 26. The board rechecks all 18 originals and the exact study before showing the two errors. No forecast levels, price inputs or private results entered the public site.
+
+All ten original Python tests, 17 focused Node tests and type checks of 634 modules plus dependencies passed. The owner board rebuilt from edition 67. The profit section and its navigation link passed 44 layouts across 11 widths and both themes, including keyboard and offline checks. No changes to protected observations or votes. The next earnings check uses SEC filing dates to test whether the financial results in a separate free archive were available before a decision.
+
 ## December 14 at 10 p.m. New York · IWM earnings and two recovered inputs
 
 Synced production reader `d9afc8f` at `7fb601f`. In a [fresh issuer comparison](web/docs/CONSENSUS_OPERATIONS.md), the IWM fund filing and nine other originals identify Peoples Bancorp and support the bank’s third-quarter adjustment. The issuer reconciled 91 cents plus 10 and 3 to 104 cents, compared with the 93-cent estimate it cited. Other surveys differ. Use the October 20 filing time. This is a retrospective result. No credit for a prospective forecast.

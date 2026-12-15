@@ -480,7 +480,8 @@ On November 19 the last pre-open public read at 9:29:48.206 a.m. New York matche
 - [ ] Events. Add permitted probability, wording, volume and liquidity evidence. Official catalysts and expiries already populate the calendar.
 - [ ] Analysts. Obtain named estimate, target or revision history with rights and timestamps. Quantisnow’s five cumulative count fields matched its CSV over 65 months. The forward daily-change comparison needs successive witnessed releases and eligible SPY outcomes.
 - [ ] News. The original Fed manufacturing-versus-headline comparison generated 125 DIA pairs and failed its directional screen. Test a separate, dated news signal that adds predictive information to its controls. [Held-out scores and earlier date overlap](../../G17_MANUFACTURING_RESEARCH.md)
-- [ ] Earnings. Seventeen forecasters contributed to a sealed private U.S. corporate-profits comparison ahead of BEA’s November 25 08:30 New York release. The existing weekday harvester checks for both original results when due. ETF earnings-direction validation remains open. [Expectation, outcome and source checks](../../SPF_PROFIT_WITNESS.md)
+- [x] Earnings comparison. Replay the 17-forecaster witness sealed before BEA’s November 25 release. Verify both first-release copies available November 26 and show the comparison on the [private study board](../../SPF_PROFIT_WITNESS.md).
+- [ ] Earnings direction. Validate ETF forecasts on their own prospective outcomes. The corporate-profit level comparison cannot contribute.
 - [ ] International. Expand approved equity and policy evidence beyond the Taiwan and central-bank context already connected. Test incremental directional value after FX.
 - [ ] Capital. Add permitted private-equity cash flows and validate distinct incremental evidence. Existing ETFIQ computed flows, Treasury cross-border flows, Fed private credit and SEC asset stocks are separate measures.
 
