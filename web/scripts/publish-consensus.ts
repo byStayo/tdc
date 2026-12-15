@@ -93,6 +93,7 @@ import { issuerPanel } from "../lib/consensus/issuer-analyst-source.ts";
 import { INTERNATIONAL_ID, replaceInternationalFunds } from "../lib/consensus/international-equity.ts";
 import { INTERNATIONAL_TREND } from "../lib/consensus/international-identity.ts";
 import { loadInternationalForIssue } from "../lib/consensus/international-trend-source.ts";
+import {attachPreviousMorning} from "../lib/consensus/previous-morning-source.ts";
 import {attachWeeklyTargets} from "../lib/consensus/weekly-target-source.ts";
 import {attachTranslation} from "../lib/consensus/tlt-fx-translation-source.ts";
 import {attachChartCurrency} from "../lib/consensus/tlt-chart-currency-source.ts";
@@ -561,6 +562,7 @@ snapshot = await attachCurrencyEffect(root,snapshot);
 snapshot = await attachChartCurrency(root,snapshot);
 snapshot = await attachTranslation(root,snapshot);
 snapshot = await attachWeeklyTargets(root,snapshot);
+snapshot = await attachPreviousMorning(root,snapshot);
 snapshot = withDailyBreadth(await withRepoUse(root,applyScoringPolicy(snapshot)));
 snapshot = freezeConsensus(snapshot);
 const registry = JSON.parse(

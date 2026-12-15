@@ -83,6 +83,7 @@ import { isIssuerObservation, validateAnalystPanel } from "./issuer-analyst.ts";
 import { INTERNATIONAL_TREND } from "./international-identity.ts";
 import { INTERNATIONAL_ID, validateInternationalFunds } from "./international-equity.ts";
 import {validateCurrencyEffect} from "./tlt-currency.ts";
+import {validatePreviousMorning} from "./previous-morning.ts";
 import {validateWeeklyTargets} from "./weekly-targets.ts";
 import {validateTranslation} from "./tlt-fx-translation.ts";
 import {validateChartCurrency} from "./tlt-chart-currency.ts";
@@ -255,6 +256,7 @@ export function validateSnapshot(snapshot: Snapshot, mode: "candidate" | "archiv
   validateCurrencyEffect(snapshot);
   validateChartCurrency(snapshot);
   validateWeeklyTargets(snapshot);
+  validatePreviousMorning(snapshot);
   validateTranslation(snapshot);
   validateInternationalFunds(snapshot.signals, snapshot.cutoff, snapshot.issuedAt);
   validateAnalystPanel(snapshot);
@@ -537,6 +539,8 @@ export function observationDigest(snapshot: Snapshot): string {
     forecasts: snapshot.forecasts ?? [],
     news: snapshot.news ?? null,
     ...(snapshot.filingEvents ? {filingEvents: snapshot.filingEvents.groups} : {}),
+    ...(snapshot.previousMorning ? { previousMorning:{session:snapshot.previousMorning.session,
+      hours:snapshot.previousMorning.hours.map(({fund,up,down})=>({fund,up,down}))} } : {}),
     ...(snapshot.weeklyTargets ? { weeklyTargets: snapshot.weeklyTargets.map(({group,from,through,higher,lower,unchanged,uncertain}) =>
       ({group,from,through,higher,lower,unchanged,uncertain})) } : {}),
     ...(snapshot.tltFxTranslation ? { tltFxTranslation:{...snapshot.tltFxTranslation,
@@ -716,6 +720,10 @@ export async function verifyCollectedSources(root: string, snapshot: Snapshot) {
   if (snapshot.signals.some(s => s.id.startsWith(HOUR_PREFIX))) {
     const { verifyPriorHours } = await import("./prior-hour-source.ts");
     await verifyPriorHours(root, snapshot);
+  }
+  if (snapshot.previousMorning !== undefined) {
+    const {verifyPreviousMorning} = await import("./previous-morning-source.ts");
+    await verifyPreviousMorning(root,snapshot);
   }
   if (snapshot.weeklyTargets !== undefined) {
     const { verifyWeeklyTargetSources } = await import("./weekly-target-source.ts");

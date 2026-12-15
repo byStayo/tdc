@@ -1,3 +1,9 @@
+## December 15 at 3:50 p.m. New York · Reuse the preceding witnessed opening
+
+The publisher now [checks the prior opening](web/docs/CONSENSUS_OPERATIONS.md#recover-an-earlier-premarket-comparison) when the regular premarket comparisons are absent. The IEX sample returned only IWM and TLT before the bell. It cannot establish all five. An offline outage exercise instead recovered all 15 early hours from the December 15 public archive, confirmed at 12:56:43.925 UTC, and the original charts. The five comparisons and the equity summary were available for the immediately following opening. Normal sources suppressed the fallback. No evidence was backdated, promoted or issued.
+
+Matched 5,400 earlier panel rows across 60 editions. Eight older versions stayed excluded. All 45 method pins, 40 distinct focused tests, publisher replay and focused type checks passed. Verified the six source links in an isolated rendering at four browser widths. Edition 68 remains live.
+
 ## December 15 at 3:40 p.m. New York · IEX provider and closing-hour comparison
 
 The private [IEX comparison](web/docs/CONSENSUS_OPERATIONS.md#iex-delivery-and-closing-hour-comparison) validated the regular trading hours of all five ETFs for December 14. The historical protocol was fixed in 0fa663f before acquisition. Of the 825 prior closing hours, 824 were available. DIA’s June 3 gap excludes that fund and the combined panel. Probability error rose on all four complete funds. No daily quota is allocated to this failed candidate.

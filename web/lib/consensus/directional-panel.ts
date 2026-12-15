@@ -1,3 +1,4 @@
+import {previousReading} from "./previous-morning.ts";
 import {weeklyTargetReading} from "./weekly-targets.ts";
 import {translationInputs,validateTranslation} from "./tlt-fx-translation.ts";
 import {changeFromOptions} from "./cftc-option-change.ts";
@@ -50,7 +51,8 @@ import { INSTRUMENTS, type Family, type Instrument, type Signal, type Snapshot }
 // v16 adds a current leveraged futures-options comparison on otherwise uncovered issues.
 // v17 separates the ECB currency multiplier from a fund price change.
 // v18 checks two witnessed archives for a weekly equity analyst comparison only in gaps.
-export const PANEL_VERSION = "daily-evidence-balance-v18";
+// v19 permits three already published hours from the prior session only in a gap.
+export const PANEL_VERSION = "daily-evidence-balance-v19";
 export type PanelScore = -1 | 0 | 1 | null;
 export type PanelRow = {
   id: Family;
@@ -241,6 +243,10 @@ export function directionalPanel(snapshot: Snapshot, instrument: Instrument, ent
           if (usable && !market && finite(direction) && [-1,0,1].includes(direction))
             return measured(rule,direction,"The fund "+(direction===0?"was flat":direction>0?"rose":"fell")+
               " over "+period+"."+provenance,chart);
+        }
+        if(early && !s && !chart){
+          const earlier=previousReading(snapshot,instrument,entryAt);
+          if(earlier)return earlier;
         }
         if(!early && !s && !chart){
           const technical=read("etfiq-technical-"+instrument);

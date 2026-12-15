@@ -2,6 +2,10 @@
 
 ## December 15 checks
 
+### IEX versus consolidated hours
+
+The [IEX premarket](https://www.iex.io/resources/trading/trading-hours-holidays) begins at 8 a.m. ET. The [single-venue feed](https://getmarkethistory.com/docs/coverage/) had December 14 trading for all five funds before the consolidated tape updated. Each fund had seven populated regular hourly bars. A separate [extended-hours](https://getmarkethistory.com/docs/bars/) request for 8:30 to 9:30 a.m. ET returned one populated hour for IWM and TLT and zero rows for SPY, QQQ and DIA. Empty responses cost zero. Do not infer a flat move. Retain the authenticated deliveries privately. The single-venue test is separate from the [earlier-edition fallback](CONSENSUS_OPERATIONS.md#recover-an-earlier-premarket-comparison).
+
 ### Trade corrections and financial headlines
 
 [OHLC's trade operation](https://ohlc.io/docs/trades) reports execution venue and conditions but leaves the correction reference empty and the cancellation flag false. It cannot establish later corrections to the November 27 Nasdaq crosses. The [terms](https://ohlc.io/terms) also limit free use to personal work.

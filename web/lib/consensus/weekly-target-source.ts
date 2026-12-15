@@ -21,7 +21,7 @@ type Sample = { copy:Copy; ends: { ticker:string; first:Target; last:Target }[] 
 type Saved = { originals:AnalystDelivery[]; sha256:string };
 const names = (group:TargetGroup) => group === "shared" ? ANALYST_NAMES : samples[group].map(s => s[0]);
 
-async function readOpening(root:string, index:HistoryEntry[], day:string, asOf:string):Promise<Issue> {
+export async function readWitnessedOpening(root:string, index:HistoryEntry[], day:string, asOf:string):Promise<Issue> {
   const open = exchangeSession(day)!.openAt;
   const entries = index.filter(row => row.issuedAt < open && newYorkDate(row.issuedAt) === day);
   const item = entries.sort((a,b) => b.issuedAt.localeCompare(a.issuedAt))[0];
@@ -33,7 +33,7 @@ async function readOpening(root:string, index:HistoryEntry[], day:string, asOf:s
   validateSnapshot(s,"archive");
   if (s.id !== item.id || s.issuedAt !== item.issuedAt || s.engineVersion !== item.engineVersion ||
       item.sha256 !== digest(s) || newYorkDate(s.cutoff) !== day || newYorkDate(witness.observedAt) !== day ||
-      witness.observedAt > asOf || witness.observedAt >= open) throw Error("Opening analyst witness mismatch");
+      witness.observedAt > asOf || witness.observedAt >= open) throw Error("Opening edition witness mismatch");
   return { snapshot:s, confirmedAt:witness.observedAt, day };
 }
 
@@ -99,7 +99,7 @@ export async function weeklyTargetSamples(root:string, at:string, groups:readonl
   const w = weeklyTargetWindow(at);
   if (!w || !groups.length) return [];
   const index:HistoryEntry[] = JSON.parse(await readFile(join(root,"public/consensus/index.json"),"utf8"));
-  const [a,b] = await Promise.all(w.days.map(day => readOpening(root,index,day,at)));
+  const [a,b] = await Promise.all(w.days.map(day => readWitnessedOpening(root,index,day,at)));
   const result:WeeklyTargetRow[] = [];
   for (const group of groups) {
     try {

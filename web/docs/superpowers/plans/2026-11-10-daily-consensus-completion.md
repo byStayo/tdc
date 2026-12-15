@@ -1,5 +1,10 @@
 # The Daily Consensus completion plan
 
+### December 15 at 3:50 p.m. New York · Previous early hours
+
+- [x] Restore a premarket comparison in a five-chart outage exercise from the preceding witnessed morning. Check full and partial coverage, clock expiry, source priority, the original charts and each fund’s public source.
+- [ ] Check the next actual opening for regular sources and any needed fallback. The three early hours have no authority to replace a full-session model input.
+
 ### December 15 at 3:40 p.m. New York · One venue’s last hour
 
 - [x] Check actual IEX delivery and compare a new closing-hour feature against the original four controls. Account for all 825 required observations. Show the independently reproduced results and the missing DIA date on the private board.
