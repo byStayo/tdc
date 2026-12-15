@@ -1,0 +1,116 @@
+/** Offline proof of the owner's actual delivery matrix and score. No screenshots, profiles, or network. */
+import assert from "node:assert/strict";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { chromium } from "playwright-core";
+import { lockedBytes } from "../lib/consensus/confluence-inputs.ts";
+import type { DailyRuleBoard } from "../lib/consensus/daily-rule-board.ts";
+import { verifyPublicationTree } from "../lib/consensus/history.ts";
+import { checkInputDelivery, publishedInputs } from "../lib/consensus/input-delivery.ts";
+import { readSharedProgress } from "../lib/consensus/private-x-shared.ts";
+import { FAMILIES } from "../lib/consensus/registry.ts";
+import { readResearchReceipt } from "../lib/consensus/research-price-capture.ts";
+import { fixedSampleStatus, type SavedFixedSample } from "../lib/consensus/stocktwits-reader.ts";
+import { INSTRUMENTS } from "../lib/consensus/types.ts";
+
+const requireAll = process.argv[2] === "--require-inputs";
+assert.equal(process.argv.length, requireAll ? 3 : 2);
+const root = fileURLToPath(new URL("../",import.meta.url));
+const now = () => new Date().toISOString();
+const {current} = await verifyPublicationTree(root);
+const dir = join(root,".consensus/private-research");
+const file = join(dir,"study-progress.html");
+const html = await lockedBytes(file);
+const readiness = await readResearchReceipt<{asOf:string; rules:DailyRuleBoard}>(join(dir,"study-readiness.json"));
+assert(readiness && readiness.rules?.edition === current.id && readiness.asOf >= current.issuedAt &&
+  readiness.asOf <= now(), "Refresh the board for the issued edition");
+const sample = await readResearchReceipt<SavedFixedSample>(join(root,".editorial/stocktwits-sample.json"));
+const matrix = publishedInputs(current);
+const expected = checkInputDelivery(matrix, fixedSampleStatus(sample,now()), now());
+const shared = await readSharedProgress(root);
+assert(shared !== "review", "The independent comparison failed integrity checks");
+const documentText = html.toString("utf8");
+assert(documentText.includes("Edition "+current.id+" ·") && documentText.includes("default-src 'none'") &&
+  !/<(?:script|iframe|object|embed)\b|taggedSample|taggedFunds/i.test(documentText), "Check private board scope");
+
+const browser = await chromium.launch({channel:"chrome",headless:true,timeout:180_000});
+const widths = [375,1280];
+let connections = 0;
+try {
+  const page = await browser.newPage({javaScriptEnabled:false,serviceWorkers:"block", viewport:{width:375,height:880}});
+  page.setDefaultTimeout(60_000);
+  await page.route("**/*",async route=>{connections++;await route.abort();});
+  await page.setContent(documentText);
+  const linked = await page.evaluate(() => {
+    const ids = new Set(Array.from(document.querySelectorAll("[id]"),e=>e.id));
+    const links = Array.from(document.querySelectorAll('a[href^="#"]'),e=>e.getAttribute("href")!.slice(1));
+    const labels = Array.from(document.querySelectorAll("[aria-labelledby]"),
+      e=>e.getAttribute("aria-labelledby")!.trim().split(/\s+/)).flat();
+    return ids.size === document.querySelectorAll("[id]").length && [...links,...labels].every(id=>ids.has(id));
+  });
+  assert(linked,"Duplicate dashboard IDs or missing section or label targets");
+  for (const width of widths) {
+    await page.setViewportSize({width,height:880});
+    const entries = page.locator("#input-delivery .input-fund");
+    assert.equal(await entries.count(),5);
+    const totals = await page.locator("#input-delivery .input-totals b").allTextContents();
+    assert.deepEqual(totals,[expected.available+" / 75",expected.completeFamilies+" / 15 families",expected.votes+" / 75"]);
+    for (const [i,row] of expected.rows.entries()) {
+      const detail = entries.nth(i);
+      const header = detail.locator("summary");
+      assert.equal(await header.locator("b").textContent(),row.fund);
+      assert.equal(await header.locator("span").last().textContent(),row.received+"/15");
+      assert.deepEqual(await header.locator("i").evaluateAll(nodes=>nodes.map(n=>n.className)),
+        row.cells.map(c=>"id-"+c.delivery));
+      await header.click();
+      await detail.locator("li").first().waitFor({state:"visible"});
+      assert.deepEqual(await detail.locator("li b").allTextContents(),row.cells.map(c=>c.label));
+      await header.click();
+    }
+
+    for (const symbol of INSTRUMENTS) {
+      await page.locator("#vp-"+symbol+"-label").click();
+      const panel = page.locator("#vp-"+symbol+"-page");
+      assert(await panel.isVisible());
+      assert.equal(await page.locator(".vp-page:visible").count(),1);
+      const votes = matrix.rows.filter(r=>r.cells.find(c=>c.instrument===symbol)?.stage === "vote");
+      assert.deepEqual(await panel.locator("li[data-vote-family]").evaluateAll(rows=>rows.map(r=>r.getAttribute("data-vote-family"))),
+        FAMILIES.map(f=>f.id));
+      assert.deepEqual(await panel.locator("li.vp-voting").evaluateAll(rows=>rows.map(r=>r.getAttribute("data-vote-family"))),
+        votes.map(r=>r.family));
+      assert.equal(await panel.locator("li.vp-separate[data-vote-family='social']").count(),1);
+      assert.equal(await panel.locator(".vp-title b").textContent(),votes.length+" of 15 voting");
+      const checks: DailyRuleBoard["groups"][number]["checks"] = readiness.rules.groups.filter(g=>g.scope===symbol).flatMap(g=>g.checks);
+      const meters = await panel.locator(".vp-steps meter").evaluateAll(nodes=>nodes.map(n=>[n.getAttribute("max"),n.getAttribute("value")]));
+      const entered = checks.filter(c=>["witnessed","settling","admitted"].includes(c.gate)).length;
+      const eligible = entered + checks.filter(c=>["registered","needs_witness"].includes(c.gate)).length;
+      const values: number[] = [checks.filter(c=>c.registeredAt).length, checks.filter(c=>c.native === true).length,
+        eligible, entered, checks.filter(c=>c.gate === "admitted").length];
+      assert.deepEqual(meters,values.map(n=>[String(checks.length),String(n)]));
+    }
+    if (shared) {
+      const section = page.locator("section[aria-labelledby=x-shared]");
+      const values = await section.locator("tbody tr").evaluateAll(rows=>rows.map(r=>
+        Array.from(r.querySelectorAll("th,td"),cell=>cell.textContent?.trim())));
+      assert.deepEqual(values,shared.results.map(r=>{
+        const delta = r.comparisons[0].brier-r.brier;
+        return [r.fund,String(r.comparisons[0].hits),String(r.hits),(delta>0?"+":"")+delta.toFixed(5),r.pass?"Yes":"No"];
+      }));
+      await section.locator("summary").click();
+      assert(await section.locator("details p").first().isVisible());
+      await section.locator("summary").click();
+    }
+    const spill = await page.evaluate(()=>Array.from(document.querySelectorAll(
+      "#input-delivery,#vote-progress,.vp-page,.x-split")).filter(n=>n.clientWidth && n.scrollWidth>n.clientWidth+1).length);
+    assert.equal(spill,0,"Horizontal clipping on the owner board");
+  }
+  assert.equal(connections,0);
+  assert(html.equals(await lockedBytes(file)), "The board changed during verification");
+  if (expected.expiresAt && expected.expiresAt <= now()) throw Error("Comparison expired during review");
+  console.log(JSON.stringify({edition:current.id,checkedAt:now(),widths,inputs:expected.available,
+    completeFamilies:expected.completeFamilies,etfVotes:expected.votes,
+    checks:readiness.rules.comparisons,allBeforeOpen:expected.allBeforeOpen,sharedTest:!!shared,connections}));
+  if (requireAll && !expected.allBeforeOpen) process.exitCode=2;
+} finally {
+  await browser.close();
+}

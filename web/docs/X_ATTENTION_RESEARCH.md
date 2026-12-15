@@ -12,6 +12,30 @@ The private historical comparison covered 149 regular sessions per ETF. Distinct
 
 Each score is a mean squared probability error on the last 30 dates. Lower is better. The preceding 89 dates trained each model. The next 30 selected regularization. All five comparisons used the same calendar. A second Python implementation reconstructed every input, matched the open-to-close signs on both price bases and reproduced all 20 aggregate error scores to an absolute tolerance of 0.000000000003.
 
+## Did splitting a post between funds help?
+
+[The protocol](X_SHARED_ATTENTION.md) at `8c29429` was fixed before the outcome join. We processed all 28 complete monthly partitions of [X Cashtag Mentions 2024–2026, TwitterAPI.io](https://huggingface.co/datasets/twitterapi-io/x-cashtag-mentions-2024-2026/tree/f1485ca2d83e6f770ed6d28522dde60f8071bebe) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). We screened the original posts by date and contributor counts and divided the weight of each post across the tracked funds it named. We retained only aggregated measurements from days with at least ten reported authors per ETF. We did not request text, profiles or access to X.
+
+The 784 eligible days contained 1,208,239 distinct posts, 476,666 of which named multiple funds. Full counting produced 1,871,004 mentions. A separate implementation that matches exact ticker combinations recomputed the split weights for 183,557 posts on the 83 eligible dates in the first, largest and last complete months.
+
+The calendar produced 530 common targets. The first 330 dates trained both fits and the next 100 determined their penalties. Both fits used prior price direction, mention and author shares, total activity and search coverage. Only the second fit used the shift in attention when each multi-fund post contributed one count divided among its mentions. The last 100 shared dates ran from October 7, 2025 to April 24, 2026.
+
+| ETF | Correct with original counts | Correct with split feature | Original Brier | With split feature |
+|---|---:|---:|---:|---:|
+| SPY | 45 | 49 | 0.255806 | 0.261706 |
+| QQQ | 55 | 55 | 0.259151 | 0.258540 |
+| IWM | 53 | 49 | 0.256256 | 0.259895 |
+| DIA | 53 | 53 | 0.257511 | 0.257263 |
+| TLT | 41 | 40 | 0.263927 | 0.277895 |
+
+The raw control got 247 of 500 calls right. Adding the split feature gave 246. A smaller Brier score is better. SPY made four more correct calls while giving less reliable probabilities. **No fund passed.** The Python calculation reproduced all 500 estimates and 15 paired checks. These dates were used for other historical comparisons. This is retrospective, with no inference about how early the archive would have been available. No changes to the production signal, original April audit, price approvals, training or reserved dates.
+
+### Replaying the shared-post result
+
+On the owner Mac, from `web`, run `npm run --silent consensus:x-shared-source` for the offline monthly and contributor checks. Use `npm run --silent consensus:x-shared` for the frozen offline comparison, then `npm run --silent consensus:verify-x-shared` for independent input, date, price and probability verification. The study expects the original four inventories, 28 monthly receipts and the existing historical price controls. See [the private result](../.consensus/private-research/study-progress.html#x-shared).
+
+Only when the original aggregate receipts are missing, `npm run --silent consensus:collect-x-shared` uses the cached Arrow environment and fetches missing files by exact revision. It requires the original source inventories first, including their free-use notice. It holds one partition at a time in memory, rejects a UTC date inconsistent with the record and verifies all five ticker counts and six collection totals before preserving an eligible day. `npm run --silent consensus:recount-x-shared` explicitly rereads three fixed public files and never loads record keys. Neither command joins prices. Never schedule these frozen comparisons as daily refreshes.
+
 ## Do the five ETF counts double-count X posts?
 
 The private [ETF comparison](../.consensus/private-research/study-progress.html#x-overlap) uses the latest **complete** calendar month in the pinned [X (Twitter) Cashtag Mentions 2024–2026, TwitterAPI.io](https://huggingface.co/datasets/twitterapi-io/x-cashtag-mentions-2024-2026) release. Credit the provider and [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The changes here select a date range and five ticker tags, apply an author threshold, then compute the union of posts across the tags. The [X aggregate-analysis guidance](https://docs.x.com/developer-terms/restricted-use-cases) remains relevant. Never publish individual content or identifiers.

@@ -164,7 +164,10 @@ export function currentFixedSample(saved: SavedFixedSample | null, asOf: string)
   });
   // Keep older receipts readable. An incomplete comparison cannot qualify a subset of funds.
   return { cutoff: saved.cutoff, expiresAt: saved.expiresAt, size: saved.size, maxAgeDays: saved.maxAgeDays,
-    rows: saved.rows, ...(checks.every(c => c !== null) ? { byFund: checks } : {}) };
+    rows: saved.rows, ...(checks.every(c => c !== null) ? { byFund: checks } : {}),
+    ...(tagged && saved.delivery ? { taggedFunds: saved.readings.map(r => ({
+      fund:r.instrument, result:r.taggedSample!.result,
+    })) } : {}) };
 }
 
 export function fixedSampleStatus(saved: SavedFixedSample | null, asOf: string) {

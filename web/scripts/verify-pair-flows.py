@@ -92,22 +92,23 @@ def sample_difference(xs, seed):
     return avg, 2*avg-samples[19498], 2*avg-samples[499], (1+exceeded)/20000
 
 
-def evaluate(ticker, data, expected, predictions):
-    truth = [v for _, v in data[260:]]
-    def match(width, label):
-        rows = [(xs[:width], y) for xs, y in data]
+def check_addition(ticker, data, expected, predictions, method, plan, *, train, start, width, control, penalty):
+    """Independent probability and block checks on a fixed 100-date screen."""
+    truth = [v for _, v in data[start:]]
+    def match(columns, label):
+        rows = [(xs[:columns], y) for xs, y in data]
         fits = []
         for ridge in C["PENALTIES"]:
-            model = MODEL["fit"](rows[:200], ridge)
-            fits.append((fmean(MODEL["losses"](model, rows[200:260])), ridge, model))
+            model = MODEL["fit"](rows[:train], ridge)
+            fits.append((fmean(MODEL["losses"](model, rows[train:start])), ridge, model))
         _, ridge, fit = min(fits)
         check(expected[label] == ridge, "Wrong validation selection")
-        if width == 2:
-            close(fit[0][-1], expected["weight"], "Wrong pair coefficient")
-        return [MODEL["probability"](fit, x) for x, _ in rows[260:]]
-    estimated = {"combined": match(2, "penalty"), "prior": match(1, "priorPenalty"),
-                 "prevalence": [fmean(y for _, y in data[:200])]*100, "coin": [.5]*100}
-    check(ticker == expected["fund"] and len(data) == 360 and set(estimated) == set(predictions), "Wrong trial")
+        if columns == width:
+            close(fit[0][-1], expected["weight"], "Wrong added coefficient")
+        return [MODEL["probability"](fit, x) for x, _ in rows[start:]]
+    estimated = {"combined": match(width, "penalty"), control: match(width-1, penalty),
+                 "prevalence": [fmean(y for _, y in data[:train])]*100, "coin": [.5]*100}
+    check(ticker == expected["fund"] and len(data) == start+100 and set(estimated) == set(predictions), "Wrong trial")
     passed = expected["weight"] > 0
     for i, (key, values) in enumerate(estimated.items()):
         for a, b in zip(values, predictions[key], strict=True):
@@ -120,12 +121,17 @@ def evaluate(ticker, data, expected, predictions):
             combined = errors
             continue
         check(shown["control"] == key and shown["resamples"] == 19999 and shown["blockLength"] == 5, "Wrong control")
-        gain, lo, hi, p = sample_difference([x-y for x, y in zip(errors, combined)], ":".join((METHOD, PLAN, ticker, key)))
+        gain, lo, hi, p = sample_difference([x-y for x, y in zip(errors, combined)], ":".join((method, plan, ticker, key)))
         for a, b in zip([gain, lo, hi, p], [shown["meanImprovement"], *shown["interval95"], shown["pValue"]], strict=True):
             close(a, b, "Paired model check differs")
         passed &= gain > .01 and lo > 0 and p <= .01 / 15
     check(passed == expected["pass"], "Incorrect screen")
     return int(passed)
+
+
+def evaluate(ticker, data, expected, predictions):
+    return check_addition(ticker, data, expected, predictions, METHOD, PLAN, train=200,
+                          start=260, width=2, control="prior", penalty="priorPenalty")
 
 
 def verify():

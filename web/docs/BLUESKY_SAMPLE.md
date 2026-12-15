@@ -54,7 +54,7 @@ The next complete fixed sample also runs `stocktwits-language-comparison-v1`. In
 
 The [registered per-fund test](TAGGED_LANGUAGE_CHECK.md) is separate from latest-author coverage. It checks the text of each participant’s most recent **tagged** eligible original. The normal digest still reads the latest eligible original even if it lacks a tag. A post never inherits a tag from another post.
 
-From `web` use `npm run --silent consensus:stocktwits-sample` to inspect `taggedFunds` on a current complete receipt. A null result means there were fewer than ten qualifying authors. Null agreement means fewer than ten clear estimates. The majority comparison uses only those paired estimates. Separate group counts require at least ten authors for **each** tag. The field is absent on pre-registration, unsigned or expired visits. No extra calls, public totals, historical benchmark or family vote. Keep the output in the terminal and let it expire.
+From `web` use `npm run --silent consensus:stocktwits-sample` to inspect `taggedFunds` on a current complete receipt. The second table of `npm run --silent editorial:digest -- --table` shows the same result with the number of paired calls and their majority comparison. A null result means there were fewer than ten qualifying authors. Null agreement means fewer than ten clear estimates. The majority comparison uses only those paired estimates. Separate group counts require at least ten authors for **each** tag. The field is absent on pre-registration, unsigned or expired visits. No extra calls, public totals, historical benchmark or family vote. Keep the output in the terminal and let it expire.
 
 ### Check for repeated coverage
 

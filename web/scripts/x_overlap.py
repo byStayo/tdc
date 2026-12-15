@@ -81,6 +81,8 @@ def add_post(row,kind,symbols):
     row["multiple"] += int(len(symbols)>1)
     for f in symbols:
         row["mentions"][f] += 1
+        if "units" in row:
+            row["units"][f] += 60 // len(symbols)
 
 
 def from_partition(plan):
@@ -92,8 +94,19 @@ def from_partition(plan):
 
 
 
-def count_partition(data, expected_size, expected_hash, expected_rows, funds, days, groups):
-    """Parse in bounded batches. The only operation using keys is a cardinality check."""
+def check_utc(keys, clock):
+    """Cross-check the UTC day of each row. Do not materialize individual keys in Python."""
+    import pyarrow as pa
+    import pyarrow.compute as pc
+    require(pc.all(pc.match_substring_regex(keys, "^[1-9][0-9]{18}$")).as_py(), "Unexpected key format")
+    epoch = pc.add_checked(pc.shift_right_checked(pc.cast(keys, pa.int64()), 22), 1288834974657)
+    day = pc.divide_checked(epoch, 86400000)
+    expected = pc.cast(pc.cast(clock, pa.date32()), pa.int32())
+    require(pc.all(pc.equal(day, expected)).as_py(), "Source dates disagree with UTC")
+
+
+def count_partition(data, expected_size, expected_hash, expected_rows, funds, days, groups, *, split=False):
+    """Check cardinality. Only the separate shared-attention study checks key timestamps."""
     import pyarrow as pa
     import pyarrow.compute as pc
     import pyarrow.parquet as pq
@@ -101,6 +114,11 @@ def count_partition(data, expected_size, expected_hash, expected_rows, funds, da
         raise ValueError("Changed X inventory")
     f = pq.ParquetFile(pa.BufferReader(data))
     fields = [(a.name,str(a.type)) for a in f.schema_arrow]
+    if split and expected_rows is None:
+        # Hash and size are pinned for the entire file, including its row count.
+        expected_rows = f.metadata.num_rows
+        require(0 < expected_rows < 5000000 and len(funds) == len(set(funds)) == 5,
+                "Unexpected source population")
     if f.metadata.num_rows != expected_rows or fields != [
             ("tweet_id","string"), ("date","string"), ("cashtags","list<element: string>"),
             ("type","string"), ("lang","string"), ("collection","list<element: string>")]:
@@ -108,8 +126,13 @@ def count_partition(data, expected_size, expected_hash, expected_rows, funds, da
     keys = f.read(columns=["tweet_id"],use_threads=False).column(0)
     if keys.null_count or pc.count_distinct(keys).as_py() != expected_rows:
         raise ValueError("Missing or repeated post key")
+    if split:
+        check_utc(keys, f.read(columns=["date"],use_threads=False).column(0))
     del keys
     result = {day: day_rec(funds,groups) for day in days}
+    if split:
+        for row in result.values():
+            row["units"] = dict.fromkeys(funds, 0)
     choices = pa.array(funds)
     for batch in f.iter_batches(batch_size=32768,columns=["date","cashtags","type","collection"],
                                 use_threads=False):

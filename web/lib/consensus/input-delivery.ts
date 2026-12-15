@@ -123,8 +123,8 @@ export function renderInputDelivery(r:InputDelivery) {
   // Only predefined instrument codes, family labels and validated clocks are
   // shown. This file can outlive the sample, so never embed its measurements.
   const tick=(s:string)=>s.replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
-  return `<section id="input-delivery" aria-labelledby="delivery-title">
-    <h2 id="delivery-title">ETF inputs by publication cutoff</h2>
+  return `<section id="input-delivery" aria-labelledby="input-delivery-title">
+    <h2 id="input-delivery-title">ETF inputs by publication cutoff</h2>
     <p>Checked ${when(r.asOf)} against the ${when(r.cutoff)} cutoff. ${r.morning ? "This issue preceded the opening bell." : "This issue fell outside the pre-open window."}</p>
     <div class="input-totals"><div><small>Data delivered</small><b>${r.available} / ${r.total}</b></div>
       <div><small>Across all five ETFs</small><b>${r.completeFamilies} / 15 <em>families</em></b></div>

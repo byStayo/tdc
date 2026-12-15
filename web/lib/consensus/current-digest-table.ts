@@ -40,6 +40,19 @@ export function currentDigestTable(d: Digest, now: string) {
       "Tags and views show bullish/bearish. Views include stated positions.",
       "Language shows positive/negative wording. Matches use the same tagged authors",
       "as the majority baseline. Each group needs ten contributors.");
+    if (fixed.taggedFunds) {
+      result.push("", "Stocktwits   ·   Latest tagged original per author in each fund",
+        table(["Fund","Tagged","Scored","Matches","Majority","Bullish","Bearish"],
+          fixed.taggedFunds.map(({fund,result}) => {
+            const score = result?.agreement;
+            const pair = (p?: {matched:number; paired:number}) => p ? p.matched+"/"+p.paired : "—";
+            return [fund,String(result?.selected ?? "—"),String(score?.paired ?? "—"),
+              pair(score ?? undefined),score ? score.majority+"/"+score.paired : "—",
+              pair(score?.groups?.upward),pair(score?.groups?.downward)];
+          })),
+        "Bullish and bearish show agreement with self-tags when both sides have",
+        "ten scored authors. A dash means insufficient data. No price outcomes.");
+    }
   }
   const x = d.sentisenseX;
   const accounts = d.accounts;

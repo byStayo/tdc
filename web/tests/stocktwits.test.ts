@@ -1041,6 +1041,11 @@ nodeTest("the per-fund self-tag check isolates the latest tagged words and expir
   assert.equal((await checkFixedTone(root))?.taggedFunds,undefined);
   await durableJSON(file,sealed);
   assert.deepEqual((await checkFixedTone(root))?.taggedFunds?.map(v=>v.fund),funds.map(f=>f[0]));
+  const current=new Date().toISOString();
+  const table=currentDigestTable(await currentDigest(root,current),current);
+  assert.match(table,/Latest tagged original per author/);
+  assert.match(table,/TLT +21 +20 +20\/20 +11\/20 +— +—/);
+  assert.doesNotMatch(table,/private-name|at lunch|my target|94002|sha256/);
   assert.equal(await checkFixedTone(root,sealed.expiresAt),null);
   assert.doesNotMatch(JSON.stringify(fixedSampleStatus(sealed,new Date().toISOString())),/taggedFunds|matched|agreement/);
   const damaged=structuredClone(visit);

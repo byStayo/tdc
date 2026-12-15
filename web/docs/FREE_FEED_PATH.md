@@ -2,6 +2,12 @@
 
 ## December 15 checks
 
+### What the Pyth catalog can establish
+
+The [unauthenticated catalog](https://docs.pyth.network/api-reference/hermes/price-feeds) delivered 2,048 entries at 07:05 UTC on December 15. Each of `Equity.US.{SPY,QQQ,IWM,DIA,TLT}/USD` occurred once. The symbols identify feeds. The [ordinary aggregate price](https://docs.pyth.network/pro/understanding-price-data) is a median and can remain unchanged when too few publishers update. The [historical bar API](https://docs.pyth.network/api-reference/historical-prices/history) requires access. [Pyth’s separate Nasdaq Basic route](https://www.pyth.network/blog/pyth-external-distributor-of-nasdaq-basic) includes official opening and closing values but requires prior written Nasdaq approval. No authenticated access, historical executed trades, correction identifier or public archive rights were established.
+
+[GetData](https://www.getdata.finance/documentation) describes broker midpoint prices from FXCM and Capital.com. Its order-page terms are for individual research. The live document request also returned HTTP 530. A quote midpoint cannot independently verify a regular-session execution.
+
 ### Daily prices and Nasdaq imbalances
 
 [TickerLayer’s rights guide](https://tickerlayer.com/docs/usage-rights) describes indicative prices from non-exchange sources. Its Business tier starts at $449 per feed per month. Redistribution of derived data requires written Enterprise terms. This cannot establish the two missing listing executions even with paid access.

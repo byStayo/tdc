@@ -204,15 +204,15 @@ export async function checkSocialTone(root:string,asOf=new Date().toISOString())
 
 export async function checkFixedTone(root:string,asOf=new Date().toISOString()) {
   const saved=await readResearchReceipt<Coverage & SavedFixedSample>(join(root,".editorial","stocktwits-sample.json")).catch(()=>null);
-  if (!saved || !currentFixedSample(saved,asOf))return null;
+  if (!saved) return null;
+  const current = currentFixedSample(saved,asOf);
+  if (!current) return null;
   const p=saved.pooledAgreement;
   const result=tagCheck(saved);
   const language=p?.finance && result.financialLanguage ?
     checkedLanguageTrial(p.language,saved.cutoff,p.tagged,p.strict,p.finance):null;
   const bothSides = language ? checkedAuthorTags(p?.tagCheck, saved.cutoff, language.all.tagEstimate) : null;
-  const readings: SavedFixedSample["readings"] = saved.readings;
-  const taggedFunds = saved.delivery && readings.every(r=>r.taggedSample) ?
-    readings.map(r=>({ fund:r.instrument, result:r.taggedSample!.result })) : null;
+  const { taggedFunds } = current;
   return {...result,maxAgeDays:saved.maxAgeDays,size:saved.size,...(language?{language}:{}),
     ...(bothSides?{bothSides}:{}), ...(taggedFunds?{taggedFunds}:{})};
 }

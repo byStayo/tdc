@@ -4,8 +4,8 @@ import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { extendedResearchSession, extendedResearchSessions } from "./extended-research-calendar.ts";
 import { digest } from "./history.ts";
-import { brierScore, fitLogisticModel, predict, type TrainingRow } from "./learning.ts";
-import { pairedLossEvidence } from "./learning-audit.ts";
+import type { TrainingRow } from "./learning.ts";
+import { scoreAddition } from "./prelaunch-addition.ts";
 import { oneDay, pairPolicy, readPairs, type FlowPacket } from "./paired-flow-source.ts";
 import { boundary, prelaunchPrices } from "./prelaunch-domestic-prices.ts";
 import { RANGE_FUNDS, type RangeFund } from "./regular-session-range.ts";
@@ -13,9 +13,6 @@ import { RANGE_FUNDS, type RangeFund } from "./regular-session-range.ts";
 const method="etfiq-pairs-prior-session-body-v1";
 const plan="54c3f7cad3ad8f8f451da815546a6895e8e18fb91e253793056de8ea914d99c2";
 const sources="93956aaab514e77b8630ef8b4fecd9e53974beb353ba3d87b24af5ef6d8f088f";
-const controls=["prior","prevalence","coin"] as const;
-const alpha=0.01/(5*3);
-const mean=(values:number[])=>values.reduce((a,b)=>a+b,0)/values.length;
 const full=(day:string)=>{
   const c=extendedResearchSession(day);
   return !!c&&Date.parse(c.closeAt)-Date.parse(c.openAt)===390*60000;
@@ -62,39 +59,12 @@ export function eligiblePairWindows(packet:FlowPacket){
 }
 
 export function comparePairedFlows(fund:RangeFund,data:TrainingRow[]){
-  const train=data.slice(0,200),validate=data.slice(200,260),test=data.slice(260);
-  if(test.length!==100||data.some((r,i)=>r.engineVersion!==method||r.id!==fund+":"+r.issuedAt.slice(0,10)||
-      r.features.length!==2||!r.features.every(v=>Number.isFinite(v)&&Math.abs(v)<=1)||
-      !Number.isInteger(r.features[0])||![0,1].includes(r.up)||
-      !(r.issuedAt<r.labelKnownAt&&r.labelKnownAt<boundary)||i>0&&r.issuedAt<=data[i-1].labelKnownAt)||
-      [0,1].some(j=>new Set(train.map(r=>r.features[j])).size<2)||new Set(train.map(r=>r.up)).size!==2)
-    throw Error("Invalid history or training variation for "+fund);
-  const truth=test.map(r=>r.up);
-  const loss=(p:number[])=>p.map((n,i)=>(n-truth[i])**2);
-  const hits=(p:number[])=>p.filter((n,i)=>Number(n>.5)===truth[i]).length;
-  function fit(n:1|2){
-    const fitted=train.map(r=>({...r,features:r.features.slice(0,n)}));
-    const result=[.01,.1,1,10].map(penalty=>{
-      const m=fitLogisticModel(fitted,penalty);
-      return {m,error:brierScore(validate,r=>predict(m,r.features.slice(0,n)))};
-    }).sort((a,b)=>a.error-b.error)[0].m;
-    const predictions=test.map(r=>predict(result,r.features.slice(0,n)));
-    return {predictions,weight:result.weights.at(-1)!,penalty:result.regularization};
-  }
-  const combined=fit(2),prior=fit(1);
-  const rate=mean(train.map(r=>r.up));
-  const predictions={combined:combined.predictions,prior:prior.predictions,
-    prevalence:test.map(()=>rate),coin:test.map(()=>.5)};
-  const residual=loss(predictions.combined);
-  const comparisons=controls.map(control=>{
-    const other=loss(predictions[control]);
-    const paired=pairedLossEvidence(other.map((v,i)=>v-residual[i]),[method,plan,fund,control].join(":"),alpha);
-    return {control,hits:hits(predictions[control]),brier:mean(other),...paired};
+  if (data.some(row => row.features.some(value => Math.abs(value) > 1)))
+    throw Error("Invalid history for " + fund);
+  const { summary, combined, base, prevalence, coin } = scoreAddition(fund, data, {
+    method, plan, control: "prior", train: 200, testStart: 260, width: 2,
   });
-  const pass=combined.weight>0&&comparisons.every(c=>c.meanImprovement>.01&&c.interval95[0]>0&&c.pValue<=alpha);
-  const summary={fund,priorPenalty:prior.penalty,penalty:combined.penalty,weight:combined.weight,
-    brier:mean(residual),hits:hits(predictions.combined),comparisons,pass};
-  return {summary,predictions};
+  return { summary, predictions: { combined, prior: base, prevalence, coin } };
 }
 
 export async function pairedFlowReview(root:string,asOf:string){

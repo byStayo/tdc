@@ -1,5 +1,10 @@
 # The Daily Consensus completion plan
 
+### December 15 at 2:20 a.m. New York
+
+- [x] Test whether posts shared across funds inflate the X measure, rerun the locked comparisons independently and verify the private scores, source matrix and rule progress in phone and desktop views. The alternative failed on five of five funds.
+- [ ] Verify the five current-only deliveries against the next actual cutoff. Keep trading evidence, author agreement and input delivery separate.
+
 ### December 15 at 2:03 a.m. New York
 
 - [x] Test estimates against the same post's tag separately for each fund with a frozen selection rule. Require a complete, verified current sample. Preserve standard daily limits, untagged latest-post behavior and the original expiry.

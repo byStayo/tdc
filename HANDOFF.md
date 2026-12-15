@@ -1,3 +1,9 @@
+## December 15 at 2:20 a.m. New York · One post, multiple funds
+
+The [frozen X comparison](web/docs/X_SHARED_ATTENTION.md) at `8c29429` counted 1,208,239 distinct historical posts from 1,871,004 mentions. Of those posts 476,666 referenced more than one of the five funds. The second count matched on 83 dates. On the same 100 prelaunch dates per fund, dividing each shared post between its funds produced 246 correct calls against 247 from the original counts. Zero funds passed all three comparisons. Independent Python replay matched all 500 probabilities and 15 comparisons. See [results and reproduction](web/docs/X_ATTENTION_RESEARCH.md). No retained post, author list, paid API use or access to reserved outcomes.
+
+The private dashboard now shows both scores by fund. Offline Chrome verified 75 input cells, 90 family rows, the progress meters for 101 checks and five historical scores at 375 and 1280 pixels with zero external requests. Monday's edition has 70 of 75 documented inputs by cutoff. Tuesday's later sample cannot be credited to it. Check `npm run --silent consensus:verify-input-browser -- --require-inputs` after a new premarket issue and dashboard refresh. The current terminal digest now prints separate label checks by fund, still subject to expiry.
+
 ## December 15 at 2:03 a.m. New York · Author checks by fund
 
 The [registered check](web/docs/TAGGED_LANGUAGE_CHECK.md) at `f28d46c` selected the latest self-tagged originals in each of five complete Stocktwits streams. All 79 requests fit the prior budget with no extra pages. The same reader will run on the regular weekday visit. Older deliveries remain readable. The 43 existing and integration tests, two focused checks and the scoped TypeScript build passed.
