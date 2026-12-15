@@ -19,6 +19,15 @@
 .more nav a,.more nav button{justify-content:flex-start;padding:0 14px;min-height:46px;width:100%;border-radius:10px}
 .more nav a:hover,.more nav button:hover{background:var(--panel-hover)}
 .more nav button{border-top:1px solid var(--border-subtle)}
+@media(min-width:1080px){
+  .header .more nav .compact{display:none}
+  .nav{gap:clamp(16px,1.85vw,27px)}
+}
+@media(max-width:1079px){.header .wide{display:none}}
+@media screen and (min-width:961px) and (min-height:580px){
+  :global(html):has(.header){--publication-offset:69px;scroll-padding-top:calc(var(--publication-offset) + 14px)}
+  .header{position:sticky;top:0;background:var(--bg)}
+}
 @media(max-width:960px){
   .header{gap:15px}
   .nav{gap:18px}

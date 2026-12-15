@@ -40,7 +40,7 @@ export default function PublicMarket({
             <span>{isWatched ? "Watching" : "Watch"}</span>
           </button>
         </PanelHeader>
-        <TradingViewWidget kind="chart" symbol={symbol} theme={theme} lazy />
+        <TradingViewWidget kind="chart" symbol={symbol} theme={theme} lazy={compact} />
         {fund && <CommunityLinks instrument={fund} review={false} />}
       </section>
       {!compact && (

@@ -33,9 +33,9 @@ export default function ContextRail({
     workspace?.sources.filter((source) => source.status === "ok").length ?? 0;
   return (
     <aside className="context-rail" aria-label="Research context">
-      <section className="rail-section">
+      <section className="rail-section" data-has-tickers={watchlist.length>0}>
         <div className="rail-heading">
-          <h2>On your radar</h2>
+          <h2>Watchlist</h2>
           <button
             className="icon-button small-icon"
             onClick={() => onNavigate("watchlist")}
@@ -44,7 +44,7 @@ export default function ContextRail({
             <Plus size={16} />
           </button>
         </div>
-        <p className="rail-description">Choose a ticker to open its chart.</p>
+        {watchlist.length > 0 && <p className="rail-description">Choose a ticker to open its chart.</p>}
         <div className="rail-watchlist">
           {watchlist.slice(0, 6).map((item) => {
             const quote = quotes.find((row) => row.symbol === item);

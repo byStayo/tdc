@@ -11,7 +11,7 @@ import type { briefingPerformance, briefingSummary, DisplayEdition } from "@/lib
 import { closingMoves } from "@/lib/market-moves";
 import { easternTime as time } from "@/lib/date-format";
 import { useEdition } from "./useEdition";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowDownRight,
   ArrowRight,
@@ -25,7 +25,8 @@ import {
   Layers3,
   X,
 } from "lucide-react";
-import { eventUpcoming } from "@/lib/consensus/time";
+import { earlyTradingRows, partialEarlyTrading } from "@/lib/consensus/early-trading-rows";
+import { eventUpcoming, newYorkDate } from "@/lib/consensus/time";
 import { BOC_SURVEY_ID } from "@/lib/consensus/boc-survey";
 import { BOC_DECISION_RESEARCH } from "@/lib/consensus/boc-decision-study";
 import { policyReadings } from "@/lib/consensus/policy";
@@ -50,36 +51,38 @@ import type {
   Snapshot,
 } from "@/lib/consensus/types";
 import styles from "./MorningBoard.module.css";
-import MorningMarket from "./MorningMarket";
-import OptionMovePanel from "./OptionMovePanel";
-import RegularChartTable from "./RegularChartTable";
-import SessionReturns from "./SessionReturns";
 import {CHART_PREFIX} from "@/lib/consensus/regular-chart-labels";
 import PublicationHeader from "./PublicationHeader";
 import ResearchSection from "./ResearchSection";
 import { SentiSenseNotice, includesSentiSense } from "./SentiSenseNotice";
-import DirectionalPanel from "./DirectionalPanel";
 import { directionalPanel } from "@/lib/consensus/directional-panel";
 import CommunityPanel, { CommunityLinks } from "./CommunityPanel";
 import ManagerPositions from "./ManagerPositions";
-import OptionGroups from "./OptionGroups";
 import EarlyTrading from "./EarlyTrading";
 import { combinedReportUrl } from "@/lib/consensus/option-report-url";
 import FuturesPositions from "./FuturesPositions";
-import RetailOutlook from "./RetailOutlook";
-import GuidancePanel from "./GuidancePanel";
-import ReportedEpsComparison from "./ReportedEpsComparison";
-import EtfFlows from "./EtfFlows";
-import EtfOrderActivity from "./EtfOrderActivity";
 import EtfPriceChecks from "./EtfPriceChecks";
-import FederalTransfers from "./FederalTransfers";
-import EuroPrivateEquity from "./EuroPrivateEquity";
-import PrivateCreditContext from "./PrivateCreditContext";
-import OffExchangeActivity from "./OffExchangeActivity";
 import layout from "./MorningLayout.module.css";
-import InstitutionalHoldings from "./InstitutionalHoldings";
 import { signalMetricLabel } from "@/lib/display-format";
 import { taiwanDataCredit, taiwanReturnCredit, TAIWAN_DATED_NOTICE, TAIWAN_LICENSE_URL, TAIWAN_OPEN_DATA_NOTICE, TAIWAN_TRANSFORM_NOTICE } from "@/lib/consensus/taiwan-attribution";
+
+const loadEvidence = () => import("./MorningEvidence");
+const MorningMarket = lazy(() => loadEvidence().then(m => ({ default: m.MorningMarket })));
+const OptionMovePanel = lazy(() => loadEvidence().then(m => ({ default: m.OptionMovePanel })));
+const RegularChartTable = lazy(() => loadEvidence().then(m => ({ default: m.RegularChartTable })));
+const SessionReturns = lazy(() => loadEvidence().then(m => ({ default: m.SessionReturns })));
+const DirectionalPanel = lazy(() => loadEvidence().then(m => ({ default: m.DirectionalPanel })));
+const OptionGroups = lazy(() => loadEvidence().then(m => ({ default: m.OptionGroups })));
+const RetailOutlook = lazy(() => loadEvidence().then(m => ({ default: m.RetailOutlook })));
+const GuidancePanel = lazy(() => loadEvidence().then(m => ({ default: m.GuidancePanel })));
+const ReportedEpsComparison = lazy(() => loadEvidence().then(m => ({ default: m.ReportedEpsComparison })));
+const EtfFlows = lazy(() => loadEvidence().then(m => ({ default: m.EtfFlows })));
+const EtfOrderActivity = lazy(() => loadEvidence().then(m => ({ default: m.EtfOrderActivity })));
+const FederalTransfers = lazy(() => loadEvidence().then(m => ({ default: m.FederalTransfers })));
+const EuroPrivateEquity = lazy(() => loadEvidence().then(m => ({ default: m.EuroPrivateEquity })));
+const PrivateCreditContext = lazy(() => loadEvidence().then(m => ({ default: m.PrivateCreditContext })));
+const OffExchangeActivity = lazy(() => loadEvidence().then(m => ({ default: m.OffExchangeActivity })));
+const InstitutionalHoldings = lazy(() => loadEvidence().then(m => ({ default: m.InstitutionalHoldings })));
 
 const pct = (value: number | null) =>
   value === null ? "—" : `${Math.round(value * 100)}%`;
@@ -592,6 +595,8 @@ function SourceDrawer({
     if (!family && dialog.current?.open) dialog.current?.close();
   }, [family]);
   const definition = FAMILIES.find((item) => item.id === family);
+  const tapeDate = newYorkDate(snapshot.cutoff);
+  const partial = family === "premarket" ? partialEarlyTrading(snapshot.signals, tapeDate, instrument) : null;
   return (
     <dialog
       ref={dialog}
@@ -619,8 +624,31 @@ function SourceDrawer({
         {definition?.detail}. Dates refer to the actual observation, not when
         you opened this page.
       </p>
-      {snapshot.signals.some(s => s.family === family && s.instruments.includes(instrument) &&
-        includesSentiSense(s.source)) && <SentiSenseNotice className={styles.panelSubtitle} />}
+      {(partial || snapshot.signals.some(s => s.family === family && s.instruments.includes(instrument) &&
+        includesSentiSense(s.source))) && <SentiSenseNotice className={styles.panelSubtitle} />}
+      {partial && (
+        <article className={styles.sourceItem}>
+          <div className={styles.cardTop}>
+            <h3>Individual ETF readings</h3>
+            <span className={styles.status}>
+              {partial.rows.some(r => effectiveStatus(r.row, now) === "stale") ? "As published" : "Partial"}
+            </span>
+          </div>
+          <EarlyTrading panel={partial} date={tapeDate} />
+          <p className={styles.finePrint}>{partial.rows[0].row.source.attribution}</p>
+          <details>
+            <summary>Sources and timing</summary>
+            <p>Observed {datedYear(tapeDate)}. Each fund uses its own first and last
+              reported five-minute intervals. Trading after 7 a.m. and the opening auction are excluded.</p>
+            <a href="https://sentisense.ai/docs/api/stocks/#get-chart" target="_blank" rel="noopener noreferrer">
+              SentiSense intraday charts <ExternalLink size={13} aria-hidden />
+            </a>
+            <a href="https://getmarkethistory.com/docs/bars/" target="_blank" rel="noopener noreferrer">
+              Previous closing price methodology <ExternalLink size={13} aria-hidden />
+            </a>
+          </details>
+        </article>
+      )}
       {snapshot.signals
         .filter(
           (signal) =>
@@ -655,7 +683,7 @@ function SourceDrawer({
               />
             )}
             {signal.id === "morning-tape-MARKET" ?
-              <EarlyTrading signals={snapshot.signals} date={signal.metrics[0].date} /> :
+              <EarlyTrading panel={earlyTradingRows(snapshot.signals, signal.metrics[0].date)} date={signal.metrics[0].date} /> :
              signal.futuresAccounts ? <FuturesPositions panel={signal.futuresAccounts} market={signal.title.split(" · ")[0]} /> :
              signal.managerFunds ? <ManagerPositions panel={signal.managerFunds} instrument={instrument} /> :
              signal.issuerMargin ? <EarningsMarginTable evidence={signal.issuerMargin} /> :
@@ -1609,6 +1637,7 @@ export default function MorningBoard({
     if (value === { scope: "MARKET", horizon: "daily", view: "morning", days: "1", group: "all" }[key]) url.searchParams.delete(key);
     else url.searchParams.set(key, value);
     if (key === "view") {
+      if (url.hash.startsWith("#history-")) url.hash = "";
       if (group === "all") url.searchParams.delete("group");
       else url.searchParams.set("group", group);
     }
@@ -1632,7 +1661,12 @@ export default function MorningBoard({
         <button type="button" onClick={loadSources}>Try again</button>
       </div>
     : <p className={layout.sourceStatus} role="status">Loading sources…</p>;
-  const disclosure = { onExpand: loadSources, fallback: sourceStatus };
+  const revealEvidence = useCallback(() => {
+    // Start both requests together, but let Suspense own the component load.
+    void loadEvidence().catch(()=>{});
+    void loadSources();
+  }, [loadSources]);
+  const disclosure = { onExpand: revealEvidence, fallback: sourceStatus };
   const headingRef = useRef<HTMLHeadingElement>(null);
   const [showAllEditions, setShowAllEditions] = useState(false);
   useEffect(() => {
@@ -1842,7 +1876,7 @@ export default function MorningBoard({
         Skip to market overview
       </a>
       <PublicationHeader active="morning" theme={theme} onToggleTheme={toggleTheme} />
-      <main id="morning-main" className={layout.main}>
+      <main id="morning-main" className={layout.main} tabIndex={-1}>
         <div className={layout.topline}>
           <h1 ref={headingRef} tabIndex={-1}>{historical?"Saved edition":"Market briefing"}</h1>
           <details suppressHydrationWarning ref={readOpenSources} className={layout.stamp} key={edition.id} onToggle={revealSources}>
@@ -2533,11 +2567,18 @@ export default function MorningBoard({
               </div>
               {loading && <p role="status">Loading edition…</p>}
               {historyError && <p role="alert">{historyError}</p>}
+              <nav className={styles.historyJumps} aria-label="In History">
+                <a href="#history-results">Results</a>
+                <a href="#history-editions">Editions</a>
+                {!historical && horizon==="daily" && dailySettlements.length>0 && <a href="#history-settlements">Settlements</a>}
+                {kibotResearch && <a href="#history-studies">ETF studies</a>}
+                <a href="#history-models">Model tests</a>
+              </nav>
               {pendingTargets.length > 0 && <p className={styles.pendingTargets}>
                 {pendingTargets.length} {horizon} {pendingTargets.length === 1 ? "target awaits" : "targets await"} verified prices or reviewed calendar coverage for this edition.
                 These are unresolved edition targets, not independent training samples.
               </p>}
-              <div className={styles.historyStats}>
+              <div className={styles.historyStats} id="history-results" tabIndex={-1}>
                 <div>
                   <span>As-issued editions</span>
                   <strong>{history.length}</strong>
@@ -2598,7 +2639,7 @@ export default function MorningBoard({
                 may never occur; unqualified projections stay withheld.
               </p>
               <div className={styles.twoColumns}>
-                <section className={styles.panel}>
+                <section className={styles.panel} id="history-editions" tabIndex={-1}>
                   <h3>The record, exactly as it was</h3>
                   <p className={styles.muted}>
                     Each publication preserves its cutoff, observations and
@@ -2674,7 +2715,7 @@ export default function MorningBoard({
                 </section>
               </div>
               {!historical && horizon === "daily" && dailySettlements.length > 0 && (
-                <section className={`${styles.panel} ${styles.experiments}`}>
+                <section className={`${styles.panel} ${styles.experiments}`} id="history-settlements" tabIndex={-1}>
                   <div className={styles.panelHead}><h3>Recent daily settlements</h3></div>
                   <div className={styles.tableScroll}>
                     <table role="table">
@@ -2701,7 +2742,7 @@ export default function MorningBoard({
               )}
               {!historical && <EtfPriceChecks instrument={instrument} />}
               {kibotResearch && (
-                <section className={`${styles.panel} ${styles.experiments}`}>
+                <section className={`${styles.panel} ${styles.experiments}`} id="history-studies" tabIndex={-1}>
                   <div className={styles.panelHead}>
                     <div>
                       <h3>ETF validation research</h3>
@@ -2732,7 +2773,7 @@ export default function MorningBoard({
                     </table>
                   </div>
                   <div className={styles.tableScroll}>
-                    <table role="table">
+                    <table role="table" className={styles.studies}>
                       <caption>Historical tests on sessions before the first public forecast. Lower Brier scores are better. Each model had to improve on the training base rate and a 50/50 forecast by more than 0.01.</caption>
                       <thead role="rowgroup">
                         <tr role="row">
@@ -2931,7 +2972,7 @@ export default function MorningBoard({
                   </a>
                 </section>
               )}
-              <section className={`${styles.panel} ${styles.experiments}`}>
+              <section className={`${styles.panel} ${styles.experiments}`} id="history-models" tabIndex={-1}>
                 <div className={styles.panelHead}>
                   <div>
                     <span className={styles.eyebrow}>

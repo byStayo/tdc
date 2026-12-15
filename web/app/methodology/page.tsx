@@ -20,7 +20,7 @@ export default function Methodology() {
     <div className={styles.board}>
       <a href="#methodology-main" className={styles.skip}>Skip to methodology</a>
       <PublicationHeader active="methodology" />
-      <main id="methodology-main" className={reading.main}>
+      <main id="methodology-main" className={reading.main} tabIndex={-1}>
         <div className={reading.intro}>
           <div>
             <span className={styles.eyebrow}>METHODOLOGY</span>

@@ -1,6 +1,8 @@
 "use client";
 import { useState, type FormEvent } from "react";
 import ReaderInput from "./ReaderInput";
+import Link from "./PublicationLink";
+import { deskUrl } from "@/lib/desk";
 import { ChevronRight, Plus, ShieldCheck, Trash2 } from "lucide-react";
 import type { Quote } from "@/lib/contracts";
 import { INSTRUMENT_REPORTS, instrumentReport } from "@/lib/instrument-reports";
@@ -103,6 +105,8 @@ export default function WatchlistPanel({
                     <small>{publicMode ? fund ? fund.name + " · ETF report" : "Check chart availability" : quote?.name ?? "Open market research"}</small>
                   </span>
                 </button>
+                {publicMode && fund && <Link prefetchOnIntent className="watchlist-chart" href={deskUrl("market",item)}
+                  aria-label={"Open "+item+" chart"}>Chart <ChevronRight size={15} aria-hidden="true"/></Link>}
                 {publicMode ? (
                   <ChevronRight size={16} className="muted" />
                 ) : (

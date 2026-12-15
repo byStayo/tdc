@@ -469,7 +469,7 @@ body main :is(input,select,textarea) { max-width: 100%; }
 :root{--bg:#0e1115;--panel:#181d22;--panel-raised:#232a31;--panel-hover:#293138;--border:#39444b;--border-subtle:#2b333a;--text:#f6f8f9;--text-secondary:#c8ced4;--text-muted:#aab4bc;--accent:#75e0bd;--accent-tint:#75e0bd17;--positive:#77dcba;--negative:#ff909d;--radius:18px;--control-radius:12px}
 :root[data-theme=light]{--bg:#f8f9fa;--panel:#fff;--panel-raised:#edf0f2;--panel-hover:#f0f3f5;--border:#d0d6db;--border-subtle:#e2e6e9;--text:#14191e;--text-secondary:#404c56;--text-muted:#58656f;--accent:#006b57;--accent-tint:#e5f5ef;--positive:#007358;--negative:#b12f4c}
 button,summary,a{touch-action:manipulation}
-html:has(dialog[open]){overscroll-behavior:none}
+html:has(dialog[open]){overflow:hidden;overscroll-behavior:none}
 /* Show intent immediately on touch. Delay the progress indicator on fast transitions. */
 @media (hover:none) {
   :where(button,summary,a):active { opacity:.68; }

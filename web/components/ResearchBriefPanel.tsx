@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
+import Link from "./PublicationLink";
 import { deskUrl } from "@/lib/desk";
-import { ChevronDown, RefreshCw } from "lucide-react";
+import { ArrowRight, ChevronDown, RefreshCw } from "lucide-react";
 import { publicationNotice } from "@/lib/display-format";
 import { instrumentReport } from "@/lib/instrument-reports";
 import type { ResearchResponse } from "@/lib/contracts";
@@ -40,6 +40,14 @@ export default function ResearchBriefPanel({ symbol, brief, busy, onGenerate, in
         <h2>{research.headline}</h2>
         <p>{research.summary}</p>
         {brief.status === "stale" && <p className="story-stale">{publicationNotice(brief.message || "Historical context only.")}</p>}
+        <div className="desk-story-actions">
+          <Link href={instrumentEdition ? "/?view=signals&scope="+symbol : "/?view=signals"}>
+            See {instrumentEdition ? symbol : "market"} signals <ArrowRight size={16} aria-hidden="true" />
+          </Link>
+          {instrumentEdition && <Link prefetchOnIntent href={deskUrl("market",symbol)}>
+            {symbol} chart <ArrowRight size={16} aria-hidden="true" />
+          </Link>}
+        </div>
       </div>
       {figure}
     </div>

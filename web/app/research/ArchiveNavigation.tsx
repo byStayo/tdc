@@ -9,15 +9,18 @@ type Trail = { article: string; anchor: string; query: string };
 const ArchiveContext = createContext<{
   trail: Trail | null;
   remember: (value: Trail) => void;
-}>({ trail: null, remember: () => {} });
+  compact: boolean;
+  setCompact: (value:boolean) => void;
+}>({ trail: null, remember: () => {}, compact:false, setCompact:()=>{} });
 
 export function ArchiveNavigation({children}: {children: ReactNode}) {
   // Keep the search in the current archive visit, out of shared and saved article URLs.
   const [trail, remember] = useState<Trail | null>(null);
-  return <ArchiveContext.Provider value={{trail, remember}}>{children}</ArchiveContext.Provider>;
+  const [compact,setCompact] = useState(false);
+  return <ArchiveContext.Provider value={{trail, remember, compact,setCompact}}>{children}</ArchiveContext.Provider>;
 }
-export function useRememberArticle() {
-  return useContext(ArchiveContext).remember;
+export function useArchiveNavigation() {
+  return useContext(ArchiveContext);
 }
 
 export function ArchiveReturn({className}: {className: string}) {

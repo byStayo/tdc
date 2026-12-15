@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { Suspense, useCallback, useEffect, useState, type ReactNode } from "react";
 import { Plus } from "lucide-react";
 import styles from "./MorningBoard.module.css";
 
@@ -42,7 +42,9 @@ export default function ResearchSection({
         </span>
         <Plus size={20} aria-hidden="true" />
       </summary>
-      {open && <div className={styles.researchContents}>{children ?? fallback}</div>}
+      {open && <div className={styles.researchContents}>
+        <Suspense fallback={fallback}>{children ?? fallback}</Suspense>
+      </div>}
     </details>
   );
 }

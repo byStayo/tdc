@@ -1,4 +1,5 @@
 import { ReadingActions } from "@/components/ReaderTools";
+import ArticleGuide from "./ArticleGuide";
 import StructuredData from "@/components/StructuredData";
 import { siteUrl } from "@/lib/site";
 import { pageMetadata } from "@/lib/metadata";
@@ -83,7 +84,7 @@ function ArticleBlocks({ blocks, eagerImage, main = false }: { blocks: ArchiveBl
       case 'paragraph': return <p key={index}><InlineContent nodes={block.children} /></p>;
       case 'heading': {
         const Heading = `h${block.level}` as 'h2' | 'h3' | 'h4';
-        return <Heading key={index} id={main ? "section-" + index : undefined}><InlineContent nodes={block.children} /></Heading>;
+        return <Heading key={index} id={main ? "section-" + index : undefined} tabIndex={main ? -1 : undefined}><InlineContent nodes={block.children} /></Heading>;
       }
       case 'rule': return <hr key={index} />;
       case 'quote': return <blockquote key={index}><ArticleBlocks blocks={block.blocks} eagerImage={eagerImage} /></blockquote>;
@@ -136,8 +137,12 @@ export default async function ArchiveArticlePage({ params }: Props) {
     <a href="#article" className="skip-link">Skip to article</a>
     <PublicationHeader active="archive" />
     <main className={styles.main}>
-      <div className={styles.actions}><ArchiveReturn className={styles.backLink} /><ReadingActions href={archivePath(originalArticle(article).id)}/></div>
-      <article id="article" className={styles.article}>
+      <div className={styles.reading}>
+      <div className={styles.guide}>
+        <div className={styles.actions}><ArchiveReturn className={styles.backLink} /><ReadingActions href={archivePath(originalArticle(article).id)}/></div>
+        <ArticleGuide headings={headings}/>
+      </div>
+      <article id="article" tabIndex={-1} className={styles.article}>
         <header className={styles.articleHeader}>
           <p className={styles.eyebrow}><BookOpen size={14} aria-hidden="true" /> {article.publisher} archive <span aria-hidden="true">·</span> <time dateTime={article.publishedAt}>{archiveDate(article.publishedAt)}</time></p>
           <h1>{archiveDisplayTitle(article)}</h1>
@@ -169,9 +174,10 @@ export default async function ArchiveArticlePage({ params }: Props) {
           {safeArchiveUrl(article.sourceUrl) && <a href={safeArchiveUrl(article.sourceUrl)} target="_blank" rel="noopener noreferrer">View original publication <ArrowUpRight size={15} aria-hidden="true" /><span className="sr-only"> (opens in a new tab)</span></a>}
         </footer>
       </article>
+      </div>
       <section className={styles.related} aria-labelledby="more-archive">
-        <div className={styles.relatedHeading}><h2 id="more-archive">More from the archive</h2><Link href="/research">All {archiveGroups.length} articles <ChevronRight size={15} aria-hidden="true" /></Link></div>
-        <div className={styles.relatedGrid}>{related.map((item) => <Link prefetch={false} href={archivePath(item.id)} key={item.id} className={styles.relatedCard}>
+        <div className={styles.relatedHeading}><h2 id="more-archive" tabIndex={-1}>More from the archive</h2><Link href="/research">All {archiveGroups.length} articles <ChevronRight size={15} aria-hidden="true" /></Link></div>
+        <div className={styles.relatedGrid}>{related.map((item) => <Link prefetchOnIntent href={archivePath(item.id)} key={item.id} className={styles.relatedCard}>
           <time dateTime={item.publishedAt}>{archiveDate(item.publishedAt)}</time>
           <h3>{archiveDisplayTitle(item)}</h3>
           <span>Read archived article <ChevronRight size={15} aria-hidden="true" /></span>

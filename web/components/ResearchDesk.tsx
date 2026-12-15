@@ -4,11 +4,12 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "./PublicationLink";
 import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
-import { ArrowRight, ChevronDown, RefreshCw, Search, SlidersHorizontal } from "lucide-react";
+import { ArrowRight, ChevronDown, RefreshCw, Search, SlidersHorizontal, Star } from "lucide-react";
 import { NAVIGATION, type View } from "./Navigation";
 import { deskUrl, type YieldSeries } from "@/lib/desk";
 import { INSTRUMENT_REPORTS, instrumentReport } from "@/lib/instrument-reports";
-import { isPublicSymbol as validSymbol } from "@/lib/public-normalization";
+import { hasRelatedContract, isPublicSymbol as validSymbol } from "@/lib/public-normalization";
+import { lookupTicker, positioningUrl } from "@/lib/reader-search";
 import type { ResearchResponse, Workspace } from "@/lib/contracts";
 import PublicationHeader from "./PublicationHeader";
 import ReaderInput from "./ReaderInput";
@@ -64,6 +65,7 @@ export default function ResearchDesk({ view, workspace, brief, yields, clocks }:
   const searchRef = useRef<HTMLInputElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
+    setTheme(document.documentElement.dataset.theme === "light" ? "light" : "dark");
     try {
       const saved = localStorage.getItem("tdc-watchlist-v1");
       if (saved) {
@@ -80,10 +82,6 @@ export default function ResearchDesk({ view, workspace, brief, yields, clocks }:
             ].slice(0, 30),
           );
       }
-      const savedTheme = document.documentElement.dataset.theme;
-      const nextTheme = savedTheme === "light" ? "light" : "dark";
-      setTheme(nextTheme);
-      document.documentElement.dataset.theme = nextTheme;
     } catch {
       setStorageMessage(
         "Device storage is unavailable. Your watchlist will last for this visit.",
@@ -130,7 +128,7 @@ export default function ResearchDesk({ view, workspace, brief, yields, clocks }:
   }
   function addWatchlist(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const next = watchlistInput.trim().toUpperCase().replace(/^\$/, "");
+    const next = lookupTicker(watchlistInput);
     if (!validSymbol(next)) {
       setWatchlistError("Enter a valid ticker, such as SPY or BRK.B.");
       return;
@@ -177,7 +175,7 @@ export default function ResearchDesk({ view, workspace, brief, yields, clocks }:
 
   function submitSearch(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const next = search.trim().toUpperCase().replace(/^\$/, "");
+    const next = lookupTicker(search);
     if (!validSymbol(next)) {
       setSearchError("Enter a ticker such as SPY or BRK.B.");
       searchRef.current?.focus();
@@ -194,16 +192,26 @@ export default function ResearchDesk({ view, workspace, brief, yields, clocks }:
   }
   const refresh = () => startTransition(() => router.refresh());
   const openMarket = (ticker: string) => navigate(instrumentReport(ticker)?"reports":"market", ticker);
-  const navigation = <nav className="desk-links" aria-label="Research sections">
-    {NAVIGATION.map(item => <Link prefetch={false} key={item.id}
-      href={item.id === "archive" ? "/research" : deskUrl(item.id, item.id === "reports" && !report ? "SPY" : symbol)}
+  function toolLink(next: View) {
+    if (next === "archive") return "/research";
+    if (next === "brief") return "/research-desk";
+    if (next === "positioning") {
+      const related = hasRelatedContract(symbol) && (symbol !== "SPY" || view === "reports");
+      return related ? positioningUrl(symbol) : deskUrl("positioning");
+    }
+    return deskUrl(next, next === "reports" && !report ? "SPY" : symbol);
+  }
+  const navigation = (desktop: boolean) => <nav className="desk-links" aria-label={desktop?"Research tools":"Research sections"}>
+    {NAVIGATION.filter(item=>!desktop||!["brief","reports","archive"].includes(item.id)).map(item => <Link prefetchOnIntent key={item.id}
+      href={toolLink(item.id)}
       aria-current={view === item.id ? "page" : undefined}
       onClick={() => { if (menu.current) menu.current.open = false; }}>
-      <item.icon size={16} aria-hidden="true" />{labels[item.id]}
+      <item.icon size={16} aria-hidden="true" />{desktop && item.id === "market" ? "Charts" : labels[item.id]}
     </Link>)}
   </nav>;
   const market = <PublicMarket key={symbol} symbol={symbol} theme={theme} compact={reading}
     storageReady={storageReady} isWatched={watchlist.includes(symbol)} onWatch={() => toggleWatch(symbol)} />;
+  const quickCharts = new Set([...INSTRUMENT_REPORTS.map(fund=>fund.symbol), ...watchlist.slice(0,6), symbol]);
   const tickerSearch = (view==="market" || view==="news") && <>
     <form className="ticker-search" role="search" action="/research-desk" onSubmit={submitSearch}>
       <Search size={17} aria-hidden="true" />
@@ -221,11 +229,15 @@ export default function ResearchDesk({ view, workspace, brief, yields, clocks }:
   return <div className="research-app">
     <a className="skip-link" href="#main-content">Skip to research</a>
     <PublicationHeader active="desk" theme={theme} onToggleTheme={toggleTheme} />
-    <div className="desk-shell">
+    <div className="desk-shell" data-view={view}>
         <div className="desk-mast" data-reading={reading}>
-        <h1 ref={headingRef} tabIndex={-1}>{reading?"Research Desk":labels[view]}
-            {reading&&<span className="sr-only"> {view==="reports"?symbol+" ":""}{labels[view]}</span>}
+        <h1 ref={headingRef} tabIndex={-1}>
+            {reading ? <>
+              <span className="desk-compact-name">Research Desk<span className="sr-only"> {view==="reports"?symbol+" ":""}{labels[view]}</span></span>
+              <span className="desk-reading-name">{view === "brief" ? "Market brief" : report ? symbol + " · " + report.name : symbol}</span>
+            </> : labels[view]}
           </h1>
+          {reading && brief?.data && brief.createdAt && <time className="desk-published" dateTime={brief.createdAt}>Published {timestamp(brief.createdAt)}</time>}
           {reading && (view==="brief" || report) && <ReadingActions href={deskUrl(view,view==="brief"?"SPY":symbol)}/>}
         <details suppressHydrationWarning ref={menu} className="desk-menu" onKeyDown={event => {
           if (event.key === "Escape") {
@@ -233,7 +245,7 @@ export default function ResearchDesk({ view, workspace, brief, yields, clocks }:
             event.currentTarget.querySelector("summary")?.focus();
           }
         }}>
-          <summary><SlidersHorizontal size={16} aria-hidden="true" /> Tools <ChevronDown size={15} aria-hidden="true" /></summary>{navigation}
+          <summary><SlidersHorizontal size={16} aria-hidden="true" /> Tools <ChevronDown size={15} aria-hidden="true" /></summary>{navigation(false)}
         </details>
           {view==="market" && tickerSearch}
           {!reading && view!=="watchlist" && <button className="icon-button workspace-refresh" aria-label="Refresh workspace"
@@ -241,15 +253,19 @@ export default function ResearchDesk({ view, workspace, brief, yields, clocks }:
           <RefreshCw size={17} className={pending ? "spin" : ""} />
           </button>}
       </div>
-      {view==="market" && searchError && <p className="desk-error" id="search-error" role="alert">{searchError}</p>}
-      <main id="main-content" aria-busy={pending}>
-        <span className="sr-only" role="status">{pending ? "Updating research" : labels[view] + (view === "brief" ? "" : " " + symbol)}</span>
-        {reading && <nav className="report-switch" aria-label="Published research">
-          <Link prefetch={false} href="/research-desk" aria-current={view === "brief" ? "page" : undefined}>Market</Link>
-          {INSTRUMENT_REPORTS.map(fund => <Link prefetch={false} key={fund.symbol}
+      <div className="desk-navigator" data-reading={reading}>
+        <strong className="desk-identity">Research Desk</strong>
+        <nav className="report-switch" aria-label="Published research">
+          <Link prefetchOnIntent href="/research-desk" aria-current={view === "brief" ? "page" : undefined}>Market<span className="desk-long-label"> brief</span></Link>
+          {INSTRUMENT_REPORTS.map(fund => <Link prefetchOnIntent key={fund.symbol}
             href={deskUrl("reports", fund.symbol)} aria-current={view === "reports" && fund.symbol === symbol ? "page" : undefined}
-            title={fund.name}>{fund.symbol}<span>{fund.name}</span></Link>)}
-        </nav>}
+            title={fund.name}><b>{fund.symbol}</b><span>{fund.name}</span></Link>)}
+        </nav>
+        {navigation(true)}
+      </div>
+      <main id="main-content" aria-busy={pending} tabIndex={-1}>
+        {view==="market" && searchError && <p className="desk-error" id="search-error" role="alert">{searchError}</p>}
+        <span className="sr-only" role="status">{pending ? "Updating research" : labels[view] + (view === "brief" ? "" : " " + symbol)}</span>
         {!report && view === "market" && <div className="notice ticker-coverage-notice" role="status">
           <p>No published report for <strong>{symbol}</strong>. The chart below depends on TradingView coverage. <Link href="/research-desk">Read the market brief</Link>.</p>
         </div>}
@@ -266,6 +282,13 @@ export default function ResearchDesk({ view, workspace, brief, yields, clocks }:
         {!reading && view!=="watchlist" && <Link className="desk-back" href={report&&view==="market"?deskUrl("reports",symbol):"/research-desk"}>
           ← {report&&view==="market"?"Read the "+symbol+" report":"Market brief"}
         </Link>}
+        {view==="market" && <nav className="desk-chart-links" aria-label="Switch chart">
+          {Array.from(quickCharts,ticker=><Link key={ticker} prefetchOnIntent href={deskUrl("market",ticker)}
+            aria-label={ticker+" chart"} aria-current={ticker===symbol ? "page" : undefined}>
+            {watchlist.includes(ticker) && <Star size={13} fill="currentColor" aria-hidden="true"/>}{ticker}
+          </Link>)}
+          <Link href={deskUrl("watchlist",symbol)}>Watchlist <ArrowRight size={14} aria-hidden="true"/></Link>
+        </nav>}
         {view!=="reports" && <div className={view === "watchlist" || reading ? "desk-columns desk-wide" : "desk-columns"}>
           <div className="view-stack" key={locationKey}>
             {view === "market" && market}
@@ -275,7 +298,7 @@ export default function ResearchDesk({ view, workspace, brief, yields, clocks }:
               <ArchivePanel archive={workspace.archive} />
             </>}
             {view === "positioning" && <PositioningPanel positioning={workspace.positioning}
-              initialFilter={symbol==="SPY" ? "" : symbol} loading={false}/>}
+              initialFilter={symbol} loading={false}/>}
             {view === "news" && <PublicNews symbol={symbol} theme={theme} filings={workspace.filings} loading={false} tickerSearch={tickerSearch}/>}
             {view === "sources" && <SourcesPanel sources={workspace.sources} loading={false} publicMode/>}
             {view === "watchlist" && <WatchlistPanel publicMode storageReady={storageReady} watchlist={watchlist} symbol={symbol}
@@ -284,7 +307,7 @@ export default function ResearchDesk({ view, workspace, brief, yields, clocks }:
               onAdd={addWatchlist} onToggle={toggleWatch} onSelect={openMarket}/>}
           </div>
           {!reading && view !== "watchlist" && <ContextRail publicMode workspace={workspace} quotes={workspace.quotes}
-            watchlist={watchlist} symbol={symbol} loading={false} onNavigate={navigate} onSelect={openMarket} />}
+            watchlist={watchlist} symbol={symbol} loading={false} onNavigate={navigate} onSelect={ticker=>navigate("market",ticker)} />}
         </div>}
         {!reading && view !== "watchlist" && <p className="desk-saved">Research updated {timestamp(workspace.fetchedAt)}. Each source shows its own observation date.</p>}
       </main>
