@@ -81,18 +81,48 @@ function retailVintage(asOf: unknown, modified: string, content: string) {
     const date = new Date(day + "T00:00:00Z");
     return months[date.getUTCMonth()] + " " + date.getUTCDate() + ", " + date.getUTCFullYear();
   };
-  if (asOf === label(modified)) return modified;
-  // The provider can rebuild a page on the next exchange day without
-  // replacing its closing data. Require its separate, explicit data date.
+  if (asOf === label(modified)) return {vintageAt:modified, confirm:false};
+  // A site rebuild can leave the underlying as-of date intact. Require
+  // the explicit banner and a second representation for a second session.
   const lines = [...content.matchAll(/^[ \t]*As of ([A-Z][a-z]{2} \d{1,2}, 20\d\d)\. Rebuilt every trading night\.[ \t]*\r?$/gm)];
   if (lines.length !== 1 || lines[0][1] !== asOf) return invalid(RETAIL);
   for (let i = 1; i <= 7; i++) {
     const day = new Date(Date.parse(modified) - i * 86_400_000).toISOString().slice(0, 10);
     if (asOf !== label(day)) continue;
     const sessions = exchangeSessions(day, modified);
-    if (sessions.length === 2 && sessions[0] === day && sessions[1] === modified) return day;
+    if (sessions[0] === day && sessions.at(-1) === modified && (sessions.length === 2 || sessions.length === 3))
+      return {vintageAt:day, confirm:sessions.length === 3};
   }
   return invalid(RETAIL);
+}
+
+// The machine-readable twins refer to the same monthly estimate. Do not
+// borrow a denominator or a newer date from the separate rankings page.
+async function confirmRetailCitation(read:ReadText,symbol:ETF,doc:PublicDocument,asOf:string,
+  citation:unknown,licenseText:unknown,line:RegExp,expected:string) {
+  const url=retailPage(symbol);
+  if (typeof citation!=="string" || !citation.startsWith("ETFIQ, "+symbol+" trading: ") ||
+      !citation.endsWith(", data as of "+asOf+". "+url) || typeof licenseText!=="string" ||
+      !licenseText.startsWith("Data ETFIQ computes is free to use with attribution: ETFIQ (etfiq.com).")) invalid(RETAIL);
+  const twin=await read(url+"index.md");
+  if (createHash("sha256").update(twin.text).digest("hex")!==twin.sha256 ||
+      !Number.isFinite(Date.parse(twin.retrievedAt)) || twin.retrievedAt<doc.retrievedAt ||
+      newYorkDate(twin.retrievedAt)!==newYorkDate(doc.retrievedAt)) invalid(RETAIL);
+  const lines=twin.text.split(/\r?\n/).map(s=>s.trim());
+  for (const [prefix,value] of [
+    ["Data as of ", asOf+". Rebuilt every trading night."],
+    ["As of ", asOf+". Rebuilt every trading night."],
+    ["Cite: ",citation],["Licence: ",ETF_FLOW_LICENSE+" "+licenseText],["HTML: ",url],
+  ]) {
+    const entries=lines.filter(s=>s.startsWith(prefix));
+    // A separate spread description may begin “As of <date>, ...”.
+    if (entries.filter(s=>s===prefix+value).length!==1 ||
+        entries.some(s=>s!==prefix+value && !(prefix==="As of " && s.startsWith(prefix+asOf+", ")))) invalid(RETAIL);
+  }
+  const rows=[...twin.text.matchAll(line)];
+  if (rows.length!==1 || rows[0][0].trim()!==expected.trim()) invalid(RETAIL);
+  return {retrievedAt:twin.retrievedAt,
+    sha256:createHash("sha256").update(JSON.stringify([doc.sha256,twin.sha256])).digest("hex")};
 }
 
 export async function collectEtfiqRetailOrders(read: ReadText): Promise<Signal[]> {
@@ -110,12 +140,13 @@ export async function collectEtfiqRetailOrders(read: ReadText): Promise<Signal[]
       const modified = datasets[0]?.dateModified;
       if (datasets.length !== 1 || typeof modified !== "string" || publicDate(modified) !== modified ||
           modified > newYorkDate(doc.retrievedAt)) invalid(RETAIL);
-      const vintageAt = retailVintage(page.as_of, modified, page.content);
+      const {vintageAt, confirm} = retailVintage(page.as_of, modified, page.content);
 
       // This period and the values come from the same per-fund machine-readable citation.
       const line = new RegExp(`^[ \\t]*${symbol} ranked (\\d+)(?:st|nd|rd|th) of ([\\d,]+) ETFs by retail order activity in ([A-Z][a-z]{2}) (20\\d\\d), an ETFIQ estimate\\. It drew (\\d+(?:\\.\\d+)?)% of the market-order dollars in 4 retail brokers[’'] reports\\.`, "gm");
       const matches = [...page.content.matchAll(line)];
       if (matches.length !== 1) invalid(RETAIL);
+      const proof=confirm ? await confirmRetailCitation(read,symbol,doc,page.as_of,page.citation,page.license_text,line,matches[0][0]) : doc;
       const [, rankText, totalText, month, year, shareText] = matches[0];
       const monthIndex = months.indexOf(month);
       if (monthIndex < 0) invalid(RETAIL);
@@ -123,7 +154,7 @@ export async function collectEtfiqRetailOrders(read: ReadText): Promise<Signal[]
       const values = [Number(shareText), Number(rankText), Number(totalText.replaceAll(",", ""))];
       const signal: Signal = { ...base, status: "available",
         summary: `${symbol} accounted for ${values[0]}% of the sample’s order dollars in ${month} ${year}, ranking ${values[1]} of ${values[2].toLocaleString("en-US")} ETFs.`,
-        source: { ...base.source, retrievedAt: doc.retrievedAt, sha256: doc.sha256, observedAt: through, vintageAt },
+        source: { ...base.source, retrievedAt: proof.retrievedAt, sha256: proof.sha256, observedAt: through, vintageAt },
         series: [{ date: through, value: values[0] }], metrics: metrics(RETAIL, values, through) };
       validateOrderActivity(signal);
       return signal;

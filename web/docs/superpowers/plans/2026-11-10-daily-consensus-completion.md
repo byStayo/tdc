@@ -1,9 +1,14 @@
 # The Daily Consensus completion plan
 
+### December 15 at 8:23 a.m. New York
+
+- [x] Verify five monthly activity reports from ETFIQ, including both TLT formats. Retain original dates and the combined-order restriction.
+- [x] Isolate diagnostics from the frozen analyst method and check all 45 registrations against their original policies.
+
 ### December 15 at 8:19 a.m. New York
 
 - [x] Restore the German long-yield parser and reconcile the two maturities with an independent export. Distinguish insufficient daily news from a disconnected account.
-- [ ] Resolve the fund-specific retail date mismatch against ETFIQ's own confirmation, retaining the original report month and source links.
+- [x] Resolve the fund-specific retail date mismatch against ETFIQ's own confirmation, retaining the original report month and source links.
 
 ### December 15 at 8:14 a.m. New York
 

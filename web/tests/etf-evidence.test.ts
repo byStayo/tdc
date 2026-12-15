@@ -13,7 +13,9 @@ import {
 import {
   articleVotes,articlePath,fundDirectory,newsBreadth,ratingsRange,analystPath,
 } from "../lib/consensus/etf-evidence-reader.ts";
-import {collectEtfEvidence,verifyEtfOriginals,loadEtfEvidence} from "../lib/consensus/etf-evidence-source.ts";
+import {prepareEtfEvidence as collectEtfEvidence} from "../lib/consensus/etf-evidence-report.ts";
+import {verifyRevisionMethod} from "../lib/consensus/target-revision-study.ts";
+import {verifyEtfOriginals,loadEtfEvidence} from "../lib/consensus/etf-evidence-source.ts";
 import {validateSourceCitation} from "../lib/consensus/source-citation.ts";
 import {verifyCollectedSources} from "../lib/consensus/history.ts";
 import type {Snapshot} from "../lib/consensus/types.ts";
@@ -152,6 +154,7 @@ test("a calendar gap suppresses news without breaking same-day analyst collectio
 });
 
 test("offline news gaps keep their measured cause after scheduled account access ends",async t=>{
+  await verifyRevisionMethod();
   const {root,options,requests,files}=await testRoot(t);
   const collected=await collectEtfEvidence(root,{...options, receive:async path=>{
     if(!path.startsWith("documents/ticker/IWM/") && path!==articlePath("DIA",days[4]))return options.receive(path);

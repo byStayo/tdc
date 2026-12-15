@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { collectEtfiqRetailOrders } from "../lib/consensus/order-activity.ts";
 import test from "node:test";
 import { collectSnapshot } from "../lib/consensus/collector.ts";
 import { freezeConsensus } from "../lib/consensus/as-issued.ts";
@@ -94,7 +96,6 @@ test("a duplicate SEC row and a mismatched ETFIQ symbol fail closed independentl
 });
 
 test("a Monday ETFIQ rebuild can confirm Friday's explicitly dated data without refreshing the vintage", async () => {
-  const { collectEtfiqRetailOrders } = await import("../lib/consensus/order-activity.ts");
   const sample = async (asOf: string, modified: string, line: string) =>
     collectEtfiqRetailOrders(async url => {
       const p = JSON.parse(retail(url.split("/")[4].toUpperCase(), modified));
@@ -103,7 +104,6 @@ test("a Monday ETFIQ rebuild can confirm Friday's explicitly dated data without 
       const text = JSON.stringify(p);
       return { text, sha256:createHash("sha256").update(text).digest("hex"), retrievedAt:"2026-12-14T12:40:00.000Z" };
     });
-  const { createHash } = await import("node:crypto");
   const friday = "Dec 11, 2026", monday = "2026-12-14";
   const banner = (d:string) => " As of " + d + ". Rebuilt every trading night.";
   const fresh = await sample(friday, monday, banner(friday));
@@ -115,4 +115,47 @@ test("a Monday ETFIQ rebuild can confirm Friday's explicitly dated data without 
     [friday,monday,banner(friday)+"\n"+banner(friday)],["Dec 12, 2026",monday,banner("Dec 12, 2026")]]) {
     assert((await sample(d,m,h)).every(s=>s.status==="unavailable"));
   }
+});
+
+test("a second session of lag requires a matching, licensed fund citation in both representations",async () => {
+  const sha=(text:string)=>createHash("sha256").update(text).digest("hex");
+  const now="2026-12-15T13:21:00.000Z", later="2026-12-15T13:21:01.000Z";
+  const page=JSON.parse(retail("TLT","2026-12-15"));
+  const asOf="Dec 11, 2026";
+  const date="As of "+asOf+". Rebuilt every trading night.";
+  page.as_of=asOf;
+  page.content=date+"\n"+page.content;
+  page.license_text="Data ETFIQ computes is free to use with attribution: ETFIQ (etfiq.com).";
+  page.citation="ETFIQ, TLT trading: costs, data as of "+asOf+". "+page.url;
+  const line=page.content.split("\n").find((s:string)=>s.includes("TLT ranked")).trim();
+  const text=JSON.stringify(page);
+  const twin=["Data as of "+asOf+". Rebuilt every trading night.",date,
+    "As of "+asOf+", spread information.",line,"Cite: "+page.citation,
+    "Licence: "+page.license+" "+page.license_text,"HTML: "+page.url].join("\n");
+  async function check(md=twin,at=later,hash=sha(md)){
+    let requests=0;
+    const rows=await collectEtfiqRetailOrders(async url=>{
+      if (url===page.url+"index.json")return {text,retrievedAt:now,sha256:sha(text)};
+      if (url!==page.url+"index.md") throw Error("another ETF not in fixture");
+      requests++;
+      return {text:md,retrievedAt:at,sha256:hash};
+    });
+    assert.equal(requests,1);
+    return rows.find(s=>s.instruments[0]==="TLT")!;
+  }
+  const row=await check();
+  assert.equal(row.status,"available");
+  assert.equal(row.source.observedAt,"2026-09-30");
+  assert.equal(row.source.vintageAt,"2026-12-11");
+  assert.equal(row.source.retrievedAt,later);
+  assert.equal(row.source.sha256,sha(JSON.stringify([sha(text),sha(twin)])));
+  assert.equal(row.scores.daily,null);
+  assert(!JSON.stringify(row).includes("777.33"));
+  for(const bad of [twin.replace("4.21%","4.22%"),twin.replace("4,083","4,084"),
+    twin.replace("Sep 2026","Oct 2026"),twin.replace("TLT ranked","DIA ranked"),
+    twin.replace(asOf,"Dec 14, 2026"),twin.replace("Cite: ETFIQ","Cite: Other"),twin.replace("Licence:",""),
+    twin.replace("HTML: "+page.url,"HTML: https://etfiq.com/"),twin+"\n"+line,twin+"\n"+date])
+    assert.equal((await check(bad)).status,"unavailable");
+  assert.equal((await check(twin,"2026-12-15T12:59:00.000Z")).status,"unavailable");
+  assert.equal((await check(twin,later,sha("other"))).status,"unavailable");
 });

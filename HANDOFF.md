@@ -1,3 +1,8 @@
+## December 15 at 8:23 a.m. New York · Original study code and ETFIQ confirmation
+
+- The analyst target revision study pins the hashes of the two news reader modules. The diagnostic in `b0a1d00` changed those bytes. Before any new intake or evaluation, restored both files exactly to `73eb1d0`. News gap reporting now runs outside the registered code. The same 30 pages and two empty final dates were verified with zero requests. The 45 private registrations, including both complementary studies, reopened with no pending advance or verification failure. A regression test checks the registered hash.
+- [ETFIQ’s TLT trading page](https://etfiq.com/funds/tlt/trading/) had a December 11 as-of date in both formats, despite the December 15 rebuild. Verified all five fund-specific October activity readings, keeping TLT’s earlier date. No rank from the separate provider leaderboard was used. The reading is descriptive. Five activity tests and 23 news, revision, setup and transaction tests passed with scoped TypeScript.
+
 ## December 15 at 8:19 a.m. New York · German yields and ETF deliveries
 
 - The next-release preflight returned `already_live` with the correct website deployment. The [German yield reader](web/docs/INTERNATIONAL_REPLAY.md) now verifies both the 20- and 30-year series across December 11–14. The original capture after the cutoff and the independent Bundesbank CSV agreed on every value and absence. No earlier publication or pre-open record was changed.

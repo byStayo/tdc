@@ -35,7 +35,7 @@ import {collectDealerOutlook} from "../lib/consensus/dealer-auction-source.ts";
 import {collectBuybacks} from "../lib/consensus/treasury-buybacks-source.ts";
 import {collectJapanLongBonds} from "../lib/consensus/japan-long-bonds-source.ts";
 import { collectWholesale } from "../lib/consensus/wholesale-source.ts";
-import { collectEtfEvidence } from "../lib/consensus/etf-evidence-source.ts";
+import { prepareEtfEvidence } from "../lib/consensus/etf-evidence-report.ts";
 import { prepareIssuerAnalysis } from "../lib/consensus/holding-target-source.ts";
 import { collectInternationalFunds } from "../lib/consensus/international-equity-source.ts";
 import { checkTradingCommodity } from "../lib/consensus/trading-commodity.ts";
@@ -122,7 +122,7 @@ const wholesaleJob=collectWholesale(PROJECT_ROOT).catch(()=>({status:"wholesale_
 // key can initiate a fresh request. Public-only mode reads no account.
 const analystJob = prepareAnalystSources(mode,
   () => prepareIssuerAnalysis(PROJECT_ROOT, {scheduled:true, receive}),
-  () => collectEtfEvidence(PROJECT_ROOT, {scheduled:true, receive}));
+  () => prepareEtfEvidence(PROJECT_ROOT, {scheduled:true, receive}));
 // Join the independent range checks before issuing a draft or releasing the lock.
 let monthlyReturnJob: ReturnType<typeof prepareReturnCheck> | undefined;
 let morningJob: Promise<Awaited<ReturnType<typeof prepareReviewedMorningTape>> | {status:string}> | undefined;
