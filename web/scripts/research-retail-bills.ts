@@ -5,18 +5,17 @@ import { isDeepStrictEqual } from "node:util";
 import { durableJSON } from "../lib/publication-storage.ts";
 import { newYorkTimestamp } from "../lib/consensus/time.ts";
 import { extendedResearchSession, extendedResearchSessions } from "../lib/consensus/extended-research-calendar.ts";
-import { predict, type TrainingRow } from "../lib/consensus/learning.ts";
-import { pairedLossEvidence } from "../lib/consensus/learning-audit.ts";
+import type { TrainingRow } from "../lib/consensus/learning.ts";
+import { alpha, evaluateAddition } from "./evaluate-historical-addition.ts";
 import { prelaunchPrices } from "../lib/consensus/prelaunch-domestic-prices.ts";
 import { RANGE_FUNDS, type RangeFund } from "../lib/consensus/regular-session-range.ts";
 import { readResearchReceipt } from "../lib/consensus/research-price-capture.ts";
-import { fitPageModel, priceFeatures } from "./research-page-attention.ts";
+import { priceFeatures } from "./research-page-attention.ts";
 import { digest, folder, method, policy, readBills, requireBill as check, web } from "./treasury-bill-sources.ts";
 import { billPanel, full } from "./treasury-bill-window.ts";
 
 const path = fileURLToPath(import.meta.url);
 const panelPin = "157d3b7ce6eda7a00962f61cf4965a0d7720d2ea53c020e69030a163d17148d8";
-const alpha = 0.01 / 405;
 type Panel = ReturnType<typeof billPanel>;
 type Bar = Awaited<ReturnType<typeof prelaunchPrices>>[number]["prices"][number];
 
@@ -49,33 +48,6 @@ export function billTestInputs(fund: RangeFund, panel: Panel["rows"], bars: Bar[
   });
 }
 
-function evaluate(rows: TrainingRow[], fund: RangeFund) {
-  const withRetail = fitPageModel(rows);
-  const without = fitPageModel(rows.map(r => ({...r, features:r.features.slice(0,4)})));
-  const { train, validation, test } = withRetail;
-  check(train.length >= 300 && validation.length >= 100 && test.length >= 100, "minimum sample sizes");
-  const prevalence = train.reduce((n,r) => n + r.up, 0) / train.length;
-  const forecasts = test.map((r,i) => {
-    const b = without.test[i];
-    check(b.id === r.id && b.up === r.up, "reference pairing");
-    return { id:r.id, up:r.up, candidate:predict(withRetail.model, r.features), base:predict(without.model,b.features),
-      prevalence, coin:0.5 };
-  });
-  type Key = "candidate" | "base" | "prevalence" | "coin";
-  const correct = (k:Key) => forecasts.filter(r => Number(r[k] > 0.5) === r.up).length;
-  const brier = (k:Key) => forecasts.reduce((n,r) => n + (r[k]-r.up)**2, 0) / forecasts.length;
-  const controls = (["base","prevalence","coin"] as const).map(k => ({
-    k, correct:correct(k), brier:brier(k),
-    ...pairedLossEvidence(forecasts.map(r => (r[k]-r.up)**2 - (r.candidate-r.up)**2), method+":"+fund+":"+k, alpha)
-  }));
-  const coefficient = withRetail.model.weights[4];
-  const replicate = coefficient > 0 && controls.every(c => c.meanImprovement > 0.01 && c.interval95[0] > 0 && c.pValue <= alpha);
-  return { fund, counts:[train.length,validation.length,test.length], start:test[0].issuedAt, end:test.at(-1)!.issuedAt,
-    penalty:[withRetail.model.regularization,without.model.regularization], coefficient,
-    up:test.reduce((n,r) => n + r.up, 0), correct:correct("candidate"), brier:brier("candidate"), controls,
-    forecasts:digest(forecasts.map(r => [r.id,r.up, r.candidate.toFixed(9),r.base.toFixed(9)])), replicate };
-}
-
 async function main() {
   const args = process.argv.slice(2);
   check(args.length === 0 || args.length === 1 && ["--prepare","--seal"].includes(args[0]), "mode");
@@ -96,7 +68,7 @@ async function main() {
     const rows = billTestInputs(fund,panel.rows,prices);
     const test = new Set(panel.rows.slice(Math.floor(0.8*rows.length)).map(r => r.target));
     const ties = prices.filter(p => test.has(p.session) && p.close === p.open).length;
-    return {...evaluate(rows,fund),ties};
+    return {...evaluateAddition(rows,fund,method),ties};
   });
   const report = { method, policy, input, prices:history.map(b => b.hash), alpha,
     results, forwardCredit:0, promotion:false };

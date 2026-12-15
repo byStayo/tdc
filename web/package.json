@@ -24,6 +24,8 @@
     "consensus:weekly-bills": "node --experimental-strip-types scripts/check-weekly-bills.ts",
     "consensus:bill-sources": "node --experimental-strip-types scripts/treasury-bill-sources.ts",
     "consensus:verify-retail-bills": "python3 -B scripts/verify-retail-bills.py",
+    "consensus:earnings-growth": "node --experimental-strip-types scripts/research-earnings-growth.ts",
+    "consensus:verify-earnings-growth": "uv run --offline --with duckdb==1.4.4 python -B scripts/verify-earnings-growth.py",
     "consensus:retail-bills": "node --experimental-strip-types scripts/research-retail-bills.ts",
     "consensus:txo-turnover": "node --experimental-strip-types scripts/research-txo-turnover.ts",
     "consensus:page-attention": "node --experimental-strip-types scripts/research-page-attention.ts",
