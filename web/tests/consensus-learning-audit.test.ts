@@ -143,7 +143,6 @@ test("the actual evaluator persists test consumption, keeps incumbent status dis
     await copyLegacyLibrary(root);
     await rm(join(root,"lib/consensus/evaluation-state.json"),{force:true}); // Independent synthetic ledgers need their own release manifest.
     await rm(join(root, "lib/consensus/performance.json"), { force: true });
-    await mkdir(join(root, "scripts"));
     await cp(new URL("../scripts/evaluate-consensus.ts", import.meta.url), join(root, "scripts/evaluate-consensus.ts"));
     await writeFile(join(root, "package.json"), '{"type":"module"}\n');
     const directory = join(root, "public/consensus");

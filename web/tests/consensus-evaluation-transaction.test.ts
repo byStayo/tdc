@@ -87,7 +87,6 @@ test("the actual evaluator finishes a pending transaction and exits without fitt
   try {
     await copyPublisherLibrary(root);
     await rm(join(root,"lib/consensus/evaluation-state.json"),{force:true}); // New synthetic fixture, not the production ledgers.
-    await mkdir(join(root,"scripts"));
     await cp(new URL("../scripts/evaluate-consensus.ts",import.meta.url),join(root,"scripts/evaluate-consensus.ts"));
     await writeFile(join(root,"package.json"),'{"type":"module"}');
     await assert.rejects(commitEvaluationTransaction(root,writes,path=>{if(path===writes[0].path)throw new Error("stop");}),/stop/);
@@ -102,7 +101,7 @@ test("the actual evaluator scores a covered date and records uncovered targets a
   try {
     await copyPublisherLibrary(root);
     await rm(join(root,"lib/consensus/evaluation-state.json"),{force:true}); // New synthetic fixture, not the production ledgers.
-    await mkdir(join(root,"scripts"));await mkdir(join(root,"public/consensus/models"),{recursive:true});
+    await mkdir(join(root,"public/consensus/models"),{recursive:true});
     await cp(new URL("../scripts/evaluate-consensus.ts",import.meta.url),join(root,"scripts/evaluate-consensus.ts"));
     await writeFile(join(root,"package.json"),'{"type":"module"}');
     const index: { id: string; issuedAt: string; engineVersion: string; sha256: string }[]=[];

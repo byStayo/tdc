@@ -127,7 +127,7 @@ test("the review command writes separate enriched evidence and preserves the ori
   const root = await mkdtemp(join(tmpdir(), "tdc-fed-editorial-review-"));
   try {
     await copyPublisherLibrary(root);
-    await mkdir(join(root, "scripts")); await mkdir(join(root, ".editorial"), { mode: 0o700 }); await mkdir(join(root, ".consensus"), { mode: 0o700 });
+    await mkdir(join(root, ".editorial"), { mode: 0o700 }); await mkdir(join(root, ".consensus"), { mode: 0o700 });
     await cp(new URL("../scripts/collect-editorial-evidence.ts", import.meta.url), join(root, "scripts/collect-editorial-evidence.ts"));
     await writeFile(join(root, "package.json"), '{"type":"module"}');
     const originalPath = join(root, ".editorial/evidence-2026-11-19.json"), draft = join(root, ".consensus/last-collection.json");

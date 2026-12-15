@@ -13,6 +13,10 @@ export async function copyPublisherLibrary(root: string, legacy = false) {
   await cp(new URL("../lib", import.meta.url), join(root, "lib"), {
     recursive: true, filter: source => !legacy || basename(source)!=="daily-rule-releases.json",
   });
+  // The evaluator follows the same paired-flow policy as the owner board.
+  // Copy only that pinned input, keeping the fixture free of publisher data.
+  await mkdir(join(root, "scripts"));
+  await cp(new URL("../scripts/pair-flow-plan.json", import.meta.url), join(root, "scripts/pair-flow-plan.json"));
   const dependencies = join(root, "node_modules");
   await mkdir(dependencies);
   await writeFile(join(dependencies, ".gitignore"), "*\n");

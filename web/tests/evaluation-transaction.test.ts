@@ -7,7 +7,7 @@ import { durableJSON } from "../lib/publication-storage.ts";
 import { assertEvaluationReleaseState, commitEvaluationTransaction, recoverEvaluationTransaction } from "../lib/consensus/evaluation-transaction.ts";
 import { EVALUATION_RELEASE_STATE, loadEvaluationOutcomes, outcomeIndex, PRIVATE_OUTCOME_LEDGER, PUBLIC_OUTCOME_INDEX } from "../lib/consensus/outcome-ledger.ts";
 import { dailyRuleIds } from "../lib/consensus/daily-rule-protocol.ts";
-import { nativeStudyIntake, publisherSecondaryStudies } from "../lib/consensus/secondary-studies.ts";
+import { morningDiagnostic, nativeStudyIntake, publisherSecondaryStudies, revisionDiagnostic } from "../lib/consensus/secondary-studies.ts";
 import { readStudyIntakeReceipts } from "../lib/consensus/study-intake-receipt.ts";
 import type { Outcome } from "../lib/consensus/types.ts";
 
@@ -86,7 +86,13 @@ test("no admissions differs from a failed receipt write and neither blocks core 
     if (blocked) {
       assert.deepEqual(await readdir(join(root, "untouched")), []);
       assert.match(logs.join(), /receipt unavailable/);
-    } else assert.equal(summary.unavailable, publisherSecondaryStudies.length + dailyRuleIds.length);
+    } else {
+      // Both diagnostics receive settlement attempts without adding voting families.
+      const expected = [...publisherSecondaryStudies.map(s => s.name), ...dailyRuleIds,
+        morningDiagnostic.name, revisionDiagnostic.name];
+      assert.equal(summary.unavailable, expected.length);
+      assert.deepEqual(summary.issues.flatMap(i => Array(i.count).fill(i.study)).sort(), expected.sort());
+    }
     assert.deepEqual(await loadEvaluationOutcomes(root), [row]);
   }
 });
