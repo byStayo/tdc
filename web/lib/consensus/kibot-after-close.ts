@@ -15,7 +15,7 @@ import { readResearchReceipt } from "./research-price-capture.ts";
 import { newYorkDate } from "./time.ts";
 import { SourceMissingError } from "./source-failure.ts";
 import type { Snapshot } from "./types.ts";
-import { nasdaqDaily, needsPrivateHours, PRIVATE_HOURS, PRIVATE_HOURS_BASIS, retainedPriorPrices, retainedSessionWitnesses, STOCKLAKE_HISTORY } from "./kibot-session-witnesses.ts";
+import { historicalHourReview, nasdaqDaily, needsPrivateHours, PRIVATE_HOURS, PRIVATE_HOURS_BASIS, retainedPriorPrices, retainedSessionWitnesses, STOCKLAKE_HISTORY } from "./kibot-session-witnesses.ts";
 
 type ETF = typeof ETF_SYMBOLS[number];
 export type Stamp = { source: string; capturedAt: string; sha256: string };
@@ -61,7 +61,7 @@ export function reviewedFund(row: SessionFundProof, symbol: ETF, day: string, pr
       sources.issuer.source !== ETF_CASH_SOURCES[symbol])
     throw new Error("Missing the instrument's as-traded or official issuer evidence");
   const control = sources.hours ?? sources.listing ?? sources.historical ?? sources.secondary;
-  if (needsPrivateHours(symbol, day) !== !!sources.hours)
+  if (!historicalHourReview(symbol,day) && needsPrivateHours(symbol, day) !== !!sources.hours)
     throw Error("Wrong private price control for this date");
   if (!control) throw new Error("Missing independent price control");
   if (sources.hours) {
@@ -182,7 +182,7 @@ async function verifiedPriorCashBoundary(root: string, sourceRoot: string, symbo
 /** Reconstruct the issuer boundary from the hashed proof or the independently retained previous-session sources. */
 export async function replayRecordedFund(root: string, symbol: ETF, fund: SessionFundProof, day: string, previous: string,
   edition: Snapshot, now: string, sourceRoot = resolve(root, ".consensus/private-kibot/sources")) {
-  if (needsPrivateHours(symbol, day)) {
+  if (needsPrivateHours(symbol, day)||fund.sources.hours) {
     fund = await retainedSessionWitnesses(root, sourceRoot, day, false)(symbol, fund);
     fund = await verifiedPriorCashBoundary(root, sourceRoot, symbol, fund, previous, false);
   }

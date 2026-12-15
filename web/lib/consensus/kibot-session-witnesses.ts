@@ -26,6 +26,13 @@ export const PRIVATE_HOURS_BASIS = "Private comparison of consolidated regular-s
 export function needsPrivateHours(symbol: ETF, day: string) {
   return (symbol === "QQQ" || symbol === "TLT") && day >= "2026-12-14";
 }
+// These three witnessed full days predate the Dec 14 live intake. They have
+// retained exact-day evaluations, but no permitted Nasdaq web control. Keep
+// this later historical comparison out of the live availability workflow.
+export function historicalHourReview(symbol: ETF, day: string) {
+  return (symbol==="QQQ" || symbol==="TLT") &&
+    ["2026-11-23","2026-11-24","2026-11-25"].includes(day);
+}
 export const STOCKLAKE_HISTORY = "https://api.stocklake.dev/mcp";
 export function nasdaqDaily(symbol: ETF, day: string, fromdate = new Date(Date.parse(day + "T00:00:00Z") - 86_400_000).toISOString().slice(0, 10), limit = 10) {
   const url = new URL(`https://api.nasdaq.com/api/quote/${symbol}/historical`);
@@ -285,7 +292,7 @@ export async function retainedPriorPrices(sourceRoot: string, symbol: ETF, previ
 export function retainedSessionWitnesses(root: string, sourceRoot: string, day: string, collect = false, fetcher: Fetcher = fetch) {
   const read = readSessionPrices(sourceRoot, day, collect, fetcher);
   return async (symbol: ETF, declared?: SessionFundProof): Promise<SessionFundProof> => {
-    if (needsPrivateHours(symbol, day)) {
+    if (needsPrivateHours(symbol, day) || historicalHourReview(symbol, day)&&(!declared||declared.sources.hours)) {
       const { privateHourlyFund } = await import("./kibot-private-hours.ts");
       return privateHourlyFund(root, sourceRoot, symbol, day, collect, declared, fetcher);
     }

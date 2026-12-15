@@ -15,7 +15,7 @@ import { digest, publishSnapshot } from "../lib/consensus/history.ts";
 import { completedRegularSession, evaluatePrivateAfterClose, reviewedFund, type CloseProof, type SessionFundProof } from "../lib/consensus/kibot-after-close.ts";
 import { KIBOT_PRICE_CITATION } from "../lib/consensus/kibot.ts";
 import { summarizePrivateSessions, verifiedPrivateSession, verifyPreviousResearchSessions } from "../lib/consensus/kibot-verified-session.ts";
-import { nasdaqDaily, retainedSessionWitnesses, STOCKLAKE_HISTORY } from "../lib/consensus/kibot-session-witnesses.ts";
+import { historicalHourReview, needsPrivateHours, nasdaqDaily, retainedSessionWitnesses, STOCKLAKE_HISTORY } from "../lib/consensus/kibot-session-witnesses.ts";
 import { recordPreopenReceipt } from "../lib/consensus/preopen-receipt.ts";
 import { missingSignals } from "../lib/consensus/registry.ts";
 import type { Snapshot } from "../lib/consensus/types.ts";
@@ -400,8 +400,9 @@ test("a published Nasdaq historical pair retains its field definition", () => {
 });
 
 const hoursDay = "2026-12-14", hoursPrior = "2026-12-11", verified = "2026-12-15T04:24:00.000Z";
-function hoursFeed(overrides: { symbol?: "QQQ" | "TLT"; paid?: boolean; open?: number; priorClose?: number; split?: number; ex?: number; delayed?: boolean } = {}) {
+function hoursFeed(overrides: { historicalDay?:string; symbol?: "QQQ" | "TLT"; paid?: boolean; open?: number; priorClose?: number; split?: number; ex?: number; delayed?: boolean } = {}) {
   const symbol = overrides.symbol ?? "QQQ";
+  const session = overrides.historicalDay ?? hoursDay;
   const trace: string[] = [];
   const read = async (input: string) => {
     const { pathname, hostname, searchParams: q } = new URL(input);
@@ -409,7 +410,8 @@ function hoursFeed(overrides: { symbol?: "QQQ" | "TLT"; paid?: boolean; open?: n
     if (hostname === "api.kibot.com") {
       assert.equal(q.get("symbol"), symbol);
       const start = q.get("startdate");
-      assert.ok(start === "12/14/2026" || start === "12/11/2026");
+      if(overrides.historicalDay)assert.equal(start,"11/23/2026");
+      else assert.ok(start === "12/14/2026" || start === "12/11/2026");
       assert.equal(q.get("enddate"), start);
       const o = q.get("splitadjusted") === "1" ? overrides.split ?? 100 : 100;
       return new Response(`${start},${o},102,99,101,2500\n`);
@@ -432,7 +434,7 @@ function hoursFeed(overrides: { symbol?: "QQQ" | "TLT"; paid?: boolean; open?: n
     }
     assert.equal(pathname, "/query/v1/bars/stocks/us/" + symbol + "/1h");
     const opening = q.get("tz") === "Asia/Kolkata";
-    const dates = q.get("start") === hoursPrior ? [hoursPrior, hoursDay] : [hoursDay];
+    const dates = q.get("start") === hoursPrior ? [hoursPrior, session] : [session];
     const rows = dates.map(d => JSON.stringify({
       timestamp: opening ? clock(d).openAt : new Date(Date.parse(clock(d).closeAt) - 3600000).toISOString(),
       symbol, symbol_id: symbol === "TLT" ? 11418 : 9519, open: overrides.open ?? 100, high: 102, low: 99,
@@ -455,6 +457,47 @@ async function hourlyFixture(t: import("node:test").TestContext, cash = false) {
   await durableJSON(join(root, ".consensus/private-market-history/credentials.json"), { apiKey: "fixture-only" });
   return { root, dir, sources };
 }
+test("a historical hourly check stays separate from live intake and cannot displace an older comparison",async t=>{
+  t.mock.timers.enable({apis:["Date"],now:Date.parse(verified)});
+  const root=await mkdtemp(join(tmpdir(),"tdc-earlier-hours-"));
+  t.after(()=>rm(root,{recursive:true,force:true}));
+  await prepareCheckout(root);
+  const src=join(root,".consensus/private-kibot"),sources=join(src,"sources");
+  const day="2026-11-23",previous="2026-11-20";
+  const {dir}=await syntheticSources(root,src,day,previous,false);
+  for(const d of [day,"2026-11-24","2026-11-25"]){
+    for(const symbol of ["QQQ","TLT"] as const){
+      assert(historicalHourReview(symbol,d));
+      assert(!needsPrivateHours(symbol,d));
+    }
+    assert(!historicalHourReview("DIA",d));
+  }
+  for(const d of [previous,"2026-11-27","2026-12-11",hoursDay])assert(!historicalHourReview("QQQ",d));
+  await durableJSON(join(root,".consensus/private-market-history/credentials.json"),{apiKey:"fixture-only"});
+  const provider=hoursFeed({historicalDay:day});
+  const run=retainedSessionWitnesses(root,sources,day,true,provider.read);
+  const alt=join(dir,"stocklake-QQQ.json"),nasdaq=join(dir,"QQQ-daily.json");
+  await assert.rejects(run("QQQ"),/Preserve existing/);
+  await rename(alt,nasdaq);
+  await assert.rejects(run("QQQ"),/Preserve existing/);
+  await rm(nasdaq);
+  const saved=join(dir,"QQQ-kibot.json");
+  await rename(saved,saved+".saved");
+  await assert.rejects(run("QQQ"),/Missing native/);
+  await rename(saved+".saved",saved);
+  assert.equal(provider.trace.length,0);
+  const row=await run("QQQ");
+  assert(row.sources.hours);
+  assert.equal(provider.trace.filter(p=>p.includes("bars/stocks")).length,4);
+  assert.equal(provider.trace.filter(p=>p.startsWith("api.kibot.com")).length,1);
+  assert(!provider.trace.some(p=>p.includes("nasdaq.com")));
+  const replay=retainedSessionWitnesses(root,sources,day,false,async()=>{throw Error("Network on replay");});
+  assert.deepEqual(await replay("QQQ",row),row);
+  const edited=structuredClone(row);
+  edited.sources.hours!.sha256="f".repeat(64);
+  await assert.rejects(replay("QQQ",edited),/differs/);
+});
+
 test("Nasdaq private checks use the signed hourly grids, raw and split prices, issuer data and no website", async t => {
   t.mock.timers.enable({ apis: ["Date"], now: Date.parse(verified) });
   const { root, dir, sources } = await hourlyFixture(t);

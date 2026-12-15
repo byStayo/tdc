@@ -8,7 +8,7 @@ import { digest } from "./history.ts";
 import { collectKibotSeries, isFullKibotSession, kibotHistorySource, MAX_KIBOT_RESPONSE_BYTES, parseKibotDaily } from "./kibot.ts";
 import type { SessionFundProof, Stamp } from "./kibot-after-close.ts";
 import { kibotCashBoundary, kibotPrimaryPriceCheck } from "./kibot-eod-primary.ts";
-import { kibotPostCloseIssuerActions, nativeCapture, needsPrivateHours, PRIVATE_HOURS, PRIVATE_HOURS_BASIS } from "./kibot-session-witnesses.ts";
+import { historicalHourReview, kibotPostCloseIssuerActions, nativeCapture, needsPrivateHours, PRIVATE_HOURS, PRIVATE_HOURS_BASIS } from "./kibot-session-witnesses.ts";
 import { collectMarketHistoryFundReference } from "./marketparquet-market-history.ts";
 import { readResearchReceipt } from "./research-price-capture.ts";
 
@@ -57,9 +57,24 @@ export async function privateHourlyFund(root: string, sourceRoot: string, symbol
   if (resolve(sourceRoot) !== resolve(root, ".consensus/private-kibot/sources"))
     throw Error("Hourly proof requires the ledger source directory for replay");
   const market = exchangeSession(day);
-  if (!needsPrivateHours(symbol, day) || !market || !isFullKibotSession(market.openAt, market.closeAt) || market.closeAt >= now())
+  const historical=historicalHourReview(symbol,day);
+  if (!(needsPrivateHours(symbol, day)||historical) || !market || !isFullKibotSession(market.openAt, market.closeAt) || market.closeAt >= now())
     throw Error("Private hourly comparison needs a completed full session");
   const directory = resolve(sourceRoot, day);
+  if(historical){
+    // Never replace an earlier primary, a secondary or an adverse comparison.
+    // A corrupt old receipt counts as present. No new native trade selection.
+    for(const path of [symbol+"-daily.json","stocklake-"+symbol+".json"]){
+      const entry=await lstat(resolve(directory,path)).catch(error=>{
+        if(error.code!=="ENOENT")throw error;
+        return null;
+      });
+      if(entry)throw Error("Preserve existing historical price control");
+    }
+    const native=await nativeCapture(directory,symbol,day,false,fetcher);
+    if(!iso(native.stamp.capturedAt)||native.stamp.capturedAt<=market.closeAt||native.stamp.capturedAt>now())
+      throw Error("Invalid retained historical evaluation");
+  }
   const path = resolve(directory, symbol + "-private-hours.json");
   const sealed = await optionalReceipt<Stamp>(path);
   const acquire = collect && !declared && !sealed;
@@ -80,7 +95,7 @@ export async function privateHourlyFund(root: string, sourceRoot: string, symbol
     const clock = exchangeSession(session)!;
     if (!isFullKibotSession(clock.openAt, clock.closeAt)) throw Error("Short session needs separate price controls");
     const folder = resolve(sourceRoot, session);
-    const raw = await nativeCapture(folder, symbol, session, acquire, fetcher);
+    const raw = await nativeCapture(folder, symbol, session, acquire && !historical, fetcher);
     const split = await splitCapture(folder, symbol, session, acquire, fetcher);
     if ([raw, split].some(({ stamp: s }) => !iso(s.capturedAt) || s.capturedAt <= clock.closeAt || s.capturedAt > (sealed?.capturedAt ?? now())))
       throw Error("Private price delivery outside the completed session window");
@@ -98,7 +113,7 @@ export async function privateHourlyFund(root: string, sourceRoot: string, symbol
     throw Error("Hourly control differs at the ex-date boundary");
 
   const capturedAt = sealed?.capturedAt ?? now();
-  const sha256 = digest({ method: "private-kibot-hours-v1", symbol, days, capturedAt, issuer,
+  const sha256 = digest({ method: historical ? "historical-kibot-hours-v1" : "private-kibot-hours-v1", symbol, days, capturedAt, issuer,
     stamps: pairs.map(({ raw, split }) => [raw.stamp, split.stamp]), independent: reference.proof });
   const checked = { source: PRIVATE_HOURS, capturedAt, sha256 };
   if (sealed && !isDeepStrictEqual(checked, sealed)) throw Error("Private hourly comparison differs from its original");
