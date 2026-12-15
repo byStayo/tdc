@@ -1,3 +1,9 @@
+## December 15 at 5:04 a.m. New York · Follow each ETF input to its source
+
+The [offline owner board](web/docs/PROSPECTIVE_FAMILY_COVERAGE.md#what-supplied-a-particular-reading) now opens a source record for every public fund and family calculation. It separates published data from the study’s provider, observation date and next eligibility check. Each private language row keeps only the delivery status. The board neither changes nor exposes any training outcomes.
+
+The December 14 issue reproduced all 70 public readings across 97 source references. The study panel showed 57 fund-specific checks. Verified all 59 supported archives, 14 tests, TypeScript and offline Chrome for each fund with zero network requests. Reviewed the expanded QQQ flow example from 320 to 1,024 pixels. No public release or credential changes.
+
 ## December 15 at 4:57 a.m. New York · Repair the historical validation release
 
 The updated weekend collector correctly failed the Canadian study's November code fingerprint. Restored the registered reader in its own [versioned module](web/lib/consensus/kibot-boc-study-v1.ts). The QQQ guidance study also now checks all four pinned library dependencies and uses the same price reader as the payroll study. Original reservations, decision rules and the live downloader are unchanged.

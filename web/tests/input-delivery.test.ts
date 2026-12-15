@@ -8,6 +8,7 @@ import { acquirePublicationLock } from "../lib/publication-lock.ts";
 import { digest } from "../lib/consensus/history.ts";
 import { draftInputSummary, previewCollectionInputs } from "../lib/consensus/collection-inputs.ts";
 import { checkInputDelivery, deliveryTable, publishedInputs, renderInputDelivery } from "../lib/consensus/input-delivery.ts";
+import { inputReceipts } from "../lib/consensus/input-receipts.ts";
 import { familyMonitor } from "../lib/consensus/family-monitor.ts";
 import { FAMILIES } from "../lib/consensus/registry.ts";
 import { INSTRUMENTS, type Snapshot } from "../lib/consensus/types.ts";
@@ -21,6 +22,41 @@ const synthetic=()=>({
   cutoff:"2026-12-14T12:45:00.000Z",verifiedAt:"2026-12-14T12:46:00.000Z",
   expiresAt:"2026-12-15T12:45:00.000Z",
   rows:funds.map(fund=>({fund,limit:"480 posts",sample:"138",financial:"77",tags:"39",paired:"24"})),
+});
+
+test("filed timestamps follow each actual calculation, including OPRA, revised ETFIQ and unhedged TLT",()=>{
+  const book=inputReceipts(snapshot);
+  assert.equal(book.rows.length,5);
+  assert.equal(book.rows.flatMap(r=>r.cells).length,70);
+  assert.ok(book.rows.every(r=>r.cells.every(c=>c.id!=="social")));
+  const spy=book.rows.find(r=>r.fund==="SPY")!;
+  const qqq=book.rows.find(r=>r.fund==="QQQ")!;
+  const tlt=book.rows.find(r=>r.fund==="TLT")!;
+  const dates=qqq.cells.find(c=>c.id==="capital")!.sources[0];
+  const original=snapshot.signals.find(s=>s.id==="etfiq-flow-QQQ")!;
+  assert.notEqual(dates.observed,original.source.observedAt);
+  assert.equal(dates.observed,original.etfFlowUpdate!.date);
+  assert.equal(dates.retrieved,original.etfFlowUpdate!.retrievedAt);
+  const pair=spy.cells.find(c=>c.id==="options")!.sources[0];
+  assert.equal(pair.name,"Market History · OPRA");
+  const match=snapshot.optionActivity!.rows.find(r=>r.symbol==="SPY");
+  assert(match?.status==="observed");
+  assert.equal(pair.retrieved,match.capturedAt);
+  assert.ok(tlt.cells.find(c=>c.id==="fx")!.sources.some(s=>s.name.includes("Market History")));
+  const board=checkInputDelivery(monitor,synthetic(),asOf);
+  const html=renderInputDelivery(board,book);
+  assert.equal((html.match(/class="input-proof"/g)??[]).length,75);
+  assert.equal((html.match(/class="source-entry"/g)??[]).length,97);
+  assert.doesNotMatch(html,/138 posts|480 posts|\b77 authors\b|<script|https?:|sha256|post text/);
+  assert.match(html,/proof-TLT-analysts/);
+  const mismatch=structuredClone(book);
+  mismatch.rows[0].cells[0].kind="issued";
+  assert.throws(()=>renderInputDelivery(board,mismatch),/delivered stage/);
+  assert.throws(()=>renderInputDelivery(board,{...book,cutoff:asOf}),/differs from the delivery/);
+  assert.throws(()=>renderInputDelivery(board,{...book,asOf:snapshot.issuedAt}),/differs from the delivery/);
+  const special=structuredClone(book);
+  special.rows[0].cells[0].sources[0].name='A & B <source>';
+  assert.match(renderInputDelivery(board,special),/A &amp; B &lt;source&gt;/);
 });
 
 test("issued data and private delivery are separate, with no social mark in the issued score",()=>{

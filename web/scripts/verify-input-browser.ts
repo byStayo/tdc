@@ -6,6 +6,7 @@ import { chromium } from "playwright-core";
 import { lockedBytes } from "../lib/consensus/confluence-inputs.ts";
 import type { DailyRuleBoard } from "../lib/consensus/daily-rule-board.ts";
 import { verifyPublicationTree } from "../lib/consensus/history.ts";
+import { inputReceipts } from "../lib/consensus/input-receipts.ts";
 import { checkInputDelivery, publishedInputs } from "../lib/consensus/input-delivery.ts";
 import { privateReturnReview } from "../lib/consensus/private-return-review.ts";
 import { readSharedProgress } from "../lib/consensus/private-x-shared.ts";
@@ -28,6 +29,7 @@ assert(readiness && readiness.rules?.edition === current.id && readiness.asOf >=
   readiness.asOf <= now(), "Refresh the board for the issued edition");
 const sample = await readResearchReceipt<SavedFixedSample>(join(root,".editorial/stocktwits-sample.json"));
 const matrix = publishedInputs(current);
+const book=inputReceipts(current,readiness.rules);
 const expected = checkInputDelivery(matrix, fixedSampleStatus(sample,now()), now());
 const shared = await readSharedProgress(root);
 const optionRevisions = await archivedOptionUpdates(root,current);
@@ -72,7 +74,7 @@ try {
     assert.deepEqual(totals,[expected.available+" / 75",expected.completeFamilies+" / 15 families",expected.votes+" / 75"]);
     for (const [i,row] of expected.rows.entries()) {
       const detail = entries.nth(i);
-      const header = detail.locator("summary");
+      const header = detail.locator(":scope > summary");
       assert.equal(await header.locator("b").textContent(),row.fund);
       assert.equal(await header.locator("span").last().textContent(),row.received+"/15");
       assert.deepEqual(await header.locator("i").evaluateAll(nodes=>nodes.map(n=>n.className)),
@@ -80,6 +82,30 @@ try {
       await header.click();
       await detail.locator("li").first().waitFor({state:"visible"});
       assert.deepEqual(await detail.locator("li b").allTextContents(),row.cells.map(c=>c.label));
+      const proof=detail.locator(".input-proof");
+      assert.equal(await proof.count(),row.cells.length);
+      const receipts=book.rows.find(b=>b.fund===row.fund)!;
+      for(const cell of row.cells) {
+        const trace=detail.locator("#proof-"+row.fund+"-"+cell.id);
+        const check=receipts.cells.find(c=>c.id===cell.id);
+        const direction=await trace.locator(".proof-direction").textContent();
+        assert.equal(direction,cell.id==="social"?"Private":check?.direction??"Pending");
+        assert.deepEqual(await trace.locator(".source-entry strong").allTextContents(),check?.sources.map(s=>s.name)??[]);
+        assert.deepEqual(await trace.locator(".source-entry time").evaluateAll(rows=>rows.map(e=>e.getAttribute("datetime"))),
+          check?.sources.flatMap(s=>[s.observed,...(s.released?[s.released]:[]),s.retrieved])??[]);
+        assert.equal(await trace.locator(".trial-step").count(),check?.trials.length??0);
+        assert.deepEqual(await trace.locator(".trial-step time").evaluateAll(rows=>rows.map(e=>e.getAttribute("datetime"))),
+          check?.trials.flatMap(r=>r.observed?[r.observed]:[])??[]);
+      }
+      const test=detail.locator("#proof-"+row.fund+"-capital");
+      await test.locator("summary").click();
+      assert(await test.locator(".proof-body").isVisible());
+      await test.locator("summary").click();
+      await proof.evaluateAll(es=>es.forEach(e=>(e as HTMLDetailsElement).open=true));
+      const spill=await detail.locator("summary,.proof-body,.source-entry,.trial-step,time").evaluateAll(es=>
+        es.filter(e=>e.clientWidth && e.scrollWidth>e.clientWidth+1).length);
+      assert.equal(spill,0,"Receipt text clipped");
+      await proof.evaluateAll(es=>es.forEach(e=>(e as HTMLDetailsElement).open=false));
       await header.click();
     }
 
@@ -140,7 +166,7 @@ try {
   if (expected.expiresAt && expected.expiresAt <= now()) throw Error("Comparison expired during review");
   console.log(JSON.stringify({edition:current.id,checkedAt:now(),widths,inputs:expected.available,
     completeFamilies:expected.completeFamilies,etfVotes:expected.votes,
-    checks:readiness.rules.comparisons,allBeforeOpen:expected.allBeforeOpen,sharedTest:!!shared,optionComparisons:optionRevisions?.checked??null,monthlyChecks:monthly?.reviewed??null,connections}));
+    checks:readiness.rules.comparisons,allBeforeOpen:expected.allBeforeOpen,sharedTest:!!shared,sourceEntries:book.rows.flatMap(r=>r.cells.flatMap(c=>c.sources)).length,optionComparisons:optionRevisions?.checked??null,monthlyChecks:monthly?.reviewed??null,connections}));
   if (requireAll && !expected.allBeforeOpen) process.exitCode=2;
 } finally {
   await browser.close();

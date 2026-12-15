@@ -10,6 +10,14 @@ Use `npm run --silent consensus:inputs` on the publisher or see [ETF inputs](../
 - `npm run --silent consensus:inputs -- --require-inputs` returns 2 unless all 75 inputs were delivered by the cutoff of the current New York day’s pre-open edition and the private comparison remains current. The owner board preserves only the review status in this panel. No words, sentiment totals, contributor counts or identifiers enter the grid. Regenerate the board for another review.
 - `npm run consensus:audit -- --require-complete` remains the separate product acceptance test. A complete data check cannot make the price labels, private interpretation test, 300/100/100 forward comparisons, model or any new vote pass. Never add social readings to a public archive.
 
+### What supplied a particular reading?
+
+Open the [private input grid](../.consensus/private-research/study-progress.html#input-delivery), a fund and the family. The first part shows the actual published calculation. Each source lists its observation, release when supplied, and retrieval. A chart fallback is marked. Matched OPRA entries use the recorded pair time. An ETFIQ update uses the later delivery only if the published calculation used it. Composite readings can cite sources in more than one family.
+
+The study below a reading has its own provider, source date, method and next step. For example, an earlier, fixed flow date can be required even if a more recent reading appeared in the issue. The social line reports timing and threshold eligibility only. It retains no text, direction, identities or counts from individual posts.
+
+Refresh with `npm run --silent consensus:evaluate-directions -- --board` and check `npm run --silent consensus:verify-input-browser`. The owner view works offline without scripts.
+
 ## December 13 daily qualification
 
 Use the [public roadmap](https://thedailyconsensus.com/roadmap) for what readers received. On the publisher, `npm run consensus:evaluate-directions -- --board` regenerates `.consensus/private-research/study-progress.html#qualification`. The board shows the source check, the first eligible release, any missing morning witness, enrollment, first settlement and test stages. A draft can change those source counts before it earns any study credit.

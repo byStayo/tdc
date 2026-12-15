@@ -1,3 +1,4 @@
+import { renderReceipt, type InputReceipts } from "./input-receipts.ts";
 import { FAMILIES } from "./registry.ts";
 import { INSTRUMENTS, type Family, type Snapshot } from "./types.ts";
 import { scopeOf, type FamilyMonitor } from "./family-monitor.ts";
@@ -119,9 +120,9 @@ export function deliveryTable(r:InputDelivery) {
 const markers={vote:"V",comparison:"·",language:"T",missing:"–"};
 const names={vote:"Published vote",comparison:"Research comparison",language:"Private language check",missing:"Pending"};
 
-export function renderInputDelivery(r:InputDelivery) {
-  // Only predefined instrument codes, family labels and validated clocks are
-  // shown. This file can outlive the sample, so never embed its measurements.
+export function renderInputDelivery(r:InputDelivery,book?:InputReceipts) {
+  // Only the public readings have detailed sources. The offline board
+  // may outlive the current private sample and carries no social readings.
   const tick=(s:string)=>s.replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
   return `<section id="input-delivery" aria-labelledby="input-delivery-title">
     <h2 id="input-delivery-title">ETF inputs by publication cutoff</h2>
@@ -131,11 +132,14 @@ export function renderInputDelivery(r:InputDelivery) {
       <div><small>Votes in the score</small><b>${r.votes} / ${r.total}</b></div></div>
     <div class="input-key">${(Object.keys(names) as Status[]).map(k=>
       `<span><i aria-hidden="true" class="id-${k}">${markers[k]}</i>${names[k]}</span>`).join("")}</div>
+    ${book?"<p>Open a fund, then a family to see the calculation, source dates and next study step. Positive and negative describe the reading. Only published votes affect the score.</p>":""}
     ${r.rows.map(row=>`<details class="input-fund">
       <summary><b>${row.fund}</b><span aria-hidden="true">${row.cells.map(c=>
         `<i title="${tick(c.label)} · ${names[c.delivery]}" class="id-${c.delivery}">${markers[c.delivery]}</i>`).join("")}</span>
         <span>${row.received}/15</span></summary>
-      <ul>${row.cells.map(c=>`<li><b>${tick(c.label)}</b> ${names[c.delivery]}</li>`).join("")}</ul>
+      <ul${book?' class="proof-list"':""}>${row.cells.map(c=>book?
+        renderReceipt(row.fund,c.id,c.label,names[c.delivery],r,book):
+        `<li><b>${tick(c.label)}</b> ${names[c.delivery]}</li>`).join("")}</ul>
       </details>`).join("")}
     <p>${socialStatus(r)} This is a record of delivery at review time. Private text never enters the public score. Each ETF contributes one check per family.
     Open a fund for details, or see <a href="#family-grid">all source counts</a>.</p>
@@ -156,26 +160,52 @@ export const deliveryStyles=`
 #input-delivery .id-comparison{color:#aecff3;background:#203d59;font-size:20px}
 #input-delivery .id-language{color:#322910;background:#e7cb83}
 #input-delivery .id-missing{color:#e0c6b1;box-shadow:inset 0 0 0 1px #715749}
-.input-fund summary{display:grid;gap:12px;grid-template-columns:56px minmax(0,1fr) 56px;align-items:center;padding:13px 0;cursor:pointer}
-.input-fund summary::-webkit-details-marker{display:none}
-.input-fund summary b:before{content:"+";display:inline-block;width:14px;color:#9bc0db}
-.input-fund[open] summary b:before{content:"−"}
-.input-fund summary:focus-visible{outline:2px solid #aecff3;outline-offset:2px}
-.input-fund summary span:first-of-type{display:grid;grid-template-columns:repeat(15,minmax(0,1fr));gap:4px}
-.input-fund summary span:last-child{text-align:right}
+.input-fund>summary{display:grid;gap:12px;grid-template-columns:56px minmax(0,1fr) 56px;align-items:center;padding:13px 0;cursor:pointer}
+.input-fund>summary::-webkit-details-marker{display:none}
+.input-fund>summary b:before{content:"+";display:inline-block;width:14px;color:#9bc0db}
+.input-fund[open]>summary b:before{content:"−"}
+.input-fund>summary:focus-visible{outline:2px solid #aecff3;outline-offset:2px}
+.input-fund>summary span:first-of-type{display:grid;grid-template-columns:repeat(15,minmax(0,1fr));gap:4px}
+.input-fund>summary span:last-child{text-align:right}
 .input-fund ul{padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr));gap:8px 16px;list-style:none;margin:4px 0 16px}
 .input-fund li{color:#becac9;font-size:13px}.input-fund li b{display:block;color:#ecf2f3;font-weight:500}
+.input-fund .proof-list{display:block;padding:0 0 0 14px}
+.input-proof{border-top:1px solid #293a40}
+.input-proof>summary{display:grid;grid-template-columns:minmax(120px,1.1fr) minmax(100px,1.2fr) minmax(125px,1fr) 9ch;align-items:center;gap:10px;padding:13px 0;cursor:pointer;font-weight:400;color:#bdcccf;letter-spacing:0;font-size:13px;line-height:1.5}
+.input-proof>summary:focus-visible{outline:2px solid #aecff3;outline-offset:2px}
+.input-proof>summary::-webkit-details-marker{display:none}
+.input-proof>summary b{padding-left:16px;position:relative}
+.input-proof>summary b:before{content:"+";position:absolute;left:0;color:#9bc0db}
+.input-proof[open]>summary b:before{content:"−"}
+.proof-direction{text-align:right;color:#f0e3c8;font-weight:500}
+.proof-body{padding:0 6px 18px 16px;max-width:85ch;line-height:1.6}
+#input-delivery .proof-body p{margin:0 0 9px;font-size:14px;color:#e4eeee}
+.source-entry{margin:12px 0 0;padding-left:12px;border-left:2px solid #425862}
+.source-entry :is(span,small){display:block;color:#c2d1d6}
+.source-entry small{font-size:12px;color:#a8babf}
+.trial-step{margin:12px 0 0;padding-top:9px;color:#f0e3c8}
+.trial-step div{color:#c9dae2;font-weight:600}
+.trial-step span{display:block;color:#b9c9ce;font-weight:400;margin:4px 0 8px}
+.trial-step strong{font-weight:500;color:#f0e3c8}
+@media(max-width:760px){
+  .input-fund .proof-list{padding-left:0}
+  .input-proof>summary{grid-template-columns:1fr auto;gap:3px 8px;align-items:start}
+  .proof-direction{grid-area:1/2}
+  .proof-source{grid-area:2/1;padding-left:16px}
+  .input-proof>summary span:nth-child(3){grid-area:2/2;text-align:right}
+  .input-proof>summary span:not(.proof-direction){font-size:12px;color:#9fb3bd}
+}
 @media(max-width:580px){
   .input-totals{grid-template-columns:1fr;gap:6px}
   .input-totals div{display:flex;align-items:baseline;justify-content:space-between}
   .input-totals em{display:none}
-  .input-fund summary{font-size:13px;gap:6px;grid-template-columns:44px minmax(0,1fr) 42px}
-  .input-fund summary span:first-of-type{gap:2px}
+  .input-fund>summary{font-size:13px;gap:6px;grid-template-columns:44px minmax(0,1fr) 42px}
+  .input-fund>summary span:first-of-type{gap:2px}
   #input-delivery .input-fund i{font-size:10px;height:19px}
   #input-delivery .input-fund .id-comparison{font-size:16px}
 }
 @media(max-width:380px){
-  .input-fund summary{grid-template-columns:1fr auto;gap:5px}
-  .input-fund summary span:first-of-type{grid-column:1/-1;grid-row:2}
+  .input-fund>summary{grid-template-columns:1fr auto;gap:5px}
+  .input-fund>summary span:first-of-type{grid-column:1/-1;grid-row:2}
 }
 `;
