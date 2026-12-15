@@ -8,6 +8,7 @@ import type { Horizon } from "@/lib/consensus/types";
 import MorningMarket from "./MorningMarket";
 import RegularChartTable from "./RegularChartTable";
 import SessionReturns from "./SessionReturns";
+import MorningComparison from "./MorningComparison";
 import PriorHours from "./PriorHours";
 
 export default function PricesSection({ snapshot, instrument, horizon, sessionRanges, chartRows, historical, theme }: {
@@ -25,6 +26,7 @@ export default function PricesSection({ snapshot, instrument, horizon, sessionRa
         signals={snapshot.signals} session={datedYear(chartRows[0].metrics[0].date)} />
     )}
     {chartRows.length>0 && <RegularChartTable rows={chartRows} session={datedYear(chartRows[0].metrics[0].date)}/>}
+    {horizon === "daily" && <MorningComparison rows={snapshot.matchedHours} instrument={instrument} />}
     {horizon === "daily" && <PriorHours signals={snapshot.signals} instrument={instrument} />}
     {sessionRanges.length > 0 && (
       <div className={styles.marketContext}>

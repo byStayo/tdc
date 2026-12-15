@@ -1,3 +1,10 @@
+## December 15 at 4:20 a.m. New York · Preserve the current hour when the previous close is late
+
+The [morning comparison](web/docs/CONSENSUS_OPERATIONS.md#how-does-the-same-hour-compare-across-two-sessions) joins 6–7 a.m. ET on the two dates. It can use the separate five-day receipt if the prior close is missing. It cannot supply an overnight gap, a study reservation, a price outcome or an additional vote. No additional request.
+
+- On four verified December 14 chart pairs the independent decimal calculation matched all 12 results. The earlier comparison for DIA was unavailable. The synthetic delayed-close case passed and an altered current comparison was rejected. The complete 18 forecasts stayed identical on offline replay. The old archive is untouched.
+- All 22 focused tests, both scoped type checks and five browser widths passed. After the next witnessed issue check the new hour and the previous three windows together against their original source files and the live page.
+
 ## December 15 at 4:03 a.m. New York · Check both earnings measures for the QQQ holding
 
 The [two earnings comparisons](web/docs/CONSENSUS_OPERATIONS.md#reported-and-adjusted-earnings-per-share) extend this release’s SPY, DIA and IWM coverage to a company in QQQ. Tesla was in both SPY and QQQ at September 30. Its six analyst averages and six results agree with their separate survey and earnings records. In Q3 the GAAP and adjusted differences were −1¢ and +3¢. Do not combine them. The late review is context only.

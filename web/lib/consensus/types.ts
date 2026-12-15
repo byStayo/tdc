@@ -208,6 +208,7 @@ export interface Snapshot {
   /** Consolidated returns, outside voting and price settlement. */
   regularComparisons?: import("./regular-comparison").RegularComparison[];
   /** Ex-date context for the as-traded gap. No settlement or vote. */
+  matchedHours?: import("./matched-hour").MatchedHour[];
   morningDistributions?: import("./morning-distributions").MorningDistribution[];
 }
 export interface HistoryEntry {

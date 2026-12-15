@@ -1,7 +1,7 @@
 """Independent Decimal check of archived interval counts. Never prints prices."""
 import base64
 from datetime import datetime, time, timezone
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP
 from importlib import import_module
 import json
 import re
@@ -43,6 +43,57 @@ def measure(doc, fund, day, cutoff):
     counts = [sum(slots[k] for k in range(i, i + 4)) if set(range(i, i + 4)) <= slots.keys() else None
               for i in (34, 38, 60)]
     return session.isoformat(), counts
+
+
+def matched(snapshot):
+    cutoff, issued = m.stamp(snapshot["cutoff"]), m.stamp(snapshot["issuedAt"])
+    day = issued.date()
+    check(cutoff.date() == day and time(7, 20) <= cutoff.time() <= issued.time() < time(9, 30))
+    candidates = {s["id"]: s for s in snapshot["signals"]}
+    required = (360, 375, 390, 405)
+
+    def nearest(value):
+        return int(value.quantize(Decimal("1"), rounding=ROUND_HALF_UP))
+
+    def hour(data):
+        if any(k not in data for k in required):
+            return None
+        start, finish = data[360][0], data[405][3]
+        return nearest((finish-start)*10000/start), sum(data[k][4] for k in required)
+
+    reads = []
+    for fund in m.FUNDS:
+        pair = candidates.get("morning-tape-" + fund)
+        anchor = pair or candidates.get(PREFIX + "regular-" + fund)
+        if not anchor:
+            continue
+        source = anchor["source"]
+        received = m.stamp(source["retrievedAt"])
+        if received < datetime.combine(day, time(7, 20), m.NY):
+            continue
+        check(received <= cutoff and anchor["status"] == "available" and anchor["instruments"] == [fund])
+        if pair:
+            saved = m.read(m.CHARTS / "morning-tape-v1" / f"{day}-{fund}.json", "packet")
+            check(m.digest(saved) == source["sha256"] and saved["fund"] == fund and saved["session"] == day.isoformat())
+            doc = saved["fifteen"]
+        else:
+            doc = m.read(m.CHARTS / "intraday-review" / f"{fund}-5D-{day}.json")
+            check(doc["sha256"] == source["sha256"])
+        check(doc["retrievedAt"] == source["retrievedAt"])
+        raw = json.loads(base64.b64decode(doc["base64"], validate=True))
+        previous = max(datetime.fromtimestamp(b["timestamp"] // 1000, m.NY).date() for b in raw if b["session"] == "regular")
+        check(previous < day)
+        current, regular = m.series(doc, fund, 15, day, previous)
+        check(set(regular) == set(range(570, 960, 15)))
+        now = hour(current)
+        if not now:
+            continue
+        earlier = hour(m.series(doc, fund, 15, previous, None)[0])
+        reads.append({"fund": fund, "session": day.isoformat(), "previous": previous.isoformat(),
+                      "moveBp": now[0], "previousMoveBp": earlier[0] if earlier else None,
+                      "volumeHundredths": nearest(now[1]*100/earlier[1]) if earlier else None,
+                      "retrievedAt": source["retrievedAt"], "sha256": source["sha256"]})
+    return reads
 
 
 def verify(snapshot):
@@ -90,7 +141,11 @@ def verify(snapshot):
             if all(verified[f][i] is not None for f in stocks for i in positions):
                 compare(kind, "MARKET", [sum(verified[f][i] for f in stocks) for i in positions], source, received)
     check(expected == signals.keys())
+    comparisons = snapshot.get("matchedHours", [])
+    if comparisons:
+        check(comparisons == matched(snapshot))
     return {"session": next(iter(dates), None), "counts": verified, "verifiedSignals": len(expected),
+            "matchedHourFunds": [r["fund"] for r in comparisons],
             "verifiedHours": sum(v is not None for counts in verified.values() for v in counts)}
 
 

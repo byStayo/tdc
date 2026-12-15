@@ -15,6 +15,7 @@ import { CHART_PREFIX } from "../lib/consensus/regular-chart.ts";
 import {isMove} from "../lib/consensus/etf-move-check.ts";
 import {moveRows} from "../lib/consensus/etf-move-source.ts";
 import { readChartEvidence, type ChartEvidence } from "../lib/consensus/regular-chart-source.ts";
+import { readMatchedHours } from "../lib/consensus/matched-hour-source.ts";
 import { readMorningDistributions } from "../lib/consensus/morning-distribution-source.ts";
 import { readPriorHours } from "../lib/consensus/prior-hour-source.ts";
 import { HOUR_PREFIX, replacePriorHours } from "../lib/consensus/prior-hours.ts";
@@ -263,6 +264,10 @@ if (withPremarket !== snapshot.signals) {
 }
 // Rebuild cash context only from this issue's own chart and issuer files.
 // Neither a stale comparison nor a delayed issuer can modify the raw gap.
+delete snapshot.matchedHours;
+const hourComparisons = await readMatchedHours(root, snapshot,
+  fund => sourceProblem("Check the 6–7 a.m. chart for " + fund));
+if (hourComparisons.length) snapshot.matchedHours = hourComparisons;
 delete snapshot.morningDistributions;
 if (snapshot.signals.some(s => s.id.startsWith(TAPE_PREFIX))) {
   const rows = await readMorningDistributions(root, snapshot,
@@ -556,6 +561,7 @@ if (process.argv.includes("--publish")) {
       draft: ".consensus/last-collection.json",
       taiwanCloseCheck,
       ...(treasuryPacket ? { preparedTreasury: treasuryDocuments ? "replayed-original" : "independently-collected" } : {}),
+      earlyHours: snapshot.matchedHours?.map(r => r.fund) ?? [],
       cashComparisons: snapshot.morningDistributions?.map(r => r.fund) ?? [],
       regularComparisons: snapshot.regularComparisons?.map(r => r.fund) ?? [],
       regularSessionRanges: snapshot.regularSessionRanges?.rows.map(row => ({

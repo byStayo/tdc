@@ -1,5 +1,10 @@
 # The Daily Consensus completion plan
 
+### December 15 at 4:20 a.m. New York
+
+- [x] Keep the current hour usable during a late close. Require four complete intervals for each hour and calculate both movements and relative volume without crossing the overnight gap.
+- [ ] Verify the next actual morning against the publisher’s retained charts, the exact archive and all six rendered views. Check any omissions separately.
+
 ### December 15 at 4:03 a.m. New York
 
 - [x] Check six separate GAAP and adjusted comparisons for the QQQ and SPY holding, including the original release and three-month filings. Preserve the previous forecasts and existing study rules.

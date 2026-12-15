@@ -13,6 +13,7 @@ import { MARKETPARQUET_AGGREGATE_FILE, validateMarketParquetAggregate } from "./
 import { KIBOT_RESEARCH_FILE, validateKibotResearch } from "./kibot-research.ts";
 import { publicDate } from "../public-normalization.ts";
 import { CHART_PREFIX, validateRegularCharts } from "./regular-chart.ts";
+import { validateMatchedHours } from "./matched-hour.ts";
 import { validateMorningDistributions } from "./morning-distributions.ts";
 import { HOUR_PREFIX, validatePriorHours } from "./prior-hours.ts";
 import { TAPE_PREFIX, validateMorningTape } from "./morning-tape.ts";
@@ -242,6 +243,7 @@ export function validateSnapshot(snapshot: Snapshot, mode: "candidate" | "archiv
   validatePriorHours(snapshot.signals, snapshot.cutoff, snapshot.issuedAt);
   validateMorningTape(snapshot.signals, snapshot.cutoff, snapshot.issuedAt);
   validateMorningDistributions(snapshot);
+  validateMatchedHours(snapshot);
   validateAuctionTrend(snapshot.signals, snapshot.cutoff);
   validateCurrencyEffect(snapshot);
   validateInternationalFunds(snapshot.signals, snapshot.cutoff);
@@ -523,6 +525,10 @@ export function observationDigest(snapshot: Snapshot): string {
     news: snapshot.news ?? null,
     ...(snapshot.tltCurrencyEffect ? { tltCurrencyEffect: { ...snapshot.tltCurrencyEffect,
       verifiedAt:null, archiveHash:null, auctionHash:null } } : {}),
+    ...(snapshot.matchedHours ? {
+      matchedHours: snapshot.matchedHours.map(({ fund, session, previous, moveBp, previousMoveBp, volumeHundredths }) =>
+        ({ fund, session, previous, moveBp, previousMoveBp, volumeHundredths })),
+    } : {}),
     ...(snapshot.morningDistributions ? {
       morningDistributions: snapshot.morningDistributions.map(({ fund, session, pay, gapAfterCash }) =>
         ({ fund, session, pay, gapAfterCash })),
@@ -687,6 +693,10 @@ export async function verifyCollectedSources(root: string, snapshot: Snapshot) {
   if (snapshot.signals.some(s => s.id.startsWith(HOUR_PREFIX))) {
     const { verifyPriorHours } = await import("./prior-hour-source.ts");
     await verifyPriorHours(root, snapshot);
+  }
+  if (snapshot.matchedHours !== undefined) {
+    const { verifyMatchedHours } = await import("./matched-hour-source.ts");
+    await verifyMatchedHours(root, snapshot);
   }
   if (snapshot.morningDistributions !== undefined) {
     const { verifyMorningDistributions } = await import("./morning-distribution-source.ts");
