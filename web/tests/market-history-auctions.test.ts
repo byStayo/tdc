@@ -35,6 +35,17 @@ test("weekly batch follows the last complete exchange week including a holiday F
   assert.throws(() => listingCloseUrl("TLT","2026-10-02",through));
 });
 
+test("listing executions replay both original and explicitly declared JSON Lines deliveries", () => {
+  const run = (extra: Record<string,string>) => verify({...capture(),headers:{...headers,...extra}});
+  const latest = run({"x-format":"jsonl"});
+  assert.deepEqual(latest.rows,verify().rows);
+  assert.notEqual(latest.sha256,verify().sha256);
+  for (const value of ["","csv","json","JSONL","jsonl, csv","jsonl\r\n"])
+    assert.throws(() => run({"x-format":value}));
+  for (const k of ["x-hours","x-session","x-feed","x-adjust","x-adjustment"])
+    assert.throws(() => run({"x-format":"jsonl",[k]:"regular"}));
+});
+
 test("only full-lot executed Nasdaq closes at the correct session clock pass", () => {
   assert.deepEqual(verify().rows.filter(r => r.earlyClose).map(r => r.session), ["2026-11-27"]);
   for (const change of [{condition:"official_close"},{condition:"corrected_close"},{size:0},{size:99},{size:100.1},
@@ -106,7 +117,7 @@ test("capture fails closed on mixed credit, pins 0600 once and never overwrites 
     assert.equal(init?.redirect,"error");
     if (url.includes("/fee-rules?")) return new Response("{}",{headers:{...balances,"x-bars-paid-remaining":paid?"1":"0"}});
     assert.equal(url,capture().source);
-    const res = new Response(capture().raw,{headers});
+    const res = new Response(capture().raw,{headers:{...headers,"x-format":"jsonl"}});
     Object.defineProperty(res,"url",{value:url});
     return res;
   };

@@ -1,5 +1,10 @@
 # The Daily Consensus completion plan
 
+### December 15 at 3:59 p.m. New York · Nasdaq closing trades
+
+- [x] Recover both 21-session QQQ and TLT closing receipts through December 14. Recheck all 32 overlapping prints and the two newest closes independently.
+- [ ] Check the outstanding regular hourly openings, closes, split basis and actions when the consolidated tape arrives. A closing auction alone cannot settle a target.
+
 ### December 15 at 3:50 p.m. New York · Previous early hours
 
 - [x] Restore a premarket comparison in a five-chart outage exercise from the preceding witnessed morning. Check full and partial coverage, clock expiry, source priority, the original charts and each fund’s public source.

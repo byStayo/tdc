@@ -19,8 +19,8 @@ export type AuctionOriginal = {
 type Options = { live?: boolean; asOf?: string; fetcher?: typeof fetch; environmentKey?: string; signal?: AbortSignal };
 const base = "https://getmarkethistory.com/query/v1/";
 const retained = ["date", "content-type", "x-row-count", "x-bars-charged", "x-bars-paid-remaining",
-  "x-bars-remaining", "x-cap-remaining", "x-next-cursor", "x-limit-clamped", "link", "x-data-through"];
-const dailyHeaders = [...retained, "x-feed", "x-session", "x-format", "x-hours", "x-adjust", "x-adjustment"];
+  "x-bars-remaining", "x-cap-remaining", "x-next-cursor", "x-limit-clamped", "link", "x-data-through", "x-format"];
+const dailyHeaders = [...retained, "x-feed", "x-session", "x-hours", "x-adjust", "x-adjustment"];
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 const now = () => new Date().toISOString();
 const maxBytes = 45_000;
@@ -52,7 +52,10 @@ function delivery(c: AuctionOriginal, source: string, from: string, through: str
       sha(c.raw) !== c.sha256 || !rangeInstant(asOf) || !rangeInstant(c.receivedAt) || c.receivedAt > asOf ||
       Date.parse(c.receivedAt) > Date.now()) throw Error("Invalid Nasdaq closing execution receipt");
   const h = c.headers, sent = Date.parse(h.date), last = Date.parse(exchangeSession(through)!.closeAt);
-  if (Object.entries(h).some(([k,v]) => !names.includes(k) || typeof v !== "string" || /[\r\n]/.test(v)) ||
+  // The December 13 auction responses omitted X-Format. Newer originals
+  // declare the requested JSON Lines encoding. Bind it when present.
+  if (("x-format" in h && h["x-format"] !== "jsonl") ||
+      Object.entries(h).some(([k,v]) => !names.includes(k) || typeof v !== "string" || /[\r\n]/.test(v)) ||
       !(sent > last && sent <= Date.parse(c.receivedAt)) || new Date(sent).toUTCString() !== h.date ||
       h["content-type"]?.split(";")[0].trim() !== "application/x-ndjson" || h["x-row-count"] !== String(sessions.length) ||
       h["x-bars-charged"] !== (basis ? "100" : "1000") || "x-next-cursor" in h || "x-limit-clamped" in h || "link" in h ||

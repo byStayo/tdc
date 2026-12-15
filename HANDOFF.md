@@ -1,3 +1,9 @@
+## December 15 at 3:59 p.m. New York · Nasdaq execution receipts
+
+The [auction reader](web/lib/consensus/market-history-auctions.ts) now accepts the explicit JSON Lines header on [official closing trades](https://getmarkethistory.com/docs/auction-close/) and retains it in each new receipt. It still checks the venue, size, execution time and every exchange day. December 13 originals without that header replay unchanged.
+
+Verified two 21-session deliveries ending December 14. All 32 overlapping QQQ and TLT executions agreed with the older receipts. Both November 27 closing sizes matched the dated exchange release. The December 14 closes matched the private daily comparisons. TypeScript and a separate Python check agreed. The two new test failures reproduced before repair. All 16 focused cases, type checks and 45 study pins passed. The consolidated regular tape still ended on December 11. Keep openings, share basis and correction checks separate. No public outcomes or publication changed.
+
 ## December 15 at 3:50 p.m. New York · Reuse the preceding witnessed opening
 
 The publisher now [checks the prior opening](web/docs/CONSENSUS_OPERATIONS.md#recover-an-earlier-premarket-comparison) when the regular premarket comparisons are absent. The IEX sample returned only IWM and TLT before the bell. It cannot establish all five. An offline outage exercise instead recovered all 15 early hours from the December 15 public archive, confirmed at 12:56:43.925 UTC, and the original charts. The five comparisons and the equity summary were available for the immediately following opening. Normal sources suppressed the fallback. No evidence was backdated, promoted or issued.
