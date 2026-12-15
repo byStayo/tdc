@@ -1,5 +1,10 @@
 # The Daily Consensus completion plan
 
+### December 15 at 4:21 p.m. New York · Historical volatility test
+
+- [x] Run the same five-fund forecasts with and without the new Treasury measure. Confirm the probabilities and bounds independently and show both questions on the owner board.
+- [x] Close the historical comparison without promotion. The earlier rules and prospective evidence still govern live direction.
+
 ### December 15 at 4:06 p.m. New York · Closing intake
 
 - [x] Recover partial native deliveries by fund. Verify the five issuer histories after the close and separate 44 IWM windows across the ex-date from the three that start on it.

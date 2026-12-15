@@ -4,7 +4,7 @@ import { join } from "node:path";
 
 /** Only display an offline comparison after the exact independent replay.
  * A missing installation differs from a partial or edited packet. */
-export async function privateStudyPacket<T extends object>(folder:string,pins:Record<string,string>):
+export async function privateStudyPacket<T extends object>(folder:string,pins:Record<string,string>,primary="comparison.json"):
     Promise<T | "review" | null> {
   try {
     try { if(!(await lstat(folder)).isDirectory())return "review"; }
@@ -17,7 +17,7 @@ export async function privateStudyPacket<T extends object>(folder:string,pins:Re
          (process.getuid && stat.uid!==process.getuid()))return "review";
       const data=await readFile(path);
       if(createHash("sha256").update(data).digest("hex")!==expected)return "review";
-      if(name==="comparison.json")result=JSON.parse(data.toString("utf8")) as T;
+      if(name===primary)result=JSON.parse(data.toString("utf8")) as T;
     }
     return result;
   } catch {return "review";}

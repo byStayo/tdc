@@ -10,6 +10,7 @@ import { readSampleCheck } from "../lib/consensus/marketparquet-session-status.t
 import { verifyPublicationTree } from "../lib/consensus/history.ts";
 import { inputReceipts } from "../lib/consensus/input-receipts.ts";
 import { checkInputDelivery, publishedInputs } from "../lib/consensus/input-delivery.ts";
+import { privateRateReview } from "../lib/consensus/private-treasury-risk.ts";
 import { privateReturnReview } from "../lib/consensus/private-return-review.ts";
 import { readSharedProgress } from "../lib/consensus/private-x-shared.ts";
 import { archivedOptionUpdates, type OptionRevisionCheck } from "../lib/consensus/option-revisions.ts";
@@ -54,6 +55,8 @@ for(const row of openings){
 }
 
 const browser = await chromium.launch({channel:"chrome",headless:true,timeout:180_000});
+const risk=await privateRateReview(root,current);
+assert(risk.study!=="review","Check the original Treasury study");
 const widths = [375,1280];
 let connections = 0;
 try {
@@ -71,6 +74,30 @@ try {
   assert(linked,"Duplicate dashboard IDs or missing section or label targets");
   for (const width of widths) {
     await page.setViewportSize({width,height:880});
+    const section=page.locator("#treasury-risk");
+    assert.equal(await section.count(),Number(!!risk.study||!!risk.current));
+    if(risk.current) {
+      const values=await section.locator(".rate-pair b").allTextContents();
+      assert.deepEqual(values,[risk.current.recentBp,risk.current.priorBp].map(x=>x.toFixed(2)+" bp"));
+      assert.equal(await section.locator("a").getAttribute("href"),risk.current.source);
+    }
+    if(risk.study){
+      const trigger=section.locator("summary");
+      await trigger.click();
+      assert.equal(await section.locator("table").count(),4);
+      for(const [i,event] of risk.study.evaluation.entries()){
+        const rows=section.locator("table").nth(i).locator("tbody tr");
+        const values=await rows.evaluateAll(rows=>rows.map(row=>Array.from(row.querySelectorAll("td"),c=>c.textContent)));
+        assert.deepEqual(values,event.results.map(r=>{
+          const v=r.comparisons[0].gain;
+          return ["",(v<0?"−":v>0?"+":"")+Math.abs(v).toFixed(5),r.passed?"Yes":"No"];
+        }));
+        assert.equal(await section.locator("details table").nth(i).locator("tr").last().isVisible(),true);
+      }
+      assert.equal(await section.locator("table,th,td,h3,p,div").evaluateAll(items=>items.filter(n=>
+        n.clientWidth && n.scrollWidth>n.clientWidth+1).length),0,"Treasury risk comparison clipped");
+      await trigger.click();
+    }
     for(const row of openings){
       if(row.proof==="review"||!row.sampleCheck||row.sampleCheck==="review")continue;
       const sample=row.sampleCheck;

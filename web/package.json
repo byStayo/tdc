@@ -21,6 +21,7 @@
     "consensus:session-monitor": "node --experimental-strip-types scripts/collect-session-monitor.ts",
     "consensus:volatility-review": "node --experimental-strip-types scripts/check-volatility-sources.ts",
     "consensus:review-nasdaq-sources": "node --experimental-strip-types scripts/review-nasdaq-sources.ts",
+    "consensus:research-treasury-risk": "node --experimental-strip-types scripts/research-treasury-risk.ts",
     "consensus:research-iex": "node --experimental-strip-types scripts/research-iex-hours.ts",
     "consensus:iex-hours": "node --experimental-strip-types scripts/check-iex-hours.ts",
     "consensus:check-archive-exits": "node --experimental-strip-types scripts/check-archive-exits.ts",

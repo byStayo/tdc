@@ -1,3 +1,9 @@
+## December 15 at 4:21 p.m. New York · Treasury risk and next-session forecasts
+
+[Design a6a77d7](web/docs/TREASURY_RATE_RISK.md) was committed before fitting. [Reproduction](web/docs/CONSENSUS_OPERATIONS.md#treasury-volatility-and-etf-moves) uses existing, owner-only price controls and official Treasury records. The private board reads the current issue’s 2-, 10- and 30-year observations with no new request. Missing dates or a mixed delivery withhold the estimate. Direction and move size remain separate.
+
+Both implementations agreed on all 7,200 targets, 21,600 probabilities, 24 bounds and 12 decisions. No comparison qualified for further use. Eight targeted tests, focused types, 45 study pins and the owner browser at 375 and 1,280 pixels passed. The latter verified 75 timely fund inputs and 13 votes with no network requests. Holdouts, approvals and live publication unchanged.
+
 ## December 15 at 4:06 p.m. New York · Five-fund closing intake
 
 The [private collector](web/lib/consensus/closing-inputs.ts) now checks later funds when an earlier one explicitly reports no completed bar. The CLI lists missing dates and bases and keeps verified originals. It still fails on invalid originals, access and transport errors. No partial seal, automatic guest request or model admission. All 29 closing and availability tests, focused types and 45 study pins passed. The December 14 native receipt replayed unchanged with the independent decimal check.

@@ -729,6 +729,14 @@ Each instrument still needs exact agreement on all 61 regular-session closes. Fa
 
 Daily preparation checks [the five Trading-Commodity tables](TRADING_COMMODITY_REVIEW.md) after verifying source identity and terms, even if Market History is late. The [dated private replay](TRADING_COMMODITY_REVIEW.md#when-the-other-feed-is-delayed) preserves the first delivery, checks revisions and compares the last session with any sealed native study. Read `tradingCommodity` in the private preparation receipt or the [owner comparison](../.consensus/private-research/study-progress.html#etf-history). Receipt timestamps and hashes remain private. When a prior-day capture is incomplete, preserve it for review. Continue with the other sources. This check grants no authority to replace, settle or publish a price.
 
+### Treasury volatility and ETF moves
+
+Open [Treasury risk](../.consensus/private-research/study-progress.html#treasury-risk) after `npm run consensus:evaluate-directions -- --board`. The current section reads the nominal par yields already in the verified morning edition. It needs 81 consecutive Treasury curve dates through the previous curve day and a single matched, timely source for 2, 10 and 30 years. It requires no extra requests, paid feed or model change. A missing day withholds the current comparison.
+
+The [fixed historical test](TREASURY_RATE_RISK.md) compares next-session direction and moves of 1% or more separately. Use `npm run --silent consensus:research-treasury-risk -- --check-inputs` to verify the original Treasury and price records without fitting. The publisher already holds the first private score. Use the same command without arguments to reproduce it. Do not repeat `--score` or replace an original. The independent check runs offline with `OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 uv run --offline --no-project --python 3.11 --with numpy==2.3.5 python -B scripts/verify-treasury-risk.py`.
+
+The chart shows the base model’s probability error less the error after including the ratio of recent to earlier yield volatility. Each bar points toward the lower error for its ETF. Both charts use the same absolute scale. The lower bounds account for the 24 paired comparisons. A missing file or an unexpected digest withholds the historical numbers. No forecast, live outcome or approval can enter from this test.
+
 ### IEX delivery and closing-hour comparison
 
 The [private test](IEX_LAST_HOUR.md) measures a single venue. Use `npm run consensus:iex-hours -- YYYY-MM-DD` to check the saved closing-hour delivery offline, or `history` for the fixed historical intake. Adding `--free-only` permits first collection for that historical packet or the previous trading session on an existing zero-paid account. Each original is immutable. A source gap returns status 2. Replaying the same packet consumes no units. Never use an IEX bar to settle a listing auction or replace consolidated tape coverage.
