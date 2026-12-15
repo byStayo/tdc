@@ -1,0 +1,130 @@
+/* The provider keeps its full size during startup. Its script can finish
+   while the reader is looking at the example without mounting a new frame. */
+.market :global(.provider-widget[data-preview] .provider-widget-stage) {
+  display: grid;
+  grid-template: 1fr auto / minmax(0, 1fr);
+  min-height: max-content;
+  isolation: isolate;
+}
+.market :global(.provider-widget[data-preview] .provider-widget-host) {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+.market :global(.chart-preview) {
+  display: grid;
+  align-items: center;
+  padding: clamp(15px, 2.5vw, 36px);
+  background-color: var(--panel);
+  background-image: linear-gradient(155deg, var(--panel), color-mix(in srgb, var(--accent) 5%, var(--panel)));
+}
+.market :global(.provider-widget[data-preview] .provider-widget-status) {
+  position: static;
+  flex-flow: row wrap;
+  gap: 2px 20px;
+  padding: 10px;
+  border-top: 1px solid var(--border-subtle);
+  line-height: 1.45;
+  font-size: 14px;
+}
+.market :global(.provider-widget[data-preview] .provider-widget-status .button) {
+  min-height: 44px;
+}
+.market :global(.chart-interaction-done) {
+  font-size: 14px;
+  font-weight: 600;
+}
+.community {
+  border-top: 1px solid var(--border-subtle);
+  padding: 7px clamp(14px, 2vw, 24px);
+}
+.community a {
+  font-size: 14px;
+  line-height: 1.5;
+  font-weight: 580;
+  color: var(--accent);
+}
+.example {
+  width: 100%;
+  max-width: 550px;
+  margin: auto;
+  color: var(--text);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.example h3 {
+  margin: 0;
+  font-size: clamp(21px, 2vw, 29px);
+  font-weight: 670;
+  line-height: 1.15;
+  letter-spacing: -.045em;
+}
+.example p {
+  margin: 6px 0 0;
+  line-height: 1.45;
+  color: var(--text-muted);
+  text-wrap: pretty;
+}
+.plot {
+  --label: 72px;
+  --value: 90px;
+  margin: 20px 0 16px;
+}
+.origin {
+  display: block;
+  text-align: center;
+  margin: 0 var(--value) 2px var(--label);
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.plot dl, .plot dt, .plot dd { margin: 0; }
+.plot dl > div {
+  display: grid;
+  grid-template-columns: var(--label) 1fr;
+  align-items: center;
+  line-height: 1.3;
+}
+.plot dt { font-weight: 580; }
+.plot dd {
+  display: grid;
+  grid-template-columns: 1fr var(--value);
+  align-items: center;
+  text-align: right;
+}
+.plot b { font-size: 18px; letter-spacing: -.035em; font-weight: 680; }
+.track {
+  position: relative;
+  height: clamp(36px, 5.65vh, 56px);
+  background: linear-gradient(var(--border), var(--border)) center / 1px 100% no-repeat;
+}
+.track i {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translateY(-50%);
+  height: 14px;
+  border-radius: 0 10px 10px 0;
+  background: currentColor;
+}
+.plot [data-move="1"] dd { color: var(--positive); }
+.plot [data-move="-1"] dd { color: var(--negative); }
+.plot [data-move="-1"] i {
+  left: auto;
+  right: 50%;
+  border-radius: 10px 0 0 10px;
+}
+@media (max-width: 720px), (max-height: 760px) {
+  .market :global(.chart-preview) { padding: 14px; }
+  .example h3 { font-size: 21px; }
+  .example p { font-size: 13px; }
+  .track { height: 35px; }
+  .plot { --label: 63px; --value: 75px; margin: 10px 0; }
+  .plot b { font-size: 16px; }
+  .market :global(.provider-widget[data-preview] .provider-widget-status .button) {
+    padding: 8px 11px;
+    font-size: 13px;
+  }
+}
+@media (forced-colors: active) {
+  .track i { border: 2px solid CanvasText; }
+}
