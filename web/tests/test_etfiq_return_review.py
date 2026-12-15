@@ -44,5 +44,34 @@ class MonthlyReview(unittest.TestCase):
                 review.combine(first, {**later,"b":changed})
 
 
+class NativePath(unittest.TestCase):
+    def setUp(self):
+        self.m = import_module("verify-native-returns")
+
+    def test_fixed_month_includes_short_close_and_excludes_holiday(self):
+        days = self.m.dates(self.m.close.FIRST)
+        self.assertEqual(len(days), 21)
+        self.assertEqual(days[0], "2026-11-13")
+        self.assertNotIn("2026-11-26", days)
+        self.assertIn("2026-11-27", days)
+
+    def test_use_preceding_price_and_no_entry_distribution(self):
+        self.assertEqual(self.m.exact([100, 98, 96], [30, 2, 2]), [0, 0, 0])
+        self.assertEqual(self.m.exact([100, 110, 99], [0, 0, 0]), [-1, -4, -4])
+        with self.assertRaises(ValueError):
+            self.m.exact([100, 99], [0, 100])
+
+    def test_no_mixed_basis_and_strict_error(self):
+        values={"a":(100,100),"b":(100,100)}
+        self.assertEqual(self.m.basis_conflicts(values,dict(values,b=(101,100)),["a","b"]),
+                         [dict(day="b",field="open")])
+        ref=dict(fund="DIA",benchmark=0.00005,long=0.0,inverse=0.0)
+        tape={"a":bar(100)[0],"b":bar(99)[0]}
+        result=self.m.compare(ref,list(tape),tape,{"b":1})
+        self.assertEqual(result["matched"],[False,True,True])
+        self.assertEqual(result["errorBp"][0],0.01)
+        self.assertTrue(result["cashNearer"])
+
+
 if __name__=="__main__":
     unittest.main()

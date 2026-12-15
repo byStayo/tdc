@@ -4,6 +4,7 @@ import {earlierChart,monthDates,monthlyPath,comparePath,resetReturns} from "../l
 import {computedNotice,leverageMethod,returnFeed,projectMonth,prepareReturnCheck,checkMonthReceipt,type ReturnReceipt} from "../lib/consensus/etfiq-return-source.ts";
 import {etfiqLicenseSha,pairPolicy,rulesHash} from "../lib/consensus/paired-flow-source.ts";
 import {exchangeSessions} from "../lib/consensus/exchange-calendar.ts";
+import {nativeResult,renderNativeMonth} from "../lib/consensus/native-return-review.ts";
 import {renderReturnReview} from "../lib/consensus/private-return-review.ts";
 import {digest} from "../lib/consensus/history.ts";
 const through="2026-12-14", from="2026-11-13";
@@ -139,6 +140,32 @@ test("The owner panel keeps both gaps and missing dates visible without input pr
   assert.equal((html.match(/<th scope="row">/g)||[]).length,10);
   assert.equal(renderReturnReview(null),"");
   assert.match(renderReturnReview("review"),/original ETFIQ delivery/);
+});
+test("Second source withholds a conflict without exposing any prices or switching funds",()=>{
+  const receipt=()=>({method:"private-split-cash-month-v1",reference:"private-seal",through,missing:[],
+    checks:["SPY","QQQ","IWM","DIA","TLT"].map(fund=>fund==="QQQ"?
+      {fund,conflicts:[{day:"2026-11-27",field:"close"}]}:
+      {fund,exDates:[],errorBp:[0,0,0],withoutCashBp:[0,0,0],matched:[true,true,true],sameSign:[true,true,true],
+        sameRounded:true,cashNearer:null,unusedPrice:999.9555})});
+  const read=(o:unknown)=>nativeResult(JSON.stringify(o),through,"private-seal");
+  const checked=read(receipt()), html=renderNativeMonth(checked);
+  assert.equal(checked.checks.length,5);
+  assert.match(html,/4 of 5 funds compared/);
+  assert.match(html,/2026-11-27 close/);
+  assert.doesNotMatch(JSON.stringify(checked)+html,/999\.9555|private-seal/);
+  const duplicate=receipt();
+  duplicate.checks[2]=duplicate.checks[1];
+  assert.throws(()=>read(duplicate));
+  const bad=receipt();
+  bad.checks[1].conflicts![0].field="<bad>";
+  assert.throws(()=>read(bad));
+  const invalid=receipt();
+  invalid.checks[2].matched![0]=false;
+  assert.throws(()=>read(invalid));
+  const absent={...receipt(),checks:[],missing:[through]};
+  assert.match(renderNativeMonth(read(absent)),/saved closing inputs/);
+  assert.throws(()=>read({...absent,missing:["2026-11-26"]}));
+  assert.throws(()=>read({...receipt(),reference:"changed"}));
 });
 test("Daily preparation does not fetch or create an empty comparison on a missed delivery",async()=>{
   assert.equal((await prepareReturnCheck("/absent",null)).status,"awaiting_verified_charts");

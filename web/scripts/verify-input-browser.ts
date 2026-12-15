@@ -137,13 +137,26 @@ try {
         Array.from(r.querySelectorAll("th,td"),c=>c.textContent?.trim())));
       assert.deepEqual(values,monthly.checks.map(r=>r.missing?[r.fund,"Waiting for "+r.missing]:
         [r.fund,String(r.exDates.length),r.withoutCashBp[0].toFixed(2),r.errorBp[0].toFixed(2)]));
-      await section.locator("summary").click();
-      const resets=await section.locator("details table tbody tr").evaluateAll(rows=>rows.map(r=>
+      const reset=section.locator("#daily-resets");
+      await reset.locator("summary").click();
+      const resets=await reset.locator("table tbody tr").evaluateAll(rows=>rows.map(r=>
         Array.from(r.querySelectorAll("th,td"),c=>c.textContent?.trim())));
       assert.deepEqual(resets,monthly.checks.map(r=>r.missing?[r.fund,"Waiting for "+r.missing]:
         [r.fund,...r.errorBp.map(n=>n.toFixed(2))]));
-      assert.equal(await section.locator("details table").evaluate(t=>t.scrollWidth>t.clientWidth+1),false);
-      await section.locator("summary").click();
+      assert.equal(await reset.locator("table").evaluate(t=>t.scrollWidth>t.clientWidth+1),false);
+      await reset.locator("summary").click();
+      assert(monthly.native!=="review","Check original native price inputs");
+      const native=section.locator("#native-month");
+      if(monthly.native?.checks.length){
+        await native.locator("summary").click();
+        const rows=await native.locator("tbody tr").evaluateAll(rows=>rows.map(r=>
+          Array.from(r.querySelectorAll("th,td"),c=>c.textContent?.trim())));
+        assert.deepEqual(rows,monthly.native.checks.map(r=>"conflicts" in r?
+          [r.fund,"Raw and split files disagree on "+r.conflicts.map(g=>g.day+" "+g.field).join(", ")]:
+          [r.fund,String(r.exDates.length),r.withoutCashBp[0].toFixed(2),r.errorBp[0].toFixed(2)]));
+        assert.equal(await native.locator("table").evaluate(t=>t.scrollWidth>t.clientWidth+1),false);
+        await native.locator("summary").click();
+      } else assert.equal(await native.count(),0);
     }
     if (shared) {
       const section = page.locator("section[aria-labelledby=x-shared]");

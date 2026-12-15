@@ -200,6 +200,7 @@
     "consensus:research-news-private": "node --experimental-strip-types scripts/research-news-private.ts",
     "consensus:research-kibot-issuer-prices": "node --experimental-strip-types scripts/research-kibot-issuer-prices.ts",
     "consensus:pair-flows": "node --experimental-strip-types scripts/check-pair-flows.ts",
+    "consensus:compare-native-returns": "node --experimental-strip-types scripts/check-native-returns.ts",
     "consensus:compare-etfiq-returns": "node --experimental-strip-types scripts/check-etfiq-returns.ts",
     "consensus:fund-current-reports": "node --experimental-strip-types scripts/check-fund-current-reports.ts",
     "consensus:pair-filings": "node --experimental-strip-types scripts/compare-pair-filings.ts",

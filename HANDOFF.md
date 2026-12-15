@@ -1,3 +1,9 @@
+## December 15 at 6:35 a.m. New York · Check issuer adjustments against the saved native tape
+
+[ETF return review](web/docs/ETF_RETURN_REVIEW.md) now includes a second offline check on the owner's board using only saved native prices, cash and the same ETFIQ (etfiq.com) benchmark and daily resets. This preserves the separate Market History review. The second reading confirmed a conflict in QQQ's November 27 native close and withheld its month. The other four funds had 12 direction matches, zero strict matches and improved monthly agreement after both payments. No issue, settlement or vote changed. The live private command returned 2 for differences as designed.
+
+All 11 Node and eight Python checks, the scoped type check and the private board in Chrome at 375 and 1280 pixels passed. No network requests from the board. Recheck the original Market History series when its December 14 delivery is verified.
+
 ## December 15 at 6:23 a.m. New York · Resume requested private closing checks
 
 December 14’s witnessed issue has all five native and split-only pairs, all ten endpoints equal across bases, and five post-close issuer histories. A separate decimal calculation rechecked the same ten records and 31 ex-dates including the issuer components. No fund went ex on the 14th. The final CTA files confirm SPY, IWM and DIA. The QQQ and TLT consolidated catalogues were still at the previous session at 6:15 a.m. Both remain pending. Neither the public price contract nor the voting count changed.

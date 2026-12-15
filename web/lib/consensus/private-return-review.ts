@@ -1,10 +1,18 @@
 import {reviewMonth} from "./etfiq-return-source.ts";
 import {priorRegularDay} from "./regular-daily-delivery.ts";
 
-export type ReturnReview = Awaited<ReturnType<typeof reviewMonth>> | "review";
+import {nativeMonth,renderNativeMonth,type NativeMonth} from "./native-return-review.ts";
+
+type ChartReview=NonNullable<Awaited<ReturnType<typeof reviewMonth>>>;
+export type ReturnReview = (ChartReview & {native?:NativeMonth|"review"}) | null | "review";
 
 export async function privateReturnReview(root:string,asOf:string):Promise<ReturnReview>{
-  try{return await reviewMonth(root,priorRegularDay(asOf),asOf);}
+  try{
+    const charts=await reviewMonth(root,priorRegularDay(asOf),asOf);
+    if(!charts || charts.through<"2026-12-14")return charts;
+    const native=await nativeMonth(root,charts.through,charts.reference,asOf).catch(()=>"review" as const);
+    return {...charts,native};
+  }
   catch{return "review";}
 }
 
@@ -47,7 +55,7 @@ export function renderReturnReview(report:ReturnReview){
     <table><caption>Absolute difference from ETFIQ in basis points. Smaller is closer.</caption>
       <thead><tr><th scope="col">ETF</th><th scope="col">Ex-dates</th><th scope="col">No cash</th><th scope="col">With cash</th></tr></thead>
       <tbody>${table(false)}</tbody></table>
-    <details><summary>Daily resets and matching rules</summary>
+    <details id="daily-resets"><summary>Daily resets and matching rules</summary>
       <p>Starting with each ETF’s adjusted closes, compound twice the daily move and twice its opposite.
       These are hypothetical daily resets. The actual leveraged funds have costs and tracking differences.</p>
       <table><caption>Absolute difference in basis points · ${matched} of ${reviewed} matched all three calculations</caption>
@@ -56,6 +64,7 @@ export function renderReturnReview(report:ReturnReview){
       <p>A match requires a gap below 0.005 basis point. The three comparisons share a source.
       They cannot confirm any single opening trade or settle a forecast.</p>
     </details>
+    ${renderNativeMonth(report.native)}
     <p><small>Calculated with <a rel="noreferrer" href="https://etfiq.com/methodology/leverage">ETFIQ (etfiq.com)</a>,
     Market History regular closes and issuer distributions.</small></p></section>`;
 }

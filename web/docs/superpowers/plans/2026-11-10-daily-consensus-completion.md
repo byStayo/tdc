@@ -1,5 +1,10 @@
 # The Daily Consensus completion plan
 
+### December 15 at 6:35 a.m. New York
+
+- [x] Check the saved native 21-session month against ETFIQ without changing the independent regular chart test. Cash improved agreement at DIA and TLT. QQQ's November 27 basis conflict remains explicit. Preserve all 12 nonzero gaps and the three withheld calculations.
+- [ ] Complete the original chart check when all December 14 controls arrive. No daily or monthly label can use this diagnostic.
+
 ### December 15 at 6:23 a.m. New York
 
 - [x] Pin Monday’s five as-traded and split-only pairs and independently replay every issuer history. Add bounded weekday recovery for delayed independent confirmations of previously requested dates.
