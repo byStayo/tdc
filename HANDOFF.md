@@ -1,3 +1,9 @@
+## December 15 at 5:57 a.m. New York · Verify the company news gaps
+
+The new [SEC filing check](web/docs/FUND_CURRENT_REPORTS.md) fills a missing equity news comparison with a count of verified portfolio companies filing 8-Ks. The daily job freezes holdings before counting, reconciles the master and JSON indexes on each of ten exchange dates and keeps the originals private. Both computations reproduced 2,076 original issuer and filing pairs. In the preview IWM went from seven companies to six and DIA from five to four. Their samples represented 8.07% and 72.10% of their disclosed portfolios. Neither report count supplies an article tone, training label or vote.
+
+Verified 48 distinct Node tests, seven Python tests, scoped TypeScript, offline receipts, the independent recount and all 67 archive validations. Across the 59 supported editions all 354 panel results agreed with the prior version. The eight earlier editions keep their existing scope. Include the verified evidence with the next reviewed edition.
+
 ## December 15 at 5:33 a.m. New York · Preserve complete X dates on the free plan
 
 The [X source check](web/docs/BLUESKY_SAMPLE.md#preserve-a-complete-day-on-a-small-free-allowance) now requests just the last complete calendar day and trading date when the weekday allowance is five to nine requests. A full scan can hit 200 results before it reaches those dates. The digest and owner view distinguish skipped windows, caps and insufficient participation. Multi-fund comparisons still require the full 14-day exclusion history. The public vote is unchanged.

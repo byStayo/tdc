@@ -1,5 +1,10 @@
 # The Daily Consensus completion plan
 
+### December 15 at 5:57 a.m. New York
+
+- [x] Connect issuer-level SEC current reports and verify all ten EDGAR index pairs independently. Keep the filing comparison secondary to article tone. The preview filled the IWM and DIA news measurements.
+- [ ] Verify the exact issued sample. The fund-tone and four-fund news trials still require eligible articles on their own terms. Do not count a reporting change as a price prediction.
+
 ### December 15 at 5:33 a.m. New York
 
 - [x] Preserve the daily five-fund X request when the second five requests would exceed the budget. Label skipped windows in the private digest and keep the full exclusion period on shared posts.

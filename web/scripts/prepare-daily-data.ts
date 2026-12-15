@@ -23,6 +23,7 @@ import {collectDanishHouseholds} from "../lib/consensus/danish-household-source.
 import {collectSavings} from "../lib/consensus/treasury-savings-source.ts";
 import {collectForeignDuration} from "../lib/consensus/foreign-duration-source.ts";
 import {prepareListedIncome} from "../lib/consensus/listed-income-source.ts";
+import { prepareDisclosureCounts } from "../lib/consensus/fund-current-report-source.ts";
 import {prepareIwmStatements} from "../lib/consensus/iwm-statement-source.ts";
 import {prepareIwmEarnings} from "../lib/consensus/iwm-earnings-source.ts";
 import { dailyRevisions } from "../lib/consensus/daily-revisions.ts";
@@ -230,6 +231,12 @@ try {
   const iwmEarnings=await prepareIwmEarnings(PROJECT_ROOT).catch(()=>({status:"iwm_earnings_unavailable"}));
   const listedIncome=await prepareListedIncome(PROJECT_ROOT).catch(()=>({status:"listed_income_unavailable"}));
   const iwmStatements=await prepareIwmStatements(PROJECT_ROOT).catch(()=>({status:"iwm_statements_unavailable"}));
+  const companyFilings = await prepareDisclosureCounts(PROJECT_ROOT)
+    .then(rows => ({status: rows.length === 4 ? "verified" : rows.length ? "partial" : "no_comparison",
+      through: rows[0]?.source.observedAt, funds: rows.map(s => s.instruments[0]), receipt: rows[0]?.source.sha256}))
+    .catch(() => ({status: "company_filings_unavailable"}));
+  if (companyFilings.status === "company_filings_unavailable")
+    console.error("Company disclosures withheld. Check consensus:fund-current-reports and the SEC holdings archive.");
   const managerFunds = await collectManagerFunds(PROJECT_ROOT)
     .then(row => ({ status:"verified", period:row.source.observedAt, releasedAt:row.source.releasedAt,
       managers:row.managerFunds!.length, receipt:row.source.sha256 }))
@@ -315,6 +322,7 @@ try {
     iwmEarnings,
     listedIncome,
     iwmStatements,
+    companyFilings,
     fundComparisons,
     treasuryBuybacks,
     japanLongYields,

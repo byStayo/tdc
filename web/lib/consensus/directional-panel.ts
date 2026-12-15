@@ -1,3 +1,4 @@
+import { disclosureId, validateDisclosureCounts } from "./fund-current-reports.ts";
 import { HOUR_PREFIX, HOUR_SOURCE } from "./prior-hour-labels.ts";
 import {latestFlow} from "./etf-flow-window.ts";
 import {sampleId} from "./analyst-holdings.ts";
@@ -36,7 +37,9 @@ import { INSTRUMENTS, type Family, type Instrument, type Signal, type Snapshot }
 // issue also contains the five-company, fund-specific evidence.
 // v12 accepts a verified chart window only when the two
 // standard sources are absent. It cannot substitute for a daily trial.
-export const PANEL_VERSION = "daily-evidence-balance-v12";
+// v13 compares original 8-K filing counts only where no qualifying fund
+// article sample exists. This change in activity never enters a tone trial.
+export const PANEL_VERSION = "daily-evidence-balance-v13";
 export type PanelScore = -1 | 0 | 1 | null;
 export type PanelRow = {
   id: Family;
@@ -311,6 +314,14 @@ export function directionalPanel(snapshot: Snapshot, instrument: Instrument, ent
         if (!market && fund && point && finite(point.value) && Math.abs(point.value)<=100 &&
             isPriorExchangeSession(point.date,at) && (!entryAt || (known(fund,entryAt) && isPriorExchangeSession(point.date,entryAt))))
           return measured("fund-news-tone",point.value,fund.summary+" Each publication site gets equal weight.",fund);
+        if (!market && !bond) {
+          const reports = read(disclosureId(instrument));
+          if (reports && (!entryAt || (known(reports,entryAt) && isPriorExchangeSession(reports.series.at(-1)?.date ?? "",entryAt)))) {
+            validateDisclosureCounts([reports],at,snapshot.issuedAt);
+            return measured("fund-current-reports",reports.series[1].value - reports.series[0].value,reports.summary +
+              " The sign measures the change in reporting activity. " + reports.limitation,reports);
+          }
+        }
         const s=read("gdelt-finance-news");
         const tone=s && metric(s,"Publisher-balanced tone"), publishers=s && metric(s,"Publishers represented");
         // The registered time sample cannot take the place of an empty batch with an earlier one.

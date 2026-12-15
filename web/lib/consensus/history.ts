@@ -72,6 +72,7 @@ import {BUYBACK_ID,validateBuyback} from "./treasury-buybacks.ts";
 import {JGB_ID,validateJapanLongBonds} from "./japan-long-bonds.ts";
 import {hasEarningsComparison, validateIssuerMargin} from "./issuer-margin.ts";
 import {isFundReport,validateFundReports} from "./fund-reports.ts";
+import { isDisclosureCount, validateDisclosureCounts } from "./fund-current-reports.ts";
 import { etfEvidence, validateEtfEvidence } from "./etf-evidence.ts";
 import { RETAIL_AUCTION_ID, validateRetailAuction } from "./treasury-retail.ts";
 import { WHOLESALE_ID, validateWholesale } from "./wholesale-activity.ts";
@@ -264,6 +265,7 @@ export function validateSnapshot(snapshot: Snapshot, mode: "candidate" | "archiv
   validateWholesale(snapshot.signals,snapshot.cutoff);
   validateRetailAuction(snapshot.signals,snapshot.cutoff);
   validateEtfEvidence(snapshot.signals,snapshot.cutoff);
+  validateDisclosureCounts(snapshot.signals,snapshot.cutoff,snapshot.issuedAt);
   validateFundReports(snapshot.signals,snapshot.cutoff);
   validateIssuerMargin(snapshot.signals,snapshot.cutoff);
   validateJapanLongBonds(snapshot.signals,snapshot.cutoff);
@@ -822,6 +824,10 @@ export async function verifyCollectedSources(root: string, snapshot: Snapshot) {
   if (snapshot.signals.some(isFundReport)) {
     const {verifyFundReportOriginals}=await import("./fund-report-source.ts");
     await verifyFundReportOriginals(root,snapshot.signals,snapshot.cutoff);
+  }
+  if (snapshot.signals.some(isDisclosureCount)) {
+    const {verifyDisclosureOriginals} = await import("./fund-current-report-source.ts");
+    await verifyDisclosureOriginals(root,snapshot.signals,snapshot.cutoff);
   }
   if (snapshot.signals.some(etfEvidence)) {
     const {verifyEtfOriginals}=await import("./etf-evidence-source.ts");

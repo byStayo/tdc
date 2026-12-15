@@ -75,6 +75,8 @@ import {hasEarningsComparison,replaceIssuerMargin} from "../lib/consensus/issuer
 import {loadIssuerMargin,loadIssuerEps,loadAdjustedPanel} from "../lib/consensus/issuer-margin-source.ts";
 import {isFundReport,replaceFundReports} from "../lib/consensus/fund-reports.ts";
 import {loadFundReports} from "../lib/consensus/fund-report-source.ts";
+import { isDisclosureCount, replaceDisclosureCounts } from "../lib/consensus/fund-current-reports.ts";
+import { loadDisclosureCounts } from "../lib/consensus/fund-current-report-source.ts";
 import { etfEvidence,replaceEtfEvidence } from "../lib/consensus/etf-evidence.ts";
 import { loadEtfEvidence } from "../lib/consensus/etf-evidence-source.ts";
 import { RETAIL_AUCTION_ID, replaceRetailAuction } from "../lib/consensus/treasury-retail.ts";
@@ -505,6 +507,13 @@ if (!scoped || sessionInputs || snapshot.signals.some(etfEvidence)) {
     return [];
   });
   if (rows.length || snapshot.signals.some(etfEvidence)) snapshot=replaceEtfEvidence(snapshot,rows);
+}
+if (!scoped || sessionInputs || snapshot.signals.some(isDisclosureCount)) {
+  const rows = await loadDisclosureCounts(root,snapshot.cutoff).catch(() => {
+    sourceProblem("Company filings unavailable. Verify the SEC originals for both five-session periods.");
+    return [];
+  });
+  if (rows.length || snapshot.signals.some(isDisclosureCount)) snapshot = replaceDisclosureCounts(snapshot,rows);
 }
 if (!scoped || sessionInputs || snapshot.signals.some(hasProfiles)) {
   optionProofs = await readOptionEvidence(root,snapshot.cutoff).catch(()=>{
