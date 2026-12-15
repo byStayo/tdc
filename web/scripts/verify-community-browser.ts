@@ -60,8 +60,12 @@ async function exercise(page: Page) {
     const name = channel === "market" ? "View market gauge" : hostedSources[channel].label;
     const btn = region.getByRole("button", { name, exact: true });
     const theme = count % 2 ? "light" : "dark";
-    if (await page.evaluate(() => document.documentElement.dataset.theme) !== theme)
+    if (await page.evaluate(() => document.documentElement.dataset.theme) !== theme) {
+      await page.locator('header summary[aria-label="More pages and settings"]').click();
       await page.getByRole("button", { name: "Switch to " + theme + " theme" }).click();
+      await page.keyboard.press("Escape");
+      await page.waitForFunction(value => document.documentElement.dataset.theme === value, theme);
+    }
     assert.equal(types.length, count * 2);
     await btn.press("Enter");
     await region.locator('iframe[aria-hidden="false"]').waitFor();

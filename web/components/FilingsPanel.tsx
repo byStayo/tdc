@@ -16,9 +16,13 @@ const accession = (item: Filing) => item.id.match(/:(\d{10}-\d{2}-\d{6})$/)?.[1]
 
 function documentLabel(item: Filing) {
   const text = item.description;
-  if (text === "STATEMENT OF CHANGES IN BENEFICIAL OWNERSHIP OF SECURITIES") {
-    return "Statement of changes in beneficial ownership of securities";
+  // Expand generic document names using the SEC EDGAR Filer Manual, volume II,
+  // chapter 3. Preserve issuer-specific descriptions and original documents.
+  if (item.form === "4" && (!text || text === "FORM 4" || text === "STATEMENT OF CHANGES IN BENEFICIAL OWNERSHIP OF SECURITIES")) {
+    return "Change in beneficial ownership";
   }
+  if (item.form === "144" && (!text || text === "144 filing")) return "Notice of proposed sale";
+  if (item.form === "S-3ASR" && (!text || text === item.form)) return "Automatic shelf registration";
   return text || item.form + " filing";
 }
 
@@ -44,14 +48,17 @@ export function FilingsPanel({
     ...new Set(filings?.data.map((item) => item.form) ?? []),
   ].sort();
   const entries = useMemo(
-    () =>
-      (filings?.data ?? []).filter(
-        (item) =>
-          (form === "all" || item.form === form) &&
-          [issuerName(item), issuerSymbol(item), item.company, item.form, item.description, accession(item)].join(" ")
-            .toLowerCase()
-            .includes(needle),
-      ),
+    () => {
+      const terms = needle.split(/\s+/);
+      // "Form 4" and "4" should not match a Form 144 or a stray accession digit.
+      const forms = new Set(filings?.data.map(row=>row.form.toLowerCase()));
+      return (filings?.data ?? []).filter(item => {
+        if (form !== "all" && item.form !== form) return false;
+        const haystack = [issuerName(item), issuerSymbol(item), item.company, "form", item.form,
+          item.description, documentLabel(item), accession(item)].join(" ").toLowerCase();
+        return terms.every(term => forms.has(term) ? item.form.toLowerCase() === term : haystack.includes(term));
+      });
+    },
     [filings, needle, form],
   );
   const shown = compact ? entries.slice(0, 3) : entries;
@@ -70,7 +77,7 @@ export function FilingsPanel({
       </PanelHeader>
       <p className="panel-intro">
         {compact ? "Company disclosures, directly from SEC EDGAR. Read the original document alongside the reporting period."
-          : "Search the published collection or open a document on SEC EDGAR."}
+          : "Search by company, form or filing number. Select a company name to open the original on SEC EDGAR."}
       </p>
       {!compact && (
         <div className="panel-toolbar">

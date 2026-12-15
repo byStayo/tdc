@@ -2,6 +2,8 @@ import type { NextConfig } from 'next';
 import legacyRedirects from './lib/legacy-redirects.json';
 const config: NextConfig = {
   turbopack: { root: process.cwd() },
+  // Keep page-specific tables and archive styles out of unrelated first visits.
+  experimental: process.env.TURBOPACK ? { cssChunking: { type: 'graph', requestCost: 8000 } } : {},
   outputFileTracingRoot: process.cwd(),
   outputFileTracingIncludes: {
     '/': ['./lib/consensus/current.json'],

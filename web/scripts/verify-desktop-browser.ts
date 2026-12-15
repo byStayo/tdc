@@ -118,6 +118,12 @@ try {
   assert.ok(reference);
   await filter.fill(reference);
   assert.equal(await page.locator(".filing-item").count(),1);
+  await filter.fill("Apple form 4");
+  const matches=await page.locator(".filing-item").allInnerTexts();
+  assert.ok(matches.length && matches.every(text=>text.includes("Apple") && text.includes("Change in beneficial ownership")));
+  await filter.fill("Apple proposed sale");
+  const notices=await page.locator(".filing-item").allInnerTexts();
+  assert.ok(notices.length && notices.every(text=>text.includes("Apple") && text.includes("144")));
   await button("Clear filters").click();
   assert.equal(await page.locator(".filing-item").count(),total);
   console.log("Passed direct company search, company filters, unique filing numbers and clear ("+total+" filings).");
