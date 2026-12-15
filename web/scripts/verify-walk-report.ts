@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {fileURLToPath, pathToFileURL} from "node:url";
 import {chromium} from "playwright-core";
 import {renderWalkReport} from "../lib/consensus/private-fifteen-walk.ts";
+import {signalLift} from "../lib/consensus/fifteen-lift.ts";
 import {allChannels} from "./fifteen-calendar.ts";
 import {RANGE_FUNDS} from "../lib/consensus/regular-session-range.ts";
 
@@ -27,15 +28,17 @@ try{
   assert.deepEqual(await page.locator("#funds button").allTextContents(),RANGE_FUNDS);
   assert.equal(await page.locator("#date option").count(),summary.dates);
   assert.equal(await page.locator("#heat button").count(),75);
+  const diagnostics=signalLift(panel);
   for(const [k,fund] of panel.entries()){
     await page.locator("#funds button").nth(k).click();
+    assert.ok((await page.locator("#common").innerText()).startsWith(diagnostics[k].shared+" of 150 "));
     const observed=await page.evaluate(()=>{
       const sel=document.querySelector<HTMLSelectElement>("#date")!;
       const get=(s:string)=>document.querySelector(s)!.textContent;
       return [...sel.options].map(option=>{
         sel.value=option.value;
         sel.dispatchEvent(new Event("change"));
-        return {fund:get("#fundId"),heading:get("#outcome .eyebrow"),day:option.text,
+        return {relative:get("#relative"),fund:get("#fundId"),heading:get("#outcome .eyebrow"),day:option.text,
           votes:Number.parseInt(get("#vote-count")!),actual:get("#actual"),hit:get("#majority"),
           selected:Number(document.querySelector("#windows [aria-pressed=true]")!.textContent),
           metrics:[...document.querySelectorAll("#comparison b")].map(x=>x.textContent),
@@ -55,7 +58,9 @@ try{
         const x=probability("only-"+key);
         return [key,percent(x),x>.5?"Rise":"No rise"];
       });
-      assert.deepEqual(observed[j],{fund:fund.fund,heading:fund.fund+" · "+day,day,votes,actual,
+      const higher=fold.fits.filter(f=>f.id.startsWith("only-")&&f.forecasts[pos]>fold.prevalence).length;
+      const relative=`${fund.fund} rose on ${percent(fold.prevalence)} of the training dates. ${higher} of 15 estimates exceeded that rate on this date.`;
+      assert.deepEqual(observed[j],{relative,fund:fund.fund,heading:fund.fund+" · "+day,day,votes,actual,
         hit:Number(votes>=8)===fund.up[j]?"Correct":"Miss",selected:w+1,
         metrics:[votes>=8?"Rise":"No rise",percent(fold.equal[pos]),percent(probability("joint"))],rows});
       visits++;estimates+=rows.length;
@@ -82,6 +87,7 @@ try{
   assert.equal(await page.locator("#date").inputValue(),"149");
   await page.locator("[data-scope=all]").click();
   assert.equal(await page.locator("#metrics strong").first().textContent(),percent(summary.rows[5].majority.hits/750));
+  assert.ok((await page.locator("#common").innerText()).startsWith(diagnostics[5].shared+" of 750 "));
   const mapped=await page.evaluate(()=>[...document.querySelectorAll<HTMLButtonElement>("#heat button")].map(button=>{
     button.click();
     const s=document.getElementById("family-info")!;

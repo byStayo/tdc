@@ -162,3 +162,22 @@ test("incomplete or substituted research can never provide a link from the owner
     assert.equal(await readFile(join(folder,"report.html"),"utf8"),"sentinel");
   }finally{await rm(root,{recursive:true,force:true});}
 });
+
+test("the prior-rate diagnostic makes no assumption that higher than 50 percent means higher than history",async()=>{
+  const {compareBase,signalLift}=await import("../lib/consensus/fifteen-lift.ts");
+  const p=[...Array(8).fill(.55),...Array(6).fill(.65),.6];
+  assert.deepEqual(compareBase(p,.6),{yes:6,tie:1,no:8,relative:false,history:true,majority:true});
+  assert.deepEqual(compareBase(p,.5),{yes:15,tie:0,no:0,relative:true,history:false,majority:true});
+  assert.equal(compareBase(Array(15).fill(.45),.4).relative,true);
+  assert.throws(()=>compareBase(Array(14).fill(.6),.5));
+  assert.throws(()=>compareBase(p,1));
+  assert.throws(()=>compareBase(p,0));
+  const panel=fixture().map(predicted);
+  const all=signalLift(panel).at(-1)!;
+  assert.equal(all.n,750);
+  assert.equal(all.shared,375);
+  assert.equal(all.metrics[0].balanced,.5);
+  assert.deepEqual(all.differences[0],{name:"majority",changed:0,fixed:0,spoiled:0,gain:0,lower:0,upper:0});
+  panel[0].days.shift();
+  assert.throws(()=>signalLift(panel),/shifted/);
+});

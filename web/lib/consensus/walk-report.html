@@ -172,6 +172,7 @@ footer{padding:7px 0 35px;flex-wrap:wrap;color:var(--quiet);font-size:13px}
      <div id="windows" class="strip" role="group" aria-label="Jump to a test window"></div>
      <input class="sweep" type="range" min="0" max="149" id="sweep" aria-label="Move through dates">
      <p id="dates" class="detail"></p>
+     <p id="relative" class="detail note"></p>
     </article>
    </div>
    <article class="card signals" aria-labelledby="calls-title">
@@ -195,7 +196,18 @@ footer{padding:7px 0 35px;flex-wrap:wrap;color:var(--quiet);font-size:13px}
    <h3>Did the majority ever change sides?</h3>
    <p class="note" id="balance"></p>
    <div class="note" id="directions"></div>
-   <p class="detail note">Every family trained on the same fund history. Shared tendencies can make many forecasts agree even when the inputs differ. The last two columns show how often each outcome was identified correctly.</p>
+   <p class="detail note">The last two columns show how often each outcome was identified correctly.</p>
+   <details id="diagnostic" open>
+    <summary>How much did all 15 calls add to the fund’s history?</summary>
+    <p id="common"></p>
+    <div id="by-base" class="note"></div>
+    <p id="changes"></p>
+    <p>“History alone” calls a rise if the fund rose more often than it fell or stayed flat in training. “Above history” requires eight estimates above that prior rise rate. Balanced accuracy gives rises and non-rises equal weight.</p>
+    <details><summary>How sensitive was the difference?</summary>
+      <div id="uncertainty" class="note"></div>
+      <p>The table shows the change in percentage points for “Above history” and the middle 95% of 50,000 samples of ten-date blocks. This <a href="../../../docs/FIFTEEN_SIGNAL_LIFT.md">follow-up</a> was defined after seeing the first test. It uses the same data and cannot validate a live rule.</p>
+    </details>
+   </details>
   </article>
   <div class="performance">
    <article class="card">
@@ -260,7 +272,7 @@ footer{padding:7px 0 35px;flex-wrap:wrap;color:var(--quiet);font-size:13px}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const {funds,keys,periods,summary}=JSON.parse($("data").textContent);
+const {funds,keys,periods,summary,lift,prior}=JSON.parse($("data").textContent);
 const names={
  rates:["Rates","Japan Ministry of Finance","Change in the average 20- and 30-year Japanese government bond yield, with the sign reversed."],
  liquidity:["Liquidity","New York Fed","Width of the middle half of effective federal funds rates, with a narrower range scored higher."],
@@ -309,6 +321,9 @@ function showDay(i){
  $("next").disabled=i===summary.dates-1;
  $("sweep").value=i;
  $("sweep").setAttribute("aria-valuetext",pretty(day));
+ const historyRate=prior[state.fund][windowIndex];
+ const higher=probabilities.filter(p=>p>historyRate).length;
+ $("relative").textContent=`${fund} rose on ${num(historyRate)} of the training dates. ${higher} of 15 estimates exceeded that rate on this date.`;
  $("index").textContent=(i+1)+" of "+summary.dates;
  $("fundId").textContent=fund;
  $("dates").textContent=pretty(window.first)+" – "+pretty(window.last)+". Trained on "+window.start+" earlier dates through "+pretty(window.selectEnds)+".";
@@ -330,9 +345,19 @@ function showDay(i){
  }).join("");
  $("accuracy").querySelectorAll(".bar-block").forEach((b,i)=>b.classList.toggle("active",i===windowIndex));
 }
+function showHistory(r){
+ const l=lift.find(t=>t.fund===r.fund),delta=l.differences[0];
+ const labels={majority:"Majority",history:"History alone",relative:"Above history"};
+ $("common").textContent=`${l.shared} of ${r.n} majority calls (${num(l.shared/r.n)}) matched the direction you would get by looking only at how often the ETF rose in training.`;
+ $("by-base").innerHTML=grid("Past frequency comparison",["Test","Rise calls","Correct","Balanced"],l.metrics.map(m=>[labels[m.name],m.up,m.hits+" / "+l.n,num(m.balanced)]));
+ $("changes").textContent=`Switching to the historical rate as a threshold changed ${delta.changed} decisions. It fixed ${delta.fixed} misses and lost ${delta.spoiled} previously correct calls.`;
+ $("uncertainty").innerHTML=grid("Change in hit rate compared with each alternative",["Compared with","Change","Low","High"],
+  l.differences.map(d=>[labels[d.name],...[d.gain,d.lower,d.upper].map(v=>signed(100*v,1))]));
+}
 function showResults(){
  const r=result(),measure=r.measures.find(x=>x.id===state.recipe);
  const [joint,mean]=r.measures;
+ showHistory(r);
  $("one").textContent=funds[state.fund].fund;
  pressed("scope","scope",state.scope);pressed("recipe","recipe",state.recipe);
  $("summary").textContent=`${r.fund==="ALL"?"All five ETFs":r.fund} · ${r.n} outcomes, including ${r.up} rises and ${r.ties} ${r.ties===1?"tie":"ties"}. The joint model and the majority disagreed ${r.majority.disagreed} times.`;

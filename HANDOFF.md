@@ -1,3 +1,8 @@
+## December 15 at 11:58 a.m. New York · Distinguish shared history from a directional signal
+
+- The [historical replay](web/docs/FIFTEEN_REPLAY.md) now compares the original majority with a forecast from the training rate alone and a count above that rate. The diagnostic was fixed in `83f8955`. Changing the threshold resolved constant directions in two funds but produced more errors in total. Keep the original method. Neither result can authorize a live vote.
+- A separate Python check reconstructed the original prices and all training rates. It verified both outcome classes, every changed decision and twelve paired intervals. Scoped TypeScript, the new diagnostic test and the private Chrome replay passed. The progress board showed 75 inputs on the witnessed morning, 13 ETF votes, 101 registered comparisons and 54 with opening evidence. This status includes five private, expiring language checks. Social receives no public vote.
+
 ## December 15 at 11:52 a.m. New York · Test each family through six expanding windows
 
 - Reconstructed the private [15-family historical replay](web/docs/FIFTEEN_REPLAY.md) for SPY, QQQ, IWM, DIA and TLT. The pre-scoring definition is in `1eb119f`. All 275 common dates and 123 exclusions matched. Models trained on earlier dates only and issued 15 separate estimates on each of 150 later dates for every ETF. Historical vintages can include revisions.

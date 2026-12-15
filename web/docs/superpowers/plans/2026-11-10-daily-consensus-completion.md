@@ -1,10 +1,15 @@
 # The Daily Consensus completion plan
 
+### December 15 at 11:58 a.m. New York
+
+- [x] Reproduce the base-rate diagnostic and its changed calls against the original training prices. Store the method and verifier independently of the prospective rules. Leave both the original and the less accurate variant visible for the owner.
+- [ ] Obtain the outstanding listing and daily prices and new pre-open observations. Require independent labels and usage approval for social.
+
 ### December 15 at 11:52 a.m. New York
 
 - [x] Run six expanding-window tests of all 15 historical inputs for all five funds. Reconstruct original sources independently and verify every displayed date against the resulting forecasts in the [private replay](../../FIFTEEN_REPLAY.md).
 - [x] Check distinct direction counts alongside the number correct. Preserve the original historical method and the live 300/100/100 reservations.
-- [ ] Test the separately specified base-rate diagnostic. Reach actual prospective eligibility before promoting any direction. The public audit remains open on edition 68.
+- [x] Test the separately specified base-rate diagnostic. See the subsequent entry. The public audit remains open on edition 68.
 
 ### December 15 at 10:12 a.m. New York
 

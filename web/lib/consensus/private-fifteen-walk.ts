@@ -2,6 +2,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { lstat, open, readFile, rename, unlink } from "node:fs/promises";
 import { join } from "node:path";
+import { liftDefinition, signalLift } from "./fifteen-lift.ts";
 import { lockedBytes } from "./confluence-inputs.ts";
 import { privateStudyPacket } from "./private-study-packet.ts";
 import { syncDirectory } from "../publication-storage.ts";
@@ -18,11 +19,12 @@ export type WalkView={summary:WalkScore;linked:boolean}|"review"|null;
 const owner=(stat:{uid:number;mode:number})=>
   !(stat.mode&0o077) && (!process.getuid || stat.uid===process.getuid());
 
-async function walkEvidence(root:string):Promise<Evidence|"review"|null>{
+export async function walkEvidence(root:string):Promise<Evidence|"review"|null>{
   const folder=join(root,walkFolder);
   const packet=await privateStudyPacket<{summary:WalkScore}>(folder,pins);
   if(!packet||packet==="review")return packet;
   if(!owner(await lstat(folder)))return "review";
+  if(createHash("sha256").update(await readFile(join(root,"docs/FIFTEEN_SIGNAL_LIFT.md"))).digest("hex")!==liftDefinition)return "review";
   const data=await lockedBytes(join(folder,"predictions.json"),pins["predictions.json"]);
   return {summary:packet.summary,panel:JSON.parse(data.toString("utf8")).panel};
 }
@@ -42,7 +44,7 @@ export function walkDisplay({summary,panel}:Evidence){
   });
   const periods=panel[0].folds.map(({start,fitEnds,selectStarts,selectEnds,first,last})=>
     ({start,fitEnds,selectStarts,selectEnds,first,last}));
-  return {summary,keys,funds,periods};
+  return {summary,keys,funds,periods,lift:signalLift(panel),prior:panel.map(p=>p.folds.map(f=>f.prevalence))};
 }
 
 export function walkMarkup(template:string,evidence:Evidence){
