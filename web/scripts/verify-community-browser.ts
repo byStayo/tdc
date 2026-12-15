@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { chromium, type Page } from "playwright-core";
 import { INSTRUMENTS, type Instrument } from "../lib/consensus/types.ts";
+import { instrumentReport } from "../lib/instrument-reports.ts";
 import { hostedSources, fundChannels, hostedQuery, sentimentSandbox, type Channel } from "../lib/hosted-sentiment.ts";
 
 const args = process.argv.slice(2);
@@ -46,10 +47,11 @@ async function exercise(page: Page) {
   let count = 0;
 
   async function chooseFund(id: Instrument) {
-    const label = id === "MARKET" ? "Market" : id;
+    const label = id === "MARKET" ? "Market" : id + " " + instrumentReport(id)!.name;
     const fund = nav.getByRole("link", { name: label, exact: true });
+    assert.equal(await fund.count(), 1, "Missing fund link for " + label);
     await fund.press("Enter");
-    await page.waitForFunction(s => document.querySelector('nav[aria-label="Community coverage"] a[aria-current]')?.textContent === s, label);
+    await page.waitForFunction(s => document.querySelector('nav[aria-label="Community coverage"] a[aria-current="page"]')?.getAttribute("data-market") === s, id);
     assert.equal(await frame.count(), 0);
     assert.equal(await page.getByRole("link", { name: "Follow signal testing" }).getAttribute("href"),
       "/roadmap?scope=" + id + "&horizon=daily");
