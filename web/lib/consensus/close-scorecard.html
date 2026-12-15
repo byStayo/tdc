@@ -124,6 +124,34 @@ footer{border-top:1px solid var(--line);padding:19px 0 35px;gap:10px}
 .fund small:last-child{font-size:11px;font-weight:600;margin-top:3px;letter-spacing:0}
 #matrix th:first-child{padding-right:2px}
 @media(max-width:430px){.fund{padding:4px 1px}.fund small:last-child{font-size:10px}}
+#coverage{margin-top:18px}
+#coverage h2{margin-bottom:8px}
+#coverage table{margin:16px 0 9px}
+#coverage th:first-child{width:22%}
+#coverage tr td{font-size:13px;font-weight:560;height:40px}
+#coverage .both{color:var(--green);background:var(--mint)}
+#coverage .private{color:var(--accent);background:var(--wash)}
+#coverage .public{color:var(--ink);box-shadow:inset 0 0 0 1px var(--line);background:var(--card)}
+#coverage td.none{color:var(--quiet);background:transparent}
+#coverage button{font-size:14px;min-height:40px;text-decoration:underline;text-underline-offset:3px;color:var(--green)}
+#coverage button[aria-pressed=true]{font-weight:720;text-decoration-thickness:2px}
+#coverage button small{font-weight:400;text-decoration:none}
+#ledger-label{border-top:1px solid #ffffff33;margin-top:14px;padding-top:12px;line-height:1.5;font-size:14px}
+#ledger-label a{color:var(--bright)}
+@media(max-width:760px){
+ #dates{flex-basis:100%}
+ #more{flex-direction:row;align-items:center;gap:10px}#more select{font-size:16px}
+ #coverage{padding:16px 8px}
+ #coverage>h2,#coverage>p{margin-left:7px;margin-right:7px}
+ #coverage table{border-spacing:2px 4px}
+ #coverage tr td{font-size:11px}
+ #coverage button{font-size:13px}
+}
+@media(max-width:370px){
+ #coverage th:first-child{width:20%}
+ #coverage td,#coverage th,#coverage button{font-size:11px}
+ #coverage tr td{font-size:10px;font-weight:500}
+}
 </style>
 </head>
 <body>
@@ -133,13 +161,14 @@ footer{border-top:1px solid var(--line);padding:19px 0 35px;gap:10px}
 </header>
 <main>
  <div class="hero"><div><h1>Closing scorecard</h1><p id="lead"></p></div><a href="#history" id="overall">Compare all dates ↓</a></div>
- <nav aria-label="Choose a trading day"><div id="dates"></div><label id="more" hidden>Other dates<select id="earlier"></select></label></nav>
- <div class="layout">
+ <nav aria-label="Choose a trading day"><div id="dates"></div><label id="more" hidden>All dates<select id="earlier"></select></label></nav>
+ <div class="layout" id="daily">
   <aside>
    <article id="brief" aria-live="polite">
     <div class="line"><h2 id="symbol"></h2><span id="date-label"></span></div>
     <div id="actual"></div><p id="call"></p>
     <div id="split"><strong id="match"></strong><div id="meter" aria-hidden="true"><i></i></div><p id="reference"></p><p id="detail"></p></div>
+    <p id="ledger-label" hidden></p>
    </article>
    <section id="proof">
     <h3>When we knew</h3>
@@ -161,6 +190,15 @@ footer{border-top:1px solid var(--line);padding:19px 0 35px;gap:10px}
    <p class="quiet">Arrows show each family’s direction at the open. Only published votes can influence a call. Private social samples expire and never enter these results.</p>
   </section>
  </div>
+ <section id="coverage" hidden>
+  <h2>Which checks are complete?</h2>
+  <p class="quiet">Public means the published ledger has a daily result for that edition. Private means the independent price check passed. Both refers to the same ETF on the same day. A dash means neither check has settled.</p>
+  <table aria-label="Public and private checks for each witnessed trading day">
+   <thead><tr id="checks-head"><th scope="col">Trading day</th></tr></thead>
+   <tbody></tbody>
+  </table>
+  <p class="quiet">Select a date to inspect its readings. Only private checks enter the comparisons above and below. <a href="https://thedailyconsensus.com/consensus/outcomes.json" target="_blank" rel="noopener noreferrer">Public index ↗</a></p>
+ </section>
  <section id="history">
   <details><summary>Across all checked dates</summary>
    <p class="quiet">Each row counts only verified fund sessions with a positive or negative reading. Always up uses that same set. A flat close belongs to the nonpositive group. Several families may describe the same move, so these counts cannot establish an accuracy rate for the product.</p>
@@ -195,7 +233,7 @@ set("#updated","Private research · "+stamp(data.asOf));
 set("#method","Method · "+data.method+" · "+data.panel);
 const checked=data.dates.filter(d=>d.verified).length;
 const calls=data.dates.flatMap(d=>d.rows).filter(r=>r.publishedMatch!==null).length;
-set("#lead",!data.verified?"All closes are awaiting verification.":data.verified+" verified fund results across "+checked+" trading day"+(checked===1?"":"s")+". "+(calls?calls+" published calls had verified closes.":"The publisher withheld every call with a verified close."));
+set("#lead",!data.verified?"All closes are awaiting verification.":data.verified+" privately verified results across "+checked+" trading day"+(checked===1?"":"s")+". "+(calls?calls+" published calls had verified closes.":"The publisher withheld every call with a verified close."));
 q("#more").hidden=data.dates.length<=4;
 const nav=[];
 for(const [i,d] of data.dates.entries()){
@@ -211,6 +249,26 @@ function choose(i){
  current=i;
  show();
 }
+const indexed=new Map((data.settlements||[]).map(s=>[s.session,new Set(s.settled)]));
+const rowsByDay=[];
+if(indexed.size){
+ q("#coverage").hidden=false;
+ for(const fund of funds){const h=make("th",fund);h.scope="col";q("#checks-head").append(h);}
+ for(const [i,d] of data.dates.entries()){
+   const tr=make("tr"),th=make("th"),button=make("button",weekName(d.openAt));
+   button.setAttribute("aria-label",full.format(new Date(d.openAt)));
+   th.scope="row";button.type="button";
+   button.addEventListener("click",()=>{choose(i);picks[focus].focus({preventScroll:true});q("#daily").scrollIntoView({block:"start"});});
+   th.append(button);tr.append(th);rowsByDay.push(button);
+   for(const r of d.rows){
+     const settled=indexed.get(d.session).has(r.fund);
+     const kind=r.actual?(settled?"Both":"Private"):(settled?"Public":"None");
+     const cell=make("td",kind==="None"?"—":kind);
+     cell.className=kind.toLowerCase();cell.setAttribute("aria-label",r.fund+" · "+kind);tr.append(cell);
+   }
+   q("#coverage tbody").append(tr);
+ }
+}
 const picks=[];
 for(const [i,fund] of funds.entries()){
  const h=make("th"),b=make("button",fund);
@@ -222,17 +280,24 @@ function show(){
  const d=detail(current), row=d.rows[focus], b=row.balance;
  q("#earlier").value=String(current);
  nav.forEach((n,i)=>n.setAttribute("aria-pressed",String(i===current)));
+ rowsByDay.forEach((n,i)=>n.setAttribute("aria-pressed",String(i===current)));
+ if(indexed.size){
+   const settled=indexed.get(d.session).has(row.fund),ledger=q("#ledger-label");
+   ledger.hidden=false;
+   const link=make("a","See all checks ↓");link.href="#coverage";
+   ledger.replaceChildren("Public result · "+(settled?"Settled":"Pending"),make("br"),"Private check · "+(row.actual?"Verified":"Pending"),make("br"),link);
+ }
  set("#symbol",row.fund);set("#date-label",full.format(new Date(d.openAt)));
- set("#actual",statuses[row.actual]||"Close pending");
+ set("#actual",statuses[row.actual]||"Check pending");
  const call=row.call==="withheld"?"Withheld":row.call==="up"?"Up":"Down";
  set("#call","Published call · "+call+(row.publishedMatch===null?"":row.publishedMatch?" · Matched":" · Missed"));
  set("#match",row.paired?row.matches+" of "+row.paired+" readings matched":!row.actual?"Awaiting price checks":"No directional readings");
  q("#meter").hidden=!row.paired;
  q("#meter i").style.width=(row.paired?100*row.matches/row.paired:0)+"%";
- set("#reference",row.paired?"Always up would match "+row.baseline+" of the same "+row.paired+".":!row.actual?"We need the original price records and an independent check before scoring.":"No matched comparison is possible.");
+ set("#reference",row.paired?"Always up would match "+row.baseline+" of the same "+row.paired+".":!row.actual?"This comparison needs the originals and a matching independent control.":"No matched comparison is possible.");
  set("#detail",b.positive+" positive · "+b.negative+" negative · "+b.neutral+" neutral · "+b.pending+" missing");
  q("#times").replaceChildren();
- for(const [label,time] of [["Issued",d.issuedAt],["Seen publicly",d.observedAt],["Market open",d.openAt],["Market close",d.closeAt],["Fund checked",row.actual?d.checkedAt:null]]){
+ for(const [label,time] of [["Issued",d.issuedAt],["Seen publicly",d.observedAt],["Market open",d.openAt],["Market close",d.closeAt],["Private check",row.actual?d.checkedAt:null]]){
    const line=make("div");line.append(make("dt",label),make("dd",time?stamp(time):"Pending"));q("#times").append(line);
  }
  q("#archive").href="https://thedailyconsensus.com/consensus/"+encodeURIComponent(d.edition)+".json";

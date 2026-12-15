@@ -9,7 +9,7 @@ import {rangeInstant} from "./regular-session-range.ts";
 
 const marker="<!doctype html>\n<!-- Private Daily Consensus closing comparison -->";
 const payload=/<script type="application\/json" id="evidence">([^<]+)<\/script>/;
-const allowed=new Set(("method scope panel asOf verified dates families session edition issuedAt observedAt openAt closeAt checkedAt rows "+
+const allowed=new Set(("method scope panel asOf verified dates families settlements settled session edition issuedAt observedAt openAt closeAt checkedAt rows "+
   "fund actual call publishedMatch balance matches paired baseline cells positive negative neutral measured pending net id kind score rule result label").split(" "));
 
 export function renderCloseHtml(template:string,report:PrivateScorecard) {

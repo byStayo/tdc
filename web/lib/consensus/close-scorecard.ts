@@ -6,6 +6,7 @@ import {ENGINE_VERSION, FAMILIES} from "./registry.ts";
 import {isFullKibotSession} from "./kibot.ts";
 import {permitsModelInputs} from "./model.ts";
 import {familyTrainingPrefix} from "./prospective-family-outcomes.ts";
+import {validateOutcomeIndex} from "./outcome-ledger.ts";
 import {latestDailyEditions} from "./outcome-coverage-audit.ts";
 import {rangeInstant} from "./regular-session-range.ts";
 import {ETF_SYMBOLS} from "./marketparquet.ts";
@@ -136,4 +137,19 @@ export async function privateScorecard(inputs:ScorecardInputs) {
   return {method:scorecardMethod,scope:"private_training_prefix" as const,panel:PANEL_VERSION,
     asOf:inputs.asOf,verified:dates.reduce((sum,d)=>d.verified+sum,0),dates,families};
 }
-export type PrivateScorecard=Awaited<ReturnType<typeof privateScorecard>>;
+type Study=Awaited<ReturnType<typeof privateScorecard>>;
+export type PrivateScorecard=Study & {settlements?:{session:string;settled:Fund[]}[]};
+
+// Identities only. This link to the separate public ledger cannot supply
+// missing movements, edit the original comparison or add trials to its scores.
+export function withPublishedDays(report:Study,index:unknown):PrivateScorecard {
+  validateOutcomeIndex(index);
+  const settlements=report.dates.map(d=>{
+    const matches=index.filter(r=>r.snapshotId===d.edition && r.horizon==="daily");
+    if(matches.some(r=>r.engineVersion!==ENGINE_VERSION))throw Error("Wrong settlement engine");
+    const settled=d.rows.filter(r=>matches.some(m=>m.instrument===r.fund)).map(r=>r.fund);
+    if(settled.length!==matches.length)throw Error("Inconsistent settlement identities");
+    return {session:d.session,settled};
+  });
+  return {...report,settlements};
+}

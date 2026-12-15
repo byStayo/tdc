@@ -1,5 +1,10 @@
 # The Daily Consensus completion plan
 
+### December 15 at 5:25 p.m. New York · Independent close verification
+
+- [x] Recover all six missing historical hourly checks under `c19ca0f`. Reconstruct all 375 verified family cells and separate private checks from public daily settlement in the [seven-day comparison](../../CONSENSUS_OPERATIONS.md#how-to-compare-checked-closes-with-the-morning-readings).
+- [ ] Complete the remaining independent checks only from accepted originals. Resolve the public TLT price backlog separately. A successful private comparison cannot add a public settlement or a vote.
+
 ### December 15 at 5:09 p.m. New York · Fed target expectations
 
 - [x] Independently reconstruct the released FOMC means, freeze the [calendar and comparison](../../FED_EXPECTATIONS_RESEARCH.md) and measure the incremental value over matched ETF and yield controls. All five funds and the pooled result failed the historical screen. Display the outcome on the owner dashboard with a link to the separate closing scorecard.

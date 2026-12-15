@@ -5,7 +5,7 @@ import {chmod,mkdir,mkdtemp,readFile,rm,stat,symlink,unlink,writeFile} from "nod
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {renderCloseHtml,saveClosingPage,savedClosingCardAt} from "../lib/consensus/close-scorecard-report.ts";
-import {privateScorecard,readingResult,type ScorecardInputs} from "../lib/consensus/close-scorecard.ts";
+import {privateScorecard,readingResult,withPublishedDays,type ScorecardInputs} from "../lib/consensus/close-scorecard.ts";
 import {dailySessionOutcomes} from "../lib/consensus/outcome-coverage-audit.ts";
 import type {Snapshot} from "../lib/consensus/types.ts";
 
@@ -111,6 +111,21 @@ test("a contradictory move, extra result, changed edition, wrong eligibility or 
     source.replay=async d=>Object.assign(await load(d),mutate);
     await assert.rejects(privateScorecard(source));
   }
+});
+
+test("the published identity index adds status without supplying or replacing private results",async()=>{
+  const {source}=study();
+  const report=await privateScorecard(source);
+  const original=structuredClone(report);
+  const item={snapshotId:report.dates[1].edition,horizon:"daily",instrument:"QQQ",engineVersion:source.snapshots[0].engineVersion};
+  const output=withPublishedDays(report,[item,{...item,horizon:"weekly",instrument:"SPY"}]);
+  assert.deepEqual(report,original);
+  assert.deepEqual(output.settlements,[{session:latest,settled:[]},{session:day,settled:["QQQ"]}]);
+  assert.deepEqual(output.dates,original.dates);
+  assert.deepEqual(output.families,original.families);
+  assert.throws(()=>withPublishedDays(report,[item,item]));
+  assert.throws(()=>withPublishedDays(report,[{...item,engineVersion:"consensus-rules-0.0.1"}]));
+  assert.throws(()=>withPublishedDays(report,[{...item,returnPct:.1}]));
 });
 
 const template=readFileSync("lib/consensus/close-scorecard.html","utf8");

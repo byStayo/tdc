@@ -24,12 +24,22 @@ try {
   assert.deepEqual(JSON.parse((await page.locator("#evidence").textContent())!),data);
   const visible=await page.locator("body").innerText();
   assert(!/returnPct|\.consensus\/|private-kibot|undefined|NaN|Invalid Date/.test(visible));
+  assert.equal(data.settlements?.length,data.dates.length);
   const display=new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",month:"short",day:"numeric",year:"numeric"});
   for(const width of widths){
     await page.setViewportSize({width,height:820});
     await page.emulateMedia({colorScheme:width===320 || width===768?"dark":"light",reducedMotion:"reduce"});
-    const small=width===390 || width===1280;
-    const indices=small?data.dates.map((_,i)=>i):[0,Math.max(0,data.dates.findIndex(d=>d.verified>0))];
+    const allDates=width===390 || width===1280;
+    const checks=await page.locator("#coverage tbody tr").evaluateAll(rows=>
+      rows.map(row=>Array.from(row.querySelectorAll("td")).map(td=>td.textContent)));
+    assert.deepEqual(checks,data.dates.map((d,i)=>{
+      const totals=data.settlements![i];
+      assert.equal(totals.session,d.session);
+      return d.rows.map(r=>totals.settled.includes(r.fund)?r.actual?"Both":"Public":r.actual?"Private":"—");
+    }));
+    await page.locator("#coverage tbody button").last().click();
+    assert.equal(await page.locator("#date-label").textContent(),display.format(new Date(data.dates.at(-1)!.openAt)));
+    const indices=allDates?data.dates.map((_,i)=>i):[0,Math.max(0,data.dates.findIndex(d=>d.verified>0))];
     for(const index of new Set(indices)){
       const d=data.dates[index];
       if(index<4)await page.locator("#dates button").nth(index).click();
@@ -53,7 +63,10 @@ try {
         const seen=await page.evaluate(()=>["#symbol","#actual","#call","#match","#detail","#reference","#funds .fund[aria-pressed=true] small:last-child"]
           .map(selector=>document.querySelector(selector)?.textContent));
         assert.equal(seen[0],r.fund);
-        assert.equal(seen[1],r.actual==="up"?"Above open":r.actual==="down"?"Below open":r.actual==="flat"?"Unchanged":"Close pending");
+        const ledger=await page.locator("#ledger-label").textContent();
+        assert(ledger?.includes("Public result · "+(data.settlements![index].settled.includes(r.fund)?"Settled":"Pending")));
+        assert(ledger?.includes("Private check · "+(r.actual?"Verified":"Pending")));
+        assert.equal(seen[1],r.actual==="up"?"Above open":r.actual==="down"?"Below open":r.actual==="flat"?"Unchanged":"Check pending");
         assert.equal(seen[2],"Published call · "+(r.call==="up"?"Up":r.call==="down"?"Down":"Withheld")+
           (r.publishedMatch===null?"":r.publishedMatch?" · Matched":" · Missed"));
         assert.equal(seen[3],r.paired?r.matches+" of "+r.paired+" readings matched":r.actual?"No directional readings":"Awaiting price checks");
