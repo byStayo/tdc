@@ -1,3 +1,9 @@
+## December 15 at 8:46 a.m. New York · Account for every comparison
+
+- [Opening checks](web/docs/PROSPECTIVE_FAMILY_COVERAGE.md#which-missing-readings-affect-more-than-one-comparison) now identify each missing reading once across the funds and market tests. Draft preparation reports the inputs while a new collection is still possible. Draft checks and enrollment stay separate.
+- Replayed edition 68 against the private records. 54 enrolled, 26 held by 14 absent readings, 18 earlier than registration, three overlapping analyst ranges. Market History accounted for 19, SentiSense news for six and German yields for one of the 26. Later evidence cannot be credited to the earlier issue.
+- The 50 focused tests and scoped TypeScript passed. All 45 study signatures matched. The refreshed private board passed the strict pre-open input check at 375 and 1280 pixels, including all 75 fund readings, 13 ETF votes, 98 source entries, 20 options comparisons, 47 exclusions and no network access. No public change.
+
 ## December 15 at 8:30 a.m. New York · Review after the morning issue
 
 - The next working packet has the [November PPI release](https://www.bls.gov/news.release/archives/ppi_12152026.htm), published at 8:30 and retrieved at 8:30:12, and [Oracle's quarterly release](https://www.sec.gov/Archives/edgar/data/1341439/000119312526495937/orcl-ex99_1.htm), retrieved 19.544 seconds after today's issue cutoff. The gasoline contribution overlaps CPI. The cloud sales and data center cash flow comparison supports no direct IWM or TLT inference.

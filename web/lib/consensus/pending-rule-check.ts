@@ -1,5 +1,6 @@
 import type {DailyRuleBoard} from "./daily-rule-board.ts";
 import {dailyPoint,dailyReleaseAfter,nextRuleTarget} from "./daily-rule-features.ts";
+import {sourceBreakdown,type SourceGroup} from "./daily-source-gaps.ts";
 import {dailyRuleStatus} from "./daily-rule-status.ts";
 import {verifyDailyPoint,withDailyRuleBatch} from "./daily-rule-trials.ts";
 import {COLLECTION_REVIEW_MS} from "./history.ts";
@@ -26,7 +27,7 @@ export async function inspectPendingRules(root:string, draft:Snapshot, issued:Da
   if(asOf>deadline || !target || target!==nextRuleTarget(draft.cutoff) || target!==nextRuleTarget(asOf))
     return {status:"expired" as const,target,deadline};
   const sameTarget=target===issued.target;
-  const rows:Entry[]=[];
+  const rows:Entry[]=[],inspected:SourceGroup[]=[];
   const sources=dailyRuleStatus(draft);
   if(sources.length!==issued.groups.length)throw Error("Daily trial list changed");
   await withDailyRuleBatch(async()=>{
@@ -40,14 +41,15 @@ export async function inspectPendingRules(root:string, draft:Snapshot, issued:Da
       const dated=source.state==="dated" || source.state==="voting";
       const p=dailyPoint(draft,rule,scope,target);
       const before=group.checks.every(c=>c.native===true);
-      let state:DraftState="unavailable",reason=source.reason,postRegistration=0;
+      let state:DraftState="unavailable",reason=source.reason;
+      let fresh:Group["checks"]=[];
       if(dated) {
         if(!p)throw Error("Could not reproduce the draft date");
         try {
           await verifyDailyPoint(root,draft,p);
           state="verified";
-          postRegistration=group.checks.filter(c=>c.registeredAt && dailyReleaseAfter(draft,p,c.registeredAt)).length;
-          reason=postRegistration?"Review the draft and confirm the final public edition before the open.":
+          fresh=group.checks.filter(c=>c.registeredAt && dailyReleaseAfter(draft,p,c.registeredAt));
+          reason=fresh.length?"Review the draft and confirm the final public edition before the open.":
             group.checks.every(c=>c.registeredAt)?"The input predates registration.":"Registration is incomplete.";
           if(source.state==="voting")reason="The draft reproduces an already authorized rule.";
         }catch{
@@ -57,14 +59,21 @@ export async function inspectPendingRules(root:string, draft:Snapshot, issued:Da
       }
       const after=state==="verified";
       const change:Change=!sameTarget?"first":before===after?"same":after?"gained":"lost";
-      rows.push({scope,family,provider,state,change,sourceDate,tests:comparisons.length,postRegistration,reason});
+      rows.push({scope,family,provider,state,change,sourceDate,tests:comparisons.length,postRegistration:fresh.length,reason});
+      inspected.push({...source,checks:group.checks.map(c=>({
+        instrument:c.instrument,
+        gate:source.state!=="dated" && source.state!=="voting"?source.state:
+          state!=="verified"?"unverified":!c.registeredAt?"unregistered":fresh.includes(c)?"draft":"predates",
+      }))});
     }
   });
   const count=(pred:(row:Entry)=>boolean)=>rows.filter(pred).reduce((n,r)=>n+r.tests,0);
   if(count(()=>true)!==issued.comparisons)throw Error("Daily comparison count changed");
+  const postRegistration=rows.reduce((n,r)=>n+r.postRegistration,0);
   return {status:"checked" as const,target,deadline,sameTarget,rows,comparisons:issued.comparisons,
+    breakdown:sourceBreakdown(draft,inspected,issued.comparisons,postRegistration),
     verified:count(r=>r.state==="verified"),originalFailed:count(r=>r.state==="original_failed"),
     gained:sameTarget?count(r=>r.change==="gained"):null,lost:sameTarget?count(r=>r.change==="lost"):null,
-    postRegistration:rows.reduce((n,r)=>n+r.postRegistration,0)};
+    postRegistration};
 }
 export type PendingRuleCheck=Awaited<ReturnType<typeof inspectPendingRules>>;

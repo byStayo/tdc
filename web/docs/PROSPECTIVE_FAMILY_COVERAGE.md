@@ -18,6 +18,14 @@ The study below a reading has its own provider, source date, method and next ste
 
 Refresh with `npm run --silent consensus:evaluate-directions -- --board` and check `npm run --silent consensus:verify-input-browser`. The owner view works offline without scripts.
 
+## Which missing readings affect more than one comparison?
+
+The existing weekday collector counts source requirements on the private draft. Expand **Proposed readings** on the owner board. For the published issue, expand [Opening checks](../.consensus/private-research/study-progress.html#opening-sources). Each excluded comparison appears once, grouped by provider, family and reason. The same missing reading may hold back its own ETF and four separate market comparisons. If two ETFs are missing from one market reading, those four comparisons still count only once.
+
+The machine-readable draft is at `studyBoard.pendingRules.breakdown` in the private preparation summary. The issued copy is at `rules.breakdown` in `.consensus/private-research/study-readiness.json`. Read `lines[].inputs` for the individual IDs. The draft counts checks after registration with verified originals. A draft cannot enroll a study. The issued calculation counts entries witnessed, settling or admitted. Inspect the relevant dated inputs before publication. Never backfill a missed opening. A missing reading can reflect an empty result, missing evidence or a delayed service. Overlapping rating ranges have their own status.
+
+On December 15 the collector’s earlier source checks and the public morning receipt yielded 54 entries out of 101. Fourteen missing readings affected 26 tests. Two missing ETF news readings accounted for six of those, including the four common market comparisons. Eighteen other observations predated registration and three analyst comparisons had no direction. This count is independent of input coverage, market votes and settled samples.
+
 ## December 13 daily qualification
 
 Use the [public roadmap](https://thedailyconsensus.com/roadmap) for what readers received. On the publisher, `npm run consensus:evaluate-directions -- --board` regenerates `.consensus/private-research/study-progress.html#qualification`. The board shows the source check, the first eligible release, any missing morning witness, enrollment, first settlement and test stages. A draft can change those source counts before it earns any study credit.

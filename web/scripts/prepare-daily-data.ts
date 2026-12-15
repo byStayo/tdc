@@ -290,6 +290,10 @@ try {
       const { edition, inputTarget, inputsMatched, cohorts, ready, needsReview, intakeFailures, collection, collectionLosses, olderObservations, dailyRules, pendingRules, morningHour, targetRevisions } =
         await refreshStudyBoard(PROJECT_ROOT,consensus);
       if (intakeFailures) console.error("Private evidence intake needs review on the study board.");
+      if(typeof pendingRules==="object" && pendingRules?.breakdown.missing) {
+        const {readings,missing}=pendingRules.breakdown;
+        console.error("Draft source check · %d missing readings affect %d comparisons. See the private board under Proposed readings.",readings,missing);
+      }
       if(pendingRules==="expired")
         console.error("The morning review window closed. Collect a fresh draft for the next session.");
       if(collection==="unverified" || collectionLosses?.length || olderObservations?.length || (typeof pendingRules==="object" && (pendingRules?.originalFailed || pendingRules?.lost)))

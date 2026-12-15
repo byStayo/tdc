@@ -19,6 +19,7 @@ import { randomUUID } from "node:crypto";
 import { rename, unlink, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { durableDirectory, durableJSON, syncDirectory } from "../publication-storage.ts";
+import {gapSteps,type SourceBreakdown} from "./daily-source-gaps.ts";
 import type {PendingRuleCheck} from "./pending-rule-check.ts";
 import {assertWitnessedBoard, deliverySteps, type OpeningDelivery, type OpeningWitness} from "./opening-delivery.ts";
 import { allFunds } from "./daily-rule-protocol.ts";
@@ -139,6 +140,43 @@ export function renderOpeningHistory(records?: OpeningHistory) {
       <tbody>${ledger}</tbody></table>`;
 }
 
+const sourceLabel=(id:string)=>{
+  const fund=/^(mh-session-regular|mh-session-premarket|etf-news-tone|etf-option-profile|etfiq-flow|etf-analyst-range)-(spy|qqq|iwm|dia|tlt)$/i.exec(id);
+  if(fund)return fund[2].toUpperCase();
+  if(id==="tlt-nasdaq-closing-auctions")return "TLT listing close";
+  if(id==="bundesbank-long-government-yields")return "20- and 30-year yields";
+  if(id.startsWith("fx-"))return id.slice(3);
+  if(id.startsWith("cftc-"))return "Futures positions";
+  return ({
+    "twse-taiex-return":"Taiwan total return","issuer-price-target-breadth":"Company price targets",
+    "pmp-fed-decision":"Rate probabilities","fomc-calendar":"Fed calendar",
+    "treasury-daily-savings-issues":"Savings purchases","fred-RRPONTSYD":"Overnight operations",
+    "nyfed-overnight-use-per-counterparty":"Use per counterparty","sec-iwm-statutory-income":"IWM earnings",
+    "sec-listed-income-breadth":"Listed company earnings","taifex-us-index-institutional-flow":"Taiwan futures",
+    "tpex-us-treasury-dealer-flow":"Treasury dealer activity",
+  } as Record<string,string>)[id]??"Required source";
+};
+
+export function renderSourceBreakdown(gaps:SourceBreakdown,draft:boolean) {
+  if(!gaps.excluded)return "";
+  const heading=draft?"outside the draft’s date and source checks":"outside this issue’s enrollment";
+  const rows=gaps.lines.map(g=>{
+    const scopes=[g.funds.join(", "),g.market?"Market × "+g.market:""].filter(Boolean).join(" · ");
+    const inputs=g.inputs.length?"Required · "+[...new Set(g.inputs.map(sourceLabel))].join(", "):"";
+    return `<li data-comparisons="${g.count}">
+      <b>${g.count}</b>
+      <div><a href="#qualification-${text(g.family)}">${text(label(g.family))}</a> · ${text(g.provider)}
+        <small>${text(scopes)}</small></div>
+      <div>${text(gapSteps[g.reason])}${inputs?`<small>${text(inputs)}</small>`:""}</div>
+    </li>`;
+  }).join("");
+  return `<details class="source-gaps" id="${draft?"draft":"opening"}-sources">
+    <summary>${gaps.excluded} of ${gaps.comparisons} comparisons ${heading}
+      <small>${gaps.readings} missing readings affect ${gaps.missing} comparisons</small></summary>
+    <p>Each comparison appears once. A market reading needs all four equity funds. An absent reading can affect both the fund and the market.</p>
+    <ul>${rows}</ul></details>`;
+}
+
 export function renderOpeningDelivery(board?:DailyRuleBoard){
   const d=board?.delivery;
   if(!board || !d)return "";
@@ -168,6 +206,7 @@ export function renderOpeningDelivery(board?:DailyRuleBoard){
     <div class="scope-grid">${[[board.registered,"Registered"],[board.verified,"Source matches"],[board.eligible,"New enough"],
       [board.enrolled,"Enrolled"],[d.accepted,"Admitted"],[d.review,"Review"]]
       .map(([n,title])=>`<div><strong>${n}</strong>${title}</div>`).join("")}</div>
+    ${renderSourceBreakdown(board.breakdown,false)}
     ${lines || "<p>No new comparisons in this issue. Check the next source dates under daily voting rules.</p>"}
     <small>Each market reading has four separate ETF comparisons. Only admission after settlement adds evidence to a test.</small>
   </section>`;
@@ -610,6 +649,7 @@ export function renderPendingRules(check?:PendingRuleCheck) {
     <div class="scope-grid">${cells}</div>
     <p>Of ${check.comparisons} comparisons, ${check.verified} matched originals and ${check.postRegistration} also followed registration.
     ${text(compare)} One market reading supplies four comparisons. These drafts have no study credit.</p>
+    ${renderSourceBreakdown(check.breakdown,true)}
     ${check.originalFailed?`<p><strong>${check.originalFailed} checks need the original records verified.</strong></p>`:""}
     ${problems.length?`<details><summary>Changes and missing readings · ${problems.length}</summary>
     <ul>${problems.map(r=>`<li><b>${text(r.scope)} · ${text(label(r.family))}</b>
@@ -851,6 +891,11 @@ export function renderStudyBoard(progress: Progress, replay: Replay, preview?: I
     #delivery{margin:24px 0;padding:16px 0;border-block:1px solid #2b3a3f;overflow-wrap:anywhere}
     #delivery h2{margin-top:0}#delivery .scope-grid div{min-width:0}
     .opening-next{margin:16px 0}.opening-next ul{margin:5px 0;padding-left:18px}
+    .source-gaps{margin:18px 0 8px}.source-gaps small{display:block;line-height:1.45;color:#becac9;margin-top:4px;font-weight:400;letter-spacing:0}
+    .source-gaps ul{list-style:none;margin:8px 0 20px;padding:0}
+    .source-gaps li{display:grid;grid-template-columns:2ch 1fr 1fr;gap:14px;padding:10px 0;border-top:1px solid #2b3a3f;overflow-wrap:anywhere}
+    .source-gaps li b{text-align:right}
+    @media(max-width:640px){.source-gaps li{grid-template-columns:2ch minmax(0,1fr);gap:5px 12px}.source-gaps li div{grid-column:2}}
     #pending-rules meter{display:block;width:100%;max-width:100%;height:14px;margin-top:5px}
     .lost-inputs{padding-inline-start:1.25rem}
     .lost-inputs li,#pending-rules li{margin-block:10px;overflow-wrap:anywhere}
@@ -1104,7 +1149,7 @@ async function saveStudyBoard(root: string, pin?: CollectionPin, witness?: Openi
     opening:rules.delivery && {target:rules.delivery.target,proof:rules.delivery.proof,review:rules.delivery.review,
       needsAttention:rules.delivery.needsAttention,missingPrice:rules.delivery.missingPrice,accepted:rules.delivery.accepted},
     dailyRules:{target:rules.target,comparisons:rules.comparisons,registered:rules.registered,verified:rules.verified,
-      eligible:rules.eligible,enrolled:rules.enrolled,ready:rules.ready,needsReview:rules.review},
+      eligible:rules.eligible,enrolled:rules.enrolled,ready:rules.ready,needsReview:rules.review,breakdown:rules.breakdown},
     targetRevisions: revisions && (revisions==="review" ? "review" : { session:revisions.session, enrolled:revisions.enrolled, review:revisions.review }),
     morningHour: morning && (morning==="review" ? "review" : { session:morning.session, enrolled:morning.enrolled, review:morning.review,
       delivery: morning.delivery==="review" ? "review" : {session:morning.delivery.session,verified:morning.delivery.verified,
@@ -1114,7 +1159,7 @@ async function saveStudyBoard(root: string, pin?: CollectionPin, witness?: Openi
       { status: "verified", through: extraPrices.through, funds: extraPrices.byFund.length, sessions: extraPrices.sessions },
     intakeFailures:intakeProblems(receipts), needsReview: (priceQueue==="review" || distributions==="review" ? 1 : 0)+rules.review+(revisions==="review"?1:revisions?.review??0)+(morning==="review"?1:(morning?.review??0)+(morning?.delivery==="review"?1:morning?.delivery.review??0))+progress.rows.filter(r => r.stage === "private_evidence_needs_review").length,
     pendingRules:pending?.status==="checked"?{target:pending.target,verified:pending.verified,
-      originalFailed:pending.originalFailed,gained:pending.gained,lost:pending.lost,postRegistration:pending.postRegistration}
+      originalFailed:pending.originalFailed,gained:pending.gained,lost:pending.lost,postRegistration:pending.postRegistration,breakdown:pending.breakdown}
       :pending?.status??null,
     collectionLosses:collection?.status==="pending" ? collection.losses : null,
     olderObservations:collection?.status==="pending" ? collection.older : null,

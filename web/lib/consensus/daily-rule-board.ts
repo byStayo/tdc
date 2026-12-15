@@ -1,5 +1,6 @@
 import {dailyPoint,dailyReleaseAfter,dailyRuleWindow,nextRuleTarget} from "./daily-rule-features.ts";
 import {type TrialRow} from "./daily-rule-review.ts";
+import {sourceBreakdown} from "./daily-source-gaps.ts";
 import {dailyRuleStatus} from "./daily-rule-status.ts";
 import {dailyRuleTrials,dailySourceSeal,verifyDailyPoint,withDailyRuleBatch} from "./daily-rule-trials.ts";
 import {openingDelivery} from "./opening-delivery.ts";
@@ -14,6 +15,7 @@ import type {Snapshot} from "./types.ts";
 type PublicCheck=ReturnType<typeof dailyRuleStatus>[number];
 type Gate="registered"|"unregistered"|"unverified"|"retired"|"approved"|"voting"|"calendar"|"missing"|"review"|"predates"|
   "needs_witness"|"missed"|"witnessed"|"settling"|"admitted"|"closed"|"ready";
+export type DailyIntakeGate=Gate;
 type Check={
   gate:Gate;detail:string;native:boolean|null;
   registeredAt:string|null;stage:string;instrument:TrialRow["instrument"];enrolled:number|null;
@@ -97,6 +99,8 @@ export async function dailyRuleBoard(root:string,edition:string,asOf:string) {
     }
   });
   const all=groups.flatMap(g=>g.checks);
+  const enrolled=all.filter(c=>["witnessed","admitted","settling"].includes(c.gate)).length;
+  const breakdown=sourceBreakdown(snapshot,groups,trials.length,enrolled);
   const delivery=await openingDelivery(root,snapshot,target,asOf,groups);
   if(all.length!==trials.length || digest(await readStudyArchive(root,edition,asOf))!==seal)
     throw Error("Trial inventory or edition changed during inspection");
@@ -106,7 +110,7 @@ export async function dailyRuleBoard(root:string,edition:string,asOf:string) {
     edition,asOf,target,groups,delivery,comparisons:all.length,registered:all.filter(c=>c.registeredAt).length,
     verified:all.filter(c=>c.native===true).length,predates:all.filter(c=>c.gate==="predates").length,
     eligible:all.filter(c=>["registered","needs_witness","witnessed","admitted","settling"].includes(c.gate)).length,
-    enrolled:all.filter(c=>["witnessed","admitted","settling"].includes(c.gate)).length,
+    enrolled,breakdown,
     review:all.filter(c=>c.gate==="unverified").length,ready:groups.filter(g=>g.ready && g.state!=="voting" && g.state!=="retired").length,
   };
 }

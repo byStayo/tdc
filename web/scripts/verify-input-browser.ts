@@ -59,6 +59,19 @@ try {
   assert(linked,"Duplicate dashboard IDs or missing section or label targets");
   for (const width of widths) {
     await page.setViewportSize({width,height:880});
+    const gaps:DailyRuleBoard["breakdown"]=readiness.rules.breakdown;
+    assert.equal(gaps.excluded+readiness.rules.enrolled,readiness.rules.comparisons);
+    const opening=page.locator("#opening-sources");
+    assert.equal(await opening.count(),readiness.rules.delivery && gaps.excluded?1:0);
+    if(await opening.count()){
+      await opening.locator("summary").click();
+      const counts=await opening.locator("li").evaluateAll(rows=>rows.map(r=>Number(r.getAttribute("data-comparisons"))));
+      assert.deepEqual(counts,gaps.lines.map(g=>g.count));
+      assert.equal(counts.reduce((s,n)=>s+n,0),gaps.excluded);
+      assert.equal(await opening.locator("li,li div,summary").evaluateAll(nodes=>
+        nodes.filter(n=>n.clientWidth && n.scrollWidth>n.clientWidth+1).length),0,"Clipped opening checks");
+      await opening.locator("summary").click();
+    }
     const history = page.locator("#option-revisions");
     assert.equal(await history.count(),optionRevisions?1:0);
     if (optionRevisions) {
@@ -179,7 +192,8 @@ try {
   if (expected.expiresAt && expected.expiresAt <= now()) throw Error("Comparison expired during review");
   console.log(JSON.stringify({edition:current.id,checkedAt:now(),widths,inputs:expected.available,
     completeFamilies:expected.completeFamilies,etfVotes:expected.votes,
-    checks:readiness.rules.comparisons,allBeforeOpen:expected.allBeforeOpen,sharedTest:!!shared,sourceEntries:book.rows.flatMap(r=>r.cells.flatMap(c=>c.sources)).length,optionComparisons:optionRevisions?.checked??null,monthlyChecks:monthly?.reviewed??null,connections}));
+    checks:readiness.rules.comparisons,excluded:readiness.rules.breakdown.excluded,
+    missingReadings:readiness.rules.breakdown.readings,allBeforeOpen:expected.allBeforeOpen,sharedTest:!!shared,sourceEntries:book.rows.flatMap(r=>r.cells.flatMap(c=>c.sources)).length,optionComparisons:optionRevisions?.checked??null,monthlyChecks:monthly?.reviewed??null,connections}));
   if (requireAll && !expected.allBeforeOpen) process.exitCode=2;
 } finally {
   await browser.close();

@@ -1,5 +1,9 @@
 # The Daily Consensus completion plan
 
+### December 15 at 8:46 a.m. New York
+
+- [x] Trace all 101 opening comparisons. Distinguish missing readings from stale observations, unverified originals and analyst overlaps on both draft and published paths. Validate the actual private board.
+
 ### December 15 at 8:30 a.m. New York
 
 - [x] Confirm PPI and Oracle against both original documents after the issue cutoff. Verify all eight working developments and preserve the pre-open archive.

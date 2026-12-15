@@ -20,7 +20,8 @@ const contracts={SPY:"13874A",QQQ:"209742",IWM:"239742",DIA:"124603",TLT:"020601
 
 // Only public evidence. A successful date check says nothing about private
 // source verification, registration, test enrollment or forecast accuracy.
-function diagnose(snapshot:Snapshot,rule:DailyRule,scope:Instrument,target:string|null){
+type SourceDetail={absent:string[];overlap:boolean};
+function diagnose(snapshot:Snapshot,rule:DailyRule,scope:Instrument,target:string|null,detail?:SourceDetail){
   const issue=(state:Gap,reason:string,sourceDate:string|null=null)=>({state,reason,sourceDate});
   const w=target && dailyRuleWindow(target);
   if(!target || !w)return issue("calendar","Both this session and the previous session must be full trading days on the reviewed calendar.");
@@ -31,6 +32,7 @@ function diagnose(snapshot:Snapshot,rule:DailyRule,scope:Instrument,target:strin
   const ids=(prefix:string,lower=false)=>funds.map(f=>prefix+(lower?f.toLowerCase():f));
   function check(names:string[],need:string,expected?:string,field:"observation"|"metric"|"release"="observation"){
     const absent=names.filter(id=>index.get(id)?.status!=="available");
+    if(detail)detail.absent=absent;
     if(absent.length)return issue("missing",need+" "+absent.length+" of "+names.length+" required readings unavailable.");
     if(names.some(id=>index.get(id)?.collectionNote!==undefined || index.get(id)?.failureKind!==undefined))
       return issue("review",need+" Recheck the original feed. A retained observation cannot be enrolled.");
@@ -75,6 +77,7 @@ function diagnose(snapshot:Snapshot,rule:DailyRule,scope:Instrument,target:strin
       try{
         validateEtfEvidence(snapshot.signals.filter(s=>names.includes(s.id)),snapshot.cutoff);
       }catch{return problem;}
+      if(detail)detail.overlap=true;
       return issue("review",scope+" and its peers have overlapping or touching rating ranges. The comparison has no direction.",target);
     }
     case "market-targets":
@@ -108,6 +111,17 @@ function diagnose(snapshot:Snapshot,rule:DailyRule,scope:Instrument,target:strin
     case "fund-statements":case "market-statements":case "bond-statements":
       return check(["sec-listed-income-breadth"],"Check the SEC daily index for three companies with comparable net income.",prior);
   }
+}
+
+/** Resolve the exact missing inputs without changing the public roadmap shape.
+ * Never infer an outage or analyst abstention by parsing a display string. */
+export function inspectionDetail(snapshot:Snapshot,source:Pick<PublicCheck,"rule"|"scope"|"target"|"state">){
+  const detail:SourceDetail={absent:[],overlap:false};
+  if(source.state==="missing" || source.state==="review"){
+    const issue=diagnose(snapshot,source.rule,source.scope,source.target,detail);
+    if(issue.state!==source.state)throw Error("The diagnosed source no longer matches the issue");
+  }
+  return detail;
 }
 
 export function dailyRuleStatus(snapshot:Snapshot):PublicCheck[]{

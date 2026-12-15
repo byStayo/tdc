@@ -208,7 +208,12 @@ test("a pending issue can gain or lose a verified comparison but can never be a 
   const status=await privateCollectionStatus(root,edition,at,pin,board);
   assert.ok(status?.status==="pending" && status.rules?.status==="checked");
   assert.deepEqual([status.rules.verified,status.rules.postRegistration,status.rules.gained,status.rules.lost],[1,1,1,0]);
+  const {breakdown}=status.rules;
+  assert.equal(breakdown.covered,1);
+  assert.equal(breakdown.excluded+breakdown.covered,status.rules.comparisons);
+  assert.equal(breakdown.lines.reduce((n,g)=>n+g.count,0),breakdown.excluded);
   const html=renderPendingRules(status.rules);
+  assert.match(html,/id="draft-sources"/);
   assert.match(html,/Proposed readings for 2026-12-21/);
   assert.match(html,/One market reading supplies four comparisons/);
   assert.equal(html.match(/<meter /g)?.length,6);
@@ -216,6 +221,7 @@ test("a pending issue can gain or lose a verified comparison but can never be a 
   const missing=await inspectPendingRules(join(root,"no-originals"),draft,board);
   assert.ok(missing.status==="checked");
   assert.deepEqual([missing.originalFailed,missing.verified,missing.gained],[1,0,0]);
+  assert.equal(missing.breakdown.lines.filter(l=>l.reason==="unverified").reduce((n,l)=>n+l.count,0),1);
   const complete=await archive(initial);
   const fewer=await inspectPendingRules(root,drop,complete);
   assert.ok(fewer.status==="checked");
