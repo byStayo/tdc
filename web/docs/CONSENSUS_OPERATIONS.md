@@ -2,6 +2,14 @@
 
 Each production build generates `/research/connections.html` from the reviewed edition and completed evaluation. The home page and methodology link to it. From `web`, `npm run --silent consensus:connections -- --html` reproduces the standalone chart with the product features, every source label, its measurements and all 18 fund and horizon views. The chart includes the settled and pending forecast counts and the historical ETF price comparison. `--json` yields the same underlying counts. Supply an edition ID to reproduce only the information available when it was issued.
 
+## ETFIQ technical readings for each fund
+
+The daily preparation starts `prepareTechnicals` under the existing capture lock. It checks the [licence](https://etfiq.com/license/), [method](https://etfiq.com/methodology/technical-analysis), five trend files and five technical pages against the last completed US session. `npm run --silent consensus:etfiq-technicals -- --collect` runs this step alone. Omit `--collect` to verify an existing session offline. A complete receipt is reused. It stores calculated readings, checksums and collection times. Raw prices and page contents are excluded.
+
+If a page differs, a check fails, or the next regular close arrives, omit all six readings. Resolve dated discrepancies with the source before recapture. A reviewed issue must still match the original receipt, including the four-equity summary. TLT is shown separately. Never add these readings to an earlier issue, to a registered price series or to the vote.
+
+`npm run --silent consensus:research-etfiq-rsi` replays the frozen [historical check](ETFIQ_TECHNICALS.md) offline. `npm run --silent consensus:verify-etfiq-rsi` independently recalculates the study from the prelaunch price files in Python. Neither command updates the file. `npm run --silent consensus:evaluate-directions -- --board` puts the latest available indicators and the historical comparison in the private page at `#etf-technicals`. The historical check stays distinct when the daily reading expires.
+
 ## Three hours of the previous full trading session
 
 The daily price section shows how many of four 15-minute intervals closed above their own opens in each of three windows. The prior session runs from 8:30 to 9:30 a.m. for the premarket comparison, 9:30 to 10:30 a.m. and 3 to 4 p.m. for the regular comparisons. All times are New York time. A tie contributes zero. A missing premarket interval leaves that count empty. The 26 regular intervals must all be present. A short day never rolls back to an earlier full-length day. The equity total requires all four equity funds and excludes TLT.

@@ -1,3 +1,9 @@
+## December 15 at 1:05 p.m. New York · Daily technical readings for five funds
+
+- Wired [ETFIQ technicals](web/docs/ETFIQ_TECHNICALS.md) into daily preparation, draft creation and source verification. Verified the December 14 close for each ETF against all ten fund resources. Checked all six resulting observations in a read-only publisher replay. Across the 18 views all 270 family scores and weights were unchanged. The capture followed the morning issue and cannot be added to it.
+- Replayed the frozen RSI comparison on 1,110 prelaunch pairs using the original raw and split-only prices. Independent Python matched all five funds’ decision counts and ten uncertainty bounds. No fund qualified for promotion. Open the owner board at `#etf-technicals` for the latest five readings and the historical comparison. Browser checks at 320, 390, 768 and 1280 pixels showed both tables, five fund links and no network traffic or overflow.
+- 13 focused tests, scoped type checks, 45 method pins and 75 browser-verified inputs passed. Strict audit returned 2 with 68 intact editions, 615 outcomes, 170 due and 235 future. Three of fifteen market families vote. The December 15 edition, deployment, price rules and all holdouts remain intact.
+
 ## December 15 at 12:36 p.m. New York · Check prior closes across ETF distributions
 
 - In the free [offline sample replay](web/docs/MARKETPARQUET_SAMPLE_REPLAY.md), require both adjacent full sessions from the same run, agreement with the preserved native raw and split-only controls and a prior close difference below half the issuer's cash distribution. Preserve the original one-day treatment of an ex-date. Weekday preparation now checks any requested prior-day study against a saved sample after sealing the draft. No downloads or guest study enrollment.

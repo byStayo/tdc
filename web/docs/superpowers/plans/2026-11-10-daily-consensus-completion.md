@@ -1,5 +1,11 @@
 # The Daily Consensus completion plan
 
+### December 15 at 1:05 p.m. New York
+
+- [x] Verify daily ETFIQ trend files and fund pages for all five funds, replay every prior-session classification and include the results in preparation, review and the private board.
+- [x] Independently reconstruct the prelaunch-only relative strength study and both controls. The uncertainty checks failed for all five. No weight, archived price, label or prospective trial was changed.
+- [ ] Require the registered price source and complete prospective evidence for a technical vote. The newly collected indicators cannot repair the prior issue. Strict audit still shows 3 of 15 voting, 170 elapsed targets awaiting price evidence and 235 future.
+
 ### December 15 at 12:36 p.m. New York
 
 - [x] Compare both sides of a dividend boundary, prove incomplete and inconsistent files remain unverified and replay December 14 against the exact morning edition. Display sample, separate private control, public settlement and admission independently.

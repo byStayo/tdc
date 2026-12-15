@@ -44,6 +44,7 @@ import { collectSessionMonitor } from "../lib/consensus/session-monitor.ts";
 import { prepareKibotPrimary } from "../lib/consensus/kibot-eod-primary.ts";
 import { prepareFirstRateRanges } from "../lib/consensus/firstrate-ranges.ts";
 import { prepareRegularCharts } from "../lib/consensus/regular-chart-source.ts";
+import {prepareTechnicals} from "../lib/consensus/etfiq-technical-source.ts";
 import {prepareReturnCheck} from "../lib/consensus/etfiq-return-source.ts";
 import { prepareTltCoreRange } from "../lib/consensus/tlt-core-range.ts";
 import { prepareTltPremarket } from "../lib/consensus/market-history-premarket.ts";
@@ -78,6 +79,8 @@ async function collect(script: string, scriptArgs: string[] = [], timeout?: numb
 const release = await acquirePublicationLock(PROJECT_ROOT, "daily-data-preparation");
 let failure: { error: unknown } | undefined;
 const rangeAbort = new AbortController();
+// Join the independent price-indicator packet before the draft sets its cutoff.
+const technicalJob = prepareTechnicals(PROJECT_ROOT).catch(()=>({status:"technical_readings_unavailable"}));
 const freeFeeds = mode.weekday
   ? weekdayFreeFeeds(PROJECT_ROOT,true).catch(error=>({
       mode:"free_sources", status:error instanceof Error && error.message==="Publication lock is busy" ? "busy" : "lock_error",
@@ -257,6 +260,8 @@ try {
   // first so a slower source cannot miss its own publication window.
   const [wholesaleMarketOrders,treasuryBuybacks,japanLongYields,dealerOutlook,germanLongYields,savingsPurchases,twInstitutions,twMargins,euroPrivateEquity,irishHouseholds,danishHouseholds,realYields,projections,jolts]=await Promise.all(
     [wholesaleJob,buybackJob,japanLongJob,dealerJob,foreignDurationJob,savingsJob,twInstitutionsJob,twMarginsJob,euroEquityJob,irishJob,danishJob,realYieldsJob,projectionsJob,joltsJob]);
+  const etfiqTechnicals = await technicalJob;
+  if(etfiqTechnicals.status!=="checked")console.error("Check the dated ETFIQ technical readings for all five funds.");
   const federalTransfers = await federalTransfersJob;
   const taiwanClose = await taiwanCloseJob;
   if (taiwanClose instanceof TaiwanCloseConflict) throw taiwanClose;
@@ -377,6 +382,7 @@ try {
     tltPremarket,
     tltCoreRange,
     regularCharts,
+    etfiqTechnicals,
     monthlyReturnCheck:await monthlyReturnJob,
     tltClosingTrend,
     tltSettlementQualification,
@@ -390,6 +396,6 @@ try {
   throw error;
 } finally {
   rangeAbort.abort();
-  await Promise.all([earningsReleaseJob, federalTransfersJob, taiwanCloseJob, morningJob, monthlyReturnJob, joltsJob, projectionsJob, rangeJob, tltPremarketJob, freeFeeds, analystJob, wholesaleJob, japanLongJob, buybackJob, dealerJob, foreignDurationJob,savingsJob,twInstitutionsJob,twMarginsJob,euroEquityJob,irishJob,danishJob,realYieldsJob]);
+  await Promise.all([technicalJob, earningsReleaseJob, federalTransfersJob, taiwanCloseJob, morningJob, monthlyReturnJob, joltsJob, projectionsJob, rangeJob, tltPremarketJob, freeFeeds, analystJob, wholesaleJob, japanLongJob, buybackJob, dealerJob, foreignDurationJob,savingsJob,twInstitutionsJob,twMarginsJob,euroEquityJob,irishJob,danishJob,realYieldsJob]);
   await finishPublicationLock(release, failure);
 }

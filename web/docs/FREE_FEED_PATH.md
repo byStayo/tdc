@@ -2,6 +2,14 @@
 
 ## December 15 checks
 
+### Computed indicators, source dates and raw prices
+
+[ETFIQ](https://etfiq.com/license/) allows attributed reuse of its computed indicators. On December 15 all five [technical pages](https://etfiq.com/funds/spy/technical/) agreed with their respective [trend files](https://etfiq.com/data/trend/SPY.json) through December 14. The [daily reader](../lib/consensus/etfiq-technical-reader.ts) checks 252 session dates and the 17 classifications per fund. It discards the price arrays. This supports observations and a separate historical check, with no new rights to redistribute underlying exchange prices.
+
+Check the dates inside each resource. The [bulk data release](https://huggingface.co/datasets/etfiq/etfiq-us-etf-data) examined had flows through December 10 and screener data through December 11. The [SPY options file](https://etfiq.com/data/options/SPY.json) had November 19 data. None supplied December 14 options or flow confirmation.
+
+The [market-data mirror](https://huggingface.co/datasets/sankevtshahane/market-data/tree/9976f04cbe8ba32b94103083681e44fee84c1875) placed four equity ETFs under Alpaca and only offered TLT under Stooq. Its empty licence file establishes no common permission. [Sifting](https://sifting.io/pricing) returned public stock pages for SPY, QQQ and DIA, with IWM and TLT returning 404. Its free internal-use plan does not demonstrate the necessary public output rights. The [datafeedfs reader](https://github.com/larytet/datafeedfs) requires a separate capture. None replaced an approved regular-session open or close.
+
 ### Tick archives and capture dates
 
 [Refinitiv's U.S. equity packet sample](https://aws.amazon.com/marketplace/pp/prodview-wwjx7cze6ijaq) includes Nasdaq TotalView. [Its SIP sample](https://aws.amazon.com/marketplace/pp/prodview-dzly5ytgtt77i) covers CTA and UTP. Both describe one sample day. Neither listing establishes coverage on November 27 or a release licence for the missing QQQ and TLT trades.

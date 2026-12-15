@@ -78,6 +78,8 @@ import {loadFundReports} from "../lib/consensus/fund-report-source.ts";
 import { isDisclosureCount, replaceDisclosureCounts } from "../lib/consensus/fund-current-reports.ts";
 import { loadDisclosureCounts } from "../lib/consensus/fund-current-report-source.ts";
 import { etfEvidence,replaceEtfEvidence } from "../lib/consensus/etf-evidence.ts";
+import { hasTechnical, replaceTechnicals } from "../lib/consensus/etfiq-technicals.ts";
+import { loadTechnicals } from "../lib/consensus/etfiq-technical-source.ts";
 import { loadEtfEvidence } from "../lib/consensus/etf-evidence-source.ts";
 import { RETAIL_AUCTION_ID, replaceRetailAuction } from "../lib/consensus/treasury-retail.ts";
 import { loadRetailSource } from "../lib/consensus/treasury-retail-source.ts";
@@ -503,6 +505,13 @@ if (!scoped || sessionInputs || snapshot.signals.some(isFundReport)) {
     return [];
   });
   if (reports.length || snapshot.signals.some(isFundReport)) snapshot=replaceFundReports(snapshot,reports);
+}
+if (updateSessions || checkCurrent || snapshot.signals.some(hasTechnical)) {
+  const rows=await loadTechnicals(root,snapshot.cutoff).catch(()=>{
+    sourceProblem("Recheck ETFIQ's daily technical file, licence and fund page.");
+    return [];
+  });
+  if(rows.length || snapshot.signals.some(hasTechnical))snapshot=replaceTechnicals(snapshot,rows);
 }
 if (!scoped || sessionInputs || snapshot.signals.some(etfEvidence)) {
   const rows=await loadEtfEvidence(root,snapshot.cutoff).catch(()=>{
