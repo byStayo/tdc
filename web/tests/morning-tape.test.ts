@@ -28,6 +28,8 @@ import { RANGE_FUNDS, type RangeFund } from "../lib/consensus/regular-session-ra
 import { effectiveStatus } from "../lib/consensus/engine.ts";
 import { exchangeSession } from "../lib/consensus/exchange-calendar.ts";
 import { missingSignals } from "../lib/consensus/registry.ts";
+import { compareMorningCash, verifyMorningDistributions } from "../lib/consensus/morning-distribution-source.ts";
+import { openingEvents, validateMorningDistributions } from "../lib/consensus/morning-distributions.ts";
 import { measureMorningBars } from "../lib/consensus/morning-tape-bars.ts";
 import { morningWindow, replaceMorningTape, tapeFund, validateMorningTape, TAPE_PREFIX } from "../lib/consensus/morning-tape.ts";
 import { prepareReviewedMorningTape, diagnoseMorningPair } from "../lib/consensus/morning-tape-review.ts";
@@ -156,7 +158,7 @@ test("the current-session gap closes only for verified funds and separately for 
   }
 });
 
-async function init(t: TestContext, temporary = false, timing?: { session: string; prior: string; at: string; registered: string }) {
+async function init(t: TestContext, temporary = false, timing?: { session: string; prior: string; at: string; registered?: string }) {
   const session = timing?.session ?? "2026-11-30", prior = timing?.prior ?? "2026-11-27";
   const at = timing?.at ?? session + "T12:48:00.000Z";
   t.mock.timers.enable({ apis: ["Date"], now: Date.parse(timing?.registered ?? at) });
@@ -169,7 +171,7 @@ async function init(t: TestContext, temporary = false, timing?: { session: strin
   const previous = process.env.SENTISENSE_API_KEY;
   delete process.env.SENTISENSE_API_KEY;
   t.after(() => { if (previous !== undefined) process.env.SENTISENSE_API_KEY = previous; });
-  if (timing) {
+  if (timing?.registered) {
     await morningHourStudy.register(root);
     t.mock.timers.setTime(Date.parse(at));
   }
@@ -197,6 +199,53 @@ async function init(t: TestContext, temporary = false, timing?: { session: strin
   const dir = join(folder, "morning-tape-v1");
   return { root, counts, pauses, receive, pause, dir, packet: (fund: string) => join(dir, session + "-" + fund + ".json") };
 }
+
+test("the same ex-date tape shows the effect of cash without rewriting a signal", async t => {
+  const day = "2026-12-15", cutoff = day + "T12:48:00.000Z";
+  const { root, receive, pause, packet } = await init(t, false, { session: day, prior: "2026-12-14",
+    at: cutoff });
+  const proof = await prepareMorningTape(root, { scheduled: true, receive, pause });
+  assert.equal(proof.ready, 5);
+  const {funds} = await readMorningTape(root, cutoff);
+  const signals = replaceMorningTape([], funds, cutoff);
+  const original = structuredClone(signals);
+  const signal = signals.find(s => s.id === TAPE_PREFIX + "IWM")!;
+  const tape = JSON.parse(await readFile(packet("IWM"), "utf8"));
+  const refs = await readVerifiedPrivateRegularDaily(root, cutoff);
+  const cash = { fund: "IWM" as const, session: day, pay: "2026-12-18", gross: "0.500000",
+    retrievedAt: day + "T12:01:00.000Z", sha256: h("issuer proof") };
+  const comparison = compareMorningCash(tape, refs, cash, signal, cutoff);
+  // The fixture has a 101 first trade and a prior unadjusted close of 100.
+  assert.equal(signal.metrics[0].value, 1);
+  assert.equal(comparison.gapAfterCash, 1.5);
+  assert.equal(compareMorningCash(tape, refs, {...cash, gross: "1.000000"}, signal, cutoff).gapAfterCash, 2);
+  assert.deepEqual(signals, original);
+  assert.deepEqual(Object.keys(comparison).sort(), ["fund","gapAfterCash","pay","retrievedAt","session","sha256"]);
+  const view = { cutoff, issuedAt: cutoff, signals, morningDistributions: [comparison] };
+  validateMorningDistributions(view);
+  assert.deepEqual(openingEvents(cutoff).map(e => e.fund), ["IWM"]);
+  assert.equal(openingEvents(day + "T14:30:00.000Z").length, 0);
+  assert.equal(openingEvents("2026-12-14T12:45:00.000Z").length, 0);
+  assert.deepEqual(openingEvents("2026-12-18T12:45:00.000Z").map(e=>e.fund), ["SPY", "DIA", "TLT"]);
+  for (const extra of [{ gross: "0.500000" }, { gapAfterCash: 0 }, { gapAfterCash: 1.55 },
+    { gapAfterCash: Infinity }, { sha256:"unknown" }, { retrievedAt:day+"T12:49:00.000Z" },
+    { retrievedAt:"2026-12-14T23:59:59.999Z" }, { pay:"2026-12-19" }, { session:"2026-12-16" }]) {
+    assert.throws(() => validateMorningDistributions({ ...view, morningDistributions:[{...comparison, ...extra}] }));
+  }
+  assert.throws(() => validateMorningDistributions({...view, issuedAt: day + "T14:30:00.000Z"}));
+  assert.throws(() => validateMorningDistributions({...view, signals: signals.filter(s=>s !== signal)}));
+  assert.throws(() => validateMorningDistributions({...view, morningDistributions:[comparison,comparison]}));
+  for (const gross of ["100", "0", "-0.5", "0.4e1", "NaN", "", "101.20"])
+    assert.throws(() => compareMorningCash(tape, refs, {...cash, gross}, signal, cutoff));
+  assert.throws(() => compareMorningCash(tape, refs, cash, {...signal, summary:"different"}, cutoff));
+  const shifted = structuredClone(refs);
+  shifted.find(row=>row.fund==="IWM")!.bars.at(-1)!.close -= 0.5;
+  assert.throws(() => compareMorningCash(tape, shifted, cash, signal, cutoff));
+  tape.packet.five.base64 = "changed";
+  assert.throws(() => compareMorningCash(tape, refs, cash, signal, cutoff));
+  // An issued figure cannot be verified with only a chart and no issuer file.
+  await assert.rejects(verifyMorningDistributions(root, view));
+});
 
 test("scheduled reads use configured access, preserve five separate originals and validate the source under lock", async t => {
   const { root, counts, pauses, receive, pause, packet } = await init(t);

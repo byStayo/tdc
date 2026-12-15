@@ -11,6 +11,7 @@ import { prepareTaiwanClose, TaiwanCloseConflict } from "../lib/consensus/taiwan
 import { collectTwMargins } from "../lib/consensus/tw-margin-source.ts";
 import {collectTwInstitutions} from "../lib/consensus/tw-institution-source.ts";
 import {collectRealYields} from "../lib/consensus/treasury-real-yields-source.ts";
+import { collectMorningDistributions } from "../lib/consensus/morning-distribution-source.ts";
 import { prepareReviewedMorningTape } from "../lib/consensus/morning-tape-review.ts";
 import { reviewIssuerDates } from "../lib/consensus/private-distributions.ts";
 import { DocumentReadTimeout } from "../lib/consensus/read-document.ts";
@@ -220,6 +221,9 @@ try {
     .catch(error => ({ status:error instanceof DocumentReadTimeout ? "fund_options_timeout" : "fund_options_unavailable" }));
   const {issuerAnalysts, fundComparisons} = await analystJob;
   const morningTape = await morningJob ?? {status:"skipped_public_only"};
+  const openingIssuers = mode.freePriceAccount ? await collectMorningDistributions(PROJECT_ROOT) : [];
+  for (const row of openingIssuers) if (row.status === "needs_review")
+    console.error("Recheck the opening distribution for " + row.fund);
   const fundWarning = fundEvidenceWarning(fundComparisons);
   if(fundWarning) console.error(fundWarning);
   // The draft fixes its cutoff on entry. Join every independent collector
@@ -278,6 +282,8 @@ try {
     issuerDates,
     priorPremarket,
     morningTape,
+    openingIssuers,
+    cashComparisons: consensus.cashComparisons ?? [],
     regularComparisons: consensus.regularComparisons ?? [],
     sessionMonitor,
     barRevisions,

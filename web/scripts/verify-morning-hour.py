@@ -119,6 +119,18 @@ def control(fund, session, previous, today=None):
     return D(r["close"]), digest(meta), stamp(d["retrievedAt"])
 
 
+def check_ex_date(row, cutoff, trade, close, issuer):
+    """Independent decimal replay of the cash-only comparison, separate from the study control."""
+    require(set(row) == {"fund", "session", "pay", "retrievedAt", "sha256", "gapAfterCash"})
+    require(row["session"] == stamp(cutoff).date().isoformat() == issuer["session"]
+            and row["fund"] == issuer["fund"] and row["pay"] == issuer["pay"]
+            and row["retrievedAt"] == issuer["retrievedAt"] and row["sha256"] == issuer["sha256"])
+    cash = D(issuer["gross"])
+    require(0 < cash < close and trade > 0)
+    percent = ((trade / (close - cash) - 1) * 100).quantize(D("0.1"), rounding=ROUND_HALF_UP)
+    require(type(row["gapAfterCash"]) in (float, int) and percent == D(str(row["gapAfterCash"])))
+
+
 def verify_issue(edition):
     require(re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z", edition))
     original = (BASE / f"public/consensus/{edition}.json").read_bytes()
@@ -133,6 +145,10 @@ def verify_issue(edition):
     proof = read(PRIVATE / f"private-preopen/{day}/{edition}.json")
     require(proof["archiveSha256"] == digest(original) and issued <= stamp(proof["observedAt"]))
     verified, skipped = [], []
+    comparisons = snapshot.get("morningDistributions", [])
+    require(isinstance(comparisons, list))
+    cash = {row["fund"]: row for row in comparisons}
+    require(len(cash) == len(comparisons) and set(cash) <= set(FUNDS))
     for fund in FUNDS:
         events = TEST / f"{fund}/events/{edition}.json"
         witness = TEST / f"{fund}/witnesses/{edition}.json"
@@ -156,6 +172,14 @@ def verify_issue(edition):
         require(packet["reference"] == reference and ref_at <= t1)
         _, _, gap, points = compare(a, b, fund, day, previous, close)
         require(D(str(row["metrics"][0]["value"])) == gap)
+        if fund in cash:
+            from importlib import import_module
+            reader = import_module("morning-distribution")
+            event = cash.pop(fund)
+            receipt = reader.read(reader.BASE, fund, str(day), event["pay"], "read", snapshot["cutoff"])
+            require(receipt is not None)
+            bars, _ = series(a, fund, 5, day, previous)
+            check_ex_date(event, snapshot["cutoff"], bars[min(bars)][0], close, receipt)
         if points is None:
             require(not events.exists() and not witness.exists())
             skipped.append(fund)
@@ -174,7 +198,11 @@ def verify_issue(edition):
             "signal": row, "control": event["control"], "candidate": event["candidate"]
         }))
         verified.append(fund)
-    return {"edition": edition, "verified": verified, "unavailable": skipped}
+    require(not cash)
+    result = {"edition": edition, "verified": verified, "unavailable": skipped}
+    if comparisons:
+        result["cashComparisons"] = [r["fund"] for r in comparisons]
+    return result
 
 
 def historical():

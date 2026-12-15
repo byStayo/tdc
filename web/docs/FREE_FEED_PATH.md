@@ -2,6 +2,12 @@
 
 ## December 15 checks
 
+### Daily prices and Nasdaq imbalances
+
+[TickerLayer’s rights guide](https://tickerlayer.com/docs/usage-rights) describes indicative prices from non-exchange sources. Its Business tier starts at $449 per feed per month. Redistribution of derived data requires written Enterprise terms. This cannot establish the two missing listing executions even with paid access.
+
+[Wickviper's QQQ study](https://wickviper.com/en/lab/nasdaq-opening-auction-imbalance-no-edge/) used paid Nasdaq imbalance messages for a sample ending in September 2026. An imbalance ten seconds before the opening cannot confirm an execution or subsequent cancellations. The [HFT simulator](https://rasmuscodes.github.io/hft-sim/docs/HISTORICAL_DATA.html) reads the previously reviewed Nasdaq sample. It does not supply November 27 originals.
+
 ### Two alternative API plans
 
 [Financial Datasets](https://www.financialdatasets.ai/pricing) lists Professional at $200 per month. [The terms](https://www.financialdatasets.ai/terms-of-use) allow redistribution with attribution during access but require deleting the data when access ends. A lasting replay archive and independent Nasdaq opening and closing executions remain unverified. No purchase or paid probe.

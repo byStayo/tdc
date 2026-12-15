@@ -31,7 +31,7 @@ import VoteMeter from "./VoteMeter";
 import { SentiSenseNotice, includesSentiSense } from "./SentiSenseNotice";
 import ManagerPositions from "./ManagerPositions";
 import ReportedOptions from "./ReportedOptions";
-import EarlyTrading from "./EarlyTrading";
+import EarlyTrading, { DividendGap } from "./EarlyTrading";
 import FuturesPositions from "./FuturesPositions";
 import layout from "./MorningLayout.module.css";
 import { signalMetricLabel } from "@/lib/display-format";
@@ -329,7 +329,7 @@ function SourceDrawer({
               {partial.rows.some(r => effectiveStatus(r.row, now) === "stale") ? "As published" : "Partial"}
             </span>
           </div>
-          <EarlyTrading panel={partial} date={tapeDate} />
+          <EarlyTrading panel={partial} date={tapeDate} distributions={snapshot.morningDistributions} />
           <p className={styles.finePrint}>{partial.rows[0].row.source.attribution}</p>
           <details>
             <summary>Sources and timing</summary>
@@ -363,6 +363,8 @@ function SourceDrawer({
               </span>
             </div>
             <p>{signal.summary}</p>
+            {snapshot.morningDistributions?.map(reading => signal.id === "morning-tape-" + reading.fund
+              ? <DividendGap key={reading.fund} reading={reading}/> : null)}
             {signal.status === "available" && visibleAttribution.has(signal.id) && (
               <p className={styles.finePrint}>{signal.source.attribution}</p>
             )}
@@ -378,7 +380,8 @@ function SourceDrawer({
               />
             )}
             {signal.id === "morning-tape-MARKET" ?
-              <EarlyTrading panel={earlyTradingRows(snapshot.signals, signal.metrics[0].date)} date={signal.metrics[0].date} /> :
+              <EarlyTrading panel={earlyTradingRows(snapshot.signals, signal.metrics[0].date)} date={signal.metrics[0].date}
+                distributions={snapshot.morningDistributions} /> :
              signal.futuresAccounts ? <FuturesPositions panel={signal.futuresAccounts} market={signal.title.split(" · ")[0]} /> :
              signal.fundOptionReports ? <ReportedOptions reports={signal.fundOptionReports} instrument={instrument}/> :
              signal.managerFunds ? <ManagerPositions panel={signal.managerFunds} instrument={instrument} /> :

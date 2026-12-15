@@ -1,5 +1,10 @@
 # The Daily Consensus completion plan
 
+### December 15 at 1:46 a.m. New York
+
+- [x] Verify the IWM issuer record before the open, keep the amount private, compare qualifying first-hour prices with and without cash, and reject previously adjusted references. Check the published value against independently parsed receipts.
+- [ ] Reopen the actual chart and issuer record together once the December 15 first hour completes. Confirm the issued result on the website. This adds no directional vote and cannot settle any return.
+
 ### December 15 at 1:19 a.m. New York
 
 - [x] Independently reconcile all 14 issuer calendar dates and all pending forecasts. Show completed and open periods separately on the per-fund roadmap.

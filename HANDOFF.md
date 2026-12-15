@@ -1,3 +1,9 @@
+## December 15 at 1:46 a.m. New York · Compare the ex-date opening with the issuer payment
+
+IWM's official December 15 record, payable December 18, was captured at 06:29 UTC. The free morning command and weekday collector now confirm a scheduled fund against its original same-day document. When the opening chart passes, they can also report the first hour relative to the prior as-traded close less the issuer's gross cash. The chart must independently match the prior close before the comparison is calculated. The public edition carries only the rounded comparison, dates and receipt reference alongside the original unmodified gap. This does not confirm a closing price or move an outcome cutoff.
+
+The private IWM original reopened successfully before the chart window. Synthetic comparison and mismatch tests, five Python checks, the scoped compiler and the 67-edition archive replay passed. Monday's independent replay found the same four eligible charts and only seven of twelve DIA intervals. No Monday revision. Check the next pre-open issue against `scripts/verify-morning-hour.py EDITION` and `npm run consensus:verify-early-browser -- --live EDITION`, including the pre-open cash row only if the IWM chart also qualifies.
+
 ## December 15 at 1:19 a.m. New York · Which forecasts cross an ex-date?
 
 The new [Dividend checks](web/docs/CONSENSUS_OPERATIONS.md#which-pending-forecasts-cross-a-distribution) on the roadmap separate holding periods that have ended from those still open. They show ex-dates and pay dates for the selected fund. Optional year-end payments are listed separately. The headline counts a forecast once even across several payments. A purchase on the ex-date is excluded.

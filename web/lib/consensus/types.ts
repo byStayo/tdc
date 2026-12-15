@@ -206,6 +206,8 @@ export interface Snapshot {
   regularSessionRanges?: import("./regular-session-range").SessionRanges;
   /** Consolidated returns, outside voting and price settlement. */
   regularComparisons?: import("./regular-comparison").RegularComparison[];
+  /** Ex-date context for the as-traded gap. No settlement or vote. */
+  morningDistributions?: import("./morning-distributions").MorningDistribution[];
 }
 export interface HistoryEntry {
   id: string;

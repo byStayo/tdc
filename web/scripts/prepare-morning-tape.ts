@@ -1,3 +1,4 @@
+import { collectMorningDistributions, readMorningDistributions } from "../lib/consensus/morning-distribution-source.ts";
 import { measuredSentiSense } from "../lib/consensus/sentisense-usage.ts";
 import { fileURLToPath } from "node:url";
 import { acquirePublicationLock, finishPublicationLock } from "../lib/publication-lock.ts";
@@ -13,16 +14,19 @@ const release = await acquirePublicationLock(root, "morning-tape");
 let failure;
 try {
   const report = args.length ? await prepareReviewedMorningTape(root, { scheduled: false, receive: measuredSentiSense(root).receive }) : null;
+  const openingIssuers = args.length ? await collectMorningDistributions(root) : [];
   const at = new Date().toISOString();
   const { funds, invalid } = await readMorningTape(root, at);
   const signals = replaceMorningTape([], funds, at);
   for (const signal of signals) validateSourceCitation(signal.source.url);
   await verifyMorningTape(root, { signals, issuedAt: at, cutoff: at });
+  const cashComparisons = await readMorningDistributions(root, { signals, issuedAt: at, cutoff: at });
   console.log(JSON.stringify({
-    report, checkedAt: at, matched: funds.map(s => s.instruments[0]), invalid,
+    openingIssuers, cashComparisons: cashComparisons.map(d => d.fund), report, checkedAt: at, matched: funds.map(s => s.instruments[0]), invalid,
     market: signals.some(s => s.status === "available" && s.instruments.includes("MARKET"))
   }));
-  if (invalid.length || (funds.length !== 5 && report?.status !== "outside_window")) process.exitCode = 2;
+  if (invalid.length || openingIssuers.some(d => d.status === "needs_review") ||
+      (funds.length !== 5 && report?.status !== "outside_window")) process.exitCode = 2;
 } catch {
   failure = { error: new Error("Early trading source review failed. Check the private receipts and previous daily close.") };
   throw failure.error;

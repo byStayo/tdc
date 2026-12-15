@@ -13,6 +13,7 @@ import { MARKETPARQUET_AGGREGATE_FILE, validateMarketParquetAggregate } from "./
 import { KIBOT_RESEARCH_FILE, validateKibotResearch } from "./kibot-research.ts";
 import { publicDate } from "../public-normalization.ts";
 import { CHART_PREFIX, validateRegularCharts } from "./regular-chart.ts";
+import { validateMorningDistributions } from "./morning-distributions.ts";
 import { TAPE_PREFIX, validateMorningTape } from "./morning-tape.ts";
 import { validateTltMomentum } from "./tlt-momentum.ts";
 import { validateRegularComparisons } from "./regular-comparison.ts";
@@ -238,6 +239,7 @@ export function validateSnapshot(snapshot: Snapshot, mode: "candidate" | "archiv
   validateRegularComparisons(snapshot);
   validateSessionSignals(snapshot.signals, snapshot.cutoff);
   validateMorningTape(snapshot.signals, snapshot.cutoff, snapshot.issuedAt);
+  validateMorningDistributions(snapshot);
   validateAuctionTrend(snapshot.signals, snapshot.cutoff);
   validateCurrencyEffect(snapshot);
   validateInternationalFunds(snapshot.signals, snapshot.cutoff);
@@ -519,6 +521,10 @@ export function observationDigest(snapshot: Snapshot): string {
     news: snapshot.news ?? null,
     ...(snapshot.tltCurrencyEffect ? { tltCurrencyEffect: { ...snapshot.tltCurrencyEffect,
       verifiedAt:null, archiveHash:null, auctionHash:null } } : {}),
+    ...(snapshot.morningDistributions ? {
+      morningDistributions: snapshot.morningDistributions.map(({ fund, session, pay, gapAfterCash }) =>
+        ({ fund, session, pay, gapAfterCash })),
+    } : {}),
     ...(snapshot.regularComparisons ? {
       regularComparisons: snapshot.regularComparisons.map(({ fund, session, openToClose, oneSession, fiveSessions, firstHourMoveAgrees }) =>
         ({ fund, session, openToClose, oneSession, fiveSessions, firstHourMoveAgrees })),
@@ -676,6 +682,10 @@ export async function verifyCollectedSources(root: string, snapshot: Snapshot) {
       throw Error("The Taiwan daily return differs from its original delivery");
   }
   await verifySessionOriginals(root, snapshot.signals, snapshot.cutoff);
+  if (snapshot.morningDistributions !== undefined) {
+    const { verifyMorningDistributions } = await import("./morning-distribution-source.ts");
+    await verifyMorningDistributions(root, snapshot);
+  }
   if (snapshot.signals.some(s => s.id.startsWith(TAPE_PREFIX))) {
     const { verifyMorningTape } = await import("./morning-tape-source.ts");
     await verifyMorningTape(root, snapshot);

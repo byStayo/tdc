@@ -15,6 +15,7 @@ import { CHART_PREFIX } from "../lib/consensus/regular-chart.ts";
 import {isMove} from "../lib/consensus/etf-move-check.ts";
 import {moveRows} from "../lib/consensus/etf-move-source.ts";
 import { readChartEvidence, type ChartEvidence } from "../lib/consensus/regular-chart-source.ts";
+import { readMorningDistributions } from "../lib/consensus/morning-distribution-source.ts";
 import { readMorningTape } from "../lib/consensus/morning-tape-source.ts";
 import { readRegularComparisons, readTltMomentum } from "../lib/consensus/momentum-source.ts";
 import { replaceTltMomentum, TLT_MOMENTUM } from "../lib/consensus/tlt-momentum.ts";
@@ -250,6 +251,17 @@ if (withPremarket !== snapshot.signals) {
     collectionErrors: [...snapshot.collectionErrors.filter(msg => !ids.some(id => msg.startsWith(id + ":"))),
       ...withPremarket.filter(s => ids.includes(s.id) && s.status === "unavailable")
         .map(s => `${s.id}: ${s.instruments.join(", ")}. ${s.summary}`)] };
+}
+// Rebuild cash context only from this issue's own chart and issuer files.
+// Neither a stale comparison nor a delayed issuer can modify the raw gap.
+delete snapshot.morningDistributions;
+if (snapshot.signals.some(s => s.id.startsWith(TAPE_PREFIX))) {
+  const rows = await readMorningDistributions(root, snapshot,
+    fund => sourceProblem("The opening distribution needs review for " + fund));
+  if (rows.length) {
+    snapshot.morningDistributions = rows;
+    snapshot.sourcesAttempted += rows.length;
+  }
 }
 let chartProofs:ChartEvidence[]=[];
 let optionProofs:OptionEvidence[]=[];
@@ -531,6 +543,7 @@ if (process.argv.includes("--publish")) {
       draft: ".consensus/last-collection.json",
       taiwanCloseCheck,
       ...(treasuryPacket ? { preparedTreasury: treasuryDocuments ? "replayed-original" : "independently-collected" } : {}),
+      cashComparisons: snapshot.morningDistributions?.map(r => r.fund) ?? [],
       regularComparisons: snapshot.regularComparisons?.map(r => r.fund) ?? [],
       regularSessionRanges: snapshot.regularSessionRanges?.rows.map(row => ({
         fund: row.fund, session: row.session, source: row.source ?? "market-history",
