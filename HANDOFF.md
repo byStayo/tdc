@@ -1,3 +1,9 @@
+## December 14 at 8:31 p.m. New York · Taiwan options against all five ETFs
+
+The [prelaunch comparison](web/docs/TXO_TURNOVER_STUDY.md) and 82 commit references were frozen in `3106c4d` before matching prices. Ten reports were stale. On 72 dates from July 8 through October 30, the change in Taiwan option turnover reduced correct directions from 198 to 187 out of 360 and raised Brier error from 0.25423 to 0.25606. IWM and TLT showed small error reductions, neither sufficient. Fewer than 100 test dates were available. No prospective outcome was opened, no rule was promoted and no new routine fetch was added.
+
+The independent Python replay matched the source revisions, all price bases and all 360 predictions. The owner board rebuilt under `consensus:evaluate-directions -- --board` and displayed all five funds. Seventeen focused tests and type checks of 622 modules plus their dependencies passed. Chrome checked the card and navigation at 11 widths in each of two themes, including keyboard operation and zero remote requests. The public edition stays unchanged.
+
 ## December 14 at 8:15 p.m. New York · EOD activation and the five November 19 outcomes
 
 The November 19 opening check selected `2026-11-19T13-00-31-020Z`. The public witness was 13:19:27.456 UTC. All five public identities were resolved and each private identity was eligible. No held-out forecasts were unsealed. The December 14 issuer check remains current while completed bars arrive.

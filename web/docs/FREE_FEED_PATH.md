@@ -2,6 +2,12 @@
 
 ## December 14 checks
 
+### Taiwan option reports and a prelaunch check
+
+[Taiwan Futures Exchange ratios](https://data.gov.tw/en/datasets/11322) and [daily option contracts](https://data.gov.tw/en/datasets/11320) both carry [OGDL 1.0](https://data.gov.tw/en/license). Both official routes served CSV, including the [OpenAPI](https://openapi.taifex.com.tw/) route with a JSON Accept header. The December 14 files contained 21 dated ratios and 12,894 contract rows. Recalculation used only the 6,120 TXO rows. Count volume in both sessions and interest once from the regular report. All four counts matched, and the two ratios matched to a hundredth of a percent.
+
+The [GitHub mirror](https://github.com/Conan-try/Taiwan-number-one) preserves the government CSV in dated revisions. Use only that file and the [fixed revision list](../scripts/txo-releases.json). Do not import the separate website download or assume an identical grant from the [general terms](https://www.taifex.com.tw/eng/edu/use.asp). The [private test](TXO_TURNOVER_STUDY.md) used 72 of 82 potential dates and did not justify a recurring feed. Separate from SentiSense, this measures activity on Taiwan’s index. It supplies no contract data on any US ETF.
+
 ### Additional quote services and the next full session
 
 - [Kibot EOD](https://www.kibot.com/subscribe.html#eod) lists $14 billed every 30 days. [Daily session definitions](https://www.kibot.com/quality/extended-hours-coverage.html), [separate adjustment modes](https://www.kibot.com/api/history-request.html) and the [model and reporting terms](https://www.kibot.com/license.html) apply. The [optional Mac setup](CONSENSUS_OPERATIONS.md#choosing-the-next-ordinary-session-on-the-mac) uses an already activated subscription. The check on December 14 at 8:10 p.m. New York found no subscriber selection. The next ordinary opening was December 15. This choice affects neither the existing backlog nor the November 27 auction requirements.

@@ -2,6 +2,12 @@
 
 Each production build generates `/research/connections.html` from the reviewed edition and completed evaluation. The home page and methodology link to it. From `web`, `npm run --silent consensus:connections -- --html` reproduces the standalone chart with the product features, every source label, its measurements and all 18 fund and horizon views. The chart includes the settled and pending forecast counts and the historical ETF price comparison. `--json` yields the same underlying counts. Supply an edition ID to reproduce only the information available when it was issued.
 
+## Testing Taiwan options before the US open
+
+Run `npm run consensus:txo-turnover -- --collect` for the [pinned prelaunch comparison](TXO_TURNOVER_STUDY.md). It reuses each saved report. A missing file is retrieved only from the named commit of the government CSV. Both ratios and every overlapping date must agree. A completed feature panel must match the original pin before any price match.
+
+Run `npm run consensus:txo-turnover -- --seal` to store the first comparison. Later replays use `npm run consensus:txo-turnover`. Then run `python3 -B scripts/verify-txo-turnover.py` to reconstruct the entire comparison offline. The owner board shows [per-fund error](../lib/consensus/private-txo-turnover.ts) only for the verified inputs and result. A different capture needs its own independent review. This is a retrospective diagnostic with no scheduled requests and no effect on subscriptions, ETF options or votes.
+
 ## Margin balances in Taiwan funds
 
 Daily preparation reads two free exchange files from the government catalog. [TWSE 11680](https://data.gov.tw/en/datasets/11680) dates the CSV in its attachment name. [TPEx 11387](https://data.gov.tw/en/datasets/11387) gives a Taiwan calendar date in the filename and every row. Both entries specify [Open Government Data License 1.0](https://data.gov.tw/en/license). Each published comparison includes the agency, exchange, reporting year, exact dataset, license and calculation.

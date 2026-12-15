@@ -1,5 +1,11 @@
 # The Daily Consensus completion plan
 
+### December 14 at 8:31 p.m. New York
+
+- [x] Rebuild Taiwan’s two index option ratios from the contract-level report. Verify the specifically licensed copies and freeze dated inputs before the ETF comparison.
+- [x] Check 82 revision dates, exclude ten stale files, and replay 360 comparisons independently. Add the verified result to the private board. No vote earned.
+- [ ] Resolve listing evidence and check Monday’s delivery. A report from a different index cannot resolve a missing price or qualify a US options rule.
+
 ### December 14 at 8:15 p.m. New York
 
 - [x] Reproduce the November 19 pre-open selection and the five eligible public and five eligible private same-session records without exposing outcomes reserved for testing.
