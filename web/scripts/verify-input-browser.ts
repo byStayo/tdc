@@ -9,6 +9,7 @@ import { verifyPublicationTree } from "../lib/consensus/history.ts";
 import { checkInputDelivery, publishedInputs } from "../lib/consensus/input-delivery.ts";
 import { privateReturnReview } from "../lib/consensus/private-return-review.ts";
 import { readSharedProgress } from "../lib/consensus/private-x-shared.ts";
+import { archivedOptionUpdates, type OptionRevisionCheck } from "../lib/consensus/option-revisions.ts";
 import { FAMILIES } from "../lib/consensus/registry.ts";
 import { readResearchReceipt } from "../lib/consensus/research-price-capture.ts";
 import { fixedSampleStatus, type SavedFixedSample } from "../lib/consensus/stocktwits-reader.ts";
@@ -22,13 +23,15 @@ const {current} = await verifyPublicationTree(root);
 const dir = join(root,".consensus/private-research");
 const file = join(dir,"study-progress.html");
 const html = await lockedBytes(file);
-const readiness = await readResearchReceipt<{asOf:string; rules:DailyRuleBoard}>(join(dir,"study-readiness.json"));
+const readiness = await readResearchReceipt<{asOf:string; rules:DailyRuleBoard; optionRevisions?:OptionRevisionCheck}>(join(dir,"study-readiness.json"));
 assert(readiness && readiness.rules?.edition === current.id && readiness.asOf >= current.issuedAt &&
   readiness.asOf <= now(), "Refresh the board for the issued edition");
 const sample = await readResearchReceipt<SavedFixedSample>(join(root,".editorial/stocktwits-sample.json"));
 const matrix = publishedInputs(current);
 const expected = checkInputDelivery(matrix, fixedSampleStatus(sample,now()), now());
 const shared = await readSharedProgress(root);
+const optionRevisions = await archivedOptionUpdates(root,current);
+assert.deepEqual(readiness.optionRevisions??null,optionRevisions,"Check the original option comparisons");
 const monthly = await privateReturnReview(root,readiness.asOf);
 assert(monthly !== "review", "Check the original ETF return inputs");
 assert(shared !== "review", "The independent comparison failed integrity checks");
@@ -54,6 +57,15 @@ try {
   assert(linked,"Duplicate dashboard IDs or missing section or label targets");
   for (const width of widths) {
     await page.setViewportSize({width,height:880});
+    const history = page.locator("#option-revisions");
+    assert.equal(await history.count(),optionRevisions?1:0);
+    if (optionRevisions) {
+      const t=await history.innerText();
+      assert(t.includes(optionRevisions.reportDate) && t.includes(optionRevisions.checked/5+" of 64"));
+      assert.equal(await history.locator("li").count(),optionRevisions.changes.length);
+      assert.deepEqual(await history.locator("li b").allTextContents(),optionRevisions.changes.map(row=>row.fund+" · "+row.date));
+      assert(!/putVol|callVol|putOi|callOi|atmIv|sha256|capturedAt/.test(t));
+    }
     const entries = page.locator("#input-delivery .input-fund");
     assert.equal(await entries.count(),5);
     const totals = await page.locator("#input-delivery .input-totals b").allTextContents();
@@ -120,7 +132,7 @@ try {
       await section.locator("summary").click();
     }
     const spill = await page.evaluate(()=>Array.from(document.querySelectorAll(
-      "#input-delivery,#vote-progress,.vp-page,.x-split,#month-review")).filter(n=>n.clientWidth && n.scrollWidth>n.clientWidth+1).length);
+      "#input-delivery,#vote-progress,.vp-page,.x-split,#month-review,#option-revisions")).filter(n=>n.clientWidth && n.scrollWidth>n.clientWidth+1).length);
     assert.equal(spill,0,"Horizontal clipping on the owner board");
   }
   assert.equal(connections,0);
@@ -128,7 +140,7 @@ try {
   if (expected.expiresAt && expected.expiresAt <= now()) throw Error("Comparison expired during review");
   console.log(JSON.stringify({edition:current.id,checkedAt:now(),widths,inputs:expected.available,
     completeFamilies:expected.completeFamilies,etfVotes:expected.votes,
-    checks:readiness.rules.comparisons,allBeforeOpen:expected.allBeforeOpen,sharedTest:!!shared,monthlyChecks:monthly?.reviewed??null,connections}));
+    checks:readiness.rules.comparisons,allBeforeOpen:expected.allBeforeOpen,sharedTest:!!shared,optionComparisons:optionRevisions?.checked??null,monthlyChecks:monthly?.reviewed??null,connections}));
   if (requireAll && !expected.allBeforeOpen) process.exitCode=2;
 } finally {
   await browser.close();

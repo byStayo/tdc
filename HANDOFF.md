@@ -1,3 +1,9 @@
+## December 15 at 4:37 a.m. New York · Check revised option histories
+
+The [private comparison](web/docs/CONSENSUS_OPERATIONS.md#etf-option-turnover-and-relative-pricing) runs on the weekday capture and the as-issued study board. It uses retained records only. It checks for changes to earlier observations, their ranks and the sensitivity of the latest ETF and equity-market directions to earlier revisions. A complete earlier history can reveal benchmark drift even if the last row did not change. A single retained row supports a comparison against the later benchmark only. No adjustment, score, outcome or vote was changed.
+
+The December 14 edition reproduced. The first replay covered 15 prior fund sessions and found one revision. No study direction changed. Thirty-two tests and the scoped type check passed. The actual owner board passed Chrome at 375 and 1,280 pixels with 15 comparisons and no network connections. No release or paid requests.
+
 ## December 15 at 4:20 a.m. New York · Preserve the current hour when the previous close is late
 
 The [morning comparison](web/docs/CONSENSUS_OPERATIONS.md#how-does-the-same-hour-compare-across-two-sessions) joins 6–7 a.m. ET on the two dates. It can use the separate five-day receipt if the prior close is missing. It cannot supply an overnight gap, a study reservation, a price outcome or an additional vote. No additional request.

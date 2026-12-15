@@ -139,13 +139,21 @@ export async function retainOptionWindow(root:string, originals:OptionDelivery[]
 }
 
 export type OptionEvidence={signal:Signal; rows:Row[]};
-export async function readOptionEvidence(root:string,cutoff:string):Promise<OptionEvidence[]> {
-  const day=priorRegularDay(cutoff);
+export function readOptionEvidence(root:string,cutoff:string):Promise<OptionEvidence[]> {
+  return readRetainedOptionEvidence(root,priorRegularDay(cutoff),cutoff);
+}
+
+// An older window must reproduce at its own capture time. The caller's
+// cutoff only limits which originals are available for a revision check.
+export async function readRetainedOptionEvidence(root:string,day:string,cutoff:string):Promise<OptionEvidence[]> {
+  if (!rangeInstant(cutoff) || publicDate(day)!==day) throw Error("Invalid options review date");
   const receipt=await readResearchReceipt<Receipt>(windowFile(root,day));
   if (!receipt || receipt.packet.capturedAt>cutoff) return [];
-  const daily=await readDailyOptions(root,day,cutoff);
+  const at=receipt.packet.capturedAt;
+  if (priorRegularDay(at)!==day) throw Error("Mismatched options review session");
+  const daily=await readDailyOptions(root,day,at);
   if (!daily) throw Error("Missing original daily options receipt");
-  const profiles=derive(receipt,daily,cutoff);
+  const profiles=derive(receipt,daily,at);
   return profiles.map((signal,i)=>({signal,rows:history(receipt.packet.originals[i],funds[i],day,receipt.packet.capturedAt)}));
 }
 

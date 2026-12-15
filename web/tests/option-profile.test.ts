@@ -12,6 +12,8 @@ import { OCC_VOLUME_SYMBOLS as funds } from "../lib/consensus/occ-volume.ts";
 import { hasProfiles, profileId, replaceOptionProfiles, validateOptionProfiles, type ProfileFund } from "../lib/consensus/option-profile.ts";
 import { dailyOptionFile, dailyOptionReport, optionHistoryRoute, optionProfiles, profileBands, retainOptionWindow,
   verifyOptionOriginals, type OptionDelivery } from "../lib/consensus/option-profile-source.ts";
+import { archivedOptionUpdates, reviewOptionUpdates } from "../lib/consensus/option-revisions.ts";
+import { renderOptionRevisions } from "../lib/consensus/private-study-board.ts";
 import { optionPressureInput, optionPressureStudy } from "../lib/consensus/option-pressure-study.ts";
 import { publisherSecondaryStudies } from "../lib/consensus/secondary-studies.ts";
 import { validateSourceCitation } from "../lib/consensus/source-citation.ts";
@@ -157,4 +159,79 @@ test("four aligned fund profiles preserve a market comparison if its term source
   forged.signals.find(s=>s.id==="daily-option-equity-breadth")!.series[0].value++;
   assert.equal(market(forged).score,null);
   assert.equal(market(withDailyBreadth(snapshot)).rule,"spx-term-band");
+});
+
+async function saveRevisionBatch(root:string,stamp:string,series:(fund:ProfileFund)=>ReturnType<typeof rows>,full=true) {
+  const original=funds.map(symbol=>({...delivered(symbol,series(symbol)),retrievedAt:stamp}));
+  const date=series("SPY").at(-1)!.date;
+  const reports=original.map((doc,i)=>dailyOptionReport(doc,funds[i],date,stamp));
+  await durableJSON(dailyOptionFile(root,date),{schemaVersion:1,reportDate:date,startedAt:stamp,capturedAt:stamp,reports},true);
+  if (full) await retainOptionWindow(root,original,stamp);
+}
+
+test("option revisions preserve the issued history, report incomplete comparisons, and exclude the four intervening sessions",async t=>{
+  const {root,snapshot}=await example(t);
+  const empty=await archivedOptionUpdates(root,snapshot);
+  assert.equal(empty?.checked,0);
+  assert.match(renderOptionRevisions(empty),/No earlier captures/);
+  assert.equal(await reviewOptionUpdates(root,before),null);
+  const clock=day+"T12:00:00.000Z";
+  await saveRevisionBatch(root,clock,f=>{
+    const a=rows().slice(0,-1);
+    if(f==="TLT") a[63].putVol++;
+    return a;
+  },false);
+  const earlier=await readFile(dailyOptionFile(root,dates[63]),"utf8");
+  const r=await archivedOptionUpdates(root,snapshot);
+  assert.equal(r?.checked,5);
+  assert.equal(r?.referenceSessions,0);
+  assert.equal(r?.unavailable,1);
+  assert.deepEqual(r?.changes,[{fund:"TLT",date:dates[63],fields:["putVol"],reference:false,
+    basis:"unavailable",bandsChanged:null,turnoverSideChanged:null}]);
+  assert.deepEqual(r?.latestBandChanges,[]);
+  assert.equal(r?.marketSideChanged,false);
+  assert.match(renderOptionRevisions(r),/Earlier rank unavailable/);
+  assert.equal(await readFile(dailyOptionFile(root,dates[63]),"utf8"),earlier);
+  assert.deepEqual(await optionProfiles(root,at),snapshot.signals.filter(hasProfiles));
+  const forged=structuredClone(snapshot);
+  for (const signal of forged.signals.filter(hasProfiles)) signal.source.sha256="1".repeat(64);
+  await assert.rejects(archivedOptionUpdates(root,forged),/original delivery/);
+});
+
+test("a retained prior window catches a changed benchmark even when the latest observation itself did not change",async t=>{
+  const root=await mkdtemp(join(tmpdir(),"tdc-prior-window-"));
+  t.after(()=>rm(root,{force:true,recursive:true}));
+  const all=trailingExchangeSessions("2026-08-01",day).slice(-66).map(date=>({...rows()[0],date}));
+  const clock=day+"T12:00:00.000Z";
+  await saveRevisionBatch(root,clock,f=>all.slice(0,-1).map((r,i)=>f==="SPY" && i<60?{...r,putVol:80}:r));
+  await saveRevisionBatch(root,at,()=>all);
+  const r=await reviewOptionUpdates(root,at);
+  assert.equal(r?.fullWindows,5);
+  assert.deepEqual(r?.changes,[{fund:"SPY",date:dates[63],fields:[],reference:false,
+    basis:"original window",bandsChanged:["turnover"],turnoverSideChanged:true}]);
+  assert.equal(r?.marketSideChanged,false);
+  assert.match(renderOptionRevisions(r),/Compared both complete histories/);
+  await rm(dailyOptionFile(root,dates[63]));
+  await assert.rejects(reviewOptionUpdates(root,at),/original daily/);
+});
+
+test("restoring a first reading can flip the latest side, with TLT excluded from the market rule",async t=>{
+  for (const fund of ["SPY","TLT"]) {
+    const root=await mkdtemp(join(tmpdir(),"tdc-option-impact-"));
+    t.after(()=>rm(root,{force:true,recursive:true}));
+    const all=trailingExchangeSessions("2026-04-01",day).slice(-129).map(date=>({...rows()[0],date}));
+    for(let i=0;i<60;i++) all[i+64].putVol=i<23?10:i===23?40:50;
+    const first=dates[24]+"T12:00:00.000Z";
+    await saveRevisionBatch(root,first,f=>all.slice(0,88).map((r,i)=>f!==fund?{...r,putVol:40}:i===87?{...r,putVol:10}:r),false);
+    await saveRevisionBatch(root,at,f=>all.map(r=>f===fund?r:{...r,putVol:40}));
+    const r=await reviewOptionUpdates(root,at);
+    assert.equal(r?.referenceSessions,1);
+    assert.equal(r?.fullWindows,0);
+    assert.equal(r?.changes.length,1);
+    assert.equal(r?.changes.find(c=>c.fund===fund)?.basis,"later benchmark");
+    assert.deepEqual(r?.latestBandChanges,[{fund,bands:["turnover"]}]);
+    assert.deepEqual(r?.latestSideChanges,[fund]);
+    assert.equal(r?.marketSideChanged,fund==="SPY");
+    assert.doesNotMatch(JSON.stringify(r),/("putVol":|capturedAt|sha256|callVol":)/);
+  }
 });

@@ -1,5 +1,10 @@
 # The Daily Consensus completion plan
 
+### December 15 at 4:37 a.m. New York
+
+- [x] Compare the saved option sessions with each new one-year delivery. Separate changed fields from changed ranks and changed study direction. Replay the issued history privately. The first 15 comparisons found one changed row and no changed directions.
+- [ ] Check the next complete history against its predecessor. Keep benchmark changes separate from a change to a single row. Preserve the original forecasts.
+
 ### December 15 at 4:20 a.m. New York
 
 - [x] Keep the current hour usable during a late close. Require four complete intervals for each hour and calculate both movements and relative volume without crossing the overnight gap.

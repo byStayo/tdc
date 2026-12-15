@@ -6,6 +6,7 @@ import { durableDirectory, durableJSON } from "../lib/publication-storage.ts";
 import { OCC_VOLUME_SYMBOLS as funds } from "../lib/consensus/occ-volume.ts";
 import { dailyOptionFile, dailyOptionReport, optionHistoryRoute, optionProfiles, readDailyOptions,
   retainOptionWindow, type OptionDelivery } from "../lib/consensus/option-profile-source.ts";
+import { reviewOptionUpdates } from "../lib/consensus/option-revisions.ts";
 import { priorRegularDay } from "../lib/consensus/regular-daily-delivery.ts";
 import { recognizeKeptAccess, sentisenseCredential } from "../lib/consensus/sentisense.ts";
 import { checkRetainedAccess } from "../lib/consensus/sentisense-discovery.ts";
@@ -68,7 +69,15 @@ const release=await acquirePublicationLock(root,"private-option-window");
 let failure:{error:unknown}|undefined;
 try {
   const result=await collect();
-  console.log(JSON.stringify(result));
+  const revisions="profiles" in result && result.profiles===5
+    ? await reviewOptionUpdates(root,clock()).catch(()=>"review" as const) : null;
+  console.log(JSON.stringify({...result,revisions}));
+  if (revisions==="review") {
+    console.error("Options revision check could not verify the saved history. Original capture preserved.");
+    process.exitCode=2;
+  } else if (revisions && (revisions.latestBandChanges.length || revisions.changes.some(r=>r.bandsChanged?.length))) {
+    console.error("Revised option history affects the ranks. See the private options comparison. No issuance changed.");
+  }
   if (process.argv.includes("--offline") && (!("profiles" in result) || result.profiles!==5)) process.exitCode=2;
 } catch(error) {
   failure={error};
