@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "./PublicationLink";
 import MarketMark from "./MarketMark";
 import { usePathname } from "next/navigation";
@@ -63,7 +63,7 @@ export function ReaderProvider({ articles, children }: { articles: ArticleLink[]
       document.documentElement.removeAttribute("data-keyboard");
     };
   }, []);
-  function open(which:Panel) {
+  const open = useCallback((which:Panel) => {
     flushSync(() => {
       setQuery(""); setActive(-1); setPanel(which); setRemoved(null); setOpened(true);
     });
@@ -72,7 +72,7 @@ export function ReaderProvider({ articles, children }: { articles: ArticleLink[]
     if (which === "search") {
       input.current?.focus();
     } else dialog.current?.querySelector("button")?.focus();
-  }
+  }, []);
   useEffect(() => {
     setSaved(readSaved()); setReady(true);
     function shortcut(e: KeyboardEvent) {
@@ -90,16 +90,19 @@ export function ReaderProvider({ articles, children }: { articles: ArticleLink[]
     function sync(e: StorageEvent) { if (e.key === key || e.key === null) setSaved(readSaved()); }
     window.addEventListener("keydown", shortcut); window.addEventListener("storage", sync);
     return () => { window.removeEventListener("keydown", shortcut); window.removeEventListener("storage", sync); };
-  }, []);
-  const index = useMemo(() => readerIndex(articles), [articles]);
-  function writeSaved(next: string[]) {
+  }, [open]);
+  const index = useMemo(() => opened ? readerIndex(articles) : [], [articles, opened]);
+  const writeSaved = useCallback((next: string[]) => {
     setSaved(next);
     try { localStorage.setItem(key, JSON.stringify(next)); setTemporary(false); }
     catch { setTemporary(true); }
-  }
-  function toggle(url: string) {
+  }, []);
+  const toggle = useCallback((url: string) => {
     writeSaved(saved.includes(url) ? saved.filter(item=>item!==url) : [url,...saved]);
-  }
+  }, [saved, writeSaved]);
+  // Typing and arrow-key navigation are local to the sheet. Do not redraw
+  // header links and save controls with every keystroke.
+  const reader = useMemo(() => ({open, saved, toggle, ready}), [open, saved, toggle, ready]);
   function remove(url: string, title: string) {
     const position = saved.indexOf(url);
     if (position < 0) return;
@@ -122,15 +125,15 @@ export function ReaderProvider({ articles, children }: { articles: ArticleLink[]
   }
   const needle = query.trim().replace(/^\$/, "");
   const searching = panel === "search";
-  const found = !opened ? [] : searching ? searchReader(query,index) :
-    saved.flatMap(url => index.filter(x => x.href === url));
+  const found = useMemo(() => !opened ? [] : searching ? searchReader(query,index) :
+    saved.flatMap(url => index.filter(x => x.href === url)), [opened, searching, query, index, saved]);
   const browseArchive = searching && !!needle && !query.trim().startsWith("$");
   const resultId = (i:number) => "reader-result-" + i;
   const resultProps = (i:number) => ({
     id: resultId(i),
     "data-selected": searching && active === i ? "true" : undefined,
   });
-  return <Reader.Provider value={{open, saved, toggle, ready}}>
+  return <Reader.Provider value={reader}>
     {children}
     <dialog className={s.sheet} ref={dialog} aria-labelledby="reader-heading"
       onClose={e=>{if(!e.currentTarget.open)setOpened(false)}}

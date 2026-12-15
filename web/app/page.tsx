@@ -3,6 +3,9 @@ import { currentCommunity } from "@/lib/community";
 import MorningBoard from "@/components/MorningBoard";
 import { briefingPerformance, briefingSummary, packEdition } from "@/lib/edition-display";
 import { publishedSnapshot } from "@/lib/consensus/published-snapshot";
+import { freezeConsensus } from "@/lib/consensus/as-issued";
+import { FAMILIES } from "@/lib/consensus/registry";
+import { publicationValue } from "@/lib/publication-value";
 import experiments from "@/lib/consensus/experiments.json";
 import performance from "@/lib/consensus/performance.json";
 import type { PerformanceReport } from "@/lib/consensus/performance-types";
@@ -19,11 +22,25 @@ import StructuredData from "@/components/StructuredData";
 
 export const metadata = pageMetadata("/", "Morning Market Briefing & ETF Signals",
   "Compare the signals behind the market, SPY, QQQ, IWM, DIA and TLT. See which inputs count, why a call was withheld and what changed in past editions.");
-export default async function Page({searchParams}: {searchParams: Promise<{view?: string | string[]}>}) {
+// Validate before reusing any derived fields. The issue, ledger and studies
+// are release artifacts. Community eligibility still uses the current time.
+const issuedBriefing = publicationValue(() => {
   validateKibotResearch(kibotResearch, history[0]);
   validateOutcomeIndex(outcomes);
   const snapshot = publishedSnapshot();
+  return {
+    snapshot,
+    initial: briefingSummary(snapshot, history),
+    packed: publicationValue(() => packEdition(snapshot.consensus ? snapshot : freezeConsensus(snapshot))),
+    dailySettlements: recentDailySettlements(history, outcomes, performance.generatedAt),
+    results: briefingPerformance(performance as PerformanceReport),
+    studies: kibotResearch,
+  };
+});
+
+export default async function Page({searchParams}: {searchParams: Promise<{view?: string | string[]}>}) {
   const view = (await searchParams).view;
+  const { snapshot, initial, packed, dailySettlements, results, studies } = issuedBriefing();
   const signals = (Array.isArray(view) ? view[0] : view) === "signals";
   const inline = signals || !snapshot.consensus || !history.some(item => item.id === snapshot.id);
   return (
@@ -32,13 +49,14 @@ export default async function Page({searchParams}: {searchParams: Promise<{view?
     <MorningBoard
       communityEnabled={currentCommunity(community) !== null}
       key={snapshot.id}
-      initial={briefingSummary(snapshot, history)}
-      details={inline ? packEdition(snapshot) : null}
+      initial={initial}
+      families={FAMILIES}
+      details={inline ? packed() : null}
       history={history as HistoryEntry[]}
-      dailySettlements={recentDailySettlements(history as HistoryEntry[], outcomes, performance.generatedAt)}
-      performance={briefingPerformance(performance as PerformanceReport)}
+      dailySettlements={dailySettlements}
+      performance={results}
       experiments={experiments}
-      kibotResearch={kibotResearch}
+      kibotResearch={studies}
     />
     </>
   );

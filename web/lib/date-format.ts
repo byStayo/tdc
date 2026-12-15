@@ -1,4 +1,11 @@
-/** Publication clocks use New York time on both server and client; date-only observations use UTC. */
+// Reuse formatters, never formatted results. A report can display hundreds
+// of independent dates, including dates on either side of a DST change.
+const shortUtc = new Intl.DateTimeFormat("en-US", {month:"short",day:"numeric",timeZone:"UTC"});
+const fullUtc = new Intl.DateTimeFormat("en-US", {month:"short",day:"numeric",year:"numeric",timeZone:"UTC"});
+const shortEastern = new Intl.DateTimeFormat("en-US", {month:"short",day:"numeric",timeZone:"America/New_York"});
+const fullEastern = new Intl.DateTimeFormat("en-US", {month:"short",day:"numeric",year:"numeric",timeZone:"America/New_York"});
+
+/** Publication clocks use New York time on both server and client. Date-only observations use UTC. */
 export function dateLabel(
   value: string | null | undefined,
   short = false,
@@ -6,12 +13,7 @@ export function dateLabel(
   if (!value) return "Date unavailable";
   const date = new Date(value);
   if (!Number.isFinite(date.getTime())) return "Date unavailable";
-  return new Intl.DateTimeFormat("en-US", {
-    month: "short",
-    day: "numeric",
-    ...(short ? {} : { year: "numeric" }),
-    timeZone: "UTC",
-  }).format(date);
+  return (short ? shortUtc : fullUtc).format(date);
 }
 
 // Safari and Node use different connectors ("at" vs ",") and spaces in
@@ -46,16 +48,11 @@ export function easternTime(value: string): string {
   return publicationClock(value, "time");
 }
 
-export function localDateLabel(value: string | null | undefined): string {
+export function localDateLabel(value: string | null | undefined, short = false): string {
   if (!value) return "Date unavailable";
-  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return dateLabel(value);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return dateLabel(value, short);
   const date = new Date(value);
   if (!Number.isFinite(date.getTime())) return "Date unavailable";
-  return new Intl.DateTimeFormat("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    timeZone: "America/New_York",
-  }).format(date);
+  return (short ? shortEastern : fullEastern).format(date);
 }
 

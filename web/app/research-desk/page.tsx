@@ -5,6 +5,7 @@ import { quickRead } from "@/lib/quick-read";
 import { closingMoves } from "@/lib/market-moves";
 import { getPublishedInstrumentBrief } from "@/lib/published-instrument-reports";
 import { publishedSnapshot } from "@/lib/consensus/published-snapshot";
+import { publicationValue } from "@/lib/publication-value";
 import { deskSelection, deskUrl, treasuryContext } from "@/lib/desk";
 import { usesBroadMarketNews } from "@/lib/tradingview-config";
 import { pageMetadata } from "@/lib/metadata";
@@ -18,6 +19,10 @@ import "./desk.css";
 import "./reading.css";
 
 type Props = { searchParams: Promise<Parameters<typeof deskSelection>[0]> };
+
+const yields = publicationValue(() => treasuryContext(publishedSnapshot().signals));
+const closes = publicationValue(() => closingMoves(publishedSnapshot()));
+const reviews = currentReview.sources as ReviewedSource[];
 
 export async function generateMetadata({ searchParams }: Props) {
   const selection = deskSelection(await searchParams);
@@ -65,7 +70,7 @@ export default async function Page({ searchParams }: Props) {
   const { archive, filings, positioning, macro } = workspace;
   const desk = {
     symbol,
-    close: view === "market" ? closingMoves(publishedSnapshot()).find(row => row.symbol === symbol) : undefined,
+    close: view === "market" ? closes().find(row => row.symbol === symbol) : undefined,
     fetchedAt: workspace.fetchedAt,
     quotes: rail || view === "watchlist" ? workspace.quotes.data : [],
     sources: rail ? workspace.sources : [],
@@ -81,9 +86,9 @@ export default async function Page({ searchParams }: Props) {
   };
   const brief = view === "brief" ? getPublishedBrief()
     : view === "reports" ? getPublishedInstrumentBrief(symbol) : null;
-  const reviewed = currentReview.sources as ReviewedSource[];
-  const clocks = reviewed.filter(clock => reviewed.some(document =>
-    document.publicationTimeSourceId === clock.id && brief?.sources?.some(c => c.url === document.url)))
+  const citations = new Set(brief?.sources?.map(c=>c.url));
+  const usedClocks = new Set(reviews.filter(document=>citations.has(document.url)).map(document=>document.publicationTimeSourceId));
+  const clocks = reviews.filter(clock => usedClocks.has(clock.id))
     .map(({ id, name, url }) => ({ id, name, url }));
   return <>
     {brief?.data && brief.createdAt && <StructuredData data={{
@@ -95,6 +100,6 @@ export default async function Page({ searchParams }: Props) {
       citation: brief.sources?.map(source => source.url),
     }}/>}
     <ResearchDesk clocks={clocks} view={view} workspace={desk} brief={brief} overview={quickRead(brief)}
-      yields={view === "brief" ? treasuryContext(publishedSnapshot().signals) : []} />
+      yields={view === "brief" ? yields() : []} />
   </>;
 }

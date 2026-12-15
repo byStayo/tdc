@@ -1,18 +1,38 @@
-// Only used inside an expanded evidence section. One request starts alongside
-// the edition download, even for sections that display several related panels.
-export { default as MorningMarket } from "./MorningMarket";
-export { default as OptionMovePanel } from "./OptionMovePanel";
-export { default as RegularChartTable } from "./RegularChartTable";
-export { default as SessionReturns } from "./SessionReturns";
-export { default as DirectionalPanel } from "./DirectionalPanel";
-export { default as OptionGroups } from "./OptionGroups";
-export { default as RetailOutlook } from "./RetailOutlook";
-export { default as GuidancePanel } from "./GuidancePanel";
-export { default as ReportedEpsComparison } from "./ReportedEpsComparison";
-export { default as EtfFlows } from "./EtfFlows";
-export { default as EtfOrderActivity } from "./EtfOrderActivity";
-export { default as FederalTransfers } from "./FederalTransfers";
-export { default as EuroPrivateEquity } from "./EuroPrivateEquity";
-export { default as PrivateCreditContext } from "./PrivateCreditContext";
-export { default as OffExchangeActivity } from "./OffExchangeActivity";
-export { default as InstitutionalHoldings } from "./InstitutionalHoldings";
+"use client";
+
+import { lazy } from "react";
+
+// Start just the requested section in parallel with the verified edition.
+const loadDailyReadings = () => import("./DailyReadings");
+const loadEventsSection = () => import("./EventsSection");
+const loadRatesSection = () => import("./RatesSection");
+const loadPositioningSection = () => import("./PositioningSection");
+const loadEarningsSection = () => import("./EarningsSection");
+const loadPricesSection = () => import("./PricesSection");
+const loadRetailSection = () => import("./RetailSection");
+const loadOutlookSection = () => import("./OutlookSection");
+const loadFundFlows = () => import("./FundFlowSections");
+
+export const sectionLoaders = {
+  "01": loadDailyReadings,
+  "02": loadEventsSection,
+  "03": loadRatesSection,
+  "04": loadFundFlows,
+  "05": loadPositioningSection,
+  "06": loadEarningsSection,
+  "07": loadPricesSection,
+  "08": loadRetailSection,
+  "09": loadOutlookSection,
+};
+
+export const DailyReadings = lazy(loadDailyReadings);
+export const EventsSection = lazy(loadEventsSection);
+export const RatesSection = lazy(loadRatesSection);
+export const PositioningSection = lazy(loadPositioningSection);
+export const EarningsSection = lazy(loadEarningsSection);
+export const PricesSection = lazy(loadPricesSection);
+export const RetailSection = lazy(loadRetailSection);
+export const OutlookSection = lazy(loadOutlookSection);
+export const OffExchangeActivity = lazy(() => loadFundFlows().then(m=>({default:m.OffExchangeActivity})));
+export const EtfFlows = lazy(() => loadFundFlows().then(m=>({default:m.EtfFlows})));
+export const EtfOrderActivity = lazy(() => loadFundFlows().then(m=>({default:m.EtfOrderActivity})));
