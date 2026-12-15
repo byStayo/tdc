@@ -91,3 +91,20 @@ export async function closeScorecard(root:string,verify:boolean){
     await finishPublicationLock(release,failure);
   }
 }
+
+// Navigation only. This checks that the offline file was rendered from the current
+// template. Replaying the evidence is deliberately reserved for --verify/--write.
+export async function savedClosingCardAt(root:string,asOf:string){
+  try {
+    const base=join(root,".consensus"),parent=join(base,"private-research"),dir=join(parent,"closing-cards-v1");
+    await directory(base,false);
+    await directory(parent);
+    await directory(dir);
+    const saved=await priorFile(join(dir,"index.html"));
+    if(!saved)return null;
+    const report=JSON.parse(saved.match(payload)![1]);
+    if(!rangeInstant(asOf)||!rangeInstant(report.asOf)||report.asOf>asOf)return null;
+    const template=await readFile(join(root,"lib/consensus/close-scorecard.html"),"utf8");
+    return saved===renderCloseHtml(template,report)?report.asOf as string:null;
+  }catch{return null;}
+}

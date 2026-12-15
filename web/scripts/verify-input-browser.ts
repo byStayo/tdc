@@ -10,7 +10,9 @@ import { readSampleCheck } from "../lib/consensus/marketparquet-session-status.t
 import { verifyPublicationTree } from "../lib/consensus/history.ts";
 import { inputReceipts } from "../lib/consensus/input-receipts.ts";
 import { checkInputDelivery, publishedInputs } from "../lib/consensus/input-delivery.ts";
-import { privateRateReview } from "../lib/consensus/private-treasury-risk.ts";
+import type {scoreFed} from "../lib/consensus/fed-expectations-study.ts";
+import { savedClosingCardAt } from "../lib/consensus/close-scorecard-report.ts";
+import { privateRateReview,privateFedReview } from "../lib/consensus/private-treasury-risk.ts";
 import { privateReturnReview } from "../lib/consensus/private-return-review.ts";
 import { readSharedProgress } from "../lib/consensus/private-x-shared.ts";
 import { archivedOptionUpdates, type OptionRevisionCheck } from "../lib/consensus/option-revisions.ts";
@@ -55,6 +57,9 @@ for(const row of openings){
 }
 
 const browser = await chromium.launch({channel:"chrome",headless:true,timeout:180_000});
+const linkedCard=await savedClosingCardAt(root,new Date().toISOString());
+const expectation=await privateFedReview(root);
+assert(expectation!=="review","Check the original Fed study");
 const risk=await privateRateReview(root,current);
 assert(risk.study!=="review","Check the original Treasury study");
 const widths = [375,1280];
@@ -74,6 +79,25 @@ try {
   assert(linked,"Duplicate dashboard IDs or missing section or label targets");
   for (const width of widths) {
     await page.setViewportSize({width,height:880});
+    assert.equal(await page.locator('a[href="closing-cards-v1/index.html"]').count(),Number(!!linkedCard));
+    const fed=page.locator("#fed-expectations");
+    assert.equal(await fed.count(),Number(!!expectation));
+    if(expectation){
+      const rows: ReturnType<typeof scoreFed>[] = expectation.results;
+      const both = rows.at(-1)!;
+      assert.deepEqual(await fed.locator(".rate-pair b").allTextContents(),
+        [both.comparisons[0].correct,both.correct].map(n=>n.toLocaleString("en-US")));
+      const signed=(v:number)=>(v<0?"−":v>0?"+":"")+Math.abs(v).toFixed(5);
+      await fed.locator("summary").click();
+      const show=(i:number)=>fed.locator("table").nth(i).locator("tbody tr").evaluateAll(list=>
+        list.map(tr=>Array.from(tr.children,c=>c.textContent)));
+      const group=(s:string)=>s==="all"?"All":s;
+      assert.deepEqual(await show(0),rows.map(r=>[group(r.scope),"",signed(r.comparisons[0].gain),r.passed?"Yes":"No"]));
+      assert.deepEqual(await show(1),rows.map(r=>[group(r.scope),r.brier.toFixed(5),...r.comparisons.map(x=>signed(x.lower))]));
+      assert.equal(await fed.locator("table,th,td,h3,p,div").evaluateAll(items=>items.filter(n=>
+        n.clientWidth&&n.scrollWidth>n.clientWidth+1).length),0,"Fed comparison clipped");
+      await fed.locator("summary").click();
+    }
     const section=page.locator("#treasury-risk");
     assert.equal(await section.count(),Number(!!risk.study||!!risk.current));
     if(risk.current) {

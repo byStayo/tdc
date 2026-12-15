@@ -2,6 +2,10 @@
 
 ## December 15 checks
 
+### Federal funds expectations and historical distributions
+
+[Diercks, Katz and Wright](https://econfutures.com/) provide research data dated by UTC day. Their [replication package](https://github.com/jdkatz21/Prediction_Markets_Public) calculates a 0.125 percentage point adjustment and can carry quotes through inactive dates. Their two official FOMC files agreed on 7,238 date-contract pairs through December 14, including 1,749 with zero volume. The [historical experiment](FED_EXPECTATIONS_RESEARCH.md) excludes those rows. No general commercial redistribution grant was established. The [Atlanta Fed tracker](https://www.atlantafed.org/research-and-data/data/market-probability-tracker) describes three-month SOFR estimates based on CME prices. Its [terms](https://www.atlantafed.org/en/terms-of-use) restrict reproduction for profit and do not offer third-party rights. Neither source replaces the attributed daily Fed decision series.
+
 ### IEX versus consolidated hours
 
 The [IEX premarket](https://www.iex.io/resources/trading/trading-hours-holidays) begins at 8 a.m. ET. The [single-venue feed](https://getmarkethistory.com/docs/coverage/) had December 14 trading for all five funds before the consolidated tape updated. Each fund had seven populated regular hourly bars. A separate [extended-hours](https://getmarkethistory.com/docs/bars/) request for 8:30 to 9:30 a.m. ET returned one populated hour for IWM and TLT and zero rows for SPY, QQQ and DIA. Empty responses cost zero. Do not infer a flat move. Retain the authenticated deliveries privately. The single-venue test is separate from the [earlier-edition fallback](CONSENSUS_OPERATIONS.md#recover-an-earlier-premarket-comparison).

@@ -4,7 +4,7 @@ import test from "node:test";
 import {chmod,mkdir,mkdtemp,readFile,rm,stat,symlink,unlink,writeFile} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
-import {renderCloseHtml,saveClosingPage} from "../lib/consensus/close-scorecard-report.ts";
+import {renderCloseHtml,saveClosingPage,savedClosingCardAt} from "../lib/consensus/close-scorecard-report.ts";
 import {privateScorecard,readingResult,type ScorecardInputs} from "../lib/consensus/close-scorecard.ts";
 import {dailySessionOutcomes} from "../lib/consensus/outcome-coverage-audit.ts";
 import type {Snapshot} from "../lib/consensus/types.ts";
@@ -135,6 +135,10 @@ test("verify replays without writing and rejects stale, changed or unsafe privat
   const data=await privateScorecard(study().source);
   const {file}=await saveClosingPage(root,template,data,false);
   const original=await readFile(file,"utf8");
+  await mkdir(join(root,"lib/consensus"),{recursive:true});
+  await writeFile(join(root,"lib/consensus/close-scorecard.html"),template);
+  assert.equal(await savedClosingCardAt(root,asOf),asOf);
+  assert.equal(await savedClosingCardAt(root,"2026-12-15T22:05:00.000Z"),null);
   const metadata=await stat(file);
   assert.equal(metadata.mode&0o777,0o600);
   const later={...data,asOf:"2026-12-15T22:20:00.000Z"};
@@ -143,6 +147,7 @@ test("verify replays without writing and rejects stale, changed or unsafe privat
   await assert.rejects(saveClosingPage(root,template,{...later,verified:0},true),/Stale/);
   await assert.rejects(saveClosingPage(root,template,{...later,asOf:"2026-12-15T22:05:00.000Z"},true),/Stale/);
   await writeFile(file,original+"oops");
+  assert.equal(await savedClosingCardAt(root,asOf),null);
   await assert.rejects(saveClosingPage(root,template,later,true),/Stale/);
   await writeFile(file,"other page");
   await assert.rejects(saveClosingPage(root,template,later,false),/Unrecognized/);

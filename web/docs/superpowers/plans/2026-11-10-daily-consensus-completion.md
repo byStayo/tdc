@@ -1,5 +1,10 @@
 # The Daily Consensus completion plan
 
+### December 15 at 5:09 p.m. New York · Fed target expectations
+
+- [x] Independently reconstruct the released FOMC means, freeze the [calendar and comparison](../../FED_EXPECTATIONS_RESEARCH.md) and measure the incremental value over matched ETF and yield controls. All five funds and the pooled result failed the historical screen. Display the outcome on the owner dashboard with a link to the separate closing scorecard.
+- [ ] The events family still needs evidence of incremental predictive value. Preserve the current attributed event series and all reserved outcomes. Do not use the replication files as a production feed.
+
 ### December 15 at 4:54 p.m. New York · Private closing comparisons
 
 - [x] Recreate the morning panel before reading checked closing originals. Show the actual published decision, the 15 separate readings and a same-date comparison with always up in a [private offline scorecard](../../CONSENSUS_OPERATIONS.md#private-closing-checks). Independent calculation and Chrome checks passed.

@@ -1,6 +1,7 @@
 import {join} from "node:path";
 import {privateStudyPacket} from "./private-study-packet.ts";
 import {issuedYieldMovement} from "./treasury-rate-risk.ts";
+import type {scoreFed} from "./fed-expectations-study.ts";
 import type {RiskEvent,scoreRisk} from "./treasury-risk-study.ts";
 import type {Snapshot} from "./types.ts";
 
@@ -35,7 +36,7 @@ export const riskStyles=`
 #treasury-risk summary{font-size:15px}
 @media(max-width:800px){#treasury-risk .rate-comparison{grid-template-columns:1fr}}
 @media(max-width:380px){#treasury-risk table{font-size:12px}#treasury-risk .rate-pair{gap:1rem}}
-`;
+`.replaceAll("#treasury-risk",":is(#treasury-risk,#fed-expectations)");
 
 function eventName(event:RiskEvent) {
   return event==="direction"?"Up at the close":"Moved at least 1%";
@@ -84,4 +85,45 @@ export function renderRateReview(review?:RateReview){
     A pass requires an improvement above 0.01 against both, with both lower bounds above zero after correcting for 24 comparisons.</p>
     <div class="rate-comparison">${study.evaluation.map(r=>detailTable(eventName(r.event),r.results)).join("")}</div>
     <p>Each fit used only earlier dates. The study uses historical Treasury files retrieved later, so the original publication times remain unknown.</p></details></section>`;
+}
+
+export type FedReview={results:ReturnType<typeof scoreFed>[]}|"review"|null;
+export async function privateFedReview(root:string):Promise<FedReview>{
+  const study=await privateStudyPacket<{results:ReturnType<typeof scoreFed>[]}>(
+    join(root,".consensus/private-research/econ-futures-v1"),{
+      "originals.json":"f674515220213a1b596419ed742c7de96f91ba106aa9a483305430a120e13c85",
+      "score.json":"8777be66555889d41adf3231d581b0142832458c011ce3770a0dae2b287d7183"
+    },"score.json");
+  if(!study || study==="review")return study;
+  // The dashboard only needs totals, never the historical forecast vectors.
+  return {results:study.results};
+}
+
+export function renderFedReview(study?:FedReview){
+  if(!study)return "";
+  const heading='<section id="fed-expectations"><h2>Did Fed expectations improve direction forecasts?</h2>';
+  if(study==="review")return heading+"<p>Check both original releases and the historical score before using the result.</p></section>";
+  const rows=study.results,all=rows.at(-1)!;
+  const count=(v:number)=>v.toLocaleString("en-US");
+  const scale=Math.max(.00001,...rows.map(r=>Math.abs(r.comparisons[0].gain)));
+  return heading+`<small>Private research · November 2, 2023 to November 2, 2026 · 660 test dates per ETF</small>
+    <div class="rate-pair"><p><b>${count(all.comparisons[0].correct)}</b>Correct with ETF history and yields</p>
+    <p><b>${count(all.correct)}</b>Correct with Fed expectations added</p></div>
+    <p>Both models faced the same ${count(all.targets)} open-to-close moves. ${rows.filter(r=>r.passed).length} of ${rows.length} comparisons passed.
+    The test measures how close the forecast probabilities came to the outcomes. The counts above use a 50% cutoff.</p>
+    <div class="rate-comparison">${performanceTable("Change in prediction quality",rows,scale)}
+      <div><h3>How to read the comparison</h3>
+        <p>Right of zero means adding expectations reduced the error. Left means it increased the error.
+        The last row gives each ETF equal weight on each date.</p>
+        <p>The extra reading tracks a change in the implied Fed target for the same future month. We skipped days without new trading.
+        This study adds no vote.</p></div>
+    </div>
+    <details><summary>Which benchmarks did it have to beat?</summary>
+      <div class="rate-comparison">${detailTable("Probability error and lower bounds",rows)}
+        <div><p>Error is the new mean squared probability error. Model and Frequency show the lower bounds on improvement against
+        recent ETF moves plus two-year yields, and against the earlier share of up days. Both must exceed zero after adjusting for 12 comparisons.</p>
+        <p>We left out the preceding exchange day. The historical files arrived later, so we cannot establish when each observation first became available.</p>
+        <p>Research data from Diercks, Katz and Wright, <a href="https://econfutures.com/">Kalshi and the Rise of Macro Markets</a> (2026).</p></div>
+      </div>
+    </details></section>`;
 }

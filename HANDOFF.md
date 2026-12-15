@@ -1,3 +1,9 @@
+## December 15 at 5:09 p.m. New York · Fed expectations across five ETFs
+
+Fixed the [private Fed comparison](web/docs/FED_EXPECTATIONS_RESEARCH.md) at `e4680c8` before scoring ETF outcomes. Both [research files](https://econfutures.com/) agreed across 7,238 dated contract pairs. The time and activity checks plus Treasury and calendar controls retained 1,085 matched dates. The historical test evaluated 3,300 targets on 660 later dates. The independent Python calculation reproduced all 9,900 probabilities and 12 lower bounds. None of the five funds or the pooled comparison passed. No live votes, public forecasts or outcomes changed. No commercial use was established.
+
+The owner board now includes the comparison and a dated link to the new offline scorecard. The review uses the pinned originals and score only. Six study tests and 20 related checks passed, including no lookahead, stale contracts, incomplete evidence and changed files. Focused TypeScript passed. The fresh board reported zero review or intake errors. Its Chrome check passed at 375 and 1280 pixels with zero requests and 75 inputs. All raw data and numerical research results stay on the publisher.
+
 ## December 15 at 4:54 p.m. New York · What the original readings said
 
 The [private closing comparison](web/docs/PRIVATE_CLOSE_COMPARISON.md) now has a [repeatable offline scorecard](web/docs/CONSENSUS_OPERATIONS.md#private-closing-checks). After metadata changes, the original November 19 and November 20 records were independently verified again before renewing their two inventory receipts. No outcome was edited. The scorecard verified 5, 4 and 3 of 5 funds respectively on November 19, November 20 and December 14. December 15 remains open for independent checks. The published call was withheld for all twelve verified results.
