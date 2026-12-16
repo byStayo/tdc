@@ -1,0 +1,537 @@
+{
+  "schemaVersion": 1,
+  "reviewedAt": "2026-12-15T13:30:38.141Z",
+  "reviewer": "Codex subscription editorial review",
+  "sources": [
+    {
+      "id": "release-ppi-2026-12-15",
+      "name": "Bureau of Labor Statistics · Producer Price Index",
+      "url": "https://www.bls.gov/news.release/archives/ppi_12152026.htm",
+      "publishedAt": "2026-12-15T13:30:00.000Z",
+      "retrievedAt": "2026-12-15T13:30:12.730Z",
+      "sha256": "62e44333c56f694cf38adca80298dae0ff7ed68fba327b652d4b5655263f43fc"
+    },
+    {
+      "id": "release-sec-2026-12-14-1341439-0001193125-26-495937",
+      "name": "SEC EDGAR · ORCL results, Form 8-K accepted",
+      "url": "https://www.sec.gov/Archives/edgar/data/1341439/000119312526495937/orcl-ex99_1.htm",
+      "publishedAt": "2026-12-14T21:15:02.000Z",
+      "retrievedAt": "2026-12-15T12:50:30.710Z",
+      "sha256": "ac8563474a17dc81470d2dc096d79c601ccbb4b392a65fea53f7feb6c947224a"
+    },
+    {
+      "id": "release-sec-2026-12-10-909832-0000909832-26-000181",
+      "name": "SEC EDGAR · COST results, Form 8-K accepted",
+      "url": "https://www.sec.gov/Archives/edgar/data/909832/000090983226000181/costex9918-k121026.htm",
+      "publishedAt": "2026-12-10T21:20:01.000Z",
+      "retrievedAt": "2026-12-14T06:05:14.484Z",
+      "sha256": "6c16edf6a75b417469317093b2d5573ead2b3fc9f272e5c075f9f0d60a2bb36a"
+    },
+    {
+      "id": "release-cpi-2026-12-10",
+      "name": "Bureau of Labor Statistics · Consumer Price Index",
+      "url": "https://www.bls.gov/news.release/archives/cpi_12102026.htm",
+      "publishedAt": "2026-12-10T13:30:00.000Z",
+      "retrievedAt": "2026-12-13T02:53:48.512Z",
+      "sha256": "c2695ca1b91c7db17593d57c91713566b9d3a89ad6665a96ca060413f10f7c73"
+    },
+    {
+      "id": "release-sec-2026-12-10-936395-0001628280-26-078279",
+      "name": "SEC EDGAR · CIEN results, Form 8-K accepted",
+      "url": "https://www.sec.gov/Archives/edgar/data/936395/000162828026078279/ex9912026q4earningspressre.htm",
+      "publishedAt": "2026-12-10T12:13:41.000Z",
+      "retrievedAt": "2026-12-14T06:05:15.157Z",
+      "sha256": "9c1b835ba34e116be6c4f7c871696cb13503393a2066a67ff0ce01cc070a69a9"
+    },
+    {
+      "id": "release-sec-2026-12-09-1730168-0001730168-26-000089",
+      "name": "SEC EDGAR · AVGO results, Form 8-K accepted",
+      "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000089/avgo-11012026x8kxex99.htm",
+      "publishedAt": "2026-12-09T21:17:56.000Z",
+      "retrievedAt": "2026-12-14T06:05:17.955Z",
+      "sha256": "c06827a215d00f585331f8aa2967d97e458134b131f8c4589dfcdc6c942e906a"
+    },
+    {
+      "id": "release-sec-2026-12-09-796343-0000796343-26-000177",
+      "name": "SEC EDGAR · ADBE results, Form 8-K accepted",
+      "url": "https://www.sec.gov/Archives/edgar/data/796343/000079634326000177/adbeex991q426.htm",
+      "publishedAt": "2026-12-09T21:05:50.000Z",
+      "retrievedAt": "2026-12-14T06:05:16.578Z",
+      "sha256": "ae32da7125714fa82ae0a27c44c4eaa2f72c8bfb9af48ae0ff37079555121c74"
+    },
+    {
+      "id": "release-fed-2026-12-09",
+      "name": "Federal Reserve · FOMC statement",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261209a.htm",
+      "publishedAt": "2026-12-09T19:00:00.000Z",
+      "retrievedAt": "2026-12-13T02:53:48.759Z",
+      "sha256": "15b43721a57b70287494ae75a8658cd8833e57825c2689140cfd7d8bf7015e7a"
+    },
+    {
+      "id": "apple-statements",
+      "name": "Apple · quarterly financial statements",
+      "url": "https://www.apple.com/newsroom/pdfs/fy2026q4/FY26_Q4_Consolidated_Financial_Statements.pdf",
+      "publishedAt": "2026-11-02",
+      "retrievedAt": "2026-11-03T07:28:17.812Z",
+      "sha256": "bf4b4b934fd06703a63feb63c2e4f5b0c6bd17cb96d3a67a7188307d71034d83"
+    },
+    {
+      "id": "microsoft-release",
+      "name": "Microsoft · fiscal 2027 first-quarter results",
+      "url": "https://www.microsoft.com/en-us/investor/earnings/fy-2027-q1/press-release-webcast",
+      "publishedAt": "2026-10-28",
+      "retrievedAt": "2026-11-03T07:28:18.283Z",
+      "sha256": "2fd8780c45a7f1151e51bd8cfab07a1462d203a1cf95a43ef0afcde32a2cc413"
+    },
+    {
+      "id": "boj-october",
+      "name": "Bank of Japan · October policy decision",
+      "url": "https://www.boj.or.jp/en/mopo/mpmdeci/mpr_2026/k261030a.pdf",
+      "publishedAt": "2026-10-30",
+      "retrievedAt": "2026-11-03T07:46:20.344Z",
+      "sha256": "f62859324bd87cc493b9bd2ec09b9030012602cfe66b7298543ad7cffc97a044"
+    },
+    {
+      "id": "nvidia-schedule",
+      "name": "NVIDIA · third-quarter earnings schedule",
+      "url": "https://investor.nvidia.com/news/press-release-details/2026/NVIDIA-Sets-Conference-Call-for-Third-Quarter-Financial-Results/default.aspx",
+      "publishedAt": "2026-10-28",
+      "retrievedAt": "2026-11-03T08:27:58.000Z",
+      "sha256": "70889c49f07cb1a6a27ad07b953106976e3b001248882a0855c297b164507ddf",
+      "format": "retrieved_text"
+    },
+    {
+      "id": "microsoft-fy27-q1-call",
+      "name": "Microsoft · FY2027 Q1 call and Q2 outlook",
+      "url": "https://www.microsoft.com/en-us/investor/events/fy-2027/earnings-fy-2027-q1",
+      "publishedAt": "2026-10-28",
+      "retrievedAt": "2026-11-03T18:30:30.680Z",
+      "sha256": "ed52974e7e786bad5a5c2d3b3dde1b3636ae0e55d9746fb4745553149a8b73e8",
+      "format": "document"
+    },
+    {
+      "id": "nvidia-fy27-q3-release",
+      "name": "NVIDIA · FY2027 Q3 release and Q4 outlook · SEC exhibit",
+      "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000088/q3fy27pr.htm",
+      "publishedAt": "2026-11-17T21:20:51.000Z",
+      "retrievedAt": "2026-11-18T19:18:56.668Z",
+      "sha256": "699e2bf368f8a57fd056d7edb7d9d97f8abf4e57ec086fe988fd4933a169ef35",
+      "format": "document"
+    },
+    {
+      "id": "amd-fy26-q3-release",
+      "name": "AMD · fiscal 2026 third-quarter results and Q4 outlook",
+      "url": "https://ir.amd.com/news-events/press-releases/detail/1303/amd-reports-third-quarter-2026-financial-results",
+      "publishedAt": "2026-11-03T21:15:00.000Z",
+      "retrievedAt": "2026-11-03T21:48:33.754Z",
+      "sha256": "261f8ef66a083ee5364fe80f83331566967456f341c3903ad10f4d8a01be8ad6",
+      "format": "document"
+    },
+    {
+      "id": "qualcomm-fy26-q4-release",
+      "name": "Qualcomm · fiscal 2026 fourth-quarter results",
+      "url": "https://investor.qualcomm.com/files/content_files/FY2026-4th-Quarter-Earnings-Release.pdf",
+      "publishedAt": "2026-11-04",
+      "retrievedAt": "2026-11-04T21:25:43.078Z",
+      "sha256": "6aa674a7f42a75aae351ccce55ae33ac2da34774827fdec43297f9ae6e12c4c6",
+      "format": "document"
+    },
+    {
+      "id": "nasdaq-2026q3-trf",
+      "name": "Nasdaq · quarterly report on Form 10-Q",
+      "url": "https://www.sec.gov/Archives/edgar/data/1120193/000112019326000020/ndaq-20260930.htm",
+      "publishedAt": "2026-10-22T18:03:03.000Z",
+      "retrievedAt": "2026-11-05T18:13:42.057Z",
+      "sha256": "b62b02de6fea671b6a17d6ccb6764cc52bbf6f1e7233aed4b136c786c5db2b58"
+    },
+    {
+      "id": "cboe-2026q3-bids",
+      "name": "Cboe · quarterly results, Form 8-K exhibit 99.1",
+      "url": "https://www.sec.gov/Archives/edgar/data/1374310/000162828026068432/cboe-20261030xex991.htm",
+      "publishedAt": "2026-10-30T11:30:16.000Z",
+      "retrievedAt": "2026-11-05T18:13:01.556Z",
+      "sha256": "425f19cd846529e98f7e801c8049d7c658260f86382589fc246e3a1316bb66d8"
+    }
+  ],
+  "developments": [
+    {
+      "id": "november-producer-prices",
+      "title": "Cheaper gasoline pulled producer prices down while services rose",
+      "facts": "U.S. producer prices for final demand fell 0.1% in November, leaving them 5.7% above a year earlier. Gasoline fell 15.6% and accounted for more than four fifths of the 1.4% drop in goods prices. Services rose 0.5%. Excluding food, energy and trade services, the index rose 0.4% for the second month in a row.",
+      "limitation": "The survey measures what producers receive. What each company pays depends on its contracts, the mix of goods it buys and when it takes delivery.",
+      "sourceIds": [
+        "release-ppi-2026-12-15"
+      ],
+      "impacts": [
+        {
+          "instrument": "MARKET",
+          "channel": "Breadth of price changes",
+          "interpretation": "Lower gasoline prices also helped bring down November’s consumer index. The two headline declines share a cause, so counting them as independent signs of cooling would overstate the evidence."
+        },
+        {
+          "instrument": "SPY",
+          "channel": "Fuel costs and retail margins",
+          "interpretation": "Gasoline prices fell as margins rose for retailers selling fuel. The same shift can have different effects on refiners, retailers and businesses that buy fuel."
+        },
+        {
+          "instrument": "QQQ",
+          "channel": "Electronics suppliers",
+          "interpretation": "The category covering circuit assemblies, boards, modules and modems rose 31.2%. Check equipment makers’ sourcing costs before assuming the drop in goods prices extended to computing hardware."
+        },
+        {
+          "instrument": "IWM",
+          "channel": "Pricing power",
+          "interpretation": "Compare smaller service companies’ selling prices with their labor costs. A rise in what they charge says little about whether they kept more of each sale."
+        },
+        {
+          "instrument": "DIA",
+          "channel": "Freight charges",
+          "interpretation": "Transportation and warehousing prices rose 0.9% even as diesel became cheaper. Industrial shippers may see fuel savings and higher freight bills in the same month."
+        },
+        {
+          "instrument": "TLT",
+          "channel": "Inflation and long yields",
+          "interpretation": "For long Treasuries, the question is how much of the energy decline persists. The measure excluding food, energy and trade services rose as quickly as in October."
+        }
+      ]
+    },
+    {
+      "id": "oracle-fy27-second-quarter",
+      "title": "Oracle’s cloud sales grew 80% as it brought forward data center spending",
+      "facts": "Oracle reported quarterly revenue of $22.1 billion, up 38% from a year earlier. Cloud revenue reached $14.3 billion. Software sales fell 4% and hardware sales fell 7%. Early deliveries of data center capacity lifted spending. Oracle reported negative free cash flow of $24.4 billion and kept its full-year capital spending forecast at $90 billion to $95 billion.",
+      "limitation": "Oracle attributed some of the spending to earlier deliveries. One quarter of cash outflows does not establish a higher annual budget or tell us when other suppliers will book sales.",
+      "sourceIds": [
+        "release-sec-2026-12-14-1341439-0001193125-26-495937"
+      ],
+      "impacts": [
+        {
+          "instrument": "MARKET",
+          "channel": "Investment and cash flow",
+          "interpretation": "The next comparison is between cash collected on cloud contracts and the cost of bringing new computing capacity online. Sales and cash flow moved in opposite directions this quarter."
+        },
+        {
+          "instrument": "SPY",
+          "channel": "Business spending",
+          "interpretation": "Strong cloud demand coincided with lower hardware and software revenue. Separate the shift in how customers buy computing from growth in their total technology budgets."
+        },
+        {
+          "instrument": "QQQ",
+          "channel": "Data center suppliers",
+          "interpretation": "An earlier delivery can bring sales forward for chip and networking suppliers. Their order books will help show how much demand remains for later quarters."
+        },
+        {
+          "instrument": "DIA",
+          "channel": "Equipment deliveries",
+          "interpretation": "Compare the timing of deliveries with orders reported by power and cooling equipment makers before extending the result to industrial demand."
+        }
+      ]
+    },
+    {
+      "id": "costco-fy27-first-quarter",
+      "title": "Costco sales rose 12.7% as fuel and currencies lifted the comparison",
+      "facts": "Costco reported $74.36 billion in net sales for the 12 weeks ended November 22, up from $65.98 billion a year earlier. Comparable sales rose 11% worldwide. Excluding changes in gasoline prices and exchange rates, growth was 7.7% worldwide and 8.3% in the United States.",
+      "limitation": "These figures combine the number of purchases with the amount spent. The 3.3 percentage point gap in the worldwide comparison combines fuel and currency effects.",
+      "sourceIds": [
+        "release-sec-2026-12-10-909832-0000909832-26-000181"
+      ],
+      "impacts": [
+        {
+          "instrument": "MARKET",
+          "channel": "Household spending",
+          "interpretation": "The fuel and currency adjustment leaves substantial growth in comparable sales. The next check is whether other retailers saw similar gains."
+        },
+        {
+          "instrument": "SPY",
+          "channel": "Consumer staples",
+          "interpretation": "The U.S. comparison strips out the effects of gasoline prices and currency swings, making it easier to assess demand for everyday purchases."
+        },
+        {
+          "instrument": "QQQ",
+          "channel": "Demand outside technology",
+          "interpretation": "Costco gives a comparison for growth outside software and semiconductors. Its sales depend on household budgets more directly than spending on data centers does."
+        }
+      ]
+    },
+    {
+      "id": "november-consumer-prices",
+      "title": "Gasoline pulled November inflation lower while core prices rose",
+      "facts": "U.S. consumer prices fell 0.1% in November after a 0.4% October rise. Gasoline fell 8.6%, while shelter rose 0.4%. Prices excluding food and energy rose 0.2% for the month. Overall prices were 3.7% higher than a year earlier.",
+      "sourceIds": [
+        "release-cpi-2026-12-10"
+      ],
+      "impacts": [
+        {
+          "instrument": "MARKET",
+          "channel": "Household spending",
+          "interpretation": "Lower fuel bills can free up spending elsewhere. Higher housing costs absorb part of that relief."
+        },
+        {
+          "instrument": "SPY",
+          "channel": "Sector earnings",
+          "interpretation": "Cheaper gasoline can help retailers by leaving shoppers more cash. Fuel producers face a different pricing environment."
+        },
+        {
+          "instrument": "QQQ",
+          "channel": "Long-term yields",
+          "interpretation": "If investors see the fall in gasoline as temporary, the headline decline may have little effect on the discount rates applied to future earnings."
+        },
+        {
+          "instrument": "IWM",
+          "channel": "Local demand",
+          "interpretation": "Small businesses serving households may see changes in discretionary spending sooner than they see changes in rent."
+        },
+        {
+          "instrument": "DIA",
+          "channel": "Input costs",
+          "interpretation": "Lower prices at the pump could ease some transport costs. Contract terms and hedges determine when those savings reach margins."
+        },
+        {
+          "instrument": "TLT",
+          "channel": "Inflation compensation",
+          "interpretation": "A sustained easing in core prices could reduce the extra yield investors require for inflation risk. Shelter continued to push core prices higher."
+        }
+      ],
+      "limitation": "The monthly figures are seasonally adjusted. The annual comparison is unadjusted. A single energy-driven decline gives limited evidence about persistent inflation."
+    },
+    {
+      "id": "ciena-fy26-fourth-quarter",
+      "title": "Ciena raised its annual sales outlook after a 33% rise in revenue",
+      "facts": "Ciena reported $1.80 billion in revenue for the quarter ended October 31, up 33% from a year earlier. The optical networking supplier raised its fiscal 2027 revenue forecast to a range of $8.4 billion to $8.8 billion.",
+      "limitation": "Customers can change delivery schedules. Ciena’s guidance is an estimate for the full fiscal year, and the timing of equipment deliveries can move revenue between quarters.",
+      "sourceIds": [
+        "release-sec-2026-12-10-936395-0001628280-26-078279"
+      ],
+      "impacts": [
+        {
+          "instrument": "MARKET",
+          "channel": "Network equipment orders",
+          "interpretation": "Traffic between data centers requires network equipment alongside computing hardware. Ciena’s results help test whether investment is reaching that part of the supply chain."
+        },
+        {
+          "instrument": "IWM",
+          "channel": "Orders for smaller suppliers",
+          "interpretation": "Look for parts suppliers to report higher shipments before extending Ciena’s growth rate to smaller manufacturers."
+        },
+        {
+          "instrument": "DIA",
+          "channel": "Capital equipment",
+          "interpretation": "Comparing shipments with orders at other equipment makers can help distinguish a broad investment cycle from demand concentrated in optical networks."
+        }
+      ]
+    },
+    {
+      "id": "broadcom-fy26-fourth-quarter",
+      "title": "AI chips accounted for nearly two-thirds of Broadcom’s revenue",
+      "facts": "Broadcom reported revenue of $35.4 billion for the quarter ended November 1, up 97% year over year. Sales of AI semiconductors rose 245% to $22.3 billion, about 63% of the total. Management expects $26 billion in AI semiconductor revenue next quarter.",
+      "limitation": "The 63% share uses rounded figures from the company. The $26 billion projection covers AI semiconductors alone and depends on the timing of customer orders.",
+      "sourceIds": [
+        "release-sec-2026-12-09-1730168-0001730168-26-000089"
+      ],
+      "impacts": [
+        {
+          "instrument": "MARKET",
+          "channel": "Concentration of growth",
+          "interpretation": "One product category supplied most of Broadcom’s revenue. Compare that strength with results from companies selling software to end users."
+        },
+        {
+          "instrument": "SPY",
+          "channel": "Breadth of earnings growth",
+          "interpretation": "Large gains in chip sales can lift aggregate revenue while the typical company grows more slowly. Sector results will show how far the growth extends."
+        },
+        {
+          "instrument": "QQQ",
+          "channel": "Data center investment",
+          "interpretation": "The next test of management’s forecast is whether large buyers maintain their equipment budgets and accept deliveries on schedule."
+        }
+      ]
+    },
+    {
+      "id": "adobe-fy26-fourth-quarter",
+      "title": "Adobe grew quarterly revenue 11% to $6.87 billion",
+      "facts": "Adobe reported fourth-quarter revenue of $6.87 billion for the period ended November 27. Sales rose 11% year over year, or 10% holding exchange rates constant. Diluted earnings were $4.80 a share under U.S. accounting rules.",
+      "limitation": "Adobe sells several products together. Companywide sales growth alone cannot isolate additional revenue from AI features.",
+      "sourceIds": [
+        "release-sec-2026-12-09-796343-0000796343-26-000177"
+      ],
+      "impacts": [
+        {
+          "instrument": "QQQ",
+          "channel": "Software subscriptions",
+          "interpretation": "Customer renewals and spending on upgraded plans help show how much software users will pay for new tools."
+        },
+        {
+          "instrument": "SPY",
+          "channel": "Technology sector comparisons",
+          "interpretation": "Comparing Adobe with hardware suppliers separates revenue from software customers from the much faster growth in equipment purchases."
+        },
+        {
+          "instrument": "DIA",
+          "channel": "Enterprise software budgets",
+          "interpretation": "Adobe provides a reference for how business customers are spending on software. The next comparison is subscription growth at other large providers."
+        }
+      ]
+    },
+    {
+      "id": "december-fomc-decision",
+      "title": "The Fed raised its target range to 4.00%–4.25%",
+      "facts": "On December 9 the Federal Reserve raised its policy rate range by a quarter point. The vote was 12–0. The committee cited strong activity and elevated inflation and kept its policy of maintaining ample bank reserves.",
+      "sourceIds": [
+        "release-fed-2026-12-09"
+      ],
+      "impacts": [
+        {
+          "instrument": "MARKET",
+          "channel": "Credit conditions",
+          "interpretation": "New borrowing can become more expensive as short-term rates rise. The effect on existing loans depends on when their rates reset."
+        },
+        {
+          "instrument": "SPY",
+          "channel": "Financing mix",
+          "interpretation": "Companies with fixed-rate debt can have time before higher financing costs reach earnings. Borrowers with floating-rate loans feel the change sooner."
+        },
+        {
+          "instrument": "QQQ",
+          "channel": "Valuation sensitivity",
+          "interpretation": "A higher discount rate reduces the present value of distant profits. Long-term yields and earnings expectations determine how strongly that affects growth stocks."
+        },
+        {
+          "instrument": "IWM",
+          "channel": "Refinancing costs",
+          "interpretation": "Companies drawing on floating-rate credit lines may face higher interest bills before their next bond maturity."
+        },
+        {
+          "instrument": "DIA",
+          "channel": "Capital spending",
+          "interpretation": "Higher borrowing costs raise the return a business needs to justify equipment purchases, which can affect manufacturers’ order books."
+        },
+        {
+          "instrument": "TLT",
+          "channel": "Yield curve",
+          "interpretation": "The Fed sets a short-term target. Long Treasury yields also respond to expectations for future inflation, growth and the cost of holding long maturities."
+        }
+      ],
+      "limitation": "The decision preceded the November CPI release by one day. The statement leaves the timing and size of any future rate moves open."
+    }
+  ],
+  "earnings": [
+    {
+      "ticker": "AAPL",
+      "sourceId": "apple-statements",
+      "periodEnd": "2026-09-26",
+      "priorPeriodEnd": "2025-09-27",
+      "revenueBillions": 114.477,
+      "priorRevenueBillions": 102.466,
+      "dilutedEPS": 2.1,
+      "priorDilutedEPS": 1.85
+    },
+    {
+      "ticker": "MSFT",
+      "sourceId": "microsoft-release",
+      "periodEnd": "2026-09-30",
+      "priorPeriodEnd": "2025-09-30",
+      "revenueBillions": 92.279,
+      "priorRevenueBillions": 77.673,
+      "dilutedEPS": 4.92,
+      "priorDilutedEPS": 3.72
+    },
+    {
+      "ticker": "AMD",
+      "sourceId": "amd-fy26-q3-release",
+      "periodEnd": "2026-09-26",
+      "priorPeriodEnd": "2025-09-27",
+      "revenueBillions": 13.377,
+      "priorRevenueBillions": 9.246,
+      "dilutedEPS": 1.46,
+      "priorDilutedEPS": 0.75
+    },
+    {
+      "ticker": "QCOM",
+      "sourceId": "qualcomm-fy26-q4-release",
+      "periodEnd": "2026-09-27",
+      "priorPeriodEnd": "2025-09-28",
+      "revenueBillions": 10.322,
+      "priorRevenueBillions": 11.27,
+      "dilutedEPS": 1.17,
+      "priorDilutedEPS": -2.89
+    }
+  ],
+  "policies": [
+    {
+      "bank": "BOJ",
+      "sourceId": "boj-october",
+      "rate": 1.25,
+      "qualification": "approximate"
+    }
+  ],
+  "earningsSchedule": [
+    {
+      "ticker": "NVDA",
+      "sourceId": "nvidia-schedule",
+      "fiscalPeriod": "FY2027 Q3",
+      "reportDate": "2026-11-17",
+      "releaseTiming": "approximate",
+      "approximateReleaseAt": "2026-11-17T21:20:00.000Z",
+      "webcastAt": "2026-11-17T22:00:00.000Z"
+    }
+  ],
+  "guidance": [
+    {
+      "ticker": "MSFT",
+      "sourceId": "microsoft-fy27-q1-call",
+      "fiscalPeriod": "FY2027 Q2",
+      "revenue": {
+        "kind": "range",
+        "low": 96,
+        "high": 97.1
+      },
+      "assumptions": "Management stated its second-quarter outlook in US dollars. At then-current exchange rates, Microsoft expected no meaningful FX impact on total revenue growth. These expectations can differ from eventual results."
+    },
+    {
+      "ticker": "NVDA",
+      "sourceId": "nvidia-fy27-q3-release",
+      "fiscalPeriod": "FY2027 Q4",
+      "revenue": {
+        "kind": "midpoint_tolerance",
+        "midpoint": 130,
+        "tolerancePercent": 3
+      },
+      "assumptions": "NVIDIA’s fourth quarter includes an extra week. Management excluded data center compute sales to China from its revenue outlook. The range extends 3% above and below its midpoint."
+    },
+    {
+      "ticker": "AMD",
+      "sourceId": "amd-fy26-q3-release",
+      "fiscalPeriod": "FY2026 Q4",
+      "revenue": {
+        "kind": "midpoint_tolerance",
+        "midpoint": 17,
+        "tolerancePercent": 3
+      },
+      "assumptions": "AMD based its outlook on current expectations and warned that market conditions and other risks can cause actual results to differ. The plus-or-minus 3% is management’s revenue range, not a probability or confidence interval."
+    },
+    {
+      "ticker": "QCOM",
+      "sourceId": "qualcomm-fy26-q4-release",
+      "fiscalPeriod": "FY2027 Q1",
+      "revenue": {
+        "kind": "range",
+        "low": 10.4,
+        "high": 11.2
+      },
+      "assumptions": "Qualcomm described this as its current outlook, with actual results subject to uncertainty. QCT guidance includes Data Center from FY2027 Q1. The revenue range is management guidance, not analyst consensus or a probability interval."
+    }
+  ],
+  "venueActivity": {
+    "periodEnd": "2026-09-30",
+    "priorPeriodEnd": "2025-09-30",
+    "nasdaqTrfShare": {
+      "sourceId": "nasdaq-2026q3-trf",
+      "current": 47.7,
+      "previous": 47.6
+    },
+    "bidsTouchedMillions": {
+      "sourceId": "cboe-2026q3-bids",
+      "current": 213.5,
+      "previous": 202.3
+    }
+  }
+}

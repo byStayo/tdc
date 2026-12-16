@@ -1,0 +1,10 @@
+{
+  "method": "trading-commodity-regular-prices-v1",
+  "registry": "Source qualification only. No issuance, price approvals, training, holdout or votes.",
+  "source": "https://trading-commodity.com/",
+  "funds": ["SPY", "QQQ", "IWM", "DIA", "TLT"],
+  "from": "2026-11-20",
+  "through": "2026-12-11",
+  "study": "Compare all 15 published dates and all continuously covered five-session windows. Dates are known, the provider has been inspected and this is not an untouched forecasting test. Require split-only prices with gross issuer cash once on ex-dates after entry. Cross-check both independent raw and split tapes on the same dates. Require the two controls to pass separately, including share basis, a maximum three bp open error and fifteen bp close error, matching direction and preceding-close cash checks. Record zero or more exceptions without selecting a preferred source. The 13:00 Eastern November 27 session also requires distinct execution and correction evidence before any settlement. Quotations, underlying prices and provider responses stay private.",
+  "limits": "Use only the regular download pages. One page or file at a time. Limit eight files in ten minutes, 60 a day. No API access, scraping around limits or gated access. Review the terms and source again before any publisher use."
+}

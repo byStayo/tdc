@@ -1,0 +1,16 @@
+{
+  "status": "insufficient_data",
+  "engineVersion": "consensus-rules-2.0.0",
+  "samples": 5,
+  "minimum": 500,
+  "datasetHash": "30be305eef24c85136b70bd7a56daf9ada7fc6df00257021dbc4c633d0ef08c2",
+  "promoted": false,
+  "reason": "At least 500 resolved, source-backed observations per instrument and horizon are required.",
+  "promotionEvidence": null,
+  "instrument": "IWM",
+  "horizon": "daily",
+  "priceAdjustment": "total-return-adjusted",
+  "evaluatedAt": "2026-12-12T23:17:57.004Z",
+  "activated": false,
+  "featureSchema": "family-score-plus-observation-mask-v1"
+}

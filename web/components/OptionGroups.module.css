@@ -1,0 +1,120 @@
+.groups {
+  container-type: inline-size;
+  margin: 16px 0 0;
+  border-top: 1px solid var(--border);
+  font-size: 14px;
+  color: var(--text);
+}
+
+.groups summary {
+  align-content: center;
+  min-height: 48px;
+  font-weight: 550;
+  cursor: pointer;
+}
+
+.controls label {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  align-items: center;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.controls select {
+  min-height: 44px;
+  max-width: 100%;
+  background: var(--panel-raised);
+  color: var(--text);
+  padding: 6px 12px;
+  font: inherit;
+  font-size: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--control-radius);
+}
+
+.table {
+  border-collapse: collapse;
+  table-layout: fixed;
+  white-space: normal;
+  min-width: 0;
+  width: 100%;
+  font-size: 14px;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+}
+
+.table caption {
+  padding: 20px 0 10px;
+  font-weight: 550;
+  text-align: left;
+}
+
+.table :is(th, td) {
+  border-bottom: 1px solid var(--border);
+  padding: 11px 0 11px 6px;
+  white-space: nowrap;
+  text-align: right;
+  font-weight: 500;
+}
+
+.table th { color: var(--text-secondary); }
+.table th:first-child {
+  text-align: left;
+  width: 24%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  padding-left: 0;
+}
+
+.table .chart { width: 24%; text-align: center; }
+.chart span {
+  display: block;
+  position: relative;
+  height: 16px;
+  background: linear-gradient(to right, transparent 49.5%, var(--border) 49.5% 50.5%, transparent 50.5%);
+}
+.chart i {
+  display: block;
+  position: absolute;
+  top: 4px;
+  height: 8px;
+  background: var(--accent);
+  border-radius: 2px;
+}
+.chart [data-side="short"] { right: 50%; background: var(--text-muted); }
+.chart [data-side="long"] { left: 50%; }
+
+.groups p {
+  max-width: 68ch;
+  font-size: 13px;
+  line-height: 1.55;
+  margin: 12px 0;
+  color: var(--text-secondary);
+}
+.links { display: flex; flex-wrap: wrap; column-gap: 22px; }
+.links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--accent);
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@container (max-width: 605px) {
+  .table .chart { display: none; }
+  .table th:first-child { width: 30%; }
+}
+@container (max-width: 448px) {
+  .table .earlier { display: none; }
+  .table { font-size: 13px; }
+  .table th:first-child { width: 35%; }
+}
+@container (max-width: 305px) {
+  .table { font-size: 12px; }
+  .table th:first-child { width: 34%; }
+  .table :is(th,td) { padding-left: 2px; }
+}

@@ -1,0 +1,25 @@
+{
+  "id": "prelaunch-iwm-jolts-openings-hires-v1",
+  "purpose": "One retrospective, research-only comparison. No change to the live engine, prospective reservations or eligibility.",
+  "instrument": "IWM",
+  "family": "news",
+  "before": "2026-11-03T06:28:30.460Z",
+  "sources": "https://www.bls.gov/bls/news-release/jolts.htm",
+  "sample": "All original monthly JOLTS releases published from 2008-01-01 to 2021-12-31, as listed by BLS. Use the first publication only, never a later time series. Check the dated release identity and parse total nonfarm seasonally adjusted openings and hires (thousands) for the release month and the immediately preceding reference month in that original. Require all four values positive, unambiguous, and both rows aligned to their headings. Exclude missing or contradictory releases explicitly. An unresolved collection failure blocks evaluation.",
+  "clock": "One decision at 07:48 New York on the first exchange session strictly after the publication day, even for a morning release. Exclude shortened sessions, duplicated periods or targets, and dates already assigned to another IWM study. Never roll forward to an alternative date. Reject any target outside the verified 2008-2021 calendar.",
+  "hypothesis": "More hiring reflects realized labor demand. Test whether a rise in hiring adds a positive association with next-session IWM direction after controlling for vacancy growth. Hiring is measured over a month. Openings are the stock of unfilled jobs on the last business day.",
+  "features": "First hires and then openings, each the natural logarithm of current divided by prior, divided by 0.10 and clipped to [-1,1]. Compare the combined model to openings alone, the training up fraction and a constant 0.5. A positive hires coefficient is required.",
+  "exclusions": "Exclude every target in the 147-date DOL source roster or 136-date H.6 cohort. Reject overlap with other known IWM studies. Stop at the end of 2021 before the technical sample. Use no prospective outcomes.",
+  "prices": "Seal source hashes, features, exclusion reasons, dates, chronological partitions and implementation before reading any outcome. Use only private Kibot native regular daily IWM unadjusted and split-adjusted witnesses. Never substitute or shift a missing target. Both price bases must agree on the sign of close minus open. Positive is 1 and a tie or a decline is 0. A single-session common distribution adjustment cancels. No overnight exposure. Store no prices or labels in Git.",
+  "comparison": "At least 120 distinct eligible sessions. The original chronologicalSplit and trainCandidate select regularization on the chronological 60/20/20 split. No variants or second decision. Require mean Brier reductions strictly greater than 0.01 against all three baselines and a positive coefficient on hires. All three contiguous moving-block bootstrap lower bounds must exceed zero at one-sided alpha 0.01/405 with length 3, LCG seed 20261213, 161999 iterations and one paired draw across contrasts. This is an exploratory screen and cannot authorize a vote even if all checks pass.",
+  "pins": {
+    "dol": "4dbf8282584abb313c3ffe7c695e21ce3972fef61ca116c2cec74b7dcf6a7f80",
+    "h6": "2109ee5a8819f8db6f42b40ad4728f82ae4d067bb2306975416dda5aca584e92",
+    "calendar": "0b6f177d55a64dec7e446b7b5b944a1ece7ed5e755a44f9e5543084d1fff3e54",
+    "otherStudies": "77054d1f9e535f0d8cac3aa463f7110955678cf3f23e8c2b3cc706a8f8fe606b",
+    "extended": "02525ae0038f2cd7cb9040a52d031a164446eab5b8f0b5ef25fbaba3369732c5",
+    "learning": "d109a465c5f9c5d7db9e0f9ec1bd4f27451e65f4b77d09f3c774ec89bab6f8b9",
+    "model": "5a89d62c6a732ba3fecde8839104a1ae375097d38c6a0b34fd9a8c0521666fd6",
+    "kibot": "46b18659aa6e73eeef0b170d4ce1e7a43f304300d80bd5a9e08e45c5a5be1127"
+  }
+}

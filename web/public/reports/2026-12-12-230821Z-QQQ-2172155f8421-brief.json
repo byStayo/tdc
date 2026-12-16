@@ -1,0 +1,46 @@
+{
+  "status": "ok",
+  "scope": "instrument",
+  "symbol": "QQQ",
+  "createdAt": "2026-12-12T23:08:21.181Z",
+  "model": "Codex editorial workflow",
+  "message": "Reviewed against dated primary sources.",
+  "data": {
+    "headline": "Leveraged funds moved close to neutral in Nasdaq-100 futures",
+    "summary": "Leveraged funds held a net short of just 830 E-mini Nasdaq-100 futures on December 8, down from 18,061 on December 1. Their net position came close to flat during a week of declining participation.",
+    "bull": [
+      {
+        "text": "The leveraged group reduced its net short by 17,231 contracts. Asset managers remained net long 81,644 contracts.",
+        "sourceIds": [
+          "CFTC_NQ"
+        ]
+      }
+    ],
+    "bear": [
+      {
+        "text": "Asset managers reduced that net long by 770 contracts. Open interest fell by 18,031 contracts to 293,296, so fewer contracts remained open across the market.",
+        "sourceIds": [
+          "CFTC_NQ"
+        ]
+      }
+    ],
+    "watch": [
+      {
+        "text": "The next report will show whether leveraged funds cross into a net long position and whether open interest recovers from its December 8 level.",
+        "sourceIds": [
+          "CFTC_NQ"
+        ]
+      }
+    ],
+    "limitations": [
+      "Futures positions can offset other exposures. The report does not show QQQ share purchases, the ETF’s return or the options positions of dealers."
+    ]
+  },
+  "sources": [
+    {
+      "id": "CFTC_NQ",
+      "title": "CFTC · NASDAQ MINI - CHICAGO MERCANTILE EXCHANGE · 2026-12-08",
+      "url": "https://publicreporting.cftc.gov/resource/gpe5-46if.json?%24order=report_date_as_yyyy_mm_dd+DESC&%24where=report_date_as_yyyy_mm_dd+in+%28%272026-12-08T00%3A00%3A00.000%27%2C%272026-12-01T00%3A00%3A00.000%27%29&cftc_contract_market_code=209742"
+    }
+  ]
+}

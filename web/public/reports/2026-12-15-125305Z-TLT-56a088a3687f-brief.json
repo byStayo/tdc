@@ -1,0 +1,58 @@
+{
+  "status": "ok",
+  "scope": "instrument",
+  "symbol": "TLT",
+  "createdAt": "2026-12-15T12:53:05.351Z",
+  "model": "Codex editorial workflow",
+  "message": "Reviewed against dated primary sources.",
+  "data": {
+    "headline": "Real yields accounted for most of the fall in long Treasury rates",
+    "summary": "Twenty-year and thirty-year Treasury yields each fell 13 basis points between December 7 and December 14. Inflation-adjusted yields fell 11 basis points at twenty years and nine at thirty years. The rest of the decline came from a narrower gap between nominal and real yields.",
+    "bull": [
+      {
+        "text": "The twenty-year rate fell from 5.41% to 5.28% and the thirty-year from 5.37% to 5.24%. Falling yields generally lift prices on the long bonds TLT holds.",
+        "sourceIds": [
+          "TREASURY_YIELD_CURVE",
+          "TREASURY_LONG_YIELDS"
+        ]
+      }
+    ],
+    "bear": [
+      {
+        "text": "Leveraged funds increased their net short in Treasury bond futures by 24,633 contracts from December 1 to December 8. That left them net short 127,194 contracts before the latest fall in yields.",
+        "sourceIds": [
+          "CFTC_BOND"
+        ]
+      }
+    ],
+    "watch": [
+      {
+        "text": "The thirty-year real yield fell from 3.24% to 3.15%. Its gap with the nominal yield narrowed from 2.13 to 2.09 percentage points. Watch whether real yields continue to account for most of the change.",
+        "sourceIds": [
+          "TREASURY_YIELD_CURVE",
+          "TREASURY_LONG_YIELDS"
+        ]
+      }
+    ],
+    "limitations": [
+      "The gap between nominal and real yields includes inflation expectations, risk premiums and liquidity differences. The CFTC report predates Monday’s data. Treasury curves cannot establish TLT’s total return."
+    ]
+  },
+  "sources": [
+    {
+      "id": "CFTC_BOND",
+      "title": "CFTC · UST BOND - CHICAGO BOARD OF TRADE · 2026-12-08",
+      "url": "https://publicreporting.cftc.gov/resource/gpe5-46if.json?%24order=report_date_as_yyyy_mm_dd+DESC&%24where=report_date_as_yyyy_mm_dd+in+%28%272026-12-08T00%3A00%3A00.000%27%2C%272026-12-01T00%3A00%3A00.000%27%29&cftc_contract_market_code=020601"
+    },
+    {
+      "id": "TREASURY_YIELD_CURVE",
+      "title": "U.S. Treasury · Daily Treasury Par Yield Curve Rates",
+      "url": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?field_tdr_date_value=2026&type=daily_treasury_yield_curve"
+    },
+    {
+      "id": "TREASURY_LONG_YIELDS",
+      "title": "U.S. Treasury · Inflation-indexed yields at 20 and 30 years",
+      "url": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?field_tdr_date_value=2026&type=daily_treasury_real_yield_curve"
+    }
+  ]
+}

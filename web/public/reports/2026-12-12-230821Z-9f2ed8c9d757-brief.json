@@ -1,0 +1,45 @@
+{
+  "status": "ok",
+  "scope": "market",
+  "createdAt": "2026-12-12T23:08:21.177Z",
+  "model": "Codex editorial workflow",
+  "message": "Reviewed against dated primary sources.",
+  "data": {
+    "headline": "Treasury yields fell across the curve, led by the ten-year",
+    "summary": "On December 11 the ten-year Treasury yield fell five basis points to 4.88%. The two-year and thirty-year yields each fell four basis points. That left the shape of the curve nearly unchanged.",
+    "bull": [
+      {
+        "text": "The two-year fell from 4.78% on December 10 to 4.74% on December 11. The decline in both short and longer yields eased the benchmark cost of borrowing across maturities.",
+        "sourceIds": [
+          "TREASURY_YIELD_CURVE"
+        ]
+      }
+    ],
+    "bear": [
+      {
+        "text": "The thirty-year yield remained above 5% at 5.26%, down from 5.30%. Its premium over the ten-year widened by one basis point to 38 basis points.",
+        "sourceIds": [
+          "TREASURY_YIELD_CURVE"
+        ]
+      }
+    ],
+    "watch": [
+      {
+        "text": "The gap between two-year and ten-year yields narrowed from 15 to 14 basis points. A larger move in that gap would indicate that short and long rates are starting to move apart.",
+        "sourceIds": [
+          "TREASURY_YIELD_CURVE"
+        ]
+      }
+    ],
+    "limitations": [
+      "Treasury par yields are benchmarks. They do not measure the rates paid by individual borrowers or the returns earned by ETF holders."
+    ]
+  },
+  "sources": [
+    {
+      "id": "TREASURY_YIELD_CURVE",
+      "title": "U.S. Treasury · Daily Treasury Par Yield Curve Rates",
+      "url": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?field_tdr_date_value=2026&type=daily_treasury_yield_curve"
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+.mark {
+  --ink:var(--ocean);
+  display:grid;
+  place-items:center;
+  color:var(--ink);
+  background:color-mix(in srgb,var(--ink) 10%,transparent);
+  width:42px;
+  height:42px;
+  border-radius:13px;
+  flex:none;
+}
+.mark[data-color="berry"] { --ink:var(--berry); }
+.mark[data-color="lagoon"] { --ink:var(--lagoon); }
+.mark[data-color="jade"] { --ink:var(--jade); }
+.mark[data-color="iris"] { --ink:var(--iris); }
+.mark[data-color="honey"] { --ink:var(--honey); }
+.missing:not(:only-child) { display:none; }
+@media(max-width:520px) {
+  .mark {width:34px;height:34px;border-radius:11px;}
+  .mark svg {width:19px;height:19px;}
+}

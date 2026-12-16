@@ -1,0 +1,69 @@
+{
+  "schemaVersion": 1,
+  "method": "bluesky-ranked-language-day-v3",
+  "id": "03b892c99930eb0d89697e07368166e3f670fec8caad3fa741c38ee170f5b954",
+  "startedAt": "2026-12-14T12:27:43.348Z",
+  "endedAt": "2026-12-15T12:27:43.348Z",
+  "expiresAt": "2026-12-16T12:27:43.348Z",
+  "receivedEvents": 6862,
+  "minimumParticipants": 10,
+  "readings": [
+    {
+      "instrument": "MARKET",
+      "participants": 180,
+      "distribution": {
+        "upward": 0,
+        "downward": 0,
+        "mixed": 0,
+        "unclassified": 180
+      },
+      "tone": {
+        "positive": 53,
+        "negative": 31
+      }
+    },
+    {
+      "instrument": "SPY",
+      "participants": 68,
+      "distribution": {
+        "upward": 0,
+        "downward": 0,
+        "mixed": 0,
+        "unclassified": 68
+      },
+      "tone": {
+        "positive": 19,
+        "negative": 13
+      }
+    },
+    {
+      "instrument": "QQQ",
+      "participants": 14,
+      "distribution": {
+        "upward": 0,
+        "downward": 0,
+        "mixed": 0,
+        "unclassified": 14
+      },
+      "tone": null
+    },
+    {
+      "instrument": "IWM",
+      "participants": 3,
+      "distribution": null,
+      "tone": null
+    },
+    {
+      "instrument": "DIA",
+      "participants": 7,
+      "distribution": null,
+      "tone": null
+    },
+    {
+      "instrument": "TLT",
+      "participants": 0,
+      "distribution": null,
+      "tone": null
+    }
+  ]
+}

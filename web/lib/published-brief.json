@@ -1,0 +1,64 @@
+{
+  "status": "ok",
+  "scope": "market",
+  "createdAt": "2026-12-15T12:53:05.339Z",
+  "model": "Codex editorial workflow",
+  "message": "Reviewed against dated primary sources.",
+  "data": {
+    "headline": "The ten-year Treasury yield fell 15 basis points in five sessions",
+    "summary": "Between December 7 and December 14, the ten-year yield fell from 5.01% to 4.86%. The two-year yield fell seven basis points to 4.72%. The gap between them narrowed from 22 to 14 basis points.",
+    "bull": [
+      {
+        "text": "The ten-year yield fell 13 basis points over the four sessions through Friday and another two on Monday. Lower long-term rates can support equity valuations if expected profits hold up.",
+        "sourceIds": [
+          "TREASURY_YIELD_CURVE",
+          "FRED_DGS10"
+        ]
+      }
+    ],
+    "bear": [
+      {
+        "text": "Longer-term financing costs remained elevated relative to the ten-year benchmark. The twenty-year Treasury yield ended Monday at 5.28% and the thirty-year at 5.24%.",
+        "sourceIds": [
+          "TREASURY_YIELD_CURVE",
+          "TREASURY_LONG_YIELDS"
+        ]
+      }
+    ],
+    "watch": [
+      {
+        "text": "Both the two-year and ten-year yields fell two basis points on Monday, leaving the spread unchanged for the day. Watch whether the ten-year resumes falling faster than the two-year.",
+        "sourceIds": [
+          "TREASURY_YIELD_CURVE",
+          "FRED_DGS2",
+          "FRED_DGS10"
+        ]
+      }
+    ],
+    "limitations": [
+      "Treasury estimates yields at fixed maturities. The curve alone cannot tell us why rates moved or how company profits will respond."
+    ]
+  },
+  "sources": [
+    {
+      "id": "FRED_DGS2",
+      "title": "Federal Reserve / FRED · Two-year Treasury constant maturity yield",
+      "url": "https://fred.stlouisfed.org/series/DGS2"
+    },
+    {
+      "id": "FRED_DGS10",
+      "title": "Federal Reserve / FRED · Ten-year Treasury constant maturity yield",
+      "url": "https://fred.stlouisfed.org/series/DGS10"
+    },
+    {
+      "id": "TREASURY_YIELD_CURVE",
+      "title": "U.S. Treasury · Daily Treasury Par Yield Curve Rates",
+      "url": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?field_tdr_date_value=2026&type=daily_treasury_yield_curve"
+    },
+    {
+      "id": "TREASURY_LONG_YIELDS",
+      "title": "U.S. Treasury · Inflation-indexed yields at 20 and 30 years",
+      "url": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?field_tdr_date_value=2026&type=daily_treasury_real_yield_curve"
+    }
+  ]
+}

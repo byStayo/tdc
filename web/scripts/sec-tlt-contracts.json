@@ -1,0 +1,62 @@
+[
+  {
+    "cik": 19617,
+    "accession": "0001213900-26-125342",
+    "document": "ea0314022-01_424b2.htm",
+    "cusip": "46661RVH3",
+    "accepted": "2026-12-01 13:01:29",
+    "valueDate": "2026-11-24",
+    "role": "strike",
+    "textSha256": "056f7c9d5cf122b156a17315ddb3efe7caf71a225130006804448b72b2fdb657"
+  },
+  {
+    "cik": 19617,
+    "accession": "0001213900-26-125454",
+    "document": "ea0314112-01_424b2.htm",
+    "cusip": "46661RVJ9",
+    "accepted": "2026-12-01 15:49:28",
+    "valueDate": "2026-11-24",
+    "role": "strike",
+    "textSha256": "009bc53f606c5da30acd46be43e5a5a5dfc0d7ea08a9de0a02b692af2e2d43ec"
+  },
+  {
+    "cik": 1682472,
+    "accession": "0001918704-26-038048",
+    "document": "form424b2.htm",
+    "cusip": "09712JRU4",
+    "accepted": "2026-12-02 12:12:13",
+    "valueDate": "2026-12-07",
+    "role": "definition",
+    "textSha256": "4e5a3af4569105af866190d5e84abbfdc0ba4c2ba9e709cbed3b5a95b7b3b7db"
+  },
+  {
+    "cik": 312070,
+    "accession": "0001918704-26-038443",
+    "document": "form424b2.htm",
+    "cusip": "06749T6V6",
+    "accepted": "2026-12-04 11:06:51",
+    "valueDate": "2026-12-02",
+    "role": "strike",
+    "textSha256": "1c8300c1dff304dde9c795ec6e75556956c4686980c1eb7da78030cabfc16736"
+  },
+  {
+    "cik": 1682472,
+    "accession": "0001918704-26-038857",
+    "document": "form424b2.htm",
+    "cusip": "09712JRU4",
+    "accepted": "2026-12-09 16:39:18",
+    "valueDate": "2026-12-07",
+    "role": "strike",
+    "textSha256": "8888bbf3b9dd70296d48e09187bc67c1bec9d1a33963d565b046facd3a16446c"
+  },
+  {
+    "cik": 72971,
+    "accession": "0001839882-26-060129",
+    "document": "r11279wfc_424b2-41418.htm",
+    "cusip": "95001HY70",
+    "accepted": "2026-12-14 09:41:45",
+    "valueDate": "2026-12-10",
+    "role": "strike",
+    "textSha256": "dcbc8a1416595f14a5e9095c3071c2c2d40628dec0b220b8eee7d3bf611b9678"
+  }
+]

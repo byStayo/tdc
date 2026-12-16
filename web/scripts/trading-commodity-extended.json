@@ -1,0 +1,22 @@
+{
+  "method": "trading-commodity-extended-v1",
+  "source": "https://trading-commodity.com/download/",
+  "terms": "https://trading-commodity.com/terms/",
+  "funds": [
+    "SPY",
+    "QQQ",
+    "IWM",
+    "DIA",
+    "TLT"
+  ],
+  "capture": "2026-12-15",
+  "through": "2026-12-14",
+  "start": "2026-11-16",
+  "sessions": 20,
+  "early": "2026-11-27",
+  "minutePeriod": 30,
+  "extended": true,
+  "purpose": "Check extended hours while the regular feed is out. This is private source qualification. No forecast joins, settlement permissions or implied votes.",
+  "collection": "Use the public 30-calendar-day one-minute download with the extended-hours box selected. One dated attempt per fund, at most three files per batch with a 12-minute gap and the common site budget. First check the retained December 14 site terms and five fund pages. Do not retry a failed request or change the provider. Keep originals and prices private.",
+  "review": "Count actual minutes and positive-volume premarket intervals in New York time. Never infer missing minutes from the preceding close. Compare exact 04:00 open, 09:29 close and volume totals with the saved equity originals wherever present. Verify November 27 separately and count excluded later records. Check TLT and equity session clocks against independent saved premarket records where available. Compare sequential days with the existing regular and split controls. Leave missing dates and incomplete December 15 separate. No use of a partial day, auction substitution, forecast data or changes to existing sessions."
+}

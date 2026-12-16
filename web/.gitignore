@@ -1,0 +1,14 @@
+node_modules/
+.next/
+.env*
+!.env.example
+.vercel/
+*.tsbuildinfo
+.editorial/
+.consensus/
+public/research/connections.html
+public/research/roadmap.json
+public/research/roadmap.json.*.tmp
+public/research/.connections.*
+
+.design/**/screenshots/

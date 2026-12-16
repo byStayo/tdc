@@ -1,0 +1,163 @@
+.inspectLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 10px;
+  color: var(--accent);
+  padding: 8px 0 0;
+  font-size: 14px;
+}
+.consensusDetails {
+  grid-column: 1 / -1;
+  border-top: 1px solid var(--border);
+}
+.consensusDetails > summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 48px;
+  padding: 12px 32px;
+  cursor: pointer;
+  font-size: 14px;
+  color: var(--text-secondary);
+  list-style: none;
+}
+.consensusDetails > summary::-webkit-details-marker {
+  display: none;
+}
+.consensusDetails[open] > summary svg {
+  transform: rotate(90deg);
+}
+.consensusDetailsBody {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 32px;
+  padding: 8px 32px 28px;
+  font-size: var(--type-body);
+  color: var(--text-secondary);
+}
+.consensusDetailsBody h3 {
+  font-size: 14px;
+  color: var(--text);
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+.consensusDetailsBody ul {
+  padding-left: 16px;
+  line-height: 1.8;
+  margin: 0 0 16px;
+}
+.consensusDetailsBody p {
+  color: var(--text-muted);
+  font-size: var(--type-body);
+  line-height: 1.7;
+}
+.partialInputs button {
+  display: grid;
+  grid-template-columns: 1fr 90px 30px;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  text-align: left;
+  min-height: 44px;
+  font-size: 14px;
+  padding: 0;
+}
+.partialInputs strong {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+.historyBanner { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 18px 20px; margin-bottom: 22px; border: 1px solid var(--warning); border-radius: 8px; background: var(--panel); }
+.historyBanner > div { display: grid; gap: 5px; }
+.historyBanner strong { color: var(--warning); font-size: 14px; font-weight: 600; }
+.historyBanner span { color: var(--text-secondary); font-size: 14px; }
+.historyBanner button { display: inline-flex; gap: 8px; align-items: center; min-height: 44px; flex-shrink: 0; color: var(--accent); font-size: 13px; }
+@media (max-width: 700px) { .historyBanner { flex-direction: column; align-items: flex-start; gap: 10px; } }
+
+.main{max-width:var(--page-width);margin:auto;padding:20px var(--page-gutter) 0}
+.topline,.tabs,.tabs button,.toolbar,.instruments,.horizons,.instruments button,.stamp summary,.outlookHeader,.verdictLine,.verdictLine button,.filterBar{display:flex;align-items:center}
+.topline{gap:14px;flex-wrap:wrap}
+.topline h1{font:685 24px/1.2 var(--font);margin:0;letter-spacing:-.045em;outline:none}
+.stamp{position:relative;font-size:14px;color:var(--text-secondary)}
+.stamp summary{list-style:none;gap:3px;cursor:pointer;min-height:44px}
+.stamp summary::-webkit-details-marker{display:none}
+.stamp summary svg{transform:rotate(90deg)}
+.stamp[open] summary svg{transform:rotate(-90deg)}
+.stamp div{position:absolute;z-index:5;top:100%;padding:18px 20px;width:min(290px,88vw);background:var(--panel);border:1px solid var(--border);box-shadow:var(--shadow);border-radius:16px;display:grid;gap:8px}
+.stamp button,.signalCount button{color:var(--accent);font-weight:650;min-height:44px;text-align:left}
+.tabs{margin-left:auto}
+.tabs,.instruments,.horizons{background:var(--panel-raised);border-radius:26px;padding-inline:4px}
+.tabs button,.toolbar button,.horizons button,.filterBar button{color:var(--text-secondary);font-weight:590;font-size:14px;position:relative;isolation:isolate;justify-content:center;min-height:44px;gap:6px;padding:0 16px;white-space:nowrap}
+.tabs svg{display:none}
+.tabs button[aria-selected=true],.toolbar button[aria-pressed=true],.horizons button[aria-pressed=true],.filterBar button[aria-pressed=true]{font-weight:710;color:var(--text)}
+.tabs button[aria-selected=true]::before,.toolbar button[aria-pressed=true]::before,.horizons button[aria-pressed=true]::before,.filterBar button[aria-pressed=true]::before{content:"";position:absolute;inset:4px 0;z-index:-1;border-radius:24px;background:var(--panel);box-shadow:0 1px 5px #11242821}
+.toolbar,.outlookHeader,.verdictLine,.filterBar{justify-content:space-between;gap:14px;flex-wrap:wrap}
+.toolbar{margin:22px 0}
+.horizons button{text-transform:capitalize}
+.outlook{background:var(--panel);border-radius:22px;border:1px solid var(--border-subtle);padding:16px 28px 0}
+.outlookHeader strong{font-size:16px;font-weight:620;color:var(--text-secondary);letter-spacing:-.01em}
+.verdictLine{padding-block:14px 22px}
+.verdictLine h2,.moreTitle{font:690 clamp(25px,2.5vw,34px)/1.18 var(--font);letter-spacing:-.045em;margin:0 0 7px}
+.verdictLine p{font-size:16px;line-height:1.65;color:var(--text-secondary)}
+.verdictLine button{gap:10px;color:var(--accent);min-height:44px;font-size:15px;font-weight:670}
+.moreTitle{margin:42px 0 22px}
+.outlook .consensusDetails>summary{padding-inline:0;font-weight:620;min-height:52px}
+.consensusDetailsBody{padding:8px 0 20px}
+.filterBar{margin-top:24px}
+
+.filterBar{display:grid;grid-template-columns:auto auto minmax(165px,1fr);gap:10px}
+.filterBar input,.filterBar select{border:1px solid var(--border);padding:9px 13px;min-height:46px;border-radius:14px;font-size:16px;background:var(--panel);color:var(--text);min-width:0;width:100%}
+.signalCount{color:var(--text-muted);font-size:14px;margin:16px 0}
+.signalCount button{padding-inline:10px}
+@media(max-width:900px){
+ .toolbar button,.horizons button,.tabs button{padding-inline:11px}
+ .tabs button{font-size:13px}
+ .filterBar input{width:100%}
+}
+@media(max-width:760px){
+ .main{padding-top:6px}
+ .topline{gap:2px 6px;justify-content:space-between}
+ .topline h1{font-size:clamp(16px,4.8vw,22px)}
+ .stamp{font-size:13px}
+ .stamp div{right:0}
+ .tabs,.horizons,.toolbar .instruments{width:100%;margin:0;justify-content:space-between}
+ .tabs button,.horizons button{flex:1;font-size:14px;padding-inline:6px}
+ .instruments button{padding-inline:3px;font-size:13px;min-width:0;flex:1}
+ .instruments button:first-child{flex:1.8}
+ .instruments button svg{display:none}
+ .toolbar{gap:8px;margin:14px 0}
+ .outlook{padding:16px 16px 0;border-radius:18px}
+ .verdictLine{padding-block:16px 5px;gap:4px}
+ .verdictLine p{font-size:15px;line-height:1.55}
+ .outlookHeader{gap:10px}
+ .consensusDetailsBody{grid-template-columns:minmax(0,1fr);gap:18px}
+ .partialInputs button{grid-template-columns:minmax(0,1fr) 80px 28px}
+ .moreTitle{margin:32px 0 16px}
+ .filterBar{grid-template-columns:minmax(0,1.24fr) minmax(0,1fr);margin-top:10px}
+ .filterBar input{grid-column:1/-1}
+ .filterBar select{padding-inline:7px}
+ .toolbar .instruments{background:transparent;border-radius:0;padding:0;gap:0;border-bottom:1px solid var(--border)}
+ .toolbar .instruments button[aria-pressed=true]::before{inset:auto 0 -1px;height:2px;box-shadow:none;background:var(--accent)}
+ .toolbar .instruments button[aria-pressed=true]{color:var(--accent)}
+ .toolbar{margin-top:6px}
+ .signalCount{font-size:13px;margin-bottom:10px}
+}
+@media(max-width:355px){.stamp{font-size:11px}.tabs button,.horizons button{font-size:13px}.instruments button{font-size:12px}.stamp div{font-size:14px}}
+.sourceStatus {
+  margin: 12px 0;
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px 16px;
+  align-items:center;
+  font-size:15px;
+  line-height:1.5;
+  color:var(--text-secondary);
+}
+.sourceStatus button {
+  color:var(--accent);
+  min-height:44px;
+  font-weight:700;
+  text-decoration:underline;
+  text-underline-offset:4px;
+}

@@ -1,0 +1,46 @@
+{
+  "status": "ok",
+  "scope": "instrument",
+  "symbol": "IWM",
+  "createdAt": "2026-12-12T23:08:21.182Z",
+  "model": "Codex editorial workflow",
+  "message": "Reviewed against dated primary sources.",
+  "data": {
+    "headline": "Russell 2000 futures funds trimmed opposing positions",
+    "summary": "Leveraged funds and asset managers moved modestly closer to neutral in Russell 2000 futures between December 1 and December 8. The two groups stayed on opposite sides of the market.",
+    "bull": [
+      {
+        "text": "Leveraged funds reduced their net short from 31,168 to 30,029 contracts, a change of 1,139 contracts.",
+        "sourceIds": [
+          "CFTC_RTY"
+        ]
+      }
+    ],
+    "bear": [
+      {
+        "text": "Asset managers trimmed their net long by 994 contracts to 14,542. That leaves less support for a bullish reading of the change in leveraged positioning.",
+        "sourceIds": [
+          "CFTC_RTY"
+        ]
+      }
+    ],
+    "watch": [
+      {
+        "text": "Open interest fell from 452,051 contracts to 446,281. Watch whether either group builds a larger position as participation changes.",
+        "sourceIds": [
+          "CFTC_RTY"
+        ]
+      }
+    ],
+    "limitations": [
+      "This weekly snapshot measures index futures. It leaves IWM creations and redemptions, session returns and dealer options exposure unresolved."
+    ]
+  },
+  "sources": [
+    {
+      "id": "CFTC_RTY",
+      "title": "CFTC · RUSSELL E-MINI - CHICAGO MERCANTILE EXCHANGE · 2026-12-08",
+      "url": "https://publicreporting.cftc.gov/resource/gpe5-46if.json?%24order=report_date_as_yyyy_mm_dd+DESC&%24where=report_date_as_yyyy_mm_dd+in+%28%272026-12-08T00%3A00%3A00.000%27%2C%272026-12-01T00%3A00%3A00.000%27%29&cftc_contract_market_code=239742"
+    }
+  ]
+}

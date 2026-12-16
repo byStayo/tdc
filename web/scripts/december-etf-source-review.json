@@ -1,0 +1,18 @@
+{
+  "method": "five-etf-december-2026-source-review-v1",
+  "chosenAt": "2026-12-13T03:30:48.000Z",
+  "scope": "One private source evaluation. No model training, prediction, forecast outcome, market call or holdout access.",
+  "from": "2026-11-12",
+  "through": "2026-12-11",
+  "funds": [
+    "SPY",
+    "QQQ",
+    "IWM",
+    "DIA",
+    "TLT"
+  ],
+  "selection": "Last 21 completed New York sessions before December 12, 2026, all five ETFs including the shortened November 27 session. Some source dates were previously inspected. This is a reconciliation, not an untouched performance sample.",
+  "sources": "Kibot free evaluation EOD raw and split-only, Market History regular-session raw preview and authenticated split-only bars. Issuer originals after the final close and independent vendor cash events. Price files and derived returns stay private.",
+  "rules": "Check all 105 fund-days, including every disagreement. Maximum 3 basis points open and 15 basis points close against the reference. Raw and split-only prices must match within each source. Verify same-session direction and the pre-distribution close within half the issuer amount. Test each five-session and 21-session direction using each provider’s own prior close. Report November 27 separately. A shortened session still requires both auction executions for settlement.",
+  "usage": "Reuse immutable captures. No charges or subscription. The trial code must never call the production price writer or read the forecast journal."
+}

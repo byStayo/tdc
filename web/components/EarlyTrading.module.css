@@ -1,0 +1,63 @@
+.cash {
+  padding: 12px 0 12px 14px;
+  border-left: 2px solid var(--accent);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.cash b {font-variant-numeric: tabular-nums}
+.cash a {color: var(--accent); text-decoration: underline; text-underline-offset: 3px}
+.wrap {
+  margin: 16px 0;
+  min-width: 0;
+  container-type: inline-size;
+}
+.table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+}
+.table caption {
+  margin: 4px 0 8px;
+  font-weight: 600;
+  text-align: left;
+}
+.table :is(th, td) {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+  text-align: right;
+  font-weight: 500;
+}
+.table th:first-child {
+  width: 15%;
+  text-align: left;
+}
+.table th:last-child {
+  width: 23%;
+}
+.table thead th {
+  color: var(--text-secondary);
+  vertical-align: bottom;
+}
+.table tbody th {
+  font-weight: 600;
+}
+.bond th, .bond td {
+  background-color: var(--bg);
+  border-top: 3px double var(--border);
+}
+.wrap p {
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--text-secondary);
+  margin-top: 9px;
+}
+@container (max-width: 340px) {
+  .table { font-size: 12px; }
+}
+@container (max-width: 300px) {
+  .table { font-size: 11px; }
+  .table th:first-child { width: 13%; }
+}

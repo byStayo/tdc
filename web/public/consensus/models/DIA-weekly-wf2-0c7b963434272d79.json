@@ -1,0 +1,16 @@
+{
+  "status": "insufficient_data",
+  "engineVersion": "consensus-rules-2.0.0",
+  "samples": 6,
+  "minimum": 500,
+  "datasetHash": "c546453a2ee040cba7a3bf0d1de92097587a90192c5a077117077b6f6521e7a2",
+  "promoted": false,
+  "reason": "At least 500 resolved, source-backed observations per instrument and horizon are required.",
+  "promotionEvidence": null,
+  "instrument": "DIA",
+  "horizon": "weekly",
+  "priceAdjustment": "total-return-adjusted",
+  "evaluatedAt": "2026-12-13T01:42:54.136Z",
+  "activated": false,
+  "featureSchema": "family-score-plus-observation-mask-v1"
+}

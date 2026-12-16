@@ -1,0 +1,24 @@
+# Sales growth and reported earnings
+
+## Prelaunch research question
+
+Do revenue increases across US dollar reporters add information about tomorrow's ETF session after accounting for profit growth? Test the direction on the next full New York session. Use a positive sign for SPY, QQQ, IWM and DIA and a negative sign for TLT. Define growth against the same fiscal quarter one year earlier. This measures growth relative to a seasonal no-change benchmark. There is no analyst forecast in this test.
+
+## Original dates and sources
+
+- Pin [ZipLime's US earnings calendar](https://huggingface.co/datasets/ZipLime/earnings-calendar/tree/b8a956f4f956d1706ccf1139a81a2e8f4c899933) at its December 14 revision. It provides company figures derived from EDGAR and carries the [Apache 2.0 license](https://www.apache.org/licenses/LICENSE-2.0). This exercise selects a subset, verifies the dates and computes its own differences. The original files remain private. [SEC attribution and use](https://www.sec.gov/about/webmaster-frequently-asked-questions).
+- Match each original Form 8-K and its corresponding original 10-Q by CIK and accession to the [SEC quarterly master indexes](https://www.sec.gov/search-filings/edgar-search-assistance/accessing-edgar-data) from 2020 Q4 through 2026 Q3. Use both Eastern acceptance dates and require each to match that record's filing date. The announcement cannot precede the end of the measured period or follow it by more than 90 days. Require a positive lag in days from period end, then 0 to 30 calendar days from announcement through statement. Check the order of the two timestamps. Neither the announcement timestamp nor the dataset's knowledge field can make a later 10-Q available on the announcement date.
+- Include discrete first, second and third fiscal quarters with integer US dollar net income, sales and prior-year sales, with both sales values positive. Exclude the fourth quarter entirely. A fiscal year in a 10-K cannot stand in for one quarter. Collapse duplicate release links only when every financial field agrees. Do not count conflicting versions or repeats. Compare on CIK, fiscal quarter and adjacent fiscal years. Require a unique earlier statement filed before the newer period ended, with the two periods ending 364, 365 or 366 days apart. Match the reported sales comparator exactly against the earlier statement.
+- This is a later reconstruction. Quarterly indexes can be revised, public filings can have mistakes, and the source package appeared after the simulated trades. Dates constrain the experiment, but cannot prove that our service received the data then. The results cannot enter a live forecast, a protected cohort or a public archive.
+
+## One fixed panel
+
+- For 08:00 Eastern decisions from January 3, 2022 through October 1, 2026, require a full target session, five earlier full trading sessions for price controls, and five previous exchange sessions for disclosures. A filing on an exchange closure is not a filing in that window. Keep one unique contribution per issuer in that window and require at least three companies. Nothing about later filings may change a completed window.
+- A firm's contribution is +1, 0 or −1 separately for sales and net income. Record the two sums and number of firms so the exact features can be reconstructed. Reference features are the last full-session log return, mean and mean absolute return over the previous five full sessions, and net income breadth. Divide each breadth sum by the company count, negating both for TLT. The candidate adds only sales breadth.
+- Use the existing private [prelaunch prices](../lib/consensus/prelaunch-domestic-prices.ts) only after fixing all inputs and dates. Require the same raw and split-adjusted sessions, no overnight dividend, and a strictly positive open-to-close return for an up label. Classify a tie as zero. Use no price or direction on or after the first issue.
+
+## Test
+
+Apply the existing chronological 60/20/20 split at the two floor boundaries, with 300 training, 100 validation and 100 test dates required. Standardize on training, select logistic penalties 0.01, 0.1, 1 and 10 by minimum validation Brier loss. Count only predictions strictly above 0.5 as up. Compare the candidate with the reference above, training prevalence, and a constant 0.5.
+
+Require a positive additional coefficient, Brier improvement strictly over 0.01 against every control, a positive lower 95% [paired block](../lib/consensus/learning-audit.ts) bound and a one-sided p-value at most 0.01 / 405 for each. Use the seed `earnings-surprise-v1:FUND:REFERENCE` with `base`, `prevalence` and `coin`. Independently check the source joins, dates, fits and predictions. The controls share historical data with earlier experiments. A promising result would require new forward evidence. No promotion or prospective credit.

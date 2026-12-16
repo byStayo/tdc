@@ -1,0 +1,23 @@
+{
+  "method": "x-cashtags-five-fund-overlap-april-v1",
+  "kind": "Source quality only. No labels, texts, model, issue, price, or public sentiment output.",
+  "funds": [
+    "SPY",
+    "QQQ",
+    "IWM",
+    "DIA",
+    "TLT"
+  ],
+  "revision": "f1485ca2d83e6f770ed6d28522dde60f8071bebe",
+  "source": "twitterapi-io/x-cashtag-mentions-2024-2026",
+  "attribution": "X (Twitter) Cashtag Mentions 2024-2026, TwitterAPI.io",
+  "license": "CC BY 4.0",
+  "from": "2026-04-01",
+  "through": "2026-04-30",
+  "bytes": 12528807,
+  "rows": 1124510,
+  "sha256": "9b7fb5455bd6f868b36e49dc053acf0e7ed5148efa9f5f1a664edc5f0b1d2792",
+  "eligibility": "Use all days in the latest complete calendar month. Retain only UTC dates with at least ten distinct reported contributors in each of the five complete fund totals. No missing day interpolation.",
+  "question": "How many times do the five funds together count the same post? Reconcile every ticker and query count with the original daily inventories before measuring coverage. Require at least 10000 unique records across eligible days.",
+  "privacy": "Never hydrate, fetch user profiles or persist the source partition or any record-level data. Count distinct post keys in memory only. Never classify direction or include a contribution in a current feed. Retain only audited aggregate coverage."
+}

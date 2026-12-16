@@ -1,0 +1,124 @@
+{
+  "method": "etfiq-two-session-opposing-funds-v1",
+  "purpose": "Historical source check for capital flows. Test whether adding net creations of two funds with opposite daily targets improves on a direct fund alone. No interpretation of investor type, no new voting path and no promotion.",
+  "citation": "Computed by ETFIQ. Free to use with attribution: ETFIQ (etfiq.com).",
+  "source": "https://etfiq.com/data/flows/funds/",
+  "page": "https://etfiq.com/funds/",
+  "license": "https://etfiq.com/license/",
+  "methodology": "https://etfiq.com/methodology/flows",
+  "issuerFilingDay": "2026-09-28",
+  "pairs": [
+    {
+      "fund": "SPY",
+      "issuer": "State Street",
+      "series": null,
+      "benchmark": "S&P 500",
+      "long": {
+        "ticker": "SSO",
+        "series": "S000006821",
+        "shareClass": "C000018459",
+        "accession": "0001174610-26-001012",
+        "doc": "f46053d1.htm"
+      },
+      "inverse": {
+        "ticker": "SDS",
+        "series": "S000006832",
+        "shareClass": "C000018470",
+        "accession": "0001174610-26-000995",
+        "doc": "f46125d1.htm"
+      }
+    },
+    {
+      "fund": "QQQ",
+      "issuer": "Invesco",
+      "series": "S000101292",
+      "benchmark": "Nasdaq-100",
+      "long": {
+        "ticker": "QLD",
+        "series": "S000006827",
+        "shareClass": "C000018465",
+        "accession": "0001174610-26-001007",
+        "doc": "f46054d1.htm"
+      },
+      "inverse": {
+        "ticker": "QID",
+        "series": "S000006824",
+        "shareClass": "C000018462",
+        "accession": "0001174610-26-001042",
+        "doc": "f46153d1.htm"
+      }
+    },
+    {
+      "fund": "IWM",
+      "issuer": "iShares",
+      "series": "S000004344",
+      "benchmark": "Russell 2000",
+      "long": {
+        "ticker": "UWM",
+        "series": "S000014248",
+        "shareClass": "C000038807",
+        "accession": "0001174610-26-001041",
+        "doc": "f46138d1.htm"
+      },
+      "inverse": {
+        "ticker": "TWM",
+        "series": "S000014287",
+        "shareClass": "C000038846",
+        "accession": "0001174610-26-000977",
+        "doc": "f46142d1.htm"
+      }
+    },
+    {
+      "fund": "DIA",
+      "issuer": "State Street",
+      "series": null,
+      "benchmark": "Dow Jones Industrial Average",
+      "long": {
+        "ticker": "DDM",
+        "series": "S000006826",
+        "shareClass": "C000018464",
+        "accession": "0001174610-26-001006",
+        "doc": "f46059d1.htm"
+      },
+      "inverse": {
+        "ticker": "DXD",
+        "series": "S000006823",
+        "shareClass": "C000018461",
+        "accession": "0001174610-26-001004",
+        "doc": "f46148d1.htm"
+      }
+    },
+    {
+      "fund": "TLT",
+      "issuer": "iShares",
+      "series": "S000004360",
+      "benchmark": "ICE U.S. Treasury 20+ Year Bond",
+      "long": {
+        "ticker": "UBT",
+        "series": "S000027193",
+        "shareClass": "C000082081",
+        "accession": "0001174610-26-000994",
+        "doc": "f46025d1.htm"
+      },
+      "inverse": {
+        "ticker": "TBT",
+        "series": "S000018733",
+        "shareClass": "C000051863",
+        "accession": "0001174610-26-001055",
+        "doc": "f46036d1.htm"
+      }
+    }
+  ],
+  "window": [
+    "2025-05-06",
+    "2026-11-02"
+  ],
+  "cutoff": "2026-11-03T06:28:30.460Z",
+  "clock": "Take the ETFIQ effective date two exchange sessions before the target. Its NAV day is the session immediately before the effective date. For ProShares the printed count date must equal that NAV date, since this provider moves it forward once. Require all four sessions to be full, all 15 rows on one effective date and no spans, unresolved reasons, duplicate NAV dates, splits, round trips or held rows. Never roll backward or forward. These later histories lack their original release clocks.",
+  "control": "Sign of the unlevered ETF's computed net creation dollars. Zero is neutral.",
+  "feature": "Add (net flow of the +2x daily fund minus net flow of the -2x daily fund) divided by their sum of absolute net flows. Zero for two genuine zero flows. Map by index, without assuming ownership, short positions or next-day returns.",
+  "price": "Reuse the prelaunch raw and split-only control. One target per common date and fund. Close strictly above open is 1. Ties count as 0. No production archive or reservations.",
+  "partition": "Train through the date preceding the last 160 eligible dates, with at least 120 training dates. Validate on the next 60 and test once on the final 100. Score each ETF separately. Use close-known labels, nonoverlapping phases, no alternative signs or date search.",
+  "models": "Training-only standardization and 600 fixed logistic steps. Select 0.01, 0.1, 1 or 10 by minimum validation Brier with first tie for each model. Classify up above 0.5. Compare against the single control, training frequency and 0.5.",
+  "screen": "Require a positive added coefficient, improvement above 0.01 Brier, positive lower limit of paired 95% circular block interval and one-sided p at most 0.01/(5*3) against each control. Even a positive result is exploratory. Historical prices and overlapping labels have been studied previously. Never use these results for trial intake."
+}

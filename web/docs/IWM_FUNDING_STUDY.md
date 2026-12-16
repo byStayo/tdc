@@ -1,0 +1,23 @@
+# Euro overnight funding and the next IWM session
+
+## Fixed prelaunch comparison, December 13, 2026
+
+Does a tighter spread between the 25th and 75th percentiles of unsecured euro borrowing help estimate the next full IWM session’s direction, controlling for the most recent available U.S. funding dispersion? Treat this as one exploratory international comparison. IWM prices have appeared in earlier studies. A favorable result would require independent prospective evidence. The study cannot admit an input into the production vote or the core model.
+
+## Evidence fixed before joining IWM prices
+
+- Use the [ECB’s €STR distribution and flags](https://data-api.ecb.europa.eu/service/data/EST/B.EU000A2X2A25.CM+R25+R75+RP?startPeriod=2021-12-20&endPeriod=2026-10-30&format=csvdata&detail=dataonly&includeHistory=true). File SHA-256 `d882a2a63491a8c8e44690b563bc29426c8e67a1c26b0d55f4e2c8c09e6fa31a`. Require exactly 1,246 complete dates and no republication or contingency for a used observation. The contingency on December 31, 2021 is outside every pair.
+- Use [New York Fed EFFR percentiles](https://markets.newyorkfed.org/api/rates/unsecured/effr/search.json?startDate=2021-12-20&endDate=2026-10-30). File SHA-256 `f5f56a03434f8b6c48c8b43facb286576bf3ed959998f0142e56b2098cf3e6a7`. Require exactly 1,221 complete dates with no revision indicators.
+- Source for €STR statistics is the European Central Bank. Source for EFFR statistics is the Federal Reserve Bank of New York. Retain the original bytes and all metadata privately. All transformations and comparisons are by The Daily Consensus. [ECB usage policy](https://www.ecb.europa.eu/stats/ecb_statistics/governance_and_quality_framework/html/usage_policy.en.html) and [New York Fed terms and notice](https://www.newyorkfed.org/privacy/termsofuse) apply. Neither provider endorses this work. No rate series or individual observations are distributed.
+
+## Clocks and features
+
+Use the exchange calendar for January 3, 2022 through November 2, 2026. The U.S. target and immediately preceding session must both last 390 minutes. Treat 7:48 a.m. New York as the target cutoff. Require the current day to be a [TARGET day](https://www.ecb.europa.eu/ecb/contacts/working-hours/html/index.en.html), with the preceding U.S. session also the immediately preceding TARGET day. Use only that prior session’s euro observation. [Final scheduled publication](https://www.ecb.europa.eu/stats/financial_markets_and_interest_rates/euro_short-term_rate/shared/pdf/communication_policy_estr.en.pdf) is by 9 a.m. Frankfurt on the target day.
+
+The previous U.S. session must also be a [New York Fed business day](https://www.newyorkfed.org/aboutthefed/holiday_schedule). Use the EFFR effective date immediately preceding that prior U.S. session in the Fed calendar. Its [release and same-day corrections](https://www.newyorkfed.org/markets/reference-rates/additional-information-about-reference-rates) precede the prior U.S. close. The EFFR published on the target date arrives too late. A later historical file and assumed schedule cannot prove contemporaneous delivery. Retain the July 2025 expansion in the €STR reporting panel as a limitation. Do not split the sample around it.
+
+For both distributions, calculate (25th percentile less 75th percentile) × 100 in basis points. Greater means narrower. Use the U.S. series alone for the control and add the euro series for the candidate. No alternative lag, sign, target or transformation. Of 1,213 equity sessions, exclude the first, 18 shortened or immediately following dates, 51 TARGET misalignments and eight additional Fed holiday exclusions. Require 1,135 complete observations in chronological order. Before reading any IWM outcomes, require SHA-256 `cf30a53e4e4beabd36c3057c97b45facace691a9a26d1d780db9acdf1dde9255` for compact JSON tuples of target, preceding U.S. date, EFFR effective date, U.S. feature and euro feature.
+
+## One historical screen
+
+Check both prelaunch IWM price bases against the fixed prelaunch control. The label is one only for a close above the same day’s regular open. Use the standard 600-step logistic learner with training-only standardization, penalties 0.01, 0.1, 1, 10 and least validation loss, breaking ties toward the smaller penalty. Train on the first 681 rows, validate on the next 227, test once on the last 227. Require a positive coefficient on the added feature and an improvement strictly over 0.01 in test Brier loss against each of the U.S. control, training prevalence and 50/50. Report failures and preserve the exact private result. Do not open prospective reservations.
