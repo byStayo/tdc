@@ -20,6 +20,7 @@
     "consensus:evaluate-directions": "node --experimental-strip-types scripts/evaluate-directional-panel.ts",
     "consensus:session-monitor": "node --experimental-strip-types scripts/collect-session-monitor.ts",
     "consensus:volatility-review": "node --experimental-strip-types scripts/check-volatility-sources.ts",
+    "consensus:check-weekly-adjustments": "python3 -B scripts/check-weekly-adjustments.py",
     "consensus:review-nasdaq-sources": "node --experimental-strip-types scripts/review-nasdaq-sources.ts",
     "consensus:research-fed-expectations": "node --experimental-strip-types scripts/research-fed-expectations.ts",
     "consensus:research-treasury-risk": "node --experimental-strip-types scripts/research-treasury-risk.ts",

@@ -1,3 +1,13 @@
+## December 16 at 12:22 a.m. New York · Overnight source review
+
+The [private dividend table](web/.consensus/private-research/study-progress.html#weekly-adjustments) checks 26 originals. All 37 changes in the weekly adjustment ratio reconciled to issuer cash using the ex-date close. The [detailed check](web/docs/FREE_FEED_PATH.md#can-weekly-bars-replace-daily-issuer-adjustments) reproduced 500 of 500 split prices but only 68 of 500 adjusted endpoints under our daily contract. Keep issuer adjustments and require the final exchange evidence. Separately matched 32 ex, record and payment dates to the FMP history through the connected Bigdata service within $0.000005 per distribution. Preserve both the price review and its originals outside Git.
+
+The completed December 15 controls now cover all five ETFs, 110 early bars, 130 core bars, 20 analyst inputs, 10 news checks and all five option profiles. All nine prospective news calculations are present in the private replay. The options provider revised six older records without changing a current direction. Social and continuity checks completed privately. Apply existing expiry. The same-key confirmation remains owner-only.
+
+Kibot omitted December 15 from the SPY adjusted block and all five native checks. The private ledger was preserved. Scheduled MarketParquet skipped for lack of an activated archive. The CTA prior-day review checked 28 dates through December 15 with no identified auction flag. Wait for changed source evidence before collecting again.
+
+19 focused TypeScript tests, 15 Python tests, focused types and the private two-width browser replay passed, including direct navigation to all five dividend rows. The separate same-morning requirement correctly failed after midnight on yesterday’s issue. Edition 68 remains live. No additional votes or outcome labels.
+
 ## December 15 at 11:54 p.m. New York · Combined readings before the bell
 
 Fixed [the comparison](web/docs/OPENING_BALANCE.md) in `da8a029` before its first possible opening on December 16. The morning website verification now saves the sign from the issued families and the separate sign from all fourteen non-social readings for each eligible ETF. See [the private morning and closing checks](web/docs/CONSENSUS_OPERATIONS.md#what-was-recorded-before-the-opening). Everything about the social sample stays outside the record. Training eligibility, full hours, dated public witness, clock, policy and exact input checks apply at both ends. The public vote, historical ledger and existing trials do not change.

@@ -67,7 +67,7 @@ def dates(raw, code):
     return result.isoformat()
 
 
-def blackrock(payload):
+def blackrock(payload, since=MIN_DAY):
     data = html.unescape(payload.decode())
     names = ("exDate", "recordDate", "payableDate", "totalDistribution", "incomeAmount",
              "shortTermCapitalGain", "longTermCapitalGain", "returnOnCapital")
@@ -81,21 +81,24 @@ def blackrock(payload):
         parts.append(cell["value"])
     require(len({len(column) for column in parts}) == 1, "Shifted distribution entries")
     for ex, record, pay, total, *values in zip(*parts):
-        if str(ex)[:4] < "2026":
+        if str(ex)[:4] < since[:4]:
             continue
-        yield (dates(ex, "%Y%m%d"), dates(record, "%Y%m%d"), dates(pay, "%Y%m%d"),
+        ex_day = dates(ex, "%Y%m%d")
+        if ex_day < since:
+            continue
+        yield (ex_day, dates(record, "%Y%m%d"), dates(pay, "%Y%m%d"),
                numeric(total, ()), [numeric(p, ()) for p in values])
 
 
-def rows(symbol, payload):
+def rows(symbol, payload, since=MIN_DAY):
     if symbol in ("TLT", "IWM"):
-        yield from blackrock(payload)
+        yield from blackrock(payload, since)
         return
     source = json.loads(payload, object_pairs_hook=checked_object, parse_float=Decimal)
     if symbol == "QQQ":
         require((source["cusip"], source["currencyCode"]) == ("46090E103", "USD"), "Wrong Invesco series")
         for item in source["distributions"]:
-            if item["exDate"] < MIN_DAY:
+            if item["exDate"] < since:
                 continue
             keys = ("ordinaryIncomeDistribution", "shortTermCapitalGainsDistribution",
                     "longTermCapitalGainsDistribution", "returnOfCapitalDistribution", "liquidationDistribution")
@@ -106,7 +109,7 @@ def rows(symbol, payload):
     require(symbol in ("DIA", "SPY"), "Unrecognized issuer")
     for item in source:
         ex = dates(item["exDate"], "%m/%d/%Y")
-        if ex < MIN_DAY:
+        if ex < since:
             continue
         split = [numeric(item[k], ("-", "", None)) for k in ("dividend", "shortTeamCapital", "longTeamCapital")]
         yield (ex, dates(item["recordDate"], "%m/%d/%Y"), dates(item["payableDate"], "%m/%d/%Y"),

@@ -1,5 +1,28 @@
 # Free feed access and alternatives
 
+## December 16 checks
+
+### Can weekly bars replace daily issuer adjustments?
+
+Run `npm run --silent consensus:check-weekly-adjustments` offline. The optional `--record-board` writes the fixed, price-free private comparison only when every original verifies. The [owner view](../.consensus/private-research/study-progress.html#weekly-adjustments) rechecks its 26 files and the comparison before displaying counts.
+
+The [chart documentation](https://sentisense.ai/docs/api/stocks/#get-chart) separates the one-year daily and five-year weekly split series from the ten-year weekly series with cash adjustments. We captured one of each for SPY, QQQ, IWM, DIA and TLT on December 16 from 05:13 UTC, after the five issuer histories were available. Use this as an internal [source check](https://sentisense.ai/agreement/api-terms/). It supplies no exchange execution or model outcome.
+
+- For each of 50 weeks beginning January 4, including the current week, use the actual first and last exchange sessions. The split series labels the start of a week in New York. The cash series identifies its last observed session. SPY's adjusted week ended December 14, one session earlier than its daily series. The other four reached December 15. Compare each to its own actual through date.
+- All 500 split-series endpoints equalled the corresponding daily fields. For the 21 dates in the earlier review all 105 daily open and close pairs remained unchanged. On December 15 the individual daily opens matched all five first regular fifteen-minute opens. None of the five final fifteen-minute closes equalled its daily close. These observations share a vendor.
+- Compute each change in the ratio of adjusted to unadjusted weekly closes. For 32 ex-dates in 2026, the ratio from the preceding week divided by that of the ex-week was consistent within one part per million with `exClose / (exClose + cash)`. Each of the five December 2025 payments tested separately met the same tolerance. The provider has not confirmed the formula. In all 23 weeks with a payment going ex after the first session, the week's opening and closing prices carried the same factor.
+- The [model contract](../lib/consensus/corporate-adjustment.ts) multiplies only prices **before** an ex-date by `(previousClose − cash) / previousClose`. A position opened on IWM’s December 15 ex-date does not receive that distribution. An independent Decimal reconstruction and the actual TypeScript function agreed on how often the adjusted source met this contract.
+
+| Fund | Ex-dates, including Dec 2025 | Split prices matched | Adjusted opens matched | Adjusted closes matched |
+| --- | ---: | ---: | ---: | ---: |
+| SPY | 4 | 100 / 100 | 13 / 50 | 14 / 50 |
+| QQQ | 4 | 100 / 100 | 13 / 50 | 13 / 50 |
+| IWM | 5 | 100 / 100 | 0 / 50 | 1 / 50 |
+| DIA | 12 | 100 / 100 | 4 / 50 | 5 / 50 |
+| TLT | 12 | 100 / 100 | 2 / 50 | 3 / 50 |
+
+Keep daily issuer adjustments. Do not substitute weekly prices for the contract, misdate a partial week, use a provider cross-check as evidence of listing venue corrections, or import any source check into an outcome ledger.
+
 ## December 15 checks
 
 ### Looking for the previous premarket when the primary file is late

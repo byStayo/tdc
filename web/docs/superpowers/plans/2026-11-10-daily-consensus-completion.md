@@ -1,5 +1,11 @@
 # The Daily Consensus completion plan
 
+### December 16 at 12:22 a.m. New York · Distribution timing
+
+- [x] Compare 37 issuer payments to weekly adjustment changes and independently replay the five daily schedules. Retain the [source findings](../../FREE_FEED_PATH.md#can-weekly-bars-replace-daily-issuer-adjustments) and the contract’s ex-date cutoff.
+- [x] Collect five completed chart controls, issuer and holding inputs, news, options and time-limited social diagnostics. Verify the nine news calculations before the issue.
+- [ ] Reconcile the December 15 native bars when released. Require formal receipt and verification of the new morning issue before counting observations.
+
 ### December 15 at 11:54 p.m. New York · Prospective combined readings
 
 - [x] Fix the [plan](../../OPENING_BALANCE.md) and add a private, immutable comparison on the verified same-day edition. Reject a late, revised, superseded or reserved input. Require all fourteen non-social signs and compare on matched dates per ETF.

@@ -1,4 +1,5 @@
 /** Offline proof of the owner's actual delivery matrix and score. No screenshots, profiles, or network. */
+import { weeklyAdjustments } from "../lib/consensus/private-weekly-adjustments.ts";
 import { reviewPrivatePriceQueue } from "../lib/consensus/private-price-queue.ts";
 import type { PriceWindowReview } from "../lib/consensus/private-price-windows.ts";
 import {fundCalendarStatus} from "../lib/consensus/private-fund-calendar.ts";
@@ -73,6 +74,7 @@ assert(risk.study!=="review","Check the original Treasury study");
 const dates=await fundCalendarStatus(root);
 assert(dates!=="review"&&dates?.prices!=="review"&&dates?.prices?.reliability!=="review","Recheck private historical sources and forecasts");
 const priceData=dates?.prices;
+const weeklyCash=await weeklyAdjustments(root);
 const priceQueue=readiness.priceQueue;
 assert(priceQueue!=="review","Check the original price queue");
 const pricePlan=priceQueue ? (await reviewPrivatePriceQueue(root,readiness.asOf,priceQueue.registeredAt,current.id)).windows : null;
@@ -113,6 +115,19 @@ try {
         n.clientWidth&&n.scrollWidth>n.clientWidth+1).length),0,"Clipped price plan");
       await pricePanel.locator("#price-periods summary").press("Enter");
       for(const item of await batches.locator("summary").all()) await item.press("Enter");
+    }
+    const weeklySection=page.locator("#weekly-comparison");
+    assert.equal(await weeklySection.count(), Array.isArray(weeklyCash) ? 1 : 0);
+    if (Array.isArray(weeklyCash)) {
+      await page.locator('a[href="#weekly-adjustments"]').click();
+      await weeklySection.locator("table").waitFor({state:"visible",timeout:2_000});
+      const grid=await weeklySection.locator("tbody tr:visible").evaluateAll(rows => rows.map(r=>
+        Array.from(r.querySelectorAll("th,td"),c=>c.textContent?.trim())));
+      assert.deepEqual(grid,weeklyCash.map(r=>[r.fund,
+        (r.currentStepMatches+r.earlierStepMatches)+" / "+(r.current+r.earlier),
+        (r.contractOpens+r.contractCloses)+" / "+r.fields]));
+      assert(await weeklySection.evaluate(el => el.scrollWidth <= el.clientWidth + 1), "Clipped dividend comparison");
+      await weeklySection.locator("summary").press("Enter");
     }
     const shortDay=page.locator("#short-close-check");
     if (await shortDay.count()) {
@@ -358,7 +373,7 @@ try {
   console.log(JSON.stringify({edition:current.id,checkedAt:now(),widths,inputs:expected.available,
     completeFamilies:expected.completeFamilies,etfVotes:expected.votes,verifiedSourceTables:priceData?.results.length??0,
     checks:readiness.rules.comparisons,excluded:readiness.rules.breakdown.excluded,
-    missingReadings:readiness.rules.breakdown.readings,allBeforeOpen:expected.allBeforeOpen,sharedTest:!!shared,sourceEntries:book.rows.flatMap(r=>r.cells.flatMap(c=>c.sources)).length,optionComparisons:optionRevisions?.checked??null,monthlyChecks:monthly?.reviewed??null,connections}));
+    missingReadings:readiness.rules.breakdown.readings,allBeforeOpen:expected.allBeforeOpen,sharedTest:!!shared,sourceEntries:book.rows.flatMap(r=>r.cells.flatMap(c=>c.sources)).length,optionComparisons:optionRevisions?.checked??null,monthlyChecks:monthly?.reviewed??null,weeklyAdjustments:Array.isArray(weeklyCash)?weeklyCash.length:0,connections}));
   if (requireAll && !expected.allBeforeOpen) process.exitCode=2;
 } finally {
   await browser.close();
