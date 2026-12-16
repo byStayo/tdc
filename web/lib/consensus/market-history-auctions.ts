@@ -104,16 +104,17 @@ export function verifyListingCloses(symbol: NasdaqFund, from: string, through: s
   return { symbol, from, through, receivedAt: c.receivedAt, sha256: digest(c), rows };
 }
 
-async function acquire(root: string, source: string, through: string, options: Options): Promise<AuctionOriginal> {
+async function acquire(root: string, source: string, through: string, options: Options,
+  byteLimit = maxBytes, required = 11_000): Promise<AuctionOriginal> {
   const key = options.environmentKey ?? process.env.MARKET_HISTORY_KEY ??
     (await readResearchReceipt<{apiKey: string}>(resolve(root, ".consensus/private-market-history/credentials.json")))?.apiKey;
   if (!key) throw Error("No free Market History account for closing executions");
   const request = (url: string) => authenticatedFreeMarketHistoryResponse(url, key, options.fetcher, options.signal);
   const fee = await request(base + "fee-rules?dataset=stocks%2Fus&scheme=regulatory_levy&at=" + through);
   try {
-    if (fee.headers.has("x-bars-charged") && fee.headers.get("x-bars-charged") !== "0")
+    if (fee.status !== 200 || fee.redirected || (fee.headers.has("x-bars-charged") && fee.headers.get("x-bars-charged") !== "0"))
       throw Error("Unexpected fee on the free balance check");
-    if (freeMarketHistoryBalance(fee.headers) < 11_000) throw Error("Retaining free allowance for regular-session collection");
+    if (freeMarketHistoryBalance(fee.headers) < required) throw Error("Retaining free allowance for regular-session collection");
   } finally { await fee.body?.cancel(); }
   const response = await request(source);
   const chunks: Uint8Array[] = [], reader = response.body!.getReader();
@@ -125,13 +126,26 @@ async function acquire(root: string, source: string, through: string, options: O
       const part = await sourceChunk(reader);
       if (part.done) break;
       size += part.value.length;
-      if (size > maxBytes) throw Error("Oversized Nasdaq execution delivery");
+      if (size > byteLimit) throw Error("Oversized listing execution delivery");
       chunks.push(part.value);
     }
   } finally { await reader.cancel().catch(() => undefined); reader.releaseLock(); }
   const raw = new TextDecoder("utf-8", { fatal: true }).decode(Buffer.concat(chunks));
   const headers = Object.fromEntries(dailyHeaders.filter(k => response.headers.has(k)).map(k => [k, response.headers.get(k)!]));
   return { source, status: response.status, receivedAt: now(), headers, raw, sha256: sha(raw) };
+}
+
+/** This private historical request never extends the short, live Nasdaq windows used for published observations. */
+export const auctionHistoryLimit = 500_000;
+export function auctionHistoryUrl(symbol: RangeFund) {
+  if (!RANGE_FUNDS.includes(symbol)) throw Error("Unknown historical listing");
+  return base + "auction-close?" + new URLSearchParams({ dataset: "stocks/us", ticker: symbol,
+    start: "2022-01-03", end: "2026-11-02", format: "jsonl" });
+}
+
+export function acquireAuctionHistory(root: string, symbol: RangeFund, options: Options): Promise<AuctionOriginal> {
+  if (!options.live || options.asOf !== undefined) throw Error("A historical download requires explicit collection");
+  return acquire(root, auctionHistoryUrl(symbol), "2026-11-02", options, auctionHistoryLimit, 12_000);
 }
 
 async function load<T>(root: string, symbol: RangeFund, from: string, through: string, options: Options, source: string,
