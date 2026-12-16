@@ -1,3 +1,11 @@
+## December 15 at 11:39 p.m. New York · Opening prices and volume
+
+Replayed the [one-time extended-hours comparison](web/docs/TRADING_COMMODITY_REVIEW.md#extended-hours-compared-with-the-original-minutes) and eight focused tests. Across four funds, 28,916 regular minutes matched the previous download. All 76 prior open and close pairs matched Market History. FirstRate and Trading-Commodity had the same premarket clocks for 18,417 active minutes. Volume differed for 8,184. On December 14 every premarket row had zero volume in this source. There is no TLT extended file because the original page did not load. Do not retry the frozen study.
+
+The completed December 15 EDGAR sweep had no undated results. [RH's amendment](https://www.sec.gov/Archives/edgar/data/1528849/000110465926136370/rh-20261210x8ka.htm) corrected its fiscal 2026 adjusted EBITDA margin outlook. The amendment block correctly kept it out of the working packet. [Vail Resorts](https://www.sec.gov/Archives/edgar/data/812011/000081201126000180/a20261031pressrelease.htm) and [Chewy](https://www.sec.gov/Archives/edgar/data/1766502/000162828026078019/chwyq32026exhibit991.htm) were December 9 company results. Neither justified a new broad fund observation for December 16. The Federal Reserve and two remaining December 9 evening releases are within seven elapsed days at the next pre-open cutoff. Check them again on the next preparation.
+
+No change to live forecasts. The [three additional providers](web/docs/FREE_FEED_PATH.md#can-the-november-27-executions-be-reconciled-to-the-final-open) did not supply the missing opening executions and correction history. No purchase or model change.
+
 ## December 15 at 11:24 p.m. New York · Late first premarket trades
 
 Added the [observed interval](web/docs/CONSENSUS_OPERATIONS.md#earlier-trading-when-the-first-bar-is-late) to the daily draft and locked replay. FirstRate's original five-minute files reproduced 18,417 recorded minutes across 76 equity ETF mornings. Six had no 04:00 bar. All four December 11 active-minute maps and rounded changes matched Market History. The December 14 in-memory outage check restored DIA's 04:07–09:29 interval. All 18 directional results were unchanged. No change to the exact-time comparison, source choices for studies, archives, weights or forecast permissions.

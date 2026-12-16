@@ -1,5 +1,8 @@
 """Private one-time comparison for the 30-day extended-hours file. No predictions or prices are output."""
 from datetime import datetime, timedelta, timezone
+from io import StringIO
+from itertools import groupby
+import csv
 from decimal import Decimal
 from hashlib import sha256
 import json
@@ -11,6 +14,7 @@ import sys
 
 from first_rate_recorded import FR, NY, first_rate_sessions
 from private_source_comparison import BASE, DAYS, source_controls
+import trading_commodity_files as prior
 from trading_commodity_files import KEYS, rows
 from trading_commodity_source import STORE, FUNDS, capture_review, extract, private, read_file, source
 
@@ -48,9 +52,42 @@ def original(folder, fund):
             record["url"] != source(fund) or record["timeframe"] != "1m" or record["days"] != 30 or
             record["extended"] is not True or not first <= end <= first + timedelta(minutes=3) or
             record["bytes"] != len(raw) or record["sha256"] != sha256(raw).hexdigest() or
-            not re.fullmatch(fund + r"_1m_30d_(?:extended|all)(?:-hours|-session)?\.csv", record["file"])):
+            record["file"] != fund + "_1m_30d.csv"):
         raise ValueError("Unknown extended-hours source, settings or file")
     return raw, end, record["sha256"]
+
+
+def exclude_evening_repeats(raw, end):
+    """Both copies of a repeated final evening minute are out of scope.
+    Never pick a preferred print. The original and its digest remain unchanged."""
+    table = csv.reader(StringIO(raw.decode("utf-8-sig")), strict=True)
+    header = next(table,None)
+    if header != ["datetime_et","open","high","low","close","volume"]:
+        raise ValueError("Invalid extended-hours columns")
+    stream = StringIO()
+    output = csv.writer(stream)
+    output.writerow(header)
+    exceptions = []
+    previous = ""
+    through = end.astimezone(NY).strftime("%Y-%m-%d %H:%M")
+    for stamp, group in groupby(table, key=lambda row: row[0] if row else ""):
+        block = list(group)
+        if stamp <= previous or (exceptions and exceptions[-1]["minute"][:10] == stamp[:10]):
+            raise ValueError("Unordered or repeated interior minute")
+        previous = stamp
+        if len(block)==1:
+            output.writerow(block[0])
+            continue
+        if (len(block) != 2 or stamp[:10] not in SESSIONS + [TODAY] or stamp > through or
+                not "19:00" <= stamp[11:] < "20:00"):
+            raise ValueError("Ambiguous source minute")
+        # Still require a valid clock, OHLCV and encoding on *both* lines.
+        for record in block:
+            segment = StringIO()
+            csv.writer(segment).writerows([header, record])
+            list(rows(segment.getvalue().encode(), True))
+        exceptions.append({"minute": stamp, "different": block[0] != block[1]})
+    return stream.getvalue().encode(), exceptions
 
 
 def grid(raw, end):
@@ -80,6 +117,11 @@ def compare_mornings(before, reference):
     shared = set(before) & set(reference)
     same_clock = bool(shared) and before.keys() == reference.keys()
     return dict(openEligible=exact_open, lastEligible=exact_last,
+                firstObservedMatch=same_clock and before[min(before)][0] == reference[min(reference)][0],
+                equalOHLC=sum(before[t][:4] == reference[t][:4] for t in shared),
+                equalVolume=sum(before[t][-1] == reference[t][-1] for t in shared),
+                moreVolume=sum(before[t][-1] > reference[t][-1] for t in shared),
+                lessVolume=sum(before[t][-1] < reference[t][-1] for t in shared),
                 openMatch=exact_open and before[240][0] == reference[240][0],
                 lastMatch=exact_last and before[569][3] == reference[569][3],
                 sameClock=same_clock, sameTotal=bool(shared) and
@@ -128,28 +170,59 @@ console.log(JSON.stringify(summary));
 """], cwd=BASE, timeout=35))
 
 
+def regular_intervals(tapes, dates):
+    """Use New York bar starts. Core trading stops before 13:00 on the short date."""
+    return {(d,t):bar for d in dates for t,bar in tapes[d].items()
+            if 570 <= t < (780 if d == EARLY else 960)}
+
+
+def same_vendor(fund, tapes):
+    """Revisions within the same product are never an independent confirmation."""
+    prior.check_plan()
+    raw, fingerprint, end = prior.original(fund, "intraday")
+    prior.intraday(raw, end)
+    recorded = {d: {} for d in SESSIONS[:-1]}
+    for stamp, bar in rows(raw, True):
+        if stamp[:10] in recorded:
+            recorded[stamp[:10]][int(stamp[11:13])*60 + int(stamp[14:])] = bar
+    regular = regular_intervals(recorded, recorded)
+    extended = regular_intervals(tapes, recorded)
+    shared = extended.keys() & regular.keys()
+    return dict(priorOriginal=fingerprint, sameClock=regular.keys() == extended.keys(),
+                commonMinutes=len(shared), equalMinutes=sum(regular[k] == extended[k] for k in shared),
+                changedDates=sorted({d for d,t in extended.keys() | regular.keys()
+                                     if regular.get((d,t)) != extended.get((d,t))}))
+
+
 def summary(tapes, standard, controls, profile):
     pre = {date: morning(tape) for date,tape in tapes.items()}
     early = tapes[EARLY]
     result = dict(minutes=sum(map(len, pre.values())), active=sum(bool(a) for a in pre.values()),
                   exactWindow=sum(240 in a and 569 in a for a in pre.values()),
                   nonTrading=sum(t < 570 and b[-1] == 0 for v in tapes.values() for t,b in v.items()),
+                  noTradeEvidence=[d for d,m in pre.items() if not m],
                   excludedAfterShortClose=sum(t >= 780 for t in early),
                   vsMap=versus_map(pre[SAMPLE_DAYS[1]],profile))
     if standard:
         paired = [compare_mornings(pre[d], s) for d,s in standard.items()]
         result["comparison"] = {k:sum(p[k] for p in paired) for k in paired[0]}
         result["differences"] = [d for d,p in zip(standard,paired) if not p["sameBars"]]
+    result["throughMorning"] = {
+        "reported": sum(t < 570 for t in tapes[THROUGH]),
+        "positiveVolume": len(pre[THROUGH])
+    }
     regular = {}
     for d in SESSIONS[:-1]:
         tape = tapes[d]
         last = 779 if d == EARLY else 959
         if 570 in tape and last in tape and tape[570][-1] and tape[last][-1]:
             regular[d] = tape[570][0], tape[last][3]
-    result["regular"] = {"withBoth":len(regular)}
+    result["regular"] = {"withBoth":len(regular),
+                         "throughDayMinutes":sum(570<=t<960 and values[-1]>0 for t,values in tapes[THROUGH].items())}
     for name,pair in zip(("Kibot","MarketHistory"),controls):
         for basis,table in zip(("Raw","Split"),pair):
             result["regular"][name+basis] = sum(v == table[d] for d,v in regular.items())
+            result["regular"][name+basis+"Differences"] = [d for d,v in regular.items() if v != table[d]]
     return result
 
 
@@ -176,10 +249,12 @@ def main():
             report["status"] = fetched
         else:
             raw, end, fingerprint = fetched
-            tapes, excluded = grid(raw,end)
+            distinct, repeats = exclude_evening_repeats(raw, end)
+            tapes, excluded = grid(distinct,end)
             if controls is None:
                 controls = source_controls()
-            report.update(status="checked", original=fingerprint, excludedNewDay=excluded,
+            report.update(status="checked", original=fingerprint, excludedRepeatedEvenings=repeats, excludedNewDay=excluded,
+                          sameVendorRegular=same_vendor(fund, tapes),
                           extended=summary(tapes,standard,controls[fund][0],profile))
         material[fund] = report
     print(json.dumps({"through":THROUGH,"funds":material}, sort_keys=True, separators=(",",":")))

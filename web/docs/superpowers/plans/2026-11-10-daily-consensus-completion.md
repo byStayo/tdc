@@ -1,5 +1,10 @@
 # The Daily Consensus completion plan
 
+### December 15 at 11:39 p.m. New York · Extended hours replay
+
+- [x] Reopen the four available files, check the hours against earlier regular minutes and FirstRate, and remove all repeated final evening minutes from the comparison. Eight tests passed.
+- [ ] Keep the 852 zero-volume rows on December 14 out of morning returns. The frozen TLT attempt delivered no file. Keep the existing FirstRate route for the four equities. Qualify TLT separately. See the [source counts](../../TRADING_COMMODITY_REVIEW.md#what-agreed).
+
 ### December 15 at 11:24 p.m. New York · Earlier premarket records
 
 - [x] Restore the actual shorter FirstRate interval when an equity fund has no trade at 04:00, has a verified 09:29 trade and lacks the normal comparison. Verify all minute aggregates, retain the exact-window gap and expire the observation at the bell.

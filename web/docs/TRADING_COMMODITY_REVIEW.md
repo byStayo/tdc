@@ -2,6 +2,31 @@
 
 [Trading-Commodity Guide](https://trading-commodity.com/download/spy/) supplies separate daily and minute series for SPY, QQQ, IWM, DIA and TLT. The [data licence](https://trading-commodity.com/terms/) allows internal research and attributed results, charts and short extracts. Its reservation of third-party rights matters here. The [methodology](https://trading-commodity.com/editorial-policy/) does not identify the individual suppliers or specify which trade sets the daily open. Keep every download, price and receipt private. No publisher, training, settlement or approval script reads these prices.
 
+## Extended hours compared with the original minutes
+
+Run `npm run --silent consensus:check-extended-files` to replay the [bounded study](../scripts/trading-commodity-extended.json) without a download. The December 15 collection obtained four one-minute files through December 14. The TLT page failed to load on its one attempt. It has no file. Keep the failure and the original bytes. The extended download uses the bare fund, interval and days in its filename. The regular download adds `_regular-session`. Check the request, page, receipt, file identity and data separately.
+
+### What agreed
+
+| Fund | Premarket minutes on the same clock as FirstRate | Identical prices and volume | Identical prices | Full 4–9:29 a.m. endpoints out of 19 mornings | December 14 premarket rows with zero volume |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| SPY | 5,968 | 3,188 | 5,892 | 19 | 300 |
+| QQQ | 6,220 | 3,281 | 6,143 | 19 | 312 |
+| IWM | 4,283 | 2,490 | 4,283 | 18 | 165 |
+| DIA | 1,946 | 1,274 | 1,945 | 14 | 75 |
+
+For the 19 sessions from November 16 through December 11 the first observed opening and last observed closing prices matched on all 76 mornings. All four December 11 sets of active minutes and their rounded moves agreed with the separately retained Market History records. An observed opening can be later than 4 a.m.
+
+All 40 November mornings agreed with FirstRate minute for minute. All 36 December volume totals differed. Trading-Commodity showed higher volume in 8,184 shared minutes and lower volume in none. The records do not establish why. On December 14 every one of the 852 premarket rows reported zero volume. No premarket move is available for that date from these files.
+
+### Regular hours and exclusions
+
+- All 28,916 shared regular minutes agreed with the previous day's regular-only files, including the same four missing minutes for DIA. The November 27 interval ends at the 12:59 bar. Two files from one provider count as one source.
+- All 76 regular opening and closing pairs agreed with raw and split Market History controls. The Kibot raw series agreed on 74 pairs and the split series on 73. The differences were confined to November 27. For December 14 each equity had 390 regular minutes with positive volume. The earlier nineteen-session comparison does not cover that date.
+- Discard both copies of the twelve repeated final evening minutes on December 11, 14 and 15. Eight pairs contain different values. The check rejects repeated regular and premarket clocks, interior repeats, invalid values and out-of-order rows. It excludes the entire December 15 session. The saved originals are unchanged.
+
+This comparison cannot supply the missing November 27 opening executions, qualify a volume signal or settle an archive outcome. The regular daily comparison and the FirstRate morning fallback continue separately.
+
 ## Weekday checks
 
 Preparation requests the five tables for the previous completed New York session even if the consolidated daily feed is late. It checks both source policies before requesting the fund tables. The collector makes at most seven successive page requests for the prior trading date and has no alternate endpoints. A second run replays the exact retained pages. A partial or changed batch requires review. A failed comparison never overwrites a price or interrupts the other sources.

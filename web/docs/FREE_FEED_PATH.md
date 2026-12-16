@@ -2,6 +2,14 @@
 
 ## December 15 checks
 
+### Can the November 27 executions be reconciled to the final open?
+
+- [Sierra Chart’s consolidated tape](https://www.sierrachart.com/index.php?page=doc%2FUSStockConsolidatedTapeDataFeed.php) covers Nasdaq securities including QQQ. Its [published data policy](https://www.sierrachart.com/SupportBoard.php?ThreadID=107649) excludes trade cancellations and corrections. Included historical access therefore cannot settle whether an opening execution survived a correction.
+- [Webull’s NOII snapshot](https://developer.webull.com/apis/docs/reference/get-noii-snapshot/) describes expected imbalances during an auction. It supplies neither the completed execution nor a record of subsequent corrections.
+- [TAQTIQA’s price list](https://www.taqtiqa.com/pricing.html) shows $1,356 for a month of one-millisecond data. The server returned an October 2012 modification date. Neither linked data host resolved during the check. No current quote, sample, access terms or right to use the result was established.
+
+None of these checks supports a purchase. For QQQ and TLT the files on hand identify the closing executions. We still need the actual opening executions and evidence of any subsequent changes. [Nasdaq explains how the completed opening cross sets its official price](https://www.nasdaq.com/docs/2020/04/03/openclose_faqs.pdf#page=4).
+
 ### Independent source for the three SPY volatility measures
 
 The [VIX](https://firstratedata.com/i/index/VIX), [VIX9D](https://firstratedata.com/i/index/VIX9D) and [VIX3M](https://firstratedata.com/i/index/VIX3M) product pages linked to separate FirstRate ZIPs. The [licence](https://firstratedata.com/about/license) covers downloads via the site, including storage and derived research. The [FAQ](https://firstratedata.com/about/FAQ) describes results that may be shown and the raw distribution restriction. The dated [Market History readings](https://getmarkethistory.com/docs/guides/vix-historical-data/) were checked under the [provider terms](https://getmarkethistory.com/docs/terms/). No exchange website data was used.
