@@ -75,6 +75,8 @@ import {hasEarningsComparison,replaceIssuerMargin} from "../lib/consensus/issuer
 import {loadIssuerMargin,loadIssuerEps,loadAdjustedPanel} from "../lib/consensus/issuer-margin-source.ts";
 import {isFundReport,replaceFundReports} from "../lib/consensus/fund-reports.ts";
 import {loadFundReports} from "../lib/consensus/fund-report-source.ts";
+import { isDistance } from "../lib/consensus/analyst-distance.ts";
+import { readDistances } from "../lib/consensus/analyst-distance-source.ts";
 import { isDisclosureCount, replaceDisclosureCounts } from "../lib/consensus/fund-current-reports.ts";
 import { filingAggregates } from "../lib/consensus/filing-events.ts";
 import { readFilingEvents } from "../lib/consensus/filing-event-source.ts";
@@ -525,6 +527,14 @@ if (!scoped || sessionInputs || snapshot.signals.some(etfEvidence)) {
     return [];
   });
   if (rows.length || snapshot.signals.some(etfEvidence)) snapshot=replaceEtfEvidence(snapshot,rows);
+}
+if (!scoped || checkCurrent || sessionInputs || snapshot.signals.some(isDistance)) {
+  const rows = await readDistances(root,snapshot.cutoff).catch(()=>{
+    sourceProblem("Analyst comparisons withheld. Review the target, SEC and daily price originals.");
+    return [];
+  });
+  snapshot = {...snapshot,signals:snapshot.signals.filter(s=>!isDistance(s)).concat(rows),
+    sourcesAttempted:snapshot.sourcesAttempted+rows.length};
 }
 if (!scoped || checkCurrent || sessionInputs || snapshot.signals.some(isDisclosureCount)) {
   const filingData = await disclosureBundle(root,snapshot.cutoff,false).catch(() => {

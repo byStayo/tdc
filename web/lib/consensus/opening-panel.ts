@@ -2,7 +2,7 @@
  * The regular chart expires at the open. Its TLT conversion describes the
  * previous two closes and must already be in the witnessed edition.
  * Keep the original panel for prior dates, public displays and live rules. */
-import {directionalPanel,PANEL_VERSION} from "./directional-panel.ts";
+import {directionalPanel} from "./directional-panel.ts";
 import {effectiveStatus} from "./engines/v2.ts";
 import {exchangeSession} from "./exchange-calendar.ts";
 import {chartInputs} from "./tlt-chart-currency.ts";
@@ -10,7 +10,7 @@ import {newYorkDate} from "./time.ts";
 import type {Instrument,Snapshot} from "./types.ts";
 
 const starts="2026-12-16";
-export const openingPanelVersion=(day:string)=>day>=starts?"daily-evidence-opening-v21":PANEL_VERSION;
+export const openingPanelVersion=(day:string)=>day>=starts?"daily-evidence-opening-v21":"daily-evidence-balance-v20";
 
 export function openingPanel(snapshot:Snapshot,instrument:Instrument,openAt:string){
   const rows=directionalPanel(snapshot,instrument,openAt);

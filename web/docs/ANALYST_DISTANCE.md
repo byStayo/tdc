@@ -20,3 +20,11 @@ Divide each target by the corresponding close, subtract one, multiply by 10,000 
 Count each firm once within an issuer. A majority of increases over decreases counts as wider upside. The reverse counts as narrower. Equal counts are unchanged. Combine issuers by the same rule, with one count per issuer. Require at least five covered issuers and three research firms per fund. Withhold the affected fund if a selected source record cannot be reproduced. Resolve no gap by dropping an inconvenient estimate.
 
 A wider distance does not predict a gain. The source links and direction counts describe a change in analyst expectations relative to prices. Keep the registered SentiSense tests, all archived votes and model reservations unchanged.
+
+### Reproduce a weekly reading
+
+Run from `web`. The weekday preparation checks the SEC roster before the first weekly download. `npm run --silent consensus:analyst-distance` only reads stored originals. Add `-- --free-only` to attempt collection under the publication lock. The scheduled path and this command share the same visit limit. The first acceptable target archive fixes the week's list of matches. Only missing histories may be collected later. One network visit per New York date, at most 64 raw public preview requests, no key, at least 2.1 seconds between requests and a three minute request budget. A refused connection ends the visit. A malformed response or a failed initial SEC join cannot freeze an invalid download for the rest of the week.
+
+Run `python3 -B scripts/verify-analyst-distance.py` for a separate decimal calculation from the sealed reports and the original stock records. Compare distinct company and firm pairs with the sum of ETF comparisons before combining counts. Keep the downloaded CSV, filing identities, stock histories, digests and seals under the owner's private data directories. Do not reconstruct a missing sealed price from a later copy.
+
+The daily report can cite the four equity comparisons. The observations enter the private daily comparison only after the existing daily and weekly sources are absent. TLT retains the Treasury dealer comparison. At the week's final regular close these readings expire. Do not substitute them for registered training examples or add them to any score.

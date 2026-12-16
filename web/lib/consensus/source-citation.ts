@@ -1,3 +1,4 @@
+import {targetMethod} from "./analyst-distance.ts";
 import {federalReviewURL} from "./federal-transfer-url.ts";
 import {IRISH_URL} from "./irish-households.ts";
 import {DANISH_URL} from "./danish-households.ts";
@@ -17,7 +18,7 @@ const HOSTS = new Set([
 ]);
 
 export function validateSourceCitation(value: string): void {
-  if(federalReviewURL(value)) return;
+  if(value===targetMethod || federalReviewURL(value)) return;
   if(value==="https://www.janestreet.com/execution-quality-reports/") return;
   if(value==="https://www.worldmoneyroadmap.com/en/data/") return;
   if (/^https:\/\/www\.twse\.com\.tw\/indicesReport\/(?:MI_5MINS_HIST|MFI94U)\?response=open_data&date=20\d\d(?:0[1-9]|1[012])01$/.test(value)) return;

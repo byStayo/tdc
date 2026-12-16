@@ -24,6 +24,7 @@ import {collectSavings} from "../lib/consensus/treasury-savings-source.ts";
 import {collectForeignDuration} from "../lib/consensus/foreign-duration-source.ts";
 import {prepareListedIncome} from "../lib/consensus/listed-income-source.ts";
 import { readFilingEvents } from "../lib/consensus/filing-event-source.ts";
+import { prepareDistances } from "../lib/consensus/analyst-distance-source.ts";
 import { disclosureBundle } from "../lib/consensus/fund-current-report-source.ts";
 import {prepareIwmStatements} from "../lib/consensus/iwm-statement-source.ts";
 import {prepareIwmEarnings} from "../lib/consensus/iwm-earnings-source.ts";
@@ -82,6 +83,7 @@ const release = await acquirePublicationLock(PROJECT_ROOT, "daily-data-preparati
 let failure: { error: unknown } | undefined;
 const rangeAbort = new AbortController();
 // Join the independent price-indicator packet before the draft sets its cutoff.
+let distanceJob: Promise<{status:string}> | undefined;
 const technicalJob = prepareTechnicals(PROJECT_ROOT).catch(()=>({status:"technical_readings_unavailable"}));
 let regionalJob: Promise<{status:string}> | undefined;
 const freeFeeds = mode.weekday
@@ -254,6 +256,10 @@ try {
         through: rows[0]?.source.observedAt, funds: rows.map(s => s.instruments[0]), receipt: rows[0]?.source.sha256,detail};
     })
     .catch(() => ({status: "company_filings_unavailable"}));
+  // On the first day of a new SEC holdings set, let disclosureBundle finish
+  // identifying the companies before freezing the weekly target download.
+  distanceJob = mode.weekday ? prepareDistances(PROJECT_ROOT)
+    .catch(()=>({status:"analyst_distance_review"})) : Promise.resolve({status:"skipped_public_only"});
   if (companyFilings.status === "company_filings_unavailable")
     console.error("Company disclosures withheld. Check consensus:fund-current-reports and the SEC holdings archive.");
   const managerFunds = await collectManagerFunds(PROJECT_ROOT)
@@ -275,6 +281,9 @@ try {
   // first so a slower source cannot miss its own publication window.
   const [wholesaleMarketOrders,treasuryBuybacks,japanLongYields,dealerOutlook,germanLongYields,savingsPurchases,twInstitutions,twMargins,euroPrivateEquity,irishHouseholds,danishHouseholds,realYields,projections,jolts]=await Promise.all(
     [wholesaleJob,buybackJob,japanLongJob,dealerJob,foreignDurationJob,savingsJob,twInstitutionsJob,twMarginsJob,euroEquityJob,irishJob,danishJob,realYieldsJob,projectionsJob,joltsJob]);
+  const analystDistance = await distanceJob;
+  if (["incomplete","analyst_distance_review"].includes(analystDistance.status))
+    console.error("Check the analyst target comparisons with consensus:analyst-distance. Continuing independently.");
   const etfiqTechnicals = await technicalJob;
   const regionalTrends = await regionalJob ?? {status:"primary_available"};
   if(etfiqTechnicals.status!=="checked")console.error("Check the dated ETFIQ technical readings for all five funds.");
@@ -376,6 +385,7 @@ try {
     listedIncome,
     iwmStatements,
     companyFilings,
+    analystDistance,
     fundComparisons,
     treasuryBuybacks,
     japanLongYields,
@@ -413,6 +423,6 @@ try {
   throw error;
 } finally {
   rangeAbort.abort();
-  await Promise.all([regionalJob, technicalJob, earningsReleaseJob, federalTransfersJob, taiwanCloseJob, morningJob, monthlyReturnJob, joltsJob, projectionsJob, rangeJob, tltPremarketJob, freeFeeds, analystJob, wholesaleJob, japanLongJob, buybackJob, dealerJob, foreignDurationJob,savingsJob,twInstitutionsJob,twMarginsJob,euroEquityJob,irishJob,danishJob,realYieldsJob]);
+  await Promise.all([distanceJob, regionalJob, technicalJob, earningsReleaseJob, federalTransfersJob, taiwanCloseJob, morningJob, monthlyReturnJob, joltsJob, projectionsJob, rangeJob, tltPremarketJob, freeFeeds, analystJob, wholesaleJob, japanLongJob, buybackJob, dealerJob, foreignDurationJob,savingsJob,twInstitutionsJob,twMarginsJob,euroEquityJob,irishJob,danishJob,realYieldsJob]);
   await finishPublicationLock(release, failure);
 }

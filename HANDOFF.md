@@ -1,3 +1,9 @@
+## December 15 at 8:16 p.m. New York · Analyst coverage for the four equity funds
+
+The weekday path now checks [attributed Dalsna targets against regular closing prices and SEC portfolios](web/docs/ANALYST_DISTANCE.md). The first sealed private comparison through December 11 reproduced independently in Python for all four funds, using 47 companies, 3,948 stock sessions and 92 distinct firm and company pairs. Overlapping holdings account for 173 fund comparisons. No TLT proxy. Daily and weekly observations have precedence. The current draft replay added four observations without a live release.
+
+A first-visit failure test and a sealed replay passed. The 68-issue comparison returned the same 5,400 archived rows and 5,400 opening rows for all supported editions. Both paths rejected the same eight unsupported editions. The 54 fund and horizon checks kept every score unchanged across three source configurations. Opening history passed. The four new receipt cards showed their actual provider at five Chrome widths without any outgoing requests. The public model, earlier issues, trial rules and private holds are unchanged.
+
 ## December 15 at 7:44 p.m. New York · Separate collection from the opening check
 
 The [opening check](web/docs/CONSENSUS_OPERATIONS.md#checking-a-trading-morning) and private board now flag an uncovered exchange date separately. Yesterday's verified issue could give a clean result before today's release. Keep exit 2 on a missing witness. Distinguish collection before 8 a.m., a due review and a missed opening. No scheduling or automatic publication.

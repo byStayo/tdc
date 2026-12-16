@@ -60,7 +60,7 @@ export function inputReceipts(snapshot:Snapshot, rules?:DailyRuleBoard) {
       const trials=rules?.groups.filter(g=>g.scope===fund && g.family===cell.id).flatMap(g=>
         g.checks.filter(c=>c.instrument===fund).map(c=>({method:g.method,detail:c.detail,provider:g.provider,observed:g.sourceDate})))??[];
       return {id:cell.id,kind:cell.kind,reason:cell.reason,sources,trials,
-        fallback:cell.rule==="previous-morning-hours" || cell.rule==="weekly-target-breadth" || cell.rule==="chart-prior-regular" || cell.rule==="chart-prior-premarket" || cell.rule==="tlt-chart-currency" || cell.rule==="tlt-usd-translation",
+        fallback:cell.rule==="matched-target-distance" || cell.rule==="previous-morning-hours" || cell.rule==="weekly-target-breadth" || cell.rule==="chart-prior-regular" || cell.rule==="chart-prior-premarket" || cell.rule==="tlt-chart-currency" || cell.rule==="tlt-usd-translation",
         direction:cell.score===null ? null : cell.score<0?"Negative":cell.score>0?"Positive":"Neutral"};
     });
     return {fund,cells};
@@ -80,7 +80,7 @@ export function renderReceipt(fund:string, family:Family, label:string, status:s
       current.delivery!==({issued:"vote",observed:"comparison",pending:"missing"} as const)[receipt.kind])))
     throw Error("Source evidence differs from the delivered stage");
   const social=family==="social";
-  const name=social?"Stocktwits":receipt?.fallback?"Chart fallback":
+  const name=social?"Stocktwits":receipt?.fallback && family!=="analysts"?"Chart fallback":
     [...new Set(receipt?.sources.map(s=>s.name.split(" · ")[0]))].join(" + ") || "Pending";
   const comment=social ? (current.delivery==="language"?
     "The author and timing checks passed. This snapshot keeps no text, participant counts or sentiment.":

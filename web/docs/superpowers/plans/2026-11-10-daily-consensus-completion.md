@@ -1,5 +1,10 @@
 # The Daily Consensus completion plan
 
+### December 15 at 8:16 p.m. New York · Matched target reports
+
+- [x] Check the first 84-session window against the sealed targets, regular-session closes and SEC holdings. Add an independent calculation, daily collection and replay. The new source can fill a missing analyst comparison for SPY, QQQ, IWM or DIA.
+- [ ] Check a reviewed issue containing the comparisons. Keep the original prospective tests and withhold forecast credit until independent evidence qualifies.
+
 ### December 15 at 7:44 p.m. New York · Morning publication
 
 - [x] Expose the current New York publication gap in the private board, collector receipt and opening commands. Preserve the independent witness and every verification error.

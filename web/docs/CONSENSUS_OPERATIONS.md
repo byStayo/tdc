@@ -1,5 +1,7 @@
 # Visual consensus publication and evaluation
 
+The weekday analyst check includes [target changes relative to share prices](ANALYST_DISTANCE.md#reproduce-a-weekly-reading). It runs after the SEC portfolio check. The original targets and closes stay private. One missing stock prevents the affected fund from using this comparison. A sealed comparison must reproduce exactly at publication.
+
 Each production build generates `/research/connections.html` from the reviewed edition and completed evaluation. The home page and methodology link to it. From `web`, `npm run --silent consensus:connections -- --html` reproduces the standalone chart with the product features, every source label, its measurements and all 18 fund and horizon views. The chart includes the settled and pending forecast counts and the historical ETF price comparison. `--json` yields the same underlying counts. Supply an edition ID to reproduce only the information available when it was issued.
 
 ## ETFIQ technical readings for each fund

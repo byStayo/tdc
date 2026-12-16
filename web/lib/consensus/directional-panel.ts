@@ -2,6 +2,7 @@ import {germanYieldBalance,regionalBalance} from "./international-balance.ts";
 import {FOREIGN_DURATION_ID} from "./foreign-duration-point.ts";
 import {INTERNATIONAL_ID,INTERNATIONAL_TREND} from "./international-identity.ts";
 import {previousReading} from "./previous-morning.ts";
+import {distanceId} from "./analyst-distance.ts";
 import {weeklyTargetReading} from "./weekly-targets.ts";
 import {translationInputs,validateTranslation} from "./tlt-fx-translation.ts";
 import {changeFromOptions} from "./cftc-option-change.ts";
@@ -57,7 +58,8 @@ import { INSTRUMENTS, type Family, type Instrument, type Signal, type Snapshot }
 // v19 permits three already published hours from the prior session only in a gap.
 // v20 compares German long yields or four overseas regions only when the
 // primary international observation is absent. No earlier reading changes.
-export const PANEL_VERSION = "daily-evidence-balance-v20";
+// v21 admits the issued company comparison only after the existing analyst sources.
+export const PANEL_VERSION = "daily-evidence-balance-v21";
 export type PanelScore = -1 | 0 | 1 | null;
 export type PanelRow = {
   id: Family;
@@ -340,6 +342,13 @@ export function directionalPanel(snapshot: Snapshot, instrument: Instrument, ent
         }
         const weekly=weeklyTargetReading(snapshot,instrument,entryAt);
         if (weekly) return weekly;
+        if (!market && !targets && !fund && !((instrument==="IWM" || instrument==="DIA") && read(sampleId(instrument)))) {
+          const reports = read(distanceId(instrument));
+          const delta = reports?.series.at(-1)?.value;
+          if (reports && finite(delta) && (!entryAt || known(reports,entryAt)))
+            return measured("matched-target-distance",delta,reports.summary+
+              " The comparison tracks changes in target-to-close ratios, with one count per company.",reports);
+        }
         const s=read("quantisnow-monthly-ratings"), latest=s?.series.at(-1);
         return market && s && latest && latest.date.slice(0,7)<newYorkDate(at).slice(0,7) && latest.value>=0 && latest.value<=100 ?
           measured("ratings-breadth",latest.value-50,format(latest.value)+"% of upgrades and downgrades in " + latest.date.slice(0,7) + " were upgrades. Above half counts positively.",s)

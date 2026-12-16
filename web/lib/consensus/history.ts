@@ -73,6 +73,7 @@ import {JGB_ID,validateJapanLongBonds} from "./japan-long-bonds.ts";
 import {hasEarningsComparison, validateIssuerMargin} from "./issuer-margin.ts";
 import {isFundReport,validateFundReports} from "./fund-reports.ts";
 import { validateFilingEvents } from "./filing-events.ts";
+import { isDistance, validateDistance } from "./analyst-distance.ts";
 import { isDisclosureCount, validateDisclosureCounts } from "./fund-current-reports.ts";
 import { hasTechnical, validateTechnicals } from "./etfiq-technicals.ts";
 import { etfEvidence, validateEtfEvidence } from "./etf-evidence.ts";
@@ -277,6 +278,7 @@ export function validateSnapshot(snapshot: Snapshot, mode: "candidate" | "archiv
   validateRetailAuction(snapshot.signals,snapshot.cutoff);
   validateEtfEvidence(snapshot.signals,snapshot.cutoff);
   validateTechnicals(snapshot.signals,snapshot.cutoff,snapshot.issuedAt);
+  validateDistance(snapshot.signals,snapshot.cutoff,snapshot.issuedAt);
   validateDisclosureCounts(snapshot.signals,snapshot.cutoff,snapshot.issuedAt);
   validateFilingEvents(snapshot.filingEvents,snapshot.signals,snapshot.cutoff,snapshot.issuedAt);
   validateFundReports(snapshot.signals,snapshot.cutoff);
@@ -865,6 +867,10 @@ export async function verifyCollectedSources(root: string, snapshot: Snapshot) {
   if (snapshot.signals.some(isFundReport)) {
     const {verifyFundReportOriginals}=await import("./fund-report-source.ts");
     await verifyFundReportOriginals(root,snapshot.signals,snapshot.cutoff);
+  }
+  if (snapshot.signals.some(isDistance)) {
+    const {verifyDistances} = await import("./analyst-distance-source.ts");
+    await verifyDistances(root,snapshot.signals,snapshot.cutoff);
   }
   if (snapshot.filingEvents!==undefined || snapshot.signals.some(isDisclosureCount)) {
     const {verifyDisclosureOriginals} = await import("./fund-current-report-source.ts");
