@@ -124,6 +124,12 @@ footer{border-top:1px solid var(--line);padding:19px 0 35px;gap:10px}
 .fund small:last-child{font-size:11px;font-weight:600;margin-top:3px;letter-spacing:0}
 #matrix th:first-child{padding-right:2px}
 @media(max-width:430px){.fund{padding:4px 1px}.fund small:last-child{font-size:10px}}
+#forward{margin-top:18px}
+#forward p{margin-top:8px}
+#compared{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,208px),1fr));gap:10px;margin:18px 0}
+#compared div{display:grid;gap:4px;padding:13px 16px;background:var(--wash);border-radius:10px}
+#compared b,#compared span{color:var(--quiet);font-size:13px}
+#compared strong{font-size:18px;font-weight:580;line-height:1.28}
 #coverage{margin-top:18px}
 #coverage h2{margin-bottom:8px}
 #coverage table{margin:16px 0 9px}
@@ -190,6 +196,13 @@ footer{border-top:1px solid var(--line);padding:19px 0 35px;gap:10px}
    <p class="quiet">Arrows show each family’s direction at the open. Only published votes can influence a call. Private social samples expire and never enter these results.</p>
   </section>
  </div>
+ <section id="forward" hidden aria-labelledby="experiment">
+  <h2 id="experiment"></h2>
+  <p id="seal"></p>
+  <div id="compared"></div>
+  <p class="quiet" id="basis"></p>
+  <p class="quiet">Private research. Each dated family gets equal weight. Social stays separate. Only the published call appears in the trading record.</p>
+ </section>
  <section id="coverage" hidden>
   <h2>Which checks are complete?</h2>
   <p class="quiet">Public means the published ledger has a daily result for that edition. Private means the independent price check passed. Both refers to the same ETF on the same day. A dash means neither check has settled.</p>
@@ -249,6 +262,7 @@ function choose(i){
  current=i;
  show();
 }
+const comparisons=data.openingComparisons||[];
 const indexed=new Map((data.settlements||[]).map(s=>[s.session,new Set(s.settled)]));
 const rowsByDay=[];
 if(indexed.size){
@@ -289,6 +303,33 @@ function show(){
  }
  set("#symbol",row.fund);set("#date-label",full.format(new Date(d.openAt)));
  set("#actual",statuses[row.actual]||"Check pending");
+ const sealed = comparisons.find(c=>c.session===d.session);
+ q("#forward").hidden=!comparisons.length;
+ if(comparisons.length) {
+   const pred=sealed?.rows.find(c=>c.fund===row.fund);
+   const labels={up:"Up",nonpositive:"Flat or down",tie:"Tie",missing:"Incomplete"};
+   const paired=comparisons.flatMap(c=>c.rows.filter(r=>r.fund===row.fund && r.pair));
+   set("#experiment",row.fund+" · Before the bell");
+   const record = pred ? "Recorded "+stamp(sealed.recordedAt)+" · "+pred.measured+"/14 readings. " +
+     (pred.pair ? "Both predictions scored." : pred.full==="missing" ? "A missing reading prevents a paired result." :
+       pred.full==="tie"||pred.issued==="tie" ? "A tie gives no paired result." : pred.issued==="missing" ?
+       "No issued sign for comparison." : "Waiting for a verified close.") :
+     sealed ? "No record before this opening. This date stays out of the test." : "This date preceded the test.";
+   set("#seal",record);
+   q("#compared").replaceChildren();
+   for(const [title,answer,key] of [["Issued families",pred&&labels[pred.issued],"issuedRight"],
+     ["All 14 readings",pred&&labels[pred.full],"fullRight"],["Always up",pred?"Up":null,"alwaysUpRight"]]){
+     const cell=make("div");
+     const outcome=pred?.pair?(pred.pair[key]?" · Right":" · Wrong"):"";
+     const matches=paired.filter(r=>r.pair[key]).length;
+     cell.append(make("b",title),make("strong",(answer||"—")+outcome),
+       make("span",paired.length?matches+" of "+paired.length+" correct":"No paired results"));
+     q("#compared").append(cell);
+   }
+   set("#basis",paired.length ? "Matched sessions for "+row.fund+" · "+comparisons
+     .filter(c=>c.rows.some(r=>r.fund===row.fund && r.pair)).map(c=>c.session).join(", ") :
+     "A session counts when both methods picked a direction before the bell and the private price check passed.");
+ }
  const call=row.call==="withheld"?"Withheld":row.call==="up"?"Up":"Down";
  set("#call","Published call · "+call+(row.publishedMatch===null?"":row.publishedMatch?" · Matched":" · Missed"));
  set("#match",row.paired?row.matches+" of "+row.paired+" readings matched":!row.actual?"Awaiting price checks":"No directional readings");

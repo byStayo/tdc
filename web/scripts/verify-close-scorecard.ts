@@ -63,6 +63,23 @@ try {
         const seen=await page.evaluate(()=>["#symbol","#actual","#call","#match","#detail","#reference","#funds .fund[aria-pressed=true] small:last-child"]
           .map(selector=>document.querySelector(selector)?.textContent));
         assert.equal(seen[0],r.fund);
+        assert.equal(await page.locator("#forward").isVisible(),!!data.openingComparisons?.length);
+        if (data.openingComparisons?.length) {
+          const entries=data.openingComparisons;
+          const day=entries.find(s=>s.session===d.session);
+          const record=day?.rows.find(p=>p.fund===r.fund);
+          assert.equal(await page.locator("#experiment").textContent(),r.fund+" · Before the bell");
+          const pairs=entries.flatMap(s=>s.rows.flatMap(c=>c.fund===r.fund&&c.pair?[c.pair]:[]));
+          const basis=await page.locator("#basis").textContent();
+          for(const trial of entries) assert.equal(basis?.includes(trial.session),trial.rows.some(p=>p.fund===r.fund&&!!p.pair));
+          const labels={up:"Up",nonpositive:"Flat or down",tie:"Tie",missing:"Incomplete"};
+          const choices=record?[labels[record.issued],labels[record.full],"Up"]:["—","—","—"];
+          const keys=["issuedRight","fullRight","alwaysUpRight"] as const;
+          assert.deepEqual(await page.locator("#compared strong").allTextContents(),choices.map((name,k)=>
+            name+(!record?.pair?"":record.pair[keys[k]]?" · Right":" · Wrong")));
+          assert.deepEqual(await page.locator("#compared span").allTextContents(),keys.map(k=>
+            pairs.length?pairs.filter(p=>p[k]).length+" of "+pairs.length+" correct":"No paired results"));
+        }
         const ledger=await page.locator("#ledger-label").textContent();
         assert(ledger?.includes("Public result · "+(data.settlements![index].settled.includes(r.fund)?"Settled":"Pending")));
         assert(ledger?.includes("Private check · "+(r.actual?"Verified":"Pending")));

@@ -1,6 +1,7 @@
 import {lstat,readFile,readdir} from "node:fs/promises";
 import {join} from "node:path";
 import {digest,verifyPublicationTree} from "./history.ts";
+import {checkedBalances} from "./opening-balance-source.ts";
 import {readClosingCheck} from "./closing-checks.ts";
 import {assertEvaluationReleaseState} from "./evaluation-transaction.ts";
 import {PUBLIC_OUTCOME_INDEX} from "./outcome-ledger.ts";
@@ -57,5 +58,8 @@ export async function loadCloseScorecard(root:string) {
      digest(JSON.parse(await readFile(join(root,"lib/consensus/current.json"),"utf8")))!==digest(current))
     throw Error("Recheck publication and training evidence");
   await assertEvaluationReleaseState(root);
-  return withPublishedDays(report,JSON.parse(await readFile(join(root,PUBLIC_OUTCOME_INDEX),"utf8")));
+  const data=withPublishedDays(report,JSON.parse(await readFile(join(root,PUBLIC_OUTCOME_INDEX),"utf8")));
+  const openingComparisons=await checkedBalances(root,{snapshots,reservations},data);
+  if (openingComparisons.length) data.openingComparisons=openingComparisons;
+  return data;
 }

@@ -63,6 +63,21 @@ export async function verify(snapshot: Snapshot, session?: string, mode: OwnerBo
   // issue under the same publication lock. Report missing study entries
   // without replacing a successful live receipt with a verification failure.
   let opening;
+  let openingBalance;
+  if (capture === "same_day_preopen" && session && preopen) {
+    try {
+      const { recordOpeningBalance } = await import("../lib/consensus/opening-balance-source.ts");
+      const balance = await recordOpeningBalance(root,snapshot.id,session);
+      // The figures belong only on the local board. A diagnostic failure never replaces
+      // the website witness or authorizes a new publication.
+      openingBalance = balance.status === "recorded" ? { status:balance.status, session,
+        recordedAt:balance.recordedAt, complete:balance.funds.filter(f => f.full.used===14).length } :
+        { status:balance.status };
+    } catch {
+      openingBalance = {status:"review"};
+      console.error("Check the private pre-open comparison. No new result was counted.");
+    }
+  }
   if(capture==="opening_passed"){
     opening={needsAttention:true,status:capture,edition:snapshot.id,target:session};
   }else if(capture==="same_day_preopen"){
@@ -90,7 +105,7 @@ export async function verify(snapshot: Snapshot, session?: string, mode: OwnerBo
       : "Public edition verified. Check private opening records before counting comparisons.");
   }
   console.log(JSON.stringify({ edition: snapshot.id, health: health.status, reports: INSTRUMENTS.length,
-    matchedPublicFiles: session ? 4 : 5, matchedConsensusViews: INSTRUMENTS.length * HORIZONS.length, preopen, capture, opening,
+    matchedPublicFiles: session ? 4 : 5, matchedConsensusViews: INSTRUMENTS.length * HORIZONS.length, preopen, capture, opening, openingBalance,
     ...(studies ?? { secondaryFamilies: {} }) }));
 }
 

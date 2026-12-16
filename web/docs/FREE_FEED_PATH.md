@@ -2,6 +2,14 @@
 
 ## December 15 checks
 
+### Looking for the previous premarket when the primary file is late
+
+- [Grid904](https://api.grid904.com/endpoints/equity.intraday) offers regular-session bars at five minutes and coarser. The example identifies Yahoo Finance and excludes extended trading.
+- [Open Data MCP](https://opendatamcp.com/tools/stocks_intraday) offers a dated one-minute extended switch. Its [free plan](https://opendatamcp.com/pricing) lists 1,000 credits each month. The December 14 TLT query returned HTTP 401 with no key. The [terms](https://opendatamcp.com/terms) require separate written agreement to train or improve a model. No account was opened.
+- The [12-ticker Kaggle listing](https://www.kaggle.com/datasets/mollqueena/us-stocks-etfs-1-minute-and-daily-bars) updated on December 15 names the four equity funds and omits TLT. The minute data cover November only. The update describes a dividend adjustment correction for SPY and DIA. Only catalog metadata was checked.
+
+None delivered December 14–15 opening evidence for all five ETFs.
+
 ### Can the November 27 executions be reconciled to the final open?
 
 - [Sierra Chart’s consolidated tape](https://www.sierrachart.com/index.php?page=doc%2FUSStockConsolidatedTapeDataFeed.php) covers Nasdaq securities including QQQ. Its [published data policy](https://www.sierrachart.com/SupportBoard.php?ThreadID=107649) excludes trade cancellations and corrections. Included historical access therefore cannot settle whether an opening execution survived a correction.

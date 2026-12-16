@@ -1,5 +1,10 @@
 # The Daily Consensus completion plan
 
+### December 15 at 11:54 p.m. New York · Prospective combined readings
+
+- [x] Fix the [plan](../../OPENING_BALANCE.md) and add a private, immutable comparison on the verified same-day edition. Reject a late, revised, superseded or reserved input. Require all fourteen non-social signs and compare on matched dates per ETF.
+- [ ] Check the first genuine five-fund record before the opening. Reopen it for the first verified post-close results. Keep the public call separate and preserve all family trials.
+
 ### December 15 at 11:39 p.m. New York · Extended hours replay
 
 - [x] Reopen the four available files, check the hours against earlier regular minutes and FirstRate, and remove all repeated final evening minutes from the comparison. Eight tests passed.

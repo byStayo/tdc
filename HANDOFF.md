@@ -1,3 +1,11 @@
+## December 15 at 11:54 p.m. New York · Combined readings before the bell
+
+Fixed [the comparison](web/docs/OPENING_BALANCE.md) in `da8a029` before its first possible opening on December 16. The morning website verification now saves the sign from the issued families and the separate sign from all fourteen non-social readings for each eligible ETF. See [the private morning and closing checks](web/docs/CONSENSUS_OPERATIONS.md#what-was-recorded-before-the-opening). Everything about the social sample stays outside the record. Training eligibility, full hours, dated public witness, clock, policy and exact input checks apply at both ends. The public vote, historical ledger and existing trials do not change.
+
+The synthetic time tests and 60 fund/date selections at four widths had no failures. All 42 opening, release, intake, board and closing tests passed. Focused types passed. No real enrollment is claimed here. Recheck `openingBalance` on the next same-day verification and the close only after independent evidence arrives.
+
+Market History’s 04:00 UTC job was still marked failed. All five regular series stopped on December 11, and all five IEX files on December 14. The [additional minute sources](web/docs/FREE_FEED_PATH.md#looking-for-the-previous-premarket-when-the-primary-file-is-late) did not supply all five eligible sessions.
+
 ## December 15 at 11:39 p.m. New York · Opening prices and volume
 
 Replayed the [one-time extended-hours comparison](web/docs/TRADING_COMMODITY_REVIEW.md#extended-hours-compared-with-the-original-minutes) and eight focused tests. Across four funds, 28,916 regular minutes matched the previous download. All 76 prior open and close pairs matched Market History. FirstRate and Trading-Commodity had the same premarket clocks for 18,417 active minutes. Volume differed for 8,184. On December 14 every premarket row had zero volume in this source. There is no TLT extended file because the original page did not load. Do not retry the frozen study.

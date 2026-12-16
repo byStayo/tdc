@@ -139,7 +139,9 @@ export async function privateScorecard(inputs:ScorecardInputs) {
     asOf:inputs.asOf,verified:dates.reduce((sum,d)=>d.verified+sum,0),dates,families};
 }
 type Study=Awaited<ReturnType<typeof privateScorecard>>;
-export type PrivateScorecard=Study & {settlements?:{session:string;settled:Fund[]}[]};
+export type PrivateScorecard=Study & {
+  openingComparisons?:{session:string;recordedAt:string|null;rows:ReturnType<typeof import("./opening-balance.ts").matchOpeningRecord>}[];
+  settlements?:{session:string;settled:Fund[]}[]};
 
 // Identities only. This link to the separate public ledger cannot supply
 // missing movements, edit the original comparison or add trials to its scores.

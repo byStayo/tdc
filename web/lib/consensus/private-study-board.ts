@@ -31,6 +31,7 @@ import {gapSteps,type SourceBreakdown} from "./daily-source-gaps.ts";
 import type {PendingRuleCheck} from "./pending-rule-check.ts";
 import {assertWitnessedBoard, deliverySteps, type OpeningDelivery, type OpeningWitness} from "./opening-delivery.ts";
 import { allFunds } from "./daily-rule-protocol.ts";
+import {readOpeningBalance,type BalanceView} from "./opening-balance-source.ts";
 import { recentOpenings, type OpeningHistory, type TrackedRules } from "./opening-history.ts";
 import {dailyRuleBoard,type DailyRuleBoard} from "./daily-rule-board.ts";
 import { shortReview, renderShortReview, type ShortReview } from "./private-short-review.ts";
@@ -115,6 +116,24 @@ const proofNames:Record<OpeningDelivery["proof"],string>={
 const shortClock=(value:string)=>new Intl.DateTimeFormat("en-US",{
   timeZone:"America/New_York",hour:"numeric",minute:"2-digit"
 }).format(new Date(value));
+
+export function renderOpeningBalance(view?:BalanceView) {
+  if (!view || view.status === "ineligible") return "";
+  const title = '<h2 id="opening-balance">Before the bell</h2>';
+  if (view.status !== "recorded") return title + (view.status === "review" ?
+    "<p>Recheck the morning record before comparing it with the close.</p>" :
+    "<p>No combined reading was saved for this edition. It cannot be added after the open.</p>");
+  const labels = {up:"Up",nonpositive:"Flat or down",missing:"Incomplete",tie:"Tied"};
+  const outcome = (t:typeof view.funds[number]["full"]) => `<strong>${labels[t.result]}</strong><br><small>${t.positive} positive · ${t.negative} negative · ${t.neutral} neutral</small>`;
+  return title+`<p>${text(view.session)} · Saved at ${text(shortClock(view.recordedAt))} ET after the public check at ${text(shortClock(view.observedAt))} ET.
+    This private comparison gives each family one sign. The second test requires all fourteen dated readings.
+    Social expires separately. A tie gives no prediction.</p>
+    <div class="opening-record"><table class="matrix"><thead><tr><th scope="col">ETF</th><th scope="col">Issued families</th>
+      <th scope="col">All 14 readings</th><th scope="col">Published call</th></tr></thead>
+    <tbody>${view.funds.map(row => `<tr><th scope="row">${text(row.fund)}</th><td><span class="ticker">Issued families</span>${outcome(row.issued)}</td>
+      <td><span class="ticker">All 14</span>${outcome(row.full)}<br><small>${row.full.used}/14 present</small></td>
+      <td><span class="ticker">Published call</span>${row.call === "withheld" ? "Withheld" : row.call === "up" ? "Up" : "Down"}</td></tr>`).join("")}</tbody></table></div>`;
+}
 
 export function renderOpeningHistory(records?: OpeningHistory) {
   if (!records || !records.length) return "";
@@ -802,7 +821,7 @@ export function renderIndexCheck(input:PairedIndexCheck) {
     The original SPY study keeps its own source requirements.</p></section>`;
 }
 
-type ExtraStudies = {shortDay?:ShortReview; indexPairs?:PairedIndexCheck; cross?:CrossReview; closingAt?:string|null; fedReview?:FedReview; treasuryRisk?:RateReview; iex?:IexReport; auctionExits?:PrivateExits; filingItems?:PrivateFilings; optionMove?:OptionMoveReview; inputBook?:InputReceipts; optionRevisions?:OptionRevisionCheck; holders:HolderCheck; attention:AttentionCheck; xArchive?:ArchiveCoverage; shared?:SharedProgress; pairs?:PairProgress; month?:ReturnReview; technical?:TechnicalReview; txo?:TxoCheck; bills?:BillReview; profits?:ProfitCheck; growth?:GrowthCheck};
+type ExtraStudies = {openingBalance?:BalanceView; shortDay?:ShortReview; indexPairs?:PairedIndexCheck; cross?:CrossReview; closingAt?:string|null; fedReview?:FedReview; treasuryRisk?:RateReview; iex?:IexReport; auctionExits?:PrivateExits; filingItems?:PrivateFilings; optionMove?:OptionMoveReview; inputBook?:InputReceipts; optionRevisions?:OptionRevisionCheck; holders:HolderCheck; attention:AttentionCheck; xArchive?:ArchiveCoverage; shared?:SharedProgress; pairs?:PairProgress; month?:ReturnReview; technical?:TechnicalReview; txo?:TxoCheck; bills?:BillReview; profits?:ProfitCheck; growth?:GrowthCheck};
 const noExtraStudies:ExtraStudies={holders:null,attention:null};
 function renderMonitor(progress: Progress, replay: Replay, intake: Intake, collection: PendingCollection, prices: Prices, international: International, filings: Filings, japan: Japan, archive: ArchivePrices, rules?:TrackedRules, releases?:RevenueProgress, prelaunch?:Prelaunch, delta:Delta=null, confluence:PrivateConfluence=null, futures:PrivateFutures=null, fifteen:PrivateFifteen=null, hedges:PrivateHedges=null, hasProvider=false, hasOverseas=false, hasSocial=false, hasAdditions=false, morning:MorningReport=null, revisions:RevisionReport=null, hasTurnover=false, hasPriceQueue=false, hasFlows=false, hasSensitivity=false, hasSettlement=false, extra:ExtraStudies=noExtraStudies, fixed?:Awaited<ReturnType<typeof socialStatus>>["fixed"]) {
   const clearing = { before_cutoff:"All five reports arrived before this edition’s cutoff.",
@@ -838,6 +857,7 @@ function renderMonitor(progress: Progress, replay: Replay, intake: Intake, colle
     ${hasSocial ? renderInputDelivery(checkInputDelivery(replay.monitor,fixed??null,replay.asOf),extra.inputBook) : ""}
     ${rules?renderVoteProgress(replay.monitor,rules):""}
     ${renderOpeningDelivery(rules)}
+    ${renderOpeningBalance(extra.openingBalance)}
     ${renderOpeningHistory(rules?.recentOpenings)}
     ${extra.closingAt?'<p><a href="closing-cards-v1/index.html">Compare the morning readings with each close →</a> <small>Saved '+text(new Date(extra.closingAt).toLocaleString("en-US",{timeZone:"America/New_York",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}))+' ET</small></p>':""}
     ${renderMorningHour(morning)}
@@ -1251,6 +1271,7 @@ async function saveStudyBoard(root: string, pin?: CollectionPin, witness?: Openi
   const shortDay = await shortReview(root);
   const issued=await readStudyArchive(root,replay.edition,replay.asOf);
   const closingAt=await savedClosingCardAt(root,replay.asOf);
+  const openingBalance=await readOpeningBalance(root,replay.edition,replay.asOf).catch(()=>({status:"review" as const}));
   const fedReview=await privateFedReview(root);
   const treasuryRisk=await privateRateReview(root,issued);
   const inputBook=inputReceipts(issued, rules);
@@ -1284,7 +1305,7 @@ async function saveStudyBoard(root: string, pin?: CollectionPin, witness?: Openi
   await durableJSON(resolve(directory, "directional-panel.json"), replay);
   const target = resolve(directory, "study-progress.html");
   const tmp = target + "." + randomUUID() + ".tmp";
-  await writeFile(tmp, renderStudyBoard(progress,replay,preview,intake,social,collection,prices,international,filings,japan,archive,receipts,prelaunch,rules,releases,delta,confluence,futures,fifteen,hedges,provider,overseas,additions,morning,revisions,turnover,priceQueue,distributions,flows,extraPrices,sensitivity,contracts,settlement,{indexPairs,shortDay,cross,closingAt,fedReview,treasuryRisk,iex,auctionExits,filingItems,inputBook,optionRevisions,holders,attention,xArchive,shared,pairs,technical,month,txo,bills,profits,growth,optionMove}), { flag:"wx", mode:0o600 });
+  await writeFile(tmp, renderStudyBoard(progress,replay,preview,intake,social,collection,prices,international,filings,japan,archive,receipts,prelaunch,rules,releases,delta,confluence,futures,fifteen,hedges,provider,overseas,additions,morning,revisions,turnover,priceQueue,distributions,flows,extraPrices,sensitivity,contracts,settlement,{indexPairs,shortDay,cross,closingAt,openingBalance,fedReview,treasuryRisk,iex,auctionExits,filingItems,inputBook,optionRevisions,holders,attention,xArchive,shared,pairs,technical,month,txo,bills,profits,growth,optionMove}), { flag:"wx", mode:0o600 });
   try { await rename(tmp,target); await syncDirectory(directory); }
   finally { await unlink(tmp).catch((e: NodeJS.ErrnoException) => { if (e.code !== "ENOENT") throw e; }); }
   const pending=collection?.status==="pending"?collection.rules:null;

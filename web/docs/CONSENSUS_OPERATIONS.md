@@ -1063,6 +1063,15 @@ Each core model can use only the bootstrap precision allowed by its declared bud
 
 <a id="private-closing-checks"></a>
 
+#### What was recorded before the opening?
+
+Starting December 16, the same-morning website verification records a [private comparison](OPENING_BALANCE.md) after checking the exact public issue and enrolling existing studies. It uses the existing lock and performs no provider calls. This is separate from study enrollment. It never writes into a forecast, a public score or a reservation.
+
+- Open [Before the bell](../.consensus/private-research/study-progress.html#opening-balance) for the latest morning. The row for each fund gives the signs of the issued families, all 14 non-social readings and the actual public call. A tie gives no direction. An incomplete set cannot yield a prediction for the full comparison. Social delivery is checked separately in the current input grid.
+- The live check reports `openingBalance.status`. A recorded result is immutable under `.consensus/private-research/opening-balance-v1`. For a review, inspect the policy hash, clock, permissions, public receipt and training window. Preserve an existing file. Before the opening the ordinary verifier can resume an interrupted check against the same exact edition. After the opening there is no recovery by reconstruction.
+- The [private closing page](../.consensus/private-research/closing-cards-v1/index.html#forward) shows the dated record and matched totals after `npm run --silent consensus:close-scorecard -- --write`. Select an ETF to check its count against the always-up comparison on exactly the same dates. The private replay reopens the original records, verifies both filesystem clocks before the bell and rejects a different reading. A later issue supersedes the earlier one even if no new record exists. Run `npm run --silent consensus:verify-close-browser` for the rendered check.
+- Before the first verified record the existing closing comparison remains available on its own. UI fixtures cannot create a morning record.
+
 #### How to compare checked closes with the morning readings
 
 - After a new or extended private check, run `npm run --silent consensus:close-scorecard -- --write`. It reads independently verified session originals under the publication lock. It replaces only the private `.consensus/private-research/closing-cards-v1/index.html` after verification. Open it directly on this Mac. No network or provider account is necessary to view it. The link to an original public edition is optional.
