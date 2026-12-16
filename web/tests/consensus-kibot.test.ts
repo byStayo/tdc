@@ -22,7 +22,7 @@ test("private collection plans distinct elapsed targets and keeps the full calen
     seen.push(start + "-" + end);
     return new Response(start === "11/25/2026" ? reading(start) + reading(end) : reading(start));
   });
-  assert.deepEqual(seen, Array(5).fill(["11/25/2026-11/27/2026", "12/10/2026-12/10/2026"]).flat());
+  assert.deepEqual(seen, [...Array(5).fill("12/10/2026-12/10/2026"), ...Array(5).fill("11/25/2026-11/27/2026")]);
   assert.equal(collected.through, "2026-12-10");
   for (const row of collected.evidence) {
     assert.ok(row.expectedSessions.includes("2026-11-30"));

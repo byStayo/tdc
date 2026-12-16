@@ -1,6 +1,7 @@
 import { outcomeWindowSessions, type PriceEvidence } from "./evaluation.ts";
 import { exchangeSessions } from "./exchange-calendar.ts";
-import { KIBOT_PRICE_CITATION, MAX_KIBOT_RANGE_MS, collectKibotWindows } from "./kibot.ts";
+import { KIBOT_PRICE_CITATION, MAX_KIBOT_RANGE_MS, collectKibotWindows, kibotRequestWindows } from "./kibot.ts";
+import { digest } from "./history.ts";
 import { OUTCOME_PRICE_BASIS } from "./price-basis.ts";
 import { newYorkDate } from "./time.ts";
 import { INSTRUMENTS, type Snapshot } from "./types.ts";
@@ -26,10 +27,22 @@ export async function collectKibotDailyTargets(from: string, cutoff: string,
   const evidence: PriceEvidence[] = [];
   const hashes: Record<string, string> = {};
   const requests: Record<string, { from: string; through: string; sha256: string }[]> = {};
+  // A provider can update the funds at different times. Check the most recent
+  // requested block across every fund first, with no probe or extra requests.
+  const older = windows.flatMap(kibotRequestWindows);
+  const latest = older.pop()!;
+  const delivered = [];
   for (const instrument of INSTRUMENTS.filter(s => s !== "MARKET")) {
-    const { sessions, receipts, sha256 } = await collectKibotWindows(instrument, windows, { fetcher });
+    const last = await collectKibotWindows(instrument, [latest], { fetcher });
+    delivered.push({ instrument, last });
+  }
+  // Preserve the original chronological receipts, evidence and digests.
+  for (const { instrument, last } of delivered) {
+    const prior = older.length ? await collectKibotWindows(instrument, older, { fetcher }) : null;
+    const sessions = prior ? [...prior.sessions, ...last.sessions] : last.sessions;
+    const receipts = prior ? [...prior.receipts, ...last.receipts] : last.receipts;
     requests[instrument] = receipts;
-    hashes[instrument] = sha256;
+    hashes[instrument] = prior ? digest(receipts) : last.sha256;
     evidence.push({ instrument, source: KIBOT_PRICE_CITATION, adjustment: OUTCOME_PRICE_BASIS,
       expectedSessions, sessions });
   }
