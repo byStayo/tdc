@@ -48,6 +48,10 @@ For headlines, the [San Francisco Fed daily news index](https://www.frbsf.org/re
 
 ### IEX versus consolidated hours
 
+A second check at 8 to 9 a.m. New York for December 14 found no SPY or DIA trades and one QQQ trade. IWM and TLT had at least ten trades in each overlapping hour. The [independent fifteen-day test](IEX_MORNING.md) used disjoint periods. Only five out of 75 fund-days met both activity minima. No ongoing requests for this route.
+
+[Mboum](https://mboum.com/pages/pricing) reserves product use for commercial plans, with Developer listed at $179.95 monthly. [Flash Research](https://flash-research.com/legal/terms-of-use) restricts commercial use. Neither establishes a free premarket supply for this publisher.
+
 The [IEX premarket](https://www.iex.io/resources/trading/trading-hours-holidays) begins at 8 a.m. ET. The [single-venue feed](https://getmarkethistory.com/docs/coverage/) had December 14 trading for all five funds before the consolidated tape updated. Each fund had seven populated regular hourly bars. A separate [extended-hours](https://getmarkethistory.com/docs/bars/) request for 8:30 to 9:30 a.m. ET returned one populated hour for IWM and TLT and zero rows for SPY, QQQ and DIA. Empty responses cost zero. Do not infer a flat move. Retain the authenticated deliveries privately. The single-venue test is separate from the [earlier-edition fallback](CONSENSUS_OPERATIONS.md#recover-an-earlier-premarket-comparison).
 
 ### Trade corrections and financial headlines

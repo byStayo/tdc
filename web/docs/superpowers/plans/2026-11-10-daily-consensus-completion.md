@@ -1,5 +1,9 @@
 # The Daily Consensus completion plan
 
+### December 15 at 10:05 p.m. New York · Rule out thin premarket observations
+
+- [x] Fix the two IEX periods and activity requirements in advance. Test each ETF on 15 earlier mornings and reproduce the source check offline. No fund was sufficiently active for a repeatable fallback.
+
 ### December 15 at 9:49 p.m. New York · Check corrected prices
 
 - [x] Verify the six Arca final reports across December 14 and 15. Identify volume-only flags on both sides of each correction. Keep the original timing and auction review separate.

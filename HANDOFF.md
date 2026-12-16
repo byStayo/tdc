@@ -1,3 +1,7 @@
+## December 15 at 10:05 p.m. New York · IEX extended trading
+
+The [IEX replay](web/docs/IEX_MORNING.md) used 647 hourly observations. Two readers agreed on five qualifying pairs across 75 possibilities. IWM led the group and met the original minima on only two of 15 days. Do not poll this route in daily preparation or infer market direction from a missing pair. The consolidated and chart alternatives are unchanged.
+
 ## December 15 at 9:49 p.m. New York · Consolidated closing records
 
 The December 15 EOD file carried a 02:34:55 UTC modification time on December 16. We verified availability at 02:45 UTC. Archived both correction files and checked the three Arca summaries for December 14 and 15. All six final comparisons matched. Reviewed all 17 messages in the prior-day file. The five flagged fund and date records had volume-only conditions, including the IWM cancellation and four SPY reports from Sunday. The weekday receipt now counts these separately from potential price changes while preserving the original flags. A controlled replay and 19 tests passed along with the focused type check.
