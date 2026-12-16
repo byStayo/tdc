@@ -30,6 +30,30 @@ Use the printed new evidence path for both the report check and publication. Cop
 
 For PPI, CPI, employment and job openings, the observation month comes from the archived heading. For a company, the observation date is the filing date in New York. Cite the fiscal period separately in the text. Both checks replay the selected originals, including the SEC amendment indexes through publication. A changed exhibit, missing index or altered attribution blocks the affected report. Omit unverified claims and use the original manifest for independently supported reports. Attachments add no votes and never expand the saved issuer filing counts.
 
+### Check New York manufacturing against the dated issue
+
+`npm run editorial:prepare` reads the [Empire State Manufacturing Survey](https://www.newyorkfed.org/survey/empire/empiresurvey_overview). The release calendar gives the report day. The bank says publication can occur shortly after 8:30 a.m. New York time, so the reader keeps the actual receipt time. The [seasonally adjusted file](https://www.newyorkfed.org/medialibrary/media/survey/empire/data/esms_seasonallyadjusted_diffusion.csv) uses the last day of each month as a period label. The last survey response day is the observation date.
+
+Check `empireSurvey` in the private preparation. For an issue released within seven days, the reader compares 11 current indexes for each of two months with pages 2 and 3 of the dated report. The six-month outlook is separate. A source failure, mismatch or full evidence packet omits the survey. The publisher reopens the three private originals under `.editorial/empire-state/` before a check or write.
+
+Use a regional observation only where material. Copy the complete `NYFED_EMPIRE_STATE` citation, including its copyright and [terms](https://www.newyorkfed.org/termsofuse). Mention the survey dates and geographical scope. Changes in diffusion indexes are in points. They do not measure the percentage change in national production, employment or inflation. They do not supply a consensus vote.
+
+To inspect the 22 comparisons privately from the saved preparation, run the following from `web`.
+
+```sh
+node --experimental-strip-types --input-type=module <<'NODE'
+import { readFile } from "node:fs/promises";
+import { verifyEmpireSurvey } from "./lib/empire-survey-editorial.ts";
+const read = async file => JSON.parse(await readFile(file,"utf8"));
+const { editorial } = await read(".editorial/latest-preparation.json");
+const rows = await verifyEmpireSurvey(".",await read(editorial.output));
+if (rows) console.table(rows);
+else console.log("No survey in this preparation.");
+NODE
+```
+
+© 2026 Federal Reserve Bank of New York. Content from the New York Fed subject to the Terms of Use at newyorkfed.org.
+
 ### Official briefing sources
 
 Run from the `web` directory:

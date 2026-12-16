@@ -1,5 +1,11 @@
 # The Daily Consensus completion plan
 
+### December 16 at 1:30 a.m. New York · Verify dated evidence
+
+- [x] Reconcile the two latest months of regional manufacturing indexes to the dated New York Fed report before allowing an editorial citation. Recheck the three originals on publication.
+- [x] Apply CTA out-of-sequence exceptions and replay the four retained final summaries across three Arca funds.
+- [ ] Establish the two November 27 Nasdaq opening executions and correction history. A later repository timestamp and a current crypto dataset cannot answer this question.
+
 ### December 16 at 1:02 a.m. New York · Model price priorities
 
 - [x] Compare all pending daily windows with final publicly witnessed editions and original enrollment records. Older unresolved dates remain visible on the [owner page](../../../.consensus/private-research/study-progress.html#trial-prices). Distinguish 28 market-wide tests and 35 fund-specific tests from 41 archived daily forecasts.

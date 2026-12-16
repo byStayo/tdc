@@ -11,6 +11,7 @@ import { instrumentReport } from '../lib/instrument-reports.ts';
 import { assertPublicURL, PROJECT_ROOT, type EditorialEvidence, type EditorialSource } from './collect-editorial-evidence.ts';
 import { validateReleaseCitation, verifyReleaseCitations } from '../lib/reviewed-releases-editorial.ts';
 import { validateForm144Source } from '../lib/sec-form144-editorial.ts';
+import { EMPIRE_ID, validateEmpireSource, verifyEmpireSurvey } from '../lib/empire-survey-editorial.ts';
 import { validateFedMinutesSource } from '../lib/fed-minutes-editorial.ts';
 import { LONG_RATES_ID, validateLongRates, verifyLongRates } from '../lib/treasury-long-editorial.ts';
 import { TREASURY_CURVE_ID, validateTreasuryCurveSource } from '../lib/treasury-curve-editorial.ts';
@@ -47,12 +48,13 @@ export function validateEditorialPublication(candidateInput: unknown, evidenceIn
   for (const entry of evidence.sources) {
     const source = record(entry), id = text(source.id, 64);
     if (Object.keys(source).some(key => !['id', 'kind', 'title', 'url', 'retrievalUrl', 'retrievedAt', 'observationDates', 'status', 'data', 'error'].includes(key))) throw new Error('Unknown evidence source fields');
-    if (!/^[A-Z][A-Z0-9_]*$/.test(id) || sources.has(id) || !['cftc', 'fred', 'sec', 'sec_results', 'sec_form144', 'methodology', 'bls', 'boe_mpc', 'fed_minutes', 'treasury_curve', 'treasury_real_curve'].includes(String(source.kind)) || !['ok', 'unavailable'].includes(String(source.status))) throw new Error('Invalid or duplicate evidence source');
+    if (!/^[A-Z][A-Z0-9_]*$/.test(id) || sources.has(id) || !['cftc', 'fred', 'sec', 'sec_results', 'sec_form144', 'methodology', 'bls', 'boe_mpc', 'fed_minutes', 'empire_state', 'treasury_curve', 'treasury_real_curve'].includes(String(source.kind)) || !['ok', 'unavailable'].includes(String(source.status))) throw new Error('Invalid or duplicate evidence source');
     text(source.title, 400); const url = assertPublicURL(source.url); assertPublicURL(source.retrievalUrl);
     const retrievedAt = time(source.retrievedAt, now); if (retrievedAt > collectedAt) throw new Error('Source retrieval occurred after the manifest collection time');
     if (!Array.isArray(source.observationDates) || source.observationDates.length > 1000 || source.observationDates.some(date => !publicDate(date) || Date.parse(`${publicDate(date)}T00:00:00Z`) > retrievedAt)) throw new Error('Invalid evidence observation dates');
     if (source.status === 'ok' && (source.data === null || source.data === undefined)) throw new Error('Available evidence must contain data');
     if (source.status === 'unavailable' && source.data !== null) throw new Error('Unavailable evidence must not contain substitute data');
+    validateEmpireSource(source as unknown as EditorialSource);
     validateReleaseCitation(source as unknown as EditorialSource);
     validateForm144Source(source as unknown as EditorialSource);
     validateFedMinutesSource(source as unknown as EditorialSource, now);
@@ -109,6 +111,7 @@ export function validateEditorialPublication(candidateInput: unknown, evidenceIn
     if (!evidenceSource || evidenceSource.status !== 'ok' || citationIds.has(id) || evidenceSource.url !== url) throw new Error('Citation does not match available collected evidence');
     const title = text(source.title, 400);
     if (id.startsWith('RELEASE_') && title !== evidenceSource.title) throw new Error('Use the verified release title');
+    if (id === EMPIRE_ID && title !== evidenceSource.title) throw new Error('Cite the attributed Empire State Manufacturing Survey');
     if (id === LONG_RATES_ID && title !== evidenceSource.title) throw new Error('Cite the verified inflation-indexed curve');
     if (evidenceSource.kind === 'sec_form144' && title !== evidenceSource.title) throw new Error('Form 144 citations must identify the verified proposed sale');
     citationIds.add(id); return { id, title, url };
@@ -158,6 +161,7 @@ export async function publishEditorialBrief(candidatePath: string, evidencePath:
   const briefArchive = resolve(reports, `${stem}-brief.json`), evidenceArchive = resolve(reports, `${stem}-evidence.json`);
   const result = { checked: true as const, published: false, latest, briefArchive, evidenceArchive };
   async function verifyOriginals() {
+    await verifyEmpireSurvey(root,evidence);
     await verifyLongRates(root,evidence);
     await verifyReleaseCitations(root,evidence,options.now ?? Date.now());
   }

@@ -4,16 +4,17 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { EDITORIAL_ISSUERS, latestPublicPositioning, parseSECSubmissions, publicDate, PUBLIC_CONTRACT_CODES } from '../lib/public-normalization.ts';
 import { assertFedMinutesURL, attachFedMinutesSource, collectFedMinutes, FED_MINUTES_FEED, privateFedMinutesText } from '../lib/fed-minutes-editorial.ts';
+import { empireURL } from '../lib/empire-survey-editorial.ts';
 import { isLongRateURL } from '../lib/treasury-long-editorial.ts';
 import { assertTreasuryCurveURL, attachTreasuryCurve, collectOfficialTreasuryCurve } from '../lib/treasury-curve-editorial.ts';
 import { durableDirectory, durableJSON } from '../lib/publication-storage.ts';
 
-export const PUBLIC_HOSTS = new Set(['publicreporting.cftc.gov', 'www.cftc.gov', 'fred.stlouisfed.org', 'www.sec.gov', 'data.sec.gov', 'www.bls.gov', 'www.bankofengland.co.uk', 'www.federalreserve.gov', 'home.treasury.gov']);
+export const PUBLIC_HOSTS = new Set(['publicreporting.cftc.gov', 'www.cftc.gov', 'fred.stlouisfed.org', 'www.sec.gov', 'data.sec.gov', 'www.bls.gov', 'www.bankofengland.co.uk', 'www.federalreserve.gov', 'www.newyorkfed.org', 'home.treasury.gov']);
 export const PROJECT_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const MAX_RESPONSE_BYTES = 2 * 1024 * 1024;
 const USER_AGENT = 'The Daily Consensus public editorial research https://thedailyconsensus.com';
 export interface EditorialSource {
-  id: string; kind: 'cftc' | 'fred' | 'sec' | 'sec_results' | 'sec_form144' | 'methodology' | 'bls' | 'boe_mpc' | 'fed_minutes' | 'treasury_curve' | 'treasury_real_curve'; title: string;
+  id: string; kind: 'cftc' | 'fred' | 'sec' | 'sec_results' | 'sec_form144' | 'methodology' | 'bls' | 'boe_mpc' | 'fed_minutes' | 'empire_state' | 'treasury_curve' | 'treasury_real_curve'; title: string;
   url: string; retrievalUrl: string; retrievedAt: string; observationDates: string[];
   status: 'ok' | 'unavailable'; data: unknown; error?: string;
 }
@@ -27,6 +28,7 @@ export function assertPublicURL(input: unknown): string {
   if (url.hostname === 'www.bankofengland.co.uk' && (url.search || url.hash ||
       !/^\/monetary-policy-summary-and-minutes\/\d{4}\/[a-z]+-\d{4}$/.test(url.pathname))) throw new Error('Only dated Bank of England MPC minutes are supported');
   if (url.hostname === 'home.treasury.gov' && !isLongRateURL(input)) assertTreasuryCurveURL(input);
+  if (url.hostname === 'www.newyorkfed.org' && !empireURL(input)) throw new Error('Only Empire State survey evidence is supported');
   if (url.hostname === 'www.federalreserve.gov') assertFedMinutesURL(url.href);
   for (const key of url.searchParams.keys()) if (/^(?:api[_-]?key|key|token|access[_-]?token|authorization|password|secret)$/i.test(key)) throw new Error('Credential-bearing source URLs are forbidden');
   url.searchParams.sort(); return url.href;

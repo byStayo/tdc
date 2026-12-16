@@ -2,6 +2,12 @@
 
 ## December 16 checks
 
+### Checking date coverage inside the published files
+
+The [five US files in this revision](https://huggingface.co/datasets/meloqiao/us-stock-data/tree/2288869109a39e97d81f46aa022c5db73d62d6b7/data/us) responded to byte ranges for their Parquet footers. All five date spans ended May 11, 2026, despite a December repository update. The open, high, low, close, volume and date columns lack the venue, dividend basis and public-use evidence needed for settlement. Only metadata was read. The [fourth-quarter order books](https://huggingface.co/datasets/liumuse/pcp-options-orderbook-2026q4) cover crypto markets.
+
+[QQQ microstructure](https://github.com/BDR-Pro/qqq-microstructure) covers Databento quotes ending October 8, 2025. [Market data](https://github.com/jiaren19/market-data) and [ETF database](https://github.com/OkanOzuAI/etf-database) rely on Yahoo, and [open-stock-data](https://github.com/17601732/open-stock-data) uses AKShare. No new evidence for the two November 27 listing openings or rights to use the underlying trade records was established.
+
 ### Can weekly bars replace daily issuer adjustments?
 
 Run `npm run --silent consensus:check-weekly-adjustments` offline. The optional `--record-board` writes the fixed, price-free private comparison only when every original verifies. The [owner view](../.consensus/private-research/study-progress.html#weekly-adjustments) rechecks its 26 files and the comparison before displaying counts.

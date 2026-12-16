@@ -5,6 +5,7 @@ import { promisify } from "node:util";
 import { acquirePublicationLock, finishPublicationLock } from "../lib/publication-lock.ts";
 import { durableJSON } from "../lib/publication-storage.ts";
 import { digest } from "../lib/consensus/history.ts";
+import { collectEmpireSurvey, includeEmpireSurvey } from "../lib/empire-survey-editorial.ts";
 import { includeLongRates } from "../lib/treasury-long-editorial.ts";
 import { TREASURY_CURVE_ID } from "../lib/treasury-curve-editorial.ts";
 import { completedListingWindow, reviewListingWindow } from "../lib/consensus/listing-comparison.ts";
@@ -145,6 +146,10 @@ const rangeJob = prepareMarketHistoryRanges(PROJECT_ROOT, { live: mode.freePrice
   .catch((error: Error) => ({ status: "unavailable", reason: error.message }));
 const tltPremarketJob = rangeJob.then(() => prepareTltPremarket(PROJECT_ROOT, { live: mode.freePriceAccount, signal: rangeAbort.signal }))
   .catch((error: Error) => ({ status: "source_unavailable", reason: error.message.slice(0, 170) }));
+const empireJob = collectEmpireSurvey(PROJECT_ROOT).catch(()=>{
+  console.error("The Empire State Manufacturing Survey failed the release and index comparison. Survey omitted.");
+  return undefined;
+});
 try {
   const baseEvidence = await collectEditorialEvidence(fetch, { archiveRoot: PROJECT_ROOT });
   const { editorialSources, ...form144 } = await collect("research-sec-form144.ts", ["--editorial"], 60_000)
@@ -156,12 +161,14 @@ try {
   // Reuse the existing two monthly curves and H.15 checks. No extra visit.
   // Do not replace a Form 144 notice when its list already fills the packet.
   const notices = attachForm144Sources(baseEvidence, editorialSources, new Date().toISOString());
-  const evidence = (await realYieldsJob).status==="verified" && notices.sources.length<30
+  const curves = (await realYieldsJob).status==="verified" && notices.sources.length<30
     ? await includeLongRates(PROJECT_ROOT,notices,new Date().toISOString()).catch(()=>{
         console.error("Inflation-indexed yields did not match the dated editorial curve. Comparison withheld.");
         return notices;
       })
     : notices;
+  const empire = await empireJob;
+  const evidence = includeEmpireSurvey(curves, empire ?? null);
   const output = await saveEditorialEvidence(evidence);
   const editorial = {
     output,
@@ -388,6 +395,9 @@ try {
     schemaVersion: 1,
     preparedAt: new Date().toISOString(),
     editorial,
+    empireSurvey: empire && evidence !== curves
+      ? { status:"verified", dates:empire.source.data, indexComparisons:empire.rows.length*2 }
+      : { status:empire === undefined ? "unavailable" : empire === null ? "outside_window" : "packet_full" },
     reviewSources,
     providerRequests: mode.freePriceAccount ? await readSentiSenseUsage(PROJECT_ROOT).catch(() => ({status:"counter_unavailable"})) : undefined,
     studyBoard,
@@ -461,6 +471,6 @@ try {
   throw error;
 } finally {
   rangeAbort.abort();
-  await Promise.all([pairedVolatilityJob, scheduleJob, distanceJob, regionalJob, technicalJob, earningsReleaseJob, federalTransfersJob, taiwanCloseJob, morningJob, monthlyReturnJob, joltsJob, projectionsJob, rangeJob, tltPremarketJob, freeFeeds, analystJob, wholesaleJob, japanLongJob, buybackJob, dealerJob, foreignDurationJob,savingsJob,twInstitutionsJob,twMarginsJob,euroEquityJob,irishJob,danishJob,realYieldsJob]);
+  await Promise.all([empireJob,pairedVolatilityJob, scheduleJob, distanceJob, regionalJob, technicalJob, earningsReleaseJob, federalTransfersJob, taiwanCloseJob, morningJob, monthlyReturnJob, joltsJob, projectionsJob, rangeJob, tltPremarketJob, freeFeeds, analystJob, wholesaleJob, japanLongJob, buybackJob, dealerJob, foreignDurationJob,savingsJob,twInstitutionsJob,twMarginsJob,euroEquityJob,irishJob,danishJob,realYieldsJob]);
   await finishPublicationLock(release, failure);
 }
