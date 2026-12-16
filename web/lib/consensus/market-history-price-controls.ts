@@ -6,7 +6,7 @@ import { freeMarketHistoryBalance, marketHistoryBoundaries, type MarketHistoryET
 import { importMarketHistoryHours, type DeliveredMarketHistoryHours, type MarketHistoryAdjustment,
   type MarketHistoryGrid } from "./market-history-closes.ts";
 import { etfHourSource, fetchFreeEtfHours, type FreeHourlyAccount } from "./market-history-hourly-access.ts";
-import { marketHistoryPreview } from "./market-history-preview.ts";
+import { StockCatalogueVisit } from "./market-history-preview.ts";
 import { readResearchReceipt, type ResearchPriceReceipt } from "./research-price-capture.ts";
 export type HourPair = { opening: DeliveredMarketHistoryHours; closing: DeliveredMarketHistoryHours };
 export type HourlyControlProof = { provider: "market-history"; from: string; through: string; raw: string; splits: string };
@@ -29,8 +29,8 @@ export function readMarketHistoryPriceControl(symbol: MarketHistoryETF, days: st
 }
 
 export async function collectMarketHistoryPriceControls(root: string, symbol: MarketHistoryETF, days: string[], cachedOnly: boolean,
-  { fetcher = fetch, environmentKey = process.env.MARKET_HISTORY_KEY, asOf, signal }: {
-    fetcher?: typeof fetch; environmentKey?: string; asOf?: string; signal?: AbortSignal } = {}) {
+  { fetcher = fetch, environmentKey = process.env.MARKET_HISTORY_KEY, asOf, signal, catalogue: visit }: {
+    fetcher?: typeof fetch; environmentKey?: string; asOf?: string; signal?: AbortSignal; catalogue?: StockCatalogueVisit } = {}) {
   const from = days[0], through = days.at(-1)!;
   const close = exchangeSession(through)?.closeAt;
   if (!close || !days.length || !exchangeSession(from) || exchangeSessions(from, through).join() !== days.join())
@@ -59,11 +59,12 @@ export async function collectMarketHistoryPriceControls(root: string, symbol: Ma
         if (!key) throw new ComparisonUnavailable("No active free Market History account for the hourly price comparison");
         account = { key, signal };
       }
-      const catalogue = JSON.parse((await marketHistoryPreview("stocks/us/" + symbol, fetcher)).text);
+      const catalogue = JSON.parse(await (visit ?? new StockCatalogueVisit(fetcher)).text(symbol));
       const frames = catalogue.bars?.timeframes?.filter((r: { timeframe: string; feed: string; venue: string }) =>
         r.timeframe === "1m" && r.feed === "consolidated" && r.venue === "US consolidated tape");
       if (catalogue.dataset !== "stocks/us" || catalogue.ticker !== symbol || catalogue.contract?.status !== "active" ||
-          frames?.length !== 1 || !Number.isFinite(Date.parse(frames[0].last))) throw new Error("Invalid Market History catalogue for " + symbol);
+          frames?.length !== 1 || !Number.isFinite(Date.parse(frames[0].last)) ||
+          Date.parse(frames[0].last) > (asOf ? Date.parse(asOf) : Date.now())) throw new Error("Invalid Market History catalogue for " + symbol);
       if (Date.parse(frames[0].last) < Date.parse(close!))
         throw new ComparisonUnavailable(symbol + " Market History catalogue has not delivered " + through + " close");
       ready = true;

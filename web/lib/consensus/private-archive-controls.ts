@@ -5,6 +5,7 @@ import { exchangeSession } from "./exchange-calendar.ts";
 import { quarter } from "./distribution-schedule.ts";
 import { latestReviewedIssuerClose } from "./private-distributions.ts";
 import { ETF_SYMBOLS } from "./marketparquet.ts";
+import { StockCatalogueVisit } from "./market-history-preview.ts";
 import { ComparisonUnavailable } from "./market-history-price-controls.ts";
 import { collectMarketHistoryFundReference, type MarketParquetIssuerCash } from "./marketparquet-market-history.ts";
 import type { PrivatePriceQueue } from "./private-price-queue.ts";
@@ -49,7 +50,8 @@ function failure(error: unknown): State {
 /** Replay all registered targets locally. Capture only absent references. The
  * original licensed daily collector still owns settlement and its own checks. */
 export async function prepareArchiveControls(root: string, queue: Pick<PrivatePriceQueue, "asOf" | "registeredAt" | "jobs">,
-  capture = false, reader: Reader = collectMarketHistoryFundReference, issuers = savedArchiveCash): Promise<ReferenceReadiness> {
+  capture = false, reader: Reader = collectMarketHistoryFundReference, issuers = savedArchiveCash,
+  visit: { signal?: AbortSignal; request?:typeof fetch } = {}): Promise<ReferenceReadiness> {
   const { asOf, registeredAt } = queue;
   if (new Date(asOf).toISOString() !== asOf || asOf > new Date().toISOString()) throw Error("Invalid comparison time");
   const through = latestReviewedIssuerClose(asOf);
@@ -74,15 +76,16 @@ export async function prepareArchiveControls(root: string, queue: Pick<PrivatePr
   if (!through || !eligible.length) return report();
   const cash = await issuers(root, through, asOf).catch(() => null);
   if (!cash) return report();
-  const signal = AbortSignal.timeout(120_000);
+  const signal = visit.signal ?? AbortSignal.timeout(120_000);
   const offline: typeof fetch = async () => { throw Error("No network in reference replay"); };
   const fetcher: typeof fetch = async (input, init) => {
-    return fetch(input, { ...init, signal: init?.signal ? AbortSignal.any([signal, init.signal]) : signal });
+    return (visit.request ?? fetch)(input, { ...init, signal: init?.signal ? AbortSignal.any([signal, init.signal]) : signal });
   };
+  const catalogue = new StockCatalogueVisit(fetcher);
   async function check(job: Job, cutoff?: string): Promise<State> {
     try {
       const { proof, prices } = await reader(root, job.symbol, [job.day], cash![job.symbol], !!cutoff,
-        { ...(cutoff ? { asOf: cutoff } : {}), signal, fetcher: cutoff ? offline : fetcher });
+        { ...(cutoff ? { asOf: cutoff } : { catalogue }), signal, fetcher: cutoff ? offline : fetcher });
       if (proof.symbol !== job.symbol || prices.length !== 1 || prices[0].session !== job.day) return "review";
       return "verified";
     } catch (error) { return failure(error); }

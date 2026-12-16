@@ -1,3 +1,9 @@
+## December 15 at 10:20 p.m. New York · Independent reference collection
+
+The [weekday reader](web/lib/consensus/weekday-archive-references.ts) now checks the registered session queue under the existing lock after draft preparation. The December 15 edition had 12 eligible fund dates. Its first live check verified 14 historical targets from two private TLT controls, then identified the 50 other targets as awaiting December 14 and 15 at the source. Only five public catalogue calls, no balance or price requests. No change to settlement, current votes or scheduling.
+
+Passed 57 tests across seven files and scoped type checks. A two-date fixture with both dates available reduced catalogue calls from four to one. A delayed one fell from three to one. Reopening an intact pair used no network. Withdrawal, mixed balances, failing directories and inconsistent split bases stayed blocked. All 101 daily comparisons retained registration, none approved.
+
 ## December 15 at 10:05 p.m. New York · IEX extended trading
 
 The [IEX replay](web/docs/IEX_MORNING.md) used 647 hourly observations. Two readers agreed on five qualifying pairs across 75 possibilities. IWM led the group and met the original minima on only two of 15 days. Do not poll this route in daily preparation or infer market direction from a missing pair. The consolidated and chart alternatives are unchanged.

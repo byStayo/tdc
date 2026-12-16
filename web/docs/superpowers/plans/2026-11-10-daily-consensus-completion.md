@@ -1,5 +1,10 @@
 # The Daily Consensus completion plan
 
+### December 15 at 10:20 p.m. New York · Keep independent archive evidence current
+
+- [x] Connect the free independent checks to the existing weekday preparation. Reopen matching proofs, deduplicate the catalogue, isolate pending sessions and stop on lost authorization or inadequate free allowance.
+- [ ] Check the next actual weekday receipt and verify each December 14 and 15 original when the consolidated data become available. Any licensed archive and settlement decisions remain separate.
+
 ### December 15 at 10:05 p.m. New York · Rule out thin premarket observations
 
 - [x] Fix the two IEX periods and activity requirements in advance. Test each ETF on 15 earlier mornings and reproduce the source check offline. No fund was sufficiently active for a repeatable fallback.

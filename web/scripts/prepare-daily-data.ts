@@ -336,6 +336,14 @@ try {
   })().catch(() => ({status:"review"})) : undefined;
   if (closingStudies?.status === "review")
     console.error("Check the pending private closing originals. The reviewed draft is independent.");
+  // Reuse the independent receipts left by those studies before asking
+  // for any missing, prospective ordinary-session controls. No paid feed.
+  const archiveReferences = mode.weekday && mode.freePriceAccount ? await (async () => {
+    const {weekdayArchiveReferences} = await import("../lib/consensus/weekday-archive-references.ts");
+    return weekdayArchiveReferences(PROJECT_ROOT, consensus.baseEdition, mode);
+  })().catch(() => ({status:"review"})) : undefined;
+  if (archiveReferences && !["checked","pending","unregistered"].includes(archiveReferences.status))
+    console.error("Check archiveReferences in the private preparation. No archive licence or outcome was inferred.");
   // Use an existing free sample only. Do not start a closing study or use any paid account.
   const sampleCheck = mode.weekday ? await (async () => {
     const {prepareLatestSampleCheck} = await import("../lib/consensus/marketparquet-session-review.ts");
@@ -384,6 +392,7 @@ try {
     providerRequests: mode.freePriceAccount ? await readSentiSenseUsage(PROJECT_ROOT).catch(() => ({status:"counter_unavailable"})) : undefined,
     studyBoard,
     closingStudies,
+    archiveReferences,
     sampleCheck,
     priorDayTrades,
     following,

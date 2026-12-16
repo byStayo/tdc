@@ -7,7 +7,7 @@ import type { CashDistribution } from "./corporate-adjustment.ts";
 import { exchangeSession } from "./exchange-calendar.ts";
 import { digest } from "./history.ts";
 import { freeMarketHistoryBalance, type MarketHistoryETF } from "./market-history-boundaries.ts";
-import { marketHistoryPreview } from "./market-history-preview.ts";
+import { StockCatalogueVisit } from "./market-history-preview.ts";
 import { readResearchReceipt } from "./research-price-capture.ts";
 import { sourceChunk } from "./source-failure.ts";
 
@@ -35,7 +35,7 @@ export type MarketHistoryActionProof = {
   from: string; through: string; sha256: string; primaryCount: number; issuerMirrorCount: number;
 };
 type Stored = ReturnType<typeof sealMarketHistoryActionCapture>;
-type Options = { asOf?: string; fetcher?: typeof fetch; environmentKey?: string; signal?: AbortSignal; reserveForBars?:true };
+type Options = { asOf?: string; fetcher?: typeof fetch; environmentKey?: string; signal?: AbortSignal; reserveForBars?:true; catalogue?: StockCatalogueVisit };
 
 function requireRange(symbol: MarketHistoryETF, from: string, through: string) {
   if (!Object.hasOwn(identity, symbol) || publicDate(from) !== from || publicDate(through) !== through ||
@@ -147,7 +147,7 @@ async function acquire(root: string, symbol: MarketHistoryETF, from: string, thr
   const key = options.environmentKey ?? process.env.MARKET_HISTORY_KEY ?? (await readResearchReceipt<{ apiKey: string }>(
     resolve(root, ".consensus/private-market-history/credentials.json")))?.apiKey;
   if (!key || /[\r\n]/.test(key)) throw Error("Missing active free Market History account for corporate actions");
-  const meta = JSON.parse((await marketHistoryPreview("stocks/us/" + symbol, fetcher)).text);
+  const meta = JSON.parse(await (options.catalogue ?? new StockCatalogueVisit(fetcher)).text(symbol));
   const frames = meta.bars?.timeframes?.filter((f: { timeframe: string; feed: string; venue: string }) =>
     f.timeframe === "1m" && f.feed === "consolidated" && f.venue === "US consolidated tape");
   const close = Date.parse(exchangeSession(through)!.closeAt), cutoff = Date.parse(options.asOf ?? now());

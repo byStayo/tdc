@@ -1,6 +1,7 @@
 import type { CashDistribution } from "./corporate-adjustment.ts";
 import { exchangeSession, exchangeSessions } from "./exchange-calendar.ts";
 import { firstRateIssuerActionProof, type MarketHistoryActionProof } from "./market-history-actions.ts";
+import type { StockCatalogueVisit } from "./market-history-preview.ts";
 import type { MarketHistoryETF } from "./market-history-boundaries.ts";
 import { collectMarketHistoryPriceControls } from "./market-history-price-controls.ts";
 import type { ResearchPriceReceipt } from "./research-price-capture.ts";
@@ -57,7 +58,7 @@ export function marketParquetFundReference(symbol: MarketHistoryETF, days: strin
 }
 
 export async function collectMarketHistoryFundReference(root: string, symbol: MarketHistoryETF, days: string[],
-  cash: CashDistribution[], cachedOnly: boolean, options: { asOf?: string; fetcher?: typeof fetch; signal?: AbortSignal }) {
+  cash: CashDistribution[], cachedOnly: boolean, options: { asOf?: string; fetcher?: typeof fetch; signal?: AbortSignal; catalogue?: StockCatalogueVisit }) {
   const hours = await collectMarketHistoryPriceControls(root, symbol, days, cachedOnly, options);
   const actions = await firstRateIssuerActionProof(root, symbol, days[0], days.at(-1)!, cash, cachedOnly, options);
   return marketParquetFundReference(symbol, days, hours.raw[0], hours.splits[0], actions);

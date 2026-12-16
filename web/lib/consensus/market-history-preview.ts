@@ -23,6 +23,23 @@ function droppedConnection(error: SourceTransportError) {
     /^(ECONNRESET|ETIMEDOUT|EPIPE|EAI_AGAIN|UND_ERR_(SOCKET|CONNECT_TIMEOUT|HEADERS_TIMEOUT|BODY_TIMEOUT))$/.test(code);
 }
 
+/** One public ticker directory per visit. Never cache prices, corporate
+ * actions or an authenticated response. A failed read also ends this
+ * visit for that ticker. Each consumer validates the original text. */
+export class StockCatalogueVisit {
+  readonly #symbols = new Map<string, Promise<string>>();
+  readonly #request: PreviewRequest;
+  constructor(request: PreviewRequest) { this.#request = request; }
+  text(symbol:string) {
+    if (!/^(SPY|QQQ|IWM|DIA|TLT)$/.test(symbol)) throw Error("Unknown price catalogue");
+    const pending = this.#symbols.get(symbol);
+    if (pending) return pending;
+    const first = marketHistoryPreview("stocks/us/" + symbol, this.#request).then(r => r.text);
+    this.#symbols.set(symbol, first);
+    return first;
+  }
+}
+
 export async function marketHistoryPreview(path: string, fetcher: PreviewRequest) {
   const session = isSessionPreview(path);
   const signal = AbortSignal.timeout(15000);
