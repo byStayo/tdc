@@ -2,12 +2,12 @@ import { mkdir, readFile, writeFile, rename, lstat, unlink } from "node:fs/promi
 import { resolve } from "node:path";
 import { currentCommunity, MARKET_FEED_DAY, publicCommunity } from "./community.ts";
 import { acquirePublicationLock, finishPublicationLock } from "./publication-lock.ts";
-import { collectBlueskySample, privateIdentifier, type Exclusions, type BlueskySample } from "./consensus/bluesky.ts";
+import { collectBlueskySample, privateIdentifier, type Exclusions, type BlueskySample, type JetstreamTransfer } from "./consensus/bluesky.ts";
 import { BlueskyFailure, blueskyFailureReport } from "./consensus/bluesky-failure.ts";
 import { cachedFinancialLexicon } from "./consensus/financial-lexicon.ts";
 import { collectFundDelivery, verifiedFundDelivery, type FundDelivery, collectFundFeedDay, collectMarketFeedDay, collectMarketFeedDepth, collectMarketFeedDiagnostic, publicMarketFeedDay, collectRankedDay, publicRankedDay } from "./consensus/bluesky-market-feeds.ts";
 
-export type PrivateBlueskyOperation = { kind: "collect"; seconds?: number; recentSeconds?: number } | { kind: "market-feeds" } | { kind: "market-depth" } | { kind: "fund-day" } | { kind: "fund-coverage" }
+export type PrivateBlueskyOperation = { kind: "collect"; seconds?: number; recentSeconds?: number; compressed?: boolean } | { kind: "market-feeds" } | { kind: "market-depth" } | { kind: "fund-day" } | { kind: "fund-coverage" }
   | { kind: "ranked-day" } | { kind: "publish-ranked-day" }
   | { kind: "market-day" } | { kind: "publish-market-day" } | { kind: "publish" } | { kind: "invalidate" } | { kind: "exclude"; identifier: string };
 async function privatePath(path: string, folder = false) {
@@ -184,9 +184,12 @@ export async function runPrivateBluesky(root: string, operation: PrivateBlueskyO
       await savePrivate(directory, "exclusions.json", exclusions);
       return { status: "private-exclusion-saved-and-withdrawal-staged", deploymentRequired: true, published: false };
     }
-    const sample: BlueskySample = await collect({ seconds: operation.seconds, recentSeconds: operation.recentSeconds, exclusions });
+    let transfer: JetstreamTransfer | undefined;
+    const sample: BlueskySample = await collect({ seconds: operation.seconds, recentSeconds: operation.recentSeconds, exclusions,
+      compressed: operation.compressed, onTransfer: counts => { transfer = counts; },
+    });
     await savePrivate(directory, "candidate.json", sample);
-    return { status: sample.status, events: sample.receivedEvents, matchedRecords: sample.matchedRecords, participants: sample.readings.map(({ instrument, participants }) => ({ instrument, participants })), endedAt: sample.endedAt, published: false, rawContentSaved: false };
+    return { status: sample.status, ...(transfer ? { transfer, stopReason: sample.stopReason, durationSeconds: sample.durationSeconds } : {}), events: sample.receivedEvents, matchedRecords: sample.matchedRecords, participants: sample.readings.map(({ instrument, participants }) => ({ instrument, participants })), endedAt: sample.endedAt, published: false, rawContentSaved: false };
   } catch (error) { failure = { error }; throw error; }
   finally {
     try { await finishPublicationLock(release, failure); }

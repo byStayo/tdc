@@ -1,3 +1,4 @@
+import { jetstreamDecoder, jetstreamDictionary } from "./bluesky-compression.ts";
 import { createHash } from "node:crypto";
 import { BlueskyFailure, type BlueskyFailureReason } from "./bluesky-failure.ts";
 import { INSTRUMENTS, type Instrument } from "./types.ts";
@@ -282,7 +283,8 @@ export class BlueskyWindow {
   }
 }
 
-export async function collectBlueskySample(options: { seconds?: number; recentSeconds?: number; exclusions?: Exclusions; maxEvents?: number; maxBytes?: number } = {}): Promise<BlueskySample> {
+export type JetstreamTransfer = { wireBytes: number; decodedBytes: number; dictionaryBytes: number };
+export async function collectBlueskySample(options: { seconds?: number; recentSeconds?: number; compressed?: boolean; onTransfer?: (stats: JetstreamTransfer) => void; exclusions?: Exclusions; maxEvents?: number; maxBytes?: number } = {}): Promise<BlueskySample> {
   const seconds = options.seconds ?? 120;
   const maxEvents = options.maxEvents ?? 100_000;
   const maxBytes = options.maxBytes ?? 50_000_000;
@@ -290,17 +292,26 @@ export async function collectBlueskySample(options: { seconds?: number; recentSe
   if (recentSeconds !== undefined && (options.seconds !== undefined || !Number.isInteger(recentSeconds) || recentSeconds < 60 || recentSeconds > 840))
     throw new BlueskyFailure("invalid_arguments");
   if (!Number.isFinite(seconds) || seconds < 10 || seconds > 900 || !Number.isInteger(maxEvents) || maxEvents < 1 || maxEvents > 100_000 || !Number.isInteger(maxBytes) || maxBytes < 1024 || maxBytes > 50_000_000) throw new BlueskyFailure("invalid_arguments");
+  if (options.compressed && recentSeconds === undefined) throw new BlueskyFailure("invalid_arguments");
+  // Pin the window before fetching the dictionary so network delay never changes the cutoff.
+  const cutoff = recentSeconds === undefined ? null : Date.now() - 15_000;
+  const compression = options.compressed ? await jetstreamDictionary(maxBytes) : null;
+  const decoder = compression && jetstreamDecoder(compression);
+  const dictionaryBytes = compression?.dictionary.length ?? 0;
   return await new Promise((resolve, reject) => {
-    let window: BlueskyWindow | null = null, bytes = 0, events = 0, settled = false, lastReceivedAt = 0;
+    let window: BlueskyWindow | null = null, bytes = dictionaryBytes, events = 0, settled = false, lastReceivedAt = 0;
     let connectTimer: ReturnType<typeof setTimeout> | undefined;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const cutoff = recentSeconds === undefined ? null : Date.now() - 15_000;
     const cursorStart = cutoff === null || recentSeconds === undefined ? null : cutoff - recentSeconds * 1000;
     let sawStart = false;
     const endpoint = new URL(BLUESKY_STREAM);
     if (cursorStart !== null) endpoint.searchParams.set("cursor", String(cursorStart * 1000));
     let socket: WebSocket;
-    try { socket = new WebSocket(endpoint.href, "xrpc.v1.json"); }
+    if (compression) endpoint.searchParams.set("zstdDictionary", String(compression.id));
+    try {
+      socket = new WebSocket(endpoint.href, "xrpc.v1.json");
+      if (decoder) socket.binaryType = "arraybuffer";
+    }
     catch { reject(new BlueskyFailure("transport")); return; }
     const stop = () => {
       settled = true;
@@ -323,6 +334,7 @@ export async function collectBlueskySample(options: { seconds?: number; recentSe
       try {
         const sample = window.finish(new Date(cutoff ?? Date.now()).toISOString(), reason);
         if (sample.filters.originalRecords === 0 || sample.malformedEvents > sample.receivedEvents * 0.01) return fail("stream_schema");
+        options.onTransfer?.({ wireBytes: bytes, decodedBytes: decoder?.bytes ?? bytes, dictionaryBytes });
         stop();
         resolve(sample);
       } catch { fail("stream_schema"); }
@@ -336,14 +348,17 @@ export async function collectBlueskySample(options: { seconds?: number; recentSe
     });
     socket.addEventListener("message", (event) => {
       if (settled || !window) return;
-      if (typeof event.data !== "string") { fail("stream_schema"); return; }
+      if (decoder ? !(event.data instanceof ArrayBuffer) : typeof event.data !== "string") return fail("stream_schema");
       lastReceivedAt = Date.now();
-      bytes += Buffer.byteLength(event.data);
-      if (bytes > maxBytes) { finish("byte_limit"); return; }
+      bytes += decoder ? event.data.byteLength : Buffer.byteLength(event.data);
+      if (bytes > maxBytes) return finish("byte_limit");
+      let text: string;
+      try { text = decoder ? decoder.decode(event.data) : event.data; }
+      catch (error) { return fail(error instanceof BlueskyFailure ? error.reason : "compressed_frame"); }
       if (cursorStart !== null && cutoff !== null) {
         let when = NaN;
         try {
-          const envelope = JSON.parse(event.data);
+          const envelope = JSON.parse(text);
           if (envelope?.$type === "error") { fail("provider_rejected"); return; }
           when = Date.parse(envelope?.payload?.time);
         } catch { /* The window counts malformed frames without retaining them. */ }
@@ -354,7 +369,7 @@ export async function collectBlueskySample(options: { seconds?: number; recentSe
         }
       }
       events++;
-      window.ingest(event.data, Date.now());
+      window.ingest(text, Date.now());
       if (events >= maxEvents) finish("event_limit");
     });
     socket.addEventListener("error", () => fail("transport"));

@@ -23,7 +23,8 @@ async function operationFrom(args: string[]): Promise<PrivateBlueskyOperation> {
     }
     return { kind: "exclude", identifier: input.trim() };
   }
-  if (args.length === 2 && args[0] === "--recent-seconds") return { kind: "collect", recentSeconds: Number(args[1]) };
+  if (args.length === 2 && ["--recent-seconds", "--text-recent-seconds"].includes(args[0]))
+    return { kind: "collect", recentSeconds: Number(args[1]), compressed: args[0] === "--recent-seconds" };
   if (args.length === 0 || (args.length === 2 && args[0] === "--seconds")) {
     return { kind: "collect", seconds: args.length ? Number(args[1]) : 120 };
   }

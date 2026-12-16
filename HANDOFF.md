@@ -1,3 +1,7 @@
+## December 15 at 7:05 p.m. New York · Restore the bounded Bluesky delivery
+
+The morning cursor hit the 50 MB limit. The [reader](web/docs/BLUESKY_SAMPLE.md#jetstream) now verifies and uses the provider's compression dictionary. A live 840-second capture reached both boundaries with no malformed events. The evening transfer took under 15 MB, including the dictionary. This is a current-only private delivery. The earlier ranked feed and public website are unchanged. The next morning attempt must meet the same limits. All 38 targeted tests and the focused type check passed.
+
 ## December 15 at 7 p.m. New York · Test past reliability
 
 Protocol `73faa7f` preceded the two [historical confidence checks](web/docs/FIFTEEN_CONFIDENCE.md). Tested the same 1,046 dates under both estimators, scoring even odds as a probability while reporting the absence of a direction. Independent NumPy prefix calculations reproduced all 17,782 probabilities and 80 paired bounds. The [private comparison](web/.consensus/private-research/study-progress.html#feed-check) now shows each ETF's abstentions and error. Four targeted tests, focused types, exact read-only replay and both browser widths passed with the five source tables. No model admission, external release or change to the price contract.

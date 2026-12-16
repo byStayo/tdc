@@ -1,4 +1,6 @@
 import test from "node:test";
+import { zstdCompressSync } from "node:zlib";
+import { jetstreamDecoder, jetstreamDictionary } from "../lib/consensus/bluesky-compression.ts";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -85,6 +87,41 @@ test("stages only aggregate counts and withdraws the public view on a report", a
   } finally { await rm(root,{recursive:true,force:true}); }
 });
 
+// Trained on 160 numbered "synthetic financial fixture" lines only.
+const dictionary = Buffer.from(
+  "N6Qw7DJ5BgAWEPBsHAAAALyQUkqZpGx67L333nvvHQMAAAAAALhfAwAANGDAgIGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBXw2DNjQZY2ZmZmbbBjTPqXcYhmGMMcYYY4wxxhhjZmZmZtsGAQAAAAQAAAAIAAAAZXIgMTU5IGZvciBkaWN0aW9uYXJ5IHZhbGlkYXRpb24gYW5kIGlucHV0IHNpemUgNTV0IHNpemUgMzk1NThzeW50aGV0aWMgZmluYW5jaWFsIGZpeHR1cmUgbnVtYmVyIDY3IGJlciA0NyBmb3IgZGljdGlvbmFyeSB2YWxpZGF0aW9uIA==",
+  "base64",
+);
+const dictionaryResponse = (id = 424242, body: Uint8Array = dictionary) =>
+  new Response(Uint8Array.from(body), { headers: { "content-type": "application/octet-stream", "x-zstd-dictionary-id": String(id) } });
+const packet = (message: string | Buffer) => Uint8Array.from(zstdCompressSync(message, { dictionary })).buffer;
+
+test("Jetstream accepts one bounded frame with its verified dictionary and fatal UTF8", async t => {
+  t.mock.method(globalThis, "fetch", async () => dictionaryResponse());
+  await assert.rejects(jetstreamDictionary(255), { reason: "byte_limit" });
+  const decoder = jetstreamDecoder(await jetstreamDictionary(256));
+  const first = packet("é");
+  assert.equal(decoder.decode(first), "é");
+  assert.equal(decoder.bytes, 2);
+  const wrong = first.slice(0);
+  new Uint8Array(wrong)[5] ^= 1;
+  for (const bad of [first.slice(0, -1), wrong, packet(Buffer.from([0xc0])),
+    Uint8Array.from(Buffer.concat([Buffer.from(first), Buffer.from(packet(""))])).buffer]) {
+    assert.throws(() => decoder.decode(bad), { reason: "compressed_frame" });
+  }
+  assert.throws(() => decoder.decode(packet("s".repeat(131_073))), { reason: "decoded_limit" });
+  assert.throws(() => decoder.decode(new ArrayBuffer(131_073)), { reason: "decoded_limit" });
+});
+
+test("Jetstream dictionary body, ID and network failures stay private", async t => {
+  const fetcher = t.mock.method(globalThis, "fetch", async () => dictionaryResponse(424243));
+  await assert.rejects(jetstreamDictionary(1000), { reason: "dictionary_invalid" });
+  fetcher.mock.mockImplementation(async () => dictionaryResponse(424242, new Uint8Array(200_000)));
+  await assert.rejects(jetstreamDictionary(50_000_000), { reason: "byte_limit" });
+  fetcher.mock.mockImplementation(async () => { throw new Error("SYNTHETIC_PRIVATE_MARKER"); });
+  await assert.rejects(jetstreamDictionary(1000), { reason: "dictionary_unavailable", message: "The Jetstream compression dictionary was unavailable." });
+});
+
 test("failed weekday command preserves the prior view and expiry; the next complete mock covers exactly 14 minutes", async (t) => {
   const root = await mkdtemp(join(tmpdir(), "bluesky-cursor-command-"));
   t.after(() => rm(root, { recursive: true, force: true }));
@@ -100,22 +137,26 @@ test("failed weekday command preserves the prior view and expiry; the next compl
   const priorPublic = await readFile(publicPath, "utf8");
   const stdout = t.mock.method(console, "log", () => {});
   const stderr = t.mock.method(console, "error", () => {});
+  t.mock.method(globalThis, "fetch", async () => dictionaryResponse());
   let complete = false;
   let attempts = 0;
   let closes = 0;
   class CursorSocket extends EventTarget {
+    binaryType = "blob";
     constructor(endpoint: string) {
       super();
       attempts++;
+      assert.equal(new URL(endpoint).searchParams.get("zstdDictionary"), "424242");
       const cursor = Number(new URL(endpoint).searchParams.get("cursor")) / 1_000;
       queueMicrotask(() => {
+        assert.equal(this.binaryType, "arraybuffer");
         this.dispatchEvent(new Event("open"));
         const first = new Date(cursor + 10).toISOString();
-        this.dispatchEvent(new MessageEvent("message", { data: originalPost(0, first) }));
+        this.dispatchEvent(new MessageEvent("message", { data: packet(originalPost(0, first)) }));
         if (complete) {
-          this.dispatchEvent(new MessageEvent("message", { data: originalPost(1, new Date(cursor + 840_000).toISOString()) }));
+          this.dispatchEvent(new MessageEvent("message", { data: packet(originalPost(1, new Date(cursor + 840_000).toISOString())) }));
         } else {
-          this.dispatchEvent(new MessageEvent("message", { data: JSON.stringify({ $type: "error", message: "SYNTHETIC_PRIVATE_MARKER", uri: endpoint }) }));
+          this.dispatchEvent(new MessageEvent("message", { data: packet(JSON.stringify({ $type: "error", message: "SYNTHETIC_PRIVATE_MARKER", uri: endpoint })) }));
         }
       });
     }
@@ -147,6 +188,10 @@ test("failed weekday command preserves the prior view and expiry; the next compl
   const replacement = JSON.parse(stored);
   assert.equal(replacement.stopReason, "recent_window_complete");
   assert.equal(replacement.durationSeconds, 840);
+  assert.equal(replacement.transfer, undefined);
+  const { transfer } = JSON.parse(stdout.mock.calls[0].arguments[0]);
+  assert.equal(transfer.dictionaryBytes, 256);
+  assert.ok(transfer.wireBytes > 256 && transfer.decodedBytes > 0);
   assert.equal(Date.parse(replacement.expiresAt) - Date.parse(replacement.endedAt), 24 * 60 * 60_000);
   assert.doesNotMatch(stored, /SYNTHETIC_PRIVATE_MARKER|did:plc:|\$SPY bullish|cursor=/);
   assert.equal(await readFile(publicPath, "utf8"), priorPublic);

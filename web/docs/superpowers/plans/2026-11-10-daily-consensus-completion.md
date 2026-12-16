@@ -1,5 +1,10 @@
 # The Daily Consensus completion plan
 
+### December 15 at 7:05 p.m. New York · Bluesky collection
+
+- [x] Restore the 14-minute Jetstream cursor under the existing transfer budget. Test dictionary identity, frame size, malformed input, deletions, deadline, failure isolation and candidate expiry. Complete an actual 840-second replay under the publisher lock.
+- [ ] Verify the next morning window independently. Continue to suppress small cohorts. Social delivery alone cannot qualify a forecast.
+
 ### December 15 at 7 p.m. New York · Test historical confidence
 
 - [x] Use only earlier predictions on the same ETF to reduce forecast confidence. Compare the joint adjustment and separate family adjustments with eight controls. Independently reproduce the predictions, abstentions and 80 bounds. Show each fund on the owner board.

@@ -1,6 +1,10 @@
 const descriptions = {
   invalid_arguments: "Invalid bounded sample options or private operation arguments.",
   transport: "The Bluesky stream connection failed.",
+  dictionary_invalid: "The Jetstream compression dictionary failed verification.",
+  dictionary_unavailable: "The Jetstream compression dictionary was unavailable.",
+  compressed_frame: "A Jetstream compressed frame failed verification.",
+  decoded_limit: "The decoded Jetstream sample exceeded a size limit.",
   provider_rejected: "The Bluesky stream returned an error frame.",
   connect_timeout: "The Bluesky connection did not open within 15 seconds.",
   cursor_timeout: "The stream did not complete the cursor window within 90 seconds.",
