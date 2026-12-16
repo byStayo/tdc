@@ -1,3 +1,11 @@
+## December 15 at 7:20 p.m. New York · Rank the missing ETF records
+
+The [owner price plan](web/docs/CONSENSUS_OPERATIONS.md#which-dates-cover-the-most-forecasts) groups overdue targets by fund and actual holding period. Its optional second ranking excludes early closes. The outcome audit and board now count the closing instant identically while provider jobs remain strictly post-close.
+
+Replayed 175 overdue forecasts in 43 distinct windows. Twenty absent records affect 170 forecasts at the previous evaluation. Five more closed later. An independent Python reconstruction of the issued windows and 34,316 record combinations agreed on each horizon and all six rankings. The best single record would cover 51 forecasts. Without early closes the best single record would cover ten. The projection admits zero labels.
+
+All 31 targeted tests and focused type checking passed. The rebuilt board checked 75 inputs, keyboard controls and both ranking columns offline. Checked layout at 12 widths from 320 to 1,280 pixels. The [source audit](web/docs/FREE_FEED_PATH.md#matching-the-record-to-the-forecast) separates price corrections from trade volume and macro news from fund-specific articles.
+
 ## December 15 at 7:05 p.m. New York · Restore the bounded Bluesky delivery
 
 The morning cursor hit the 50 MB limit. The [reader](web/docs/BLUESKY_SAMPLE.md#jetstream) now verifies and uses the provider's compression dictionary. A live 840-second capture reached both boundaries with no malformed events. The evening transfer took under 15 MB, including the dictionary. This is a current-only private delivery. The earlier ranked feed and public website are unchanged. The next morning attempt must meet the same limits. All 38 targeted tests and the focused type check passed.

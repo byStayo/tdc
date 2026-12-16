@@ -33,6 +33,22 @@ test("overlapping editions count once per target and create one job per eligible
   assert.doesNotMatch(JSON.stringify(p), /Pending|openAt|sha256|credential|returnPct|priceDigest/);
 });
 
+test("the dashboard counts the closing instant exactly as the outcome audit does", () => {
+  for (const [date, time] of [["2026-11-25", "21:00"], ["2026-11-27", "18:00"]]) {
+    const h = [issued(date + "T08:00:00.000Z")];
+    const p = { ...performance, generatedAt: h[0].issuedAt, pending: targets(h) };
+    const close = date + "T" + time + ":00.000Z";
+    const before = new Date(Date.parse(close) - 1).toISOString();
+    assert.equal(planPrivatePrices(h, [], p, before, registered, null).due, 0);
+    const at = planPrivatePrices(h, [], p, close, registered, null);
+    assert.equal(at.due, 0);
+    assert.equal(at.atBell, 5);
+    assert.equal(at.jobs.length, 0);
+    assert.match(renderPriceQueue(at), /5 overdue.*10 awaiting their close/);
+    assert.match(renderPriceQueue(at), /5 reached the bell/);
+  }
+});
+
 test("a preselected subscriber excludes the date through a later resumption of the default source", () => {
   const choice = { registeredAt: "2026-11-24T14:29:59.999Z", changes: [{ recordedAt: "2026-11-25T12:00:00.000Z", action: "resume-default" }] } as unknown as PrimaryPolicy;
   const p = planPrivatePrices(history, [], performance, asOf, registered, choice);

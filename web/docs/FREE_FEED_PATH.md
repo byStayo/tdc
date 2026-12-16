@@ -2,6 +2,12 @@
 
 ## December 15 checks
 
+### Matching the record to the forecast
+
+The [price plan](CONSENSUS_OPERATIONS.md#which-dates-cover-the-most-forecasts) makes the November 27 QQQ opening and corrections the largest single gap as of December 15. [Nasdaq's short-sale report](https://m.nasdaqtrader.com/content/technicalsupport/specifications/dataproducts/ShortSaleFileSpecifications.pdf) covers short trades. Its fields do not establish both final cross executions. [Market History](https://getmarkethistory.com/docs/auction-close/) identifies the closing print. Its [correction history](https://getmarkethistory.com/docs/reliability/) covers changes to its own data. [TickDataFeed](https://www.tickdatafeed.com/terms.php) restricts use to research and testing. [PMData](https://pmdata.dev/) covers prediction markets instead of those ETF executions.
+
+For headlines, the [San Francisco Fed daily news index](https://www.frbsf.org/research-and-insights/data-and-indicators/daily-news-sentiment-index/) is a weekly-updated measure of economic news. It cannot establish fund-specific article coverage for IWM and DIA. The [site terms](https://www.frbsf.org/site-policies/) also restrict commercial reuse. No replacement of missing articles with broad mood.
+
 ### Cross prices, marks and volume
 
 [LOBSTER](https://php.lobsterdata.com/info/help_faq_general.php) includes [type 6 cross events](https://php.lobsterdata.com/info/DataStructure.php). Its academic access does not cover this publisher and its books do not apply later trade cancellations. [SpiderRock's historical marks](https://docs.spiderrockconnect.com/docs/HistoricalData/Data%20Dictionaries/StockCloseMarkHist/) include an opening price and a close mark state. A mark timestamp alone cannot establish the execution time or a complete corrections history. The [Nasdaq ETP notice](https://www.nasdaqtrader.com/TraderNews.aspx?id=ETA2025-43) also distinguishes small crosses from the official price calculation. A matched volume is only a size check.

@@ -1,5 +1,10 @@
 # The Daily Consensus completion plan
 
+### December 15 at 7:20 p.m. New York · Price priorities
+
+- [x] Group the 175 due identities into 43 distinct windows on the owner board. Separate newly closed periods from the last evaluated gaps. Add `consensus:price-plan` and independently check each priority set, including a comparison without early closes.
+- [ ] Source the missing original evidence. November 27 affects 102 forecasts, earlier TLT windows 23 and December 14–15 another 50. Recalculate after new licensed observations and at every evaluation.
+
 ### December 15 at 7:05 p.m. New York · Bluesky collection
 
 - [x] Restore the 14-minute Jetstream cursor under the existing transfer budget. Test dictionary identity, frame size, malformed input, deletions, deadline, failure isolation and candidate expiry. Complete an actual 840-second replay under the publisher lock.

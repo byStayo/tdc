@@ -1,4 +1,6 @@
 /** Offline proof of the owner's actual delivery matrix and score. No screenshots, profiles, or network. */
+import { reviewPrivatePriceQueue } from "../lib/consensus/private-price-queue.ts";
+import type { PriceWindowReview } from "../lib/consensus/private-price-windows.ts";
 import {fundCalendarStatus} from "../lib/consensus/private-fund-calendar.ts";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -30,7 +32,8 @@ const {current} = await verifyPublicationTree(root);
 const dir = join(root,".consensus/private-research");
 const file = join(dir,"study-progress.html");
 const html = await lockedBytes(file);
-const readiness = await readResearchReceipt<{asOf:string; rules:TrackedRules; optionRevisions?:OptionRevisionCheck}>(join(dir,"study-readiness.json"));
+const readiness = await readResearchReceipt<{asOf:string; rules:TrackedRules; optionRevisions?:OptionRevisionCheck;
+  priceQueue?: { registeredAt: string | null; windows?: PriceWindowReview } | "review" }>(join(dir,"study-readiness.json"));
 assert(readiness && readiness.rules?.edition === current.id && readiness.asOf >= current.issuedAt &&
   readiness.asOf <= now(), "Refresh the board for the issued edition");
 const sample = await readResearchReceipt<SavedFixedSample>(join(root,".editorial/stocktwits-sample.json"));
@@ -66,6 +69,10 @@ assert(risk.study!=="review","Check the original Treasury study");
 const dates=await fundCalendarStatus(root);
 assert(dates!=="review"&&dates?.prices!=="review"&&dates?.prices?.reliability!=="review","Recheck private historical sources and forecasts");
 const priceData=dates?.prices;
+const priceQueue=readiness.priceQueue;
+assert(priceQueue!=="review","Check the original price queue");
+const pricePlan=priceQueue ? (await reviewPrivatePriceQueue(root,readiness.asOf,priceQueue.registeredAt,current.id)).windows : null;
+assert.deepEqual(priceQueue?.windows??null,pricePlan,"Rebuild the price plan from the current evaluation");
 const widths = [375,1280];
 let connections = 0;
 try {
@@ -84,6 +91,25 @@ try {
   for (const width of widths) {
     await page.setViewportSize({width,height:880});
     assert.equal(await page.locator('a[href="closing-cards-v1/index.html"]').count(),Number(!!linkedCard));
+    const pricePanel=page.locator("#price-plan");
+    assert.equal(await pricePanel.count(), Number(!!pricePlan?.windows.length));
+    if (pricePlan?.windows.length) {
+      const batches=pricePanel.locator(".price-batch");
+      const rows=pricePlan.dependent ? [...pricePlan.best,...(pricePlan.regular??[])] : [];
+      assert.equal(await batches.count(), rows.length);
+      for(const [i,row] of rows.entries()){
+        const batch=batches.nth(i);
+        assert((await batch.locator("summary b").innerText()).startsWith(String(row.forecasts)+" "));
+        await batch.locator("summary").press("Enter");
+        assert.equal(await batch.locator("li:visible").count(),row.keys.length);
+      }
+      await pricePanel.locator("#price-periods summary").press("Enter");
+      assert.equal(await pricePanel.locator(".dates li:visible").count(),pricePlan.windows.length);
+      assert.equal(await pricePanel.locator("details,summary,p,li,section,div,h3").evaluateAll(nodes=>nodes.filter(n=>
+        n.clientWidth&&n.scrollWidth>n.clientWidth+1).length),0,"Clipped price plan");
+      await pricePanel.locator("#price-periods summary").press("Enter");
+      for(const item of await batches.locator("summary").all()) await item.press("Enter");
+    }
     const priceViews=page.locator(".two-feeds .provider-fund");
     assert.equal(await priceViews.count(),priceData?5:0);
     if(priceData){

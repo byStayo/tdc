@@ -26,6 +26,7 @@
     "consensus:research-iex": "node --experimental-strip-types scripts/research-iex-hours.ts",
     "consensus:iex-hours": "node --experimental-strip-types scripts/check-iex-hours.ts",
     "consensus:check-archive-exits": "node --experimental-strip-types scripts/check-archive-exits.ts",
+    "consensus:price-plan": "node --experimental-strip-types scripts/review-price-queue.ts",
     "consensus:check-archive-prices": "node --experimental-strip-types scripts/check-archive-prices.ts",
     "consensus:review-december-prices": "node --experimental-strip-types scripts/review-december-prices.ts",
     "consensus:check-bar-revisions": "node --experimental-strip-types scripts/check-market-history-corrections.ts",

@@ -9,7 +9,9 @@ import { readSharedProgress, renderSharedProgress, sharedStyles, type SharedProg
 import { readXArchive, renderXArchive, xArchiveStyles, type ArchiveCoverage } from "./private-x-archive.ts";
 import { issuerSchedules, issuerSummary, latestIssuerDates, type IssuerCheck } from "./private-distributions.ts";
 import { prepareArchiveControls, type ReferenceReadiness } from "./private-archive-controls.ts";
-import { readPrivatePriceQueue, type PrivatePriceQueue } from "./private-price-queue.ts";
+import { reviewPrivatePriceQueue, type PrivatePriceQueue } from "./private-price-queue.ts";
+import type { PriceWindowReview } from "./private-price-windows.ts";
+import { pricePlanStyles, renderPricePlan } from "./private-price-render.ts";
 import { marketParquetDailyPolicy } from "./marketparquet-daily.ts";
 import { privateAdditionStatus, privateSensitivityStatus, renderAdditions, additionStyles, type PrivateAdditions, type SourceSensitivity } from "./private-addition-status.ts";
 import { privateOverseasStatus, renderOverseas, overseasStyles, type PrivateOverseas } from "./private-overseas-status.ts";
@@ -375,7 +377,7 @@ export function renderDistributions(review: IssuerCheck) {
     <p>${links}</p></section>`;
 }
 
-type PriceQueue = (PrivatePriceQueue & { controls?: ReferenceReadiness }) | "review" | null;
+type PriceQueue = (PrivatePriceQueue & { controls?: ReferenceReadiness; windows?: PriceWindowReview }) | "review" | null;
 
 export function renderPriceQueue(queue: PriceQueue) {
   if (!queue) return "";
@@ -409,7 +411,9 @@ export function renderPriceQueue(queue: PriceQueue) {
     <p>The collector checks up to two dates per fund per pass, starting with the latest. Each comparison requires archive access,
     matching controls and an approved record before it can settle any forecasts.</p>` : "";
   return `<section id="price-queue">${title}<p>Checked ${asOf(queue.asOf)} ET · Evaluated ${asOf(queue.evaluatedAt)} ET</p>
-    <p><strong>${settled} settled</strong> · <b>${due} overdue</b> · ${future} awaiting their close${calendar ? " · " + calendar + " awaiting calendar review" : ""} · ${targets} total</p>
+    <p><strong>${settled} settled</strong> · <b>${due + queue.atBell} overdue</b> · ${future - queue.atBell} awaiting their close${calendar ? " · " + calendar + " awaiting calendar review" : ""} · ${targets} total</p>
+    ${queue.atBell ? `<p>${queue.atBell} reached the bell. Independent price checks start after the close.</p>` : ""}
+    ${renderPricePlan(queue.windows ?? null, text)}
     ${due ? `<p>Each overdue forecast appears once. An early close takes priority over a longer holding period.</p>
     <div class="checks">${reasons.filter(([key]) => counts[key]).map(([key, label, action]) =>
       `<section><small>${label}</small><h3>${counts[key]} ${counts[key] === 1 ? "forecast" : "forecasts"}</h3>
@@ -1009,6 +1013,7 @@ export function renderStudyBoard(progress: Progress, replay: Replay, preview?: I
     .provider-fund th:first-child{width:40%}.provider-fund td{width:20%}
     @media(max-width:460px){.provider-fund table{font-size:12px;line-height:1.3}
       .provider-fund th,.provider-fund td{padding:9px 3px}.provider-fund summary{font-size:16px}}
+    ${pricePlanStyles}
     ${deliveryStyles}
     ${xArchiveStyles}
     ${sharedStyles}
@@ -1205,7 +1210,7 @@ async function saveStudyBoard(root: string, pin?: CollectionPin, witness?: Openi
   const social = await socialStatus(root,replay.asOf);
   const provider = await privateProviderUsage(root,replay.asOf);
   const priceQueue = await marketParquetDailyPolicy(root)
-    .then(p => readPrivatePriceQueue(root, replay.asOf, p?.registeredAt ?? null, replay.edition))
+    .then(p => reviewPrivatePriceQueue(root, replay.asOf, p?.registeredAt ?? null, replay.edition))
     .then(async q => ({ ...q, controls: await prepareArchiveControls(root, q) }))
     .catch(() => "review" as const);
   const distributions = priceQueue && priceQueue !== "review"
