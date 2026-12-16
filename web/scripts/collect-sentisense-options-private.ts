@@ -4,8 +4,8 @@ import { fileURLToPath } from "node:url";
 import { acquirePublicationLock, finishPublicationLock } from "../lib/publication-lock.ts";
 import { durableDirectory, durableJSON } from "../lib/publication-storage.ts";
 import { OCC_VOLUME_SYMBOLS as funds } from "../lib/consensus/occ-volume.ts";
-import { dailyOptionFile, dailyOptionReport, optionHistoryRoute, optionProfiles, readDailyOptions,
-  retainOptionWindow, type OptionDelivery } from "../lib/consensus/option-profile-source.ts";
+import { dailyOptionReport, optionHistoryRoute, type OptionDelivery } from "../lib/consensus/option-profile-source.ts";
+import { optionVisitStatus, resumeOptionVisit, stageOptionVisit } from "../lib/consensus/option-visit.ts";
 import { reviewOptionUpdates } from "../lib/consensus/option-revisions.ts";
 import { priorRegularDay } from "../lib/consensus/regular-daily-delivery.ts";
 import { recognizeKeptAccess, sentisenseCredential } from "../lib/consensus/sentisense.ts";
@@ -22,14 +22,13 @@ async function collect() {
   if (args.length>1 || (args.length && !["--verify-window","--offline"].includes(args[0])))
     throw Error("Expected [--verify-window | --offline]");
   const startedAt=clock(), reportDate=priorRegularDay(startedAt);
-  const saved=await readDailyOptions(root,reportDate,startedAt);
-  const profiles=await optionProfiles(root,startedAt);
-  const info={reportDate,symbols:funds};
-  if (profiles.length || args[0]==="--offline" || (saved && args[0]!=="--verify-window")) {
-    const check = args[0]==="--offline" ? undefined : await checkRetainedAccess(directory,{receive});
-    return {...info,status:saved?"retained":"missing",capturedAt:saved?.capturedAt ?? null,
-      profiles:profiles.length,verifiedAt:profiles[0]?.source.retrievedAt ?? null,
-      ...(check ? {discovery:check} : {})};
+  if (args[0]==="--offline") return optionVisitStatus(root,startedAt);
+  const recovered=await resumeOptionVisit(root,startedAt);
+  const prior=await optionVisitStatus(root,startedAt);
+  if (recovered) return {...prior,status:"recovered"};
+  if (prior.status==="retained" || (prior.status==="summary_only" && args[0]!=="--verify-window")) {
+    const discovery = await checkRetainedAccess(directory,{receive});
+    return {...prior,discovery};
   }
   const {access,apiKey}=await sentisenseCredential(directory);
   if (apiKey===undefined) return {status:access,reportDate};
@@ -44,25 +43,21 @@ async function collect() {
     throw error;
   }
   const originals:OptionDelivery[]=[], flags:boolean[]=[];
-  const reports=[];
   for (const symbol of funds) {
     const route=optionHistoryRoute(symbol);
     const {body,sha256,retrievedAt,temporary,perMinute}=await receive(route,apiKey);
     const doc={route,symbol,sha256,retrievedAt,text:new TextDecoder("utf-8",{fatal:true}).decode(body)};
-    reports.push(dailyOptionReport(doc,symbol,reportDate,clock()));
+    dailyOptionReport(doc,symbol,reportDate,clock());
     originals.push(doc);
     flags.push(temporary !== false || perMinute !== 30);
   }
   const capturedAt=clock();
-  if (!saved) await durableJSON(dailyOptionFile(root,reportDate),{
-    schemaVersion:1,reportDate,startedAt,capturedAt,reports,
-  },true);
+  await stageOptionVisit(root,startedAt,originals,capturedAt);
+  if (!await resumeOptionVisit(root,clock())) throw Error("Options visit did not finish");
+  const complete=await optionVisitStatus(root,clock());
+  if (complete.status!=="retained" || complete.reportDate!==reportDate) throw Error("Options window changed");
   if (access==="temporary") await recognizeKeptAccess(directory,apiKey,flags);
-  // An upgrade of an old, compact receipt is a new observation at the real
-  // verification time. Never rewrite or backdate the original observation.
-  const rows=await retainOptionWindow(root,originals,clock());
-  return {...info,status:saved?"verified_window":"captured",capturedAt:saved?.capturedAt ?? capturedAt,
-    profiles:rows.length,verifiedAt:rows[0].source.retrievedAt,access};
+  return {...complete,status:prior.capturedAt?"verified_window":"captured",access};
 }
 
 const release=await acquirePublicationLock(root,"private-option-window");
@@ -78,7 +73,8 @@ try {
   } else if (revisions && (revisions.latestBandChanges.length || revisions.changes.some(r=>r.bandsChanged?.length))) {
     console.error("Revised option history affects the ranks. See the private options comparison. No issuance changed.");
   }
-  if (process.argv.includes("--offline") && (!("profiles" in result) || result.profiles!==5)) process.exitCode=2;
+  if (!("profiles" in result) || result.profiles!==funds.length || result.status==="recovery_pending")
+    process.exitCode=2;
 } catch(error) {
   failure={error};
   throw error;

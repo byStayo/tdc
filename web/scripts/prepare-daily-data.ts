@@ -29,6 +29,7 @@ import { disclosureBundle } from "../lib/consensus/fund-current-report-source.ts
 import {prepareIwmStatements} from "../lib/consensus/iwm-statement-source.ts";
 import {prepareIwmEarnings} from "../lib/consensus/iwm-earnings-source.ts";
 import { dailyRevisions } from "../lib/consensus/daily-revisions.ts";
+import { resumeOptionVisit } from "../lib/consensus/option-visit.ts";
 import { collectFundOptions } from "../lib/consensus/fund-options-source.ts";
 import { collectManagerFunds } from "../lib/consensus/manager-source.ts";
 import {collectJolts} from "../lib/consensus/jolts-source.ts";
@@ -290,6 +291,11 @@ try {
   const federalTransfers = await federalTransfersJob;
   const taiwanClose = await taiwanCloseJob;
   if (taiwanClose instanceof TaiwanCloseConflict) throw taiwanClose;
+  // A completed overnight options visit can outlive provider access.
+  // Finish its local write before the draft takes its evidence cutoff.
+  const recoveredOptions = mode.weekday ? await resumeOptionVisit(PROJECT_ROOT,new Date().toISOString())
+    .catch(()=>{console.error("Check the incomplete options visit before relying on the five profiles.");return "review" as const;})
+    : null;
   const curve = evidence.sources.find(source => source.id === TREASURY_CURVE_ID && source.status === "ok");
   const consensus = await collect("publish-consensus.ts", curve ? ["--prepared-treasury", basename(output), digest(evidence)] : []);
   const issuerRevenue = await collect("research-issuer-revenue.ts", ["--collect-only"], 60_000)
@@ -377,6 +383,7 @@ try {
     barRevisions,
     managerFunds,
     fundOptions,
+    recoveredOptions,
     internationalEquities,
     regionalTrends,
     issuerAnalysts,

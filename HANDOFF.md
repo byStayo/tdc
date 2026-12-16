@@ -1,3 +1,9 @@
+## December 15 at 8:37 p.m. New York · Preserve complete options deliveries across interruptions
+
+A summary could be written without retaining the five original histories, leaving the next run to report success with zero profiles. [The collector](web/scripts/collect-sentisense-options-private.ts) now validates all five together and saves the originals before the first dependent write. The normal reader and weekday draft can complete the two receipts locally under the publisher lock. A compact-only or incomplete read exits 2. The original trial implementation, observation clocks, retrieval limits and prior summaries are preserved.
+
+The recovery cases passed before, between and after the two writes. Real isolated replays of December 11 and 14 matched all ten profiles and 2,520 history rows. Both CLI modes rejected an isolated summary without histories. The normal restart recovered all five profiles offline. The original host receipt still replayed. All 19 focused tests and the TypeScript check passed.
+
 ## December 15 at 8:32 p.m. New York · Attribute social forecasts to the right person
 
 The [current language rules](web/docs/BLUESKY_SAMPLE.md#who-expressed-the-forecast) now check who made a statement before separating clauses at commas. They also recognize direct forecasts of higher or lower prices. The earlier fixed-study reference remains frozen. Existing community totals still expire on the original clock. No private posts, identifiers, platform labels or fresh social results are included here.

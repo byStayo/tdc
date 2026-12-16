@@ -1,5 +1,10 @@
 # The Daily Consensus completion plan
 
+### December 15 at 8:37 p.m. New York · Options continuity
+
+- [x] Recover the complete five-fund delivery after an interrupted write with no extra source access. Reject a summary with no retained histories. Check both original and supplemental capture clocks.
+- [ ] Verify the new December 15 five-fund delivery and its first eligible opening against the retained histories.
+
 ### December 15 at 8:32 p.m. New York · Social meaning
 
 - [x] Separate attributed from first-person forecasts. Test direct price verbs for all five ETFs and retain the original comparison method. Check a real five-fund sample with matching time and privacy filters.

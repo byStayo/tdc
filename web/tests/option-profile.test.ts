@@ -12,6 +12,7 @@ import { OCC_VOLUME_SYMBOLS as funds } from "../lib/consensus/occ-volume.ts";
 import { hasProfiles, profileId, replaceOptionProfiles, validateOptionProfiles, type ProfileFund } from "../lib/consensus/option-profile.ts";
 import { dailyOptionFile, dailyOptionReport, optionHistoryRoute, optionProfiles, profileBands, retainOptionWindow,
   verifyOptionOriginals, type OptionDelivery } from "../lib/consensus/option-profile-source.ts";
+import { optionVisitStatus, resumeOptionVisit, stageOptionVisit } from "../lib/consensus/option-visit.ts";
 import { archivedOptionUpdates, reviewOptionUpdates } from "../lib/consensus/option-revisions.ts";
 import { renderOptionRevisions } from "../lib/consensus/private-study-board.ts";
 import { optionPressureInput, optionPressureStudy } from "../lib/consensus/option-pressure-study.ts";
@@ -234,4 +235,83 @@ test("restoring a first reading can flip the latest side, with TLT excluded from
     assert.equal(r?.marketSideChanged,fund==="SPY");
     assert.doesNotMatch(JSON.stringify(r),/("putVol":|capturedAt|sha256|callVol":)/);
   }
+});
+
+async function visitRoot(t:TestContext) {
+  const root=await mkdtemp(join(tmpdir(),"tdc-option-restart-"));
+  t.after(()=>rm(root,{force:true,recursive:true}));
+  const base=join(root,".consensus/private-sentisense");
+  const daily=dailyOptionFile(root,day), window=join(base,"option-windows-v1",day+".json");
+  const pending=join(base,"option-recovery-v1",day+".json");
+  const originals=funds.map(symbol=>delivered(symbol));
+  const summary={schemaVersion:1,reportDate:day,startedAt:before,capturedAt:at,
+    reports:originals.map((doc,i)=>dailyOptionReport(doc,funds[i],day,at))};
+  const restart="2026-12-14T12:48:00.000Z";
+  return {root,originals,summary,daily,window,pending,restart};
+}
+
+for(const point of ["before summary","between receipts","before cleanup"] as const)
+  test("options restart "+point+" keeps all five original acquisition times and never reissues a request",async t=>{
+    const fixture=await visitRoot(t);
+    const {root,originals,summary,daily,window,pending,restart}=fixture;
+    const network=t.mock.method(globalThis,"fetch",async()=>{throw Error("No network");});
+    assert.equal((await optionVisitStatus(root,at)).status,"missing");
+    await stageOptionVisit(root,before,originals,at);
+    assert.equal((await stat(pending)).mode&0o777,0o600);
+    await assert.rejects(stageOptionVisit(root,before,originals,at),{code:"EEXIST"});
+    if (point!=="before summary") await durableJSON(daily,summary,true);
+    if (point==="before cleanup") await retainOptionWindow(root,originals,at);
+    const previous=await readFile(pending,"utf8");
+    assert.equal((await optionVisitStatus(root,restart)).status,"recovery_pending");
+    assert.equal(await readFile(pending,"utf8"),previous);
+    assert.equal(await resumeOptionVisit(root,restart),true);
+    assert.equal(await resumeOptionVisit(root,restart),false);
+    assert.deepEqual(await optionVisitStatus(root,restart),
+      {reportDate:day,symbols:funds,status:"retained",capturedAt:at,profiles:5,verifiedAt:at});
+    assert.deepEqual(JSON.parse(await readFile(daily,"utf8")),summary);
+    assert.deepEqual(JSON.parse(await readFile(window,"utf8")).packet.originals,originals);
+    assert.equal((await stat(window)).mode&0o777,0o600);
+    await assert.rejects(stat(pending),{code:"ENOENT"});
+    assert.equal(network.mock.callCount(),0);
+  });
+
+test("a partial or inconsistent set cannot publish either half",async t=>{
+  const {root,originals,summary,daily,window,pending,restart}=await visitRoot(t);
+  const bad=rows();
+  bad[6].iv25c=1;
+  for(const examples of [
+    originals.slice(1),[originals[1],...originals.slice(1)],[delivered(funds[0],bad),...originals.slice(1)],
+    [{...originals[0],unexpected:"private"},...originals.slice(1)],
+    [{...originals[0],sha256:"0".repeat(64)},...originals.slice(1)],
+  ]) await assert.rejects(stageOptionVisit(root,before,examples,at));
+  await assert.rejects(stageOptionVisit(root,"2026-12-13T07:24:59.999Z",originals,at));
+  await assert.rejects(stat(pending),{code:"ENOENT"});
+  await assert.rejects(stat(daily),{code:"ENOENT"});
+  await stageOptionVisit(root,before,originals,at);
+  const journal=JSON.parse(await readFile(pending,"utf8"));
+  await durableJSON(pending,{...journal,sha256:"0".repeat(64)});
+  await assert.rejects(resumeOptionVisit(root,restart),/Damaged/);
+  await durableJSON(pending,journal);
+  await durableJSON(daily,{...summary,startedAt:at},true);
+  await assert.rejects(resumeOptionVisit(root,restart),/Conflicting/);
+  await assert.rejects(stat(window),{code:"ENOENT"});
+  assert.deepEqual(JSON.parse(await readFile(pending,"utf8")),journal);
+});
+
+test("legacy daily-only data cannot pass or be silently replaced by a resumed supplemental visit",async t=>{
+  const {root,originals,summary,daily,restart}=await visitRoot(t);
+  await durableJSON(daily,summary,true);
+  const first=await readFile(daily);
+  assert.equal(await resumeOptionVisit(root,restart),false);
+  assert.equal((await optionVisitStatus(root,restart)).status,"summary_only");
+  const later="2026-12-14T05:05:00.000Z";
+  const updated=originals.map(doc=>({...doc,retrievedAt:later}));
+  await stageOptionVisit(root,"2026-12-14T05:04:10.000Z",updated,later);
+  await rm(daily);
+  await assert.rejects(resumeOptionVisit(root,restart),/missing or changed/);
+  await durableJSON(daily,summary,true);
+  assert.equal(await resumeOptionVisit(root,restart),true);
+  assert.deepEqual(await readFile(daily),first);
+  assert.deepEqual(await optionVisitStatus(root,restart),
+    {reportDate:day,symbols:funds,status:"retained",capturedAt:at,profiles:5,verifiedAt:later});
 });
