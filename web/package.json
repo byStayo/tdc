@@ -184,6 +184,7 @@
     "consensus:verify-walk-browser": "node --experimental-strip-types scripts/verify-walk-report.ts",
     "consensus:fund-calendar-report": "node --experimental-strip-types scripts/render-fund-calendar-report.ts",
     "consensus:verify-fund-calendar-browser": "node --experimental-strip-types scripts/verify-fund-calendar-browser.ts",
+    "consensus:check-confidence": "node --experimental-strip-types scripts/check-fifteen-confidence.ts",
     "consensus:fund-price-check": "node --experimental-strip-types scripts/fund-price-check.ts",
     "consensus:fund-calendars": "node --experimental-strip-types scripts/run-fund-calendars.ts",
     "consensus:walk-forward": "node --experimental-strip-types scripts/run-fifteen-walk.ts",

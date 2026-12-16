@@ -1,5 +1,10 @@
 # The Daily Consensus completion plan
 
+### December 15 at 7 p.m. New York · Test historical confidence
+
+- [x] Use only earlier predictions on the same ETF to reduce forecast confidence. Compare the joint adjustment and separate family adjustments with eight controls. Independently reproduce the predictions, abstentions and 80 bounds. Show each fund on the owner board.
+- [ ] The historical tests do not qualify any method for a live vote. Keep all prospective requirements and reserved outcomes intact.
+
 ### December 15 at 6:51 p.m. New York · Refit on a second price provider
 
 - [x] Freeze the comparison before retrieving raw and split-only histories for all five ETFs. Verify each of 6,065 pairs including the original 1,770 training and test rows. Refit every original window using only replacement technical inputs and labels. Independently verify all 1,046 forecasts, the twenty model and baseline columns and 300 comparisons.

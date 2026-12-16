@@ -6,6 +6,7 @@ import {sha} from "./confluence-inputs.ts";
 import {privateStudyPacket} from "./private-study-packet.ts";
 import {ownerOnly} from "./private-replay-file.ts";
 import type {compareScores,replaceSeries} from "./fund-price-sensitivity.ts";
+import type {scoreConfidence} from "./fifteen-confidence.ts";
 import type {ReaderData} from "./fund-calendar-reader.ts";
 
 const frozenPlan="9180af809035d9865889ed4ea1639755750d86f7dc81201614deb433f51330db";
@@ -31,7 +32,36 @@ const pins={
 };
 type Score=ReturnType<typeof compareScores>;
 type Evidence=ReturnType<typeof replaceSeries>["evidence"];
-export type PriceCheck={results:Score[];measurements:(Omit<Evidence,"mismatches">&{exact:number})[]}|"review"|null;
+type ConfidenceRow={fund:string;summary:ReturnType<typeof scoreConfidence>["summary"]};
+type Confidence=ConfidenceRow[]|"review"|null;
+
+async function reliability(root:string,prices:Score[]):Promise<Confidence>{
+  const folder=join(root,".consensus/private-research/fifteen-confidence-v1");
+  const evidence=await privateStudyPacket<{results:ConfidenceRow[]}>(folder,
+    {"results.json":"b36a774615668ad04802320cbdd2dba6a4047fbd30966e23d77ce7e58f880903"},"results.json");
+  if(!evidence||evidence==="review")return evidence;
+  try{
+    if(!ownerOnly(await lstat(folder))||
+      sha(await readFile(join(root,"docs/FIFTEEN_CONFIDENCE.md")))!=="e7fa04e7ba0a083520a3bf7179014d00ad64ba7e8ab054a629edb35ea82aa0e6"||
+      evidence.results.some(({fund,summary},i)=>fund!==prices[i].fund||summary.n!==prices[i].n||
+        summary.methods.some(({raw},j)=>raw.brier!==prices[i].fits[j].original.brier)))return "review";
+    return evidence.results.map(({fund,summary})=>({fund,summary}));
+  }catch{return "review";}
+}
+
+function reliabilityText(source:Confidence,i:number){
+  if(!source)return "";
+  if(source==="review")return "<p>Recheck the historical confidence comparison before using these estimates.</p>";
+  const {methods}=source[i].summary;
+  return `<div class="confidence-check"><h4>Can earlier results improve the next estimate?</h4>
+    <p>We reduced confidence when past forecasts were unreliable. An estimate of exactly 50% counts as an abstention and still contributes to the error.</p>
+    ${methods.map(({name,raw,adjusted})=>`<p><strong>${name==="joint"?"Adjust the combined forecast":"Adjust each input first"}</strong><br>
+      Error moved from ${raw.brier.toFixed(5)} to ${adjusted.brier.toFixed(5)}.
+      ${adjusted.hits} of ${adjusted.calls} calls were correct. Abstentions · ${adjusted.abstentions}.</p>`).join("")}
+    <p>${methods.some(m=>m.cleared)?"A method passed the historical checks and needs fresh observations.":"Neither method passed all eight historical comparisons."}</p></div>`;
+}
+
+export type PriceCheck={reliability:Confidence;results:Score[];measurements:(Omit<Evidence,"mismatches">&{exact:number})[]}|"review"|null;
 
 export async function readPriceCheck(root:string,originals:ReaderData["results"]):Promise<PriceCheck>{
   const dir=join(root,".consensus/private-research/fund-price-check-v1");
@@ -47,7 +77,7 @@ export async function readPriceCheck(root:string,originals:ReaderData["results"]
         originals[i].all.extended.joint.brier!==r.fits[0].original.brier))return "review";
     const measurements=details.measurements.map(({fund,all,model,initial,test,changedTechnicals,mismatches})=>
       ({fund,all,model,initial,test,changedTechnicals,exact:model.n-mismatches.filter(r=>r.segment!=="outside").length}));
-    return {results:data.results,measurements};
+    return {results:data.results,measurements,reliability:await reliability(root,data.results)};
   }catch{return "review";}
 }
 
@@ -98,7 +128,8 @@ export function priceCheckMarkup(data:PriceCheck){
           <td>${row.original.hits}</td><td>${row.refit.hits}</td><td>${row.changedCalls}</td></tr>`).join("")}</tbody></table>
         <p>Mean squared probability error for the joint model was ${joint.original.brier.toFixed(5)} on Kibot,
         ${joint.rescored.brier.toFixed(5)} when rescored and ${joint.refit.brier.toFixed(5)} after retraining on Market History.
-        A constant 50% has error 0.25. Lower is better.</p></details>`;
+        A constant 50% has error 0.25. Lower is better.</p>
+        ${reliabilityText(data.reliability,i)}</details>`;
     }).join("")}
     <p>Historical research only. The two sources can share exchange data. This check cannot verify listing auctions or settle live forecasts.</p>
   </div>`;

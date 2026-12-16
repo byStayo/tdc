@@ -1,3 +1,7 @@
+## December 15 at 7 p.m. New York · Test past reliability
+
+Protocol `73faa7f` preceded the two [historical confidence checks](web/docs/FIFTEEN_CONFIDENCE.md). Tested the same 1,046 dates under both estimators, scoring even odds as a probability while reporting the absence of a direction. Independent NumPy prefix calculations reproduced all 17,782 probabilities and 80 paired bounds. The [private comparison](web/.consensus/private-research/study-progress.html#feed-check) now shows each ETF's abstentions and error. Four targeted tests, focused types, exact read-only replay and both browser widths passed with the five source tables. No model admission, external release or change to the price contract.
+
 ## December 15 at 6:51 p.m. New York · Verify the historical labels twice
 
 The [second-source comparison](web/docs/CONSENSUS_OPERATIONS.md#recheck-historical-etf-results-on-a-second-price-feed) was fixed at `31977db` before collecting ten signed regular-session histories. The provider debited 13,000 free units. Each fund supplied 1,213 daily rows on both bases. Raw and splits-only prices agreed within each feed. Both providers agreed on direction on all 6,065 dates by fund. Of 58 fund-days with a price difference, 43 were shortened sessions. Retain the November 27 controls.

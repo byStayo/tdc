@@ -1344,6 +1344,12 @@ Use the original publisher only. The [frozen comparison](FUND_CALENDAR_PRICE_CHE
 - Run the same command with `--compare` to reproduce all price and label differences, then `--refit` to recompute the alternate series, earlier-only technical inputs and predictions. Omitting flags replays all stages without writing. The date list, first price source and original model are fixed throughout.
 - Independently verify the measured differences, regenerated probabilities and scores with `OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 uv run --offline --no-project --python 3.11 --with numpy==2.3.5 python -B scripts/verify-fund-price-check.py`.
 
+### Test reliance on past forecasts
+
+The [historical reliability check](FIFTEEN_CONFIDENCE.md) keeps the same five calendars and all earlier predictions intact. From `web`, use `npm run consensus:check-confidence` to replay the recorded experiment. The initial `--record` writes one immutable owner file after verifying both price sources. Independently check it with `OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 uv run --offline --no-project --python 3.11 --with numpy==2.3.5 python -B scripts/verify-fifteen-confidence.py`.
+
+Open the ETF sections under the [provider comparison](../.consensus/private-research/study-progress.html#feed-check) to compare each approach and its abstentions. A return to 50% can reduce error just by making fewer calls. Require an improvement over every control before considering another study. Neither this calculation nor its final weights enter the daily signal or model paths.
+
 ### Daily evidence and private study progress
 
 The FirstRate sampler takes new downloads only from the official x01 endpoint and replays older ticker-specific S3 originals. Use `npm run consensus:prepare-firstrate`, followed by `--ranges-only` and `--premarket-only` on the same command, when recovering a delayed daily delivery outside normal preparation. A late source can qualify part of the fund list. Reuse successful captures. Preserve all independent, dividend and session checks. For a technical-only release prepare with `node --experimental-strip-types scripts/publish-consensus.ts --technicals-only`, review each changed observation and publish the printed digest and base using the usual pinned publisher.

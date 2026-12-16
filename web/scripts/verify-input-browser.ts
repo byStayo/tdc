@@ -64,7 +64,7 @@ assert(expectation!=="review","Check the original Fed study");
 const risk=await privateRateReview(root,current);
 assert(risk.study!=="review","Check the original Treasury study");
 const dates=await fundCalendarStatus(root);
-assert(dates!=="review"&&dates?.prices!=="review","Recheck private historical sources and forecasts");
+assert(dates!=="review"&&dates?.prices!=="review"&&dates?.prices?.reliability!=="review","Recheck private historical sources and forecasts");
 const priceData=dates?.prices;
 const widths = [375,1280];
 let connections = 0;
@@ -93,6 +93,15 @@ try {
         await control.click();
         const table=section.locator("table");
         assert(await table.isVisible());
+        const adjusted=section.locator(".confidence-check");
+        assert.equal(await adjusted.count(),Number(!!priceData.reliability));
+        if(Array.isArray(priceData.reliability)){
+          const cells=await adjusted.locator("p").allTextContents();
+          for(const [j,{raw,adjusted:a}] of priceData.reliability[i].summary.methods.entries()){
+            assert(cells[j+1].includes(raw.brier.toFixed(5)+" to "+a.brier.toFixed(5)));
+            assert(cells[j+1].includes(a.hits+" of "+a.calls+" calls")&&cells[j+1].includes("Abstentions · "+a.abstentions));
+          }
+        }
         const sums=await table.locator("tbody tr").evaluateAll(rows=>rows.map(r=>
           [...r.querySelectorAll("td")].map(c=>Number(c.textContent))));
         assert.deepEqual(sums,row.fits.filter(r=>r.id!=="coin").map(r=>
