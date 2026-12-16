@@ -6,6 +6,9 @@ import { join } from "node:path";
 import test, { type TestContext } from "node:test";
 import { publishSnapshot, verifyPublicationTree } from "../lib/consensus/history.ts";
 import { attachReview, type ReviewPacket } from "../lib/consensus/reviewed.ts";
+import { attachReviewedReleases, validateReleaseCitation } from "../lib/reviewed-releases-editorial.ts";
+import { publishEditorialBrief, validateEditorialPublication } from "../scripts/publish-editorial-brief.ts";
+import { savedPublicData } from "../lib/saved-public-data.ts";
 import { seedReleaseBook } from "./publisher-fixture.ts";
 
 import { checkReviewSources, loadReviewedOriginal, prepareReviewSources } from "../lib/consensus/review-sources.ts";
@@ -151,6 +154,43 @@ test("daily preparation includes verified companies even when both government ca
   assert.equal(JSON.stringify(queue).includes(body), false);
   const changed = await collectCompanyReleases(root, cutoff, [{ ...source, sha256: "b".repeat(64) }]);
   assert.equal(changed.releases[0].status, "source_changed");
+});
+
+test("editorial results cite the exact exhibit, leaving filing counts unchanged and failing on a later amendment", async t=>{
+  const root = await setup(t);
+  await save(root);
+  const packet: ReviewPacket = {
+    schemaVersion:1, reviewedAt:cutoff, reviewer:"Synthetic test", sources:[source], earnings:[],
+    developments:[{id:"sample-results",title:"Test issuer results",facts:"Synthetic test only.",sourceIds:[source.id],
+      limitation:"Test only.",impacts:[{instrument:"SPY",channel:"Revenue growth",interpretation:"Synthetic test only."}]}],
+  };
+  await writeFile(join(root,"lib/consensus/reviewed-developments.json"),JSON.stringify(packet));
+  await writeFile(join(root,".editorial/release-review/latest.json"),
+    JSON.stringify({asOf:cutoff,releases:[{source,status:"reviewed"}]}));
+  const base={scope:"market" as const,schemaVersion:1 as const,collectedAt:cutoff,sources:[],limitations:["Test only."]};
+  const evidence=await attachReviewedReleases(root,base,[source.id]);
+  const s=evidence.sources[0];
+  const {id,title}=s;
+  assert.equal(s.kind,"sec_results");
+  assert.deepEqual(s.observationDates,[filing.date]);
+  assert.deepEqual(savedPublicData(base),savedPublicData(evidence));
+  assert.throws(()=>validateReleaseCitation({...s,kind:"sec"}));
+  assert.throws(()=>validateReleaseCitation({...s,id:"OTHER"}));
+  assert.throws(()=>validateReleaseCitation({...s,url:indexURL,retrievalUrl:indexURL}));
+  assert.throws(()=>validateReleaseCitation({...s,observationDates:["2026-12-09"]}));
+  const brief={status:"ok",scope:"market",createdAt:cutoff,message:"Research test.",sources:[{id,title,url}],
+    data:{headline:"Test results",summary:"Original exhibit.",limitations:["Test only."],
+      bull:[],bear:[],watch:[{text:"Synthetic observation.",sourceIds:[id]}]}};
+  assert.throws(()=>validateEditorialPublication({...brief,sources:[{id,title:"Edited",url}]},evidence),/verified release/);
+  const b=join(root,"brief.json"),e=join(root,"evidence.json");
+  await writeFile(b,JSON.stringify(brief));
+  await writeFile(e,JSON.stringify(evidence));
+  assert.equal((await publishEditorialBrief(b,e,{root,checkOnly:true})).published,false);
+  t.mock.timers.setTime(Date.parse(next));
+  const amended=row("2026-12-11","8-K/A","0000909832-26-000182");
+  await indexForReview(root,"2026-12-11",next,async()=>make(JSON.stringify([amended]),next));
+  await assert.rejects(publishEditorialBrief(b,e,{root}),/Later issuer amendment/);
+  await assert.rejects(readFile(join(root,"lib/published-brief.json")),{code:"ENOENT"});
 });
 
 test("a later issuer correction blocks carrying the same story under lock without altering the first edition", async t => {

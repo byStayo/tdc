@@ -1,3 +1,9 @@
+## December 15 at 11:06 p.m. New York · Dated releases in the morning brief
+
+The completed SEC daily indexes and eight selected original releases replayed successfully. A private test with a fresh cutoff attached the November producer price release and Oracle's December 14 exhibit without changing the saved filing counts. The December 15 preparation correctly refuses the later review. For the next reviewed edition, see [the attachment command](web/docs/EDITORIAL.md#cite-a-checked-release-in-a-report). Preserve the original evidence and consensus draft.
+
+All 27 focused tests passed. Three release-specific cases and the scoped type check passed on the final changes. Tests include an amended filing, an index in place of an exhibit, a missing original, a changed source and differing observation dates. No public edition changed here. The 04:00 UTC consolidated minute delivery still reported failed at 04:05 UTC with all five histories through the December 11 session.
+
 ## December 15 at 10:55 p.m. New York · Most forecasts covered
 
 The [roadmap](web/docs/CONSENSUS_OPERATIONS.md#which-dates-cover-the-most-forecasts) now shares the private plan's interval calculation on public dependencies. The December 15 issue had 170 affected forecasts at evaluation time. Up to one, three or five records could complete 51, 70 or 88 price histories respectively. Excluding early closes gives 10, 28 or 46. Five more forecasts elapsed after evaluation. The live count changes on the next reviewed issue.

@@ -1,3 +1,6 @@
+import { attachReviewedReleases, verifyReleaseCitations, validateReleaseCitation } from "../lib/reviewed-releases-editorial.ts";
+import { laborPeriodEnd } from "../lib/consensus/review-sources.ts";
+import type { EditorialEvidence } from "../scripts/collect-editorial-evidence.ts";
 import { seedReleaseBook } from "./publisher-fixture.ts";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
@@ -91,6 +94,46 @@ test("mismatched files cannot re-enter the review queue and one failed source le
   const next=await prepareReviewSources(root,network(),false);
   assert.equal(next.issues.length,1);
   assert.equal(next.releases[0].source.id,"release-cpi-2026-12-10");
+});
+
+test("the editorial release uses the actual observation month, even with a delayed report",()=>{
+  const ppi = Buffer.from("PRODUCER PRICE INDEXES &mdash; FEBRUARY 2024");
+  assert.equal(laborPeriodEnd("ppi",ppi),"2024-02-29");
+  assert.equal(laborPeriodEnd("jolts",Buffer.from("JOB OPENINGS AND LABOR TURNOVER - DECEMBER 2025")),"2025-12-31");
+  assert.throws(()=>laborPeriodEnd("ppi",Buffer.concat([ppi,Buffer.from(" "),ppi])));
+  assert.throws(()=>laborPeriodEnd("ppi",Buffer.from(cpi)));
+  assert.throws(()=>laborPeriodEnd("fed",ppi));
+});
+
+test("only a selected reviewed release with an intact receipt can join a brief",async t=>{
+  const root=await setup(t);
+  const {source,original}=(await prepareReviewSources(root,network(),false)).releases[0];
+  const reviewed:ReviewPacket={schemaVersion:1,reviewer:"Test only",reviewedAt:cutoff,sources:[source],earnings:[],
+    developments:[{id:"labor-release",title:"Test release",facts:"Reference period in the table.",sourceIds:[source.id],
+      limitation:"Test only.",impacts:[{instrument:"SPY",channel:"Input costs",interpretation:"Test observation only."}]}]};
+  await writeFile(join(root,packet),JSON.stringify(reviewed));
+  const base:EditorialEvidence={scope:"market",schemaVersion:1,collectedAt:cutoff,sources:[],limitations:["Test only."]};
+  const select=(ids=[source.id])=>attachReviewedReleases(root,base,ids);
+  await assert.rejects(select(),/reviewed release/);
+  await prepareReviewSources(root,network(),false);
+  await assert.rejects(select([source.id,source.id]),/selection/);
+  const evidence=await select();
+  await verifyReleaseCitations(root,evidence);
+  const s=evidence.sources[0];
+  assert.equal(base.sources.length,0);
+  assert.deepEqual(s.observationDates,["2026-11-30"]);
+  assert.deepEqual(s.data,{publishedAt:source.publishedAt,periodEnd:"2026-11-30",sha256:source.sha256});
+  assert.throws(()=>validateReleaseCitation({...s,kind:"sec_results"}));
+  assert.throws(()=>validateReleaseCitation({...s,data:{...s.data as object,privateText:"hidden"}}));
+  await assert.rejects(attachReviewedReleases(root,{...base,sources:Array(30).fill({...s,id:"OTHER"})},[source.id]),/full/);
+  await assert.rejects(attachReviewedReleases(root,{...base,collectedAt:source.publishedAt},[source.id]),/packet/);
+  await assert.rejects(verifyReleaseCitations(root,{...evidence,sources:[{...s,title:"Unreviewed"}]}),/differ/);
+  await assert.rejects(verifyReleaseCitations(root,evidence,Date.now()+86_400_001),/Refresh/);
+  await prepareReviewSources(root,network(content,cpi+" Revision."),false);
+  await assert.rejects(verifyReleaseCitations(root,evidence),/reviewed release/);
+  await prepareReviewSources(root,network(),false);
+  await rm(join(root,original));
+  await assert.rejects(verifyReleaseCitations(root,evidence),/original/);
 });
 
 test("the locked publisher requires the actual checked document before writing a new sourced issue", async t => {

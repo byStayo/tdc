@@ -1,5 +1,10 @@
 # The Daily Consensus completion plan
 
+### December 15 at 11:06 p.m. New York · Cite checked news
+
+- [x] Reuse the reviewed company exhibits and dated monthly labor releases in the briefing workflow. Replay the originals at validation and publication. Keep issuer counts and draft timing unchanged.
+- [ ] Publish material updates from the next eligible preparation. This does not establish directional value for the news family.
+
 ### December 15 at 10:55 p.m. New York · Prioritize actual price records
 
 - [x] Reuse the exact public price dependencies for the [interactive comparison](../../CONSENSUS_OPERATIONS.md#which-dates-cover-the-most-forecasts). Check the selections, fund names, dates and horizons against the private plan and exhaustive enumeration.

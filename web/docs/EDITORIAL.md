@@ -18,6 +18,18 @@ For any `needs_review` or `source_changed` item, read the dated document, verify
 
 Run `npm run editorial:releases -- --verify` to replay the new source receipts offline. A candidate draft includes the packet at collection time. If the packet changes after collection, create and review a new draft before publishing it. The locked publisher verifies every newly referenced intake document before writing the archive. Publication requires editorial review and the usual hash and base edition. The source queue cannot publish, supply a trading direction or change an outcome.
 
+### Cite a checked release in a report
+
+For a material development, choose only the reviewed IDs that the report will cite. Use the original evidence path from the latest preparation. The following example uses the November producer price report and Oracle's December 14 filing.
+
+```sh
+npm run editorial:attach-releases -- "$ORIGINAL_EVIDENCE_PATH" release-ppi-2026-12-15 release-sec-2026-12-14-1341439-0001193125-26-495937
+```
+
+Use the printed new evidence path for both the report check and publication. Copy the printed citation IDs, titles and URLs exactly. This offline command preserves the original collection time, preparation and consensus draft. It cannot insert a later review into earlier evidence. It requires a matching reviewed entry in the latest primary queue, a current review packet and room within the 30-source limit. A full manifest leaves all prior sources intact.
+
+For PPI, CPI, employment and job openings, the observation month comes from the archived heading. For a company, the observation date is the filing date in New York. Cite the fiscal period separately in the text. Both checks replay the selected originals, including the SEC amendment indexes through publication. A changed exhibit, missing index or altered attribution blocks the affected report. Omit unverified claims and use the original manifest for independently supported reports. Attachments add no votes and never expand the saved issuer filing counts.
+
 ### Official briefing sources
 
 Run from the `web` directory:

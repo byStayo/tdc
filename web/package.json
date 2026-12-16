@@ -133,6 +133,7 @@
     "consensus:finra-private": "node --experimental-strip-types scripts/collect-finra-private.ts",
     "consensus:finra-setup": "python3 scripts/setup-finra.py",
     "editorial:collect": "node --experimental-strip-types scripts/collect-editorial-evidence.ts",
+    "editorial:attach-releases": "node --experimental-strip-types scripts/attach-reviewed-releases.ts",
     "editorial:releases": "node --experimental-strip-types scripts/check-review-sources.ts",
     "editorial:prepare": "node --experimental-strip-types scripts/prepare-daily-data.ts",
     "editorial:connect-instagram": "python3 -B scripts/setup-following-feeds.py instagram --discover --weekday",

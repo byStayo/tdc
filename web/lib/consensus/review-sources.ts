@@ -33,6 +33,19 @@ type Item = { status: "needs_review" | "reviewed" | "source_changed"; source: Re
 const normalized = (s: string) => s.replace(/<script\b[^>]*>[\s\S]*?<\/script>|<style\b[^>]*>[\s\S]*?<\/style>|<!--[\s\S]*?-->/gi, " ")
   .replace(/<[^>]+>/g," ").replace(/&nbsp;|&#160;/gi," ").replace(/&(?:n|m)dash;|&#(?:8211|8212);/gi,"-")
   .replace(/[–—]/g,"-").replace(/\s+/g, " ").trim();
+/** Monthly series sometimes lag a month. Read the reference month in the
+ * archived heading, independently of the release and collection clocks. */
+export function laborPeriodEnd(kind: string, bytes: Buffer): string {
+  if (!["cpi","ppi","empsit","jolts"].includes(kind)) throw Error("Unsupported monthly labor release");
+  const text = normalized(bytes.toString("utf8"));
+  const heading = bls[kind as Code][1].source;
+  const matches = [...text.matchAll(new RegExp(heading + " ([a-z]+) (\\d{4})\\b", "gi"))];
+  const month = "JANUARY FEBRUARY MARCH APRIL MAY JUNE JULY AUGUST SEPTEMBER OCTOBER NOVEMBER DECEMBER"
+    .split(" ").indexOf(matches[0]?.[1]?.toUpperCase());
+  if (matches.length !== 1 || month === -1) throw Error("Unclear labor observation month");
+  return new Date(Date.UTC(Number(matches[0][2]),month+1,0)).toISOString().slice(0,10);
+}
+
 const formatDay = (day: string) => dateFormat.format(Date.parse(day));
 const compact = (day: string) => day.replaceAll("-","");
 const blsURL = (kind: Code, day: string) => labor + "/news.release/archives/" + kind + "_" +
