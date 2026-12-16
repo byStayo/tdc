@@ -2,6 +2,10 @@
 
 ## December 15 checks
 
+- [Stock Data Archive QQQ](https://stockdataarchive.com/stocks/qqq/) and [TLT](https://stockdataarchive.com/stocks/tlt/) ended November 9 in the inspected offering. [Portara QQQ](https://portaracqg.com/etf/int/qqq/) has historical one-minute coverage with [derived analysis terms](https://portaracqg.com/license/). Equivalent IWM and TLT paths returned 404.
+- [Tickerbot](https://tickerbot.io/products/stock-data/) lists as-traded and split-only series. Its [terms](https://tickerbot.io/terms/) reserve business use for Enterprise and restrict samples to evaluation. [FinFeedAPI](https://www.finfeedapi.com/usage-policy) depends on the intended use, and [IEX](https://www.finfeedapi.com/learn/glossary/iex) alone cannot establish the Nasdaq opening and closing crosses.
+- [MarketParquet pricing](https://marketparquet.com/pricing) and [licence](https://marketparquet.com/license) cover a paid archive and updates with derived results. The [free files](https://marketparquet.com/guides/free-historical-stock-data) give no evidence of an activated commercial plan. Fourteen of 64 outstanding MarketParquet records had a complete independent check after the December 15 close.
+
 - [Dalsna Finance](https://dalsnafin.com/analysts/methodology#download) releases [its analyst target archive](https://dalsnafin.com/analysts/data.csv) under CC BY 4.0. Use the attributed [company comparison](ANALYST_DISTANCE.md) only. The free [Market History preview](https://getmarkethistory.com/docs/api/reference/) supplies regular-session closes for the matched companies. Keep these private and observe [the data terms](https://getmarkethistory.com/docs/terms/). This use checks changes in targets. It supplies no ETF outcome prices.
 
 ### A second daily ETF flow catalogue

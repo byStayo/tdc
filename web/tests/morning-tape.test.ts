@@ -536,3 +536,19 @@ test("a rejected chart identifies price, volume, clock or integrity issues witho
   pair.short.retrievedAt = open;
   assert.deepEqual(diagnoseMorningPair(pair, prior, at), { reason: "receipt_clock" });
 });
+
+test("iShares opening checks follow the reviewed 2027 ex-dates, never payment days or an extrapolated monthly pattern",()=>{
+  const pairs=[
+    ["2027-02-01","TLT","2027-02-04"],["2027-03-16","IWM","2027-03-19"],
+    ["2027-06-10","IWM","2027-06-16"],["2027-09-14","IWM","2027-09-17"],
+    ["2027-12-01","TLT","2027-12-06"],["2027-12-14","IWM","2027-12-17"],
+    ["2027-12-17","TLT","2027-12-22"]
+  ];
+  for(const [date,fund,pay] of pairs)
+    assert.deepEqual(openingEvents(date+"T12:48:00.000Z"),[{fund,ex:date,pay,optional:false}]);
+  for(const date of ["2027-01-04","2027-01-29","2027-02-04","2027-03-19","2027-09-09","2028-01-04"])
+    assert.deepEqual(openingEvents(date+"T12:48:00.000Z"),[]);
+  assert.deepEqual(openingEvents("2027-12-30T12:48:00.000Z").map(r=>[r.fund,r.pay,r.optional]),
+    [["IWM","2028-01-04",true],["TLT","2028-01-04",true]]);
+  assert.deepEqual(openingEvents("2027-12-30T14:30:00.000Z"),[]);
+});

@@ -1,5 +1,10 @@
 # The Daily Consensus completion plan
 
+### December 15 at 9:21 p.m. New York · Keep December evidence through settlement
+
+- [x] Retain December price controls through the last payment period and reject January trades on the old review. Check original files and newly listed schedules during morning collection. Reproduce the 18 published iShares checks for 2027, separately from the 14 fourth-quarter dates.
+- [ ] Review State Street and Invesco calendars for 2027 when released, confirm actual amounts and dates for all five funds and verify independent controls before extending the archive.
+
 ### December 15 at 9 p.m. New York · Listing auction timing and activity
 
 - [x] Test 3,455 next-session forecasts across five funds, verify both label sources and add quarterly model results to the private board. Keep the two incomplete histories separate.

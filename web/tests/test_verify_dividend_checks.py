@@ -40,7 +40,9 @@ class CalendarTest(unittest.TestCase):
 
     def test_ishares_does_not_use_pay_day_or_assume_excise(self):
         lines = ("\nExcise Purposes\nEX-DATE/RECORD DATE: 15-Dec-26 30-Dec-26\n"
-                 "PAY DATE: 18-Dec-26 05-Jan-27\n")
+                 "PAY DATE: 18-Dec-26 05-Jan-27\n"
+                 "EX-DATE/RECORD DATE: 14-Dec-27 30-Dec-27\nPAY DATE: 17-Dec-27 04-Jan-28\n"
+                 "EX-DATE/RECORD DATE: 29-Dec-28\nPAY DATE: 03-Jan-29\n")
         equity = "Domestic Equity Funds" + lines + "IWM iShares "
         bonds = "Bond and Equity Funds" + lines + "TLT iShares "
         pages = ["", bonds, "", equity]
@@ -48,6 +50,15 @@ class CalendarTest(unittest.TestCase):
             rows = list(verify.ishares(b""))
             self.assertEqual(rows[:2], [("IWM", "2026-12-15", "2026-12-18", False),
                                        ("IWM", "2026-12-30", "2027-01-05", True)])
+            self.assertEqual(list(verify.ishares(b"", 2027))[:2], [
+                ("IWM", "2027-12-14", "2027-12-17", False),
+                ("IWM", "2027-12-30", "2028-01-04", True)])
+            with self.assertRaises(ValueError):
+                list(verify.ishares(b"", 2028))
+            for value in ("13-Dec-27", "17-Dec-26", ""):
+                pages[3] = equity.replace("17-Dec-27", value)
+                with self.assertRaises(ValueError):
+                    list(verify.ishares(b"", 2027))
             pages[3] = equity.replace("18-Dec-26", "")
             with self.assertRaises(ValueError):
                 list(verify.ishares(b""))

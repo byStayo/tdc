@@ -401,7 +401,7 @@ export function renderPriceQueue(queue: PriceQueue) {
   ] as const;
   const controls = queue.controls;
   const detail = { verified: "Verified", missing: "No receipt", catalogue: "Not posted",
-    issuer: "Check issuers", review: "Review", deferred: "Queued" } as const;
+    calendar: "Review issuer calendar", issuer: "Check issuers", review: "Review", deferred: "Queued" } as const;
   const ready = controls ? `<p><strong>Independent checks · ${controls.verified} of ${jobs.length}</strong> · ${controls.coveredTargets} of ${counts.archive}
     overdue forecasts have a verified reference. Each still needs a separate licensed price match.</p>` : "";
   const comparisons = jobs.length ? `${ready}<table class="delta" aria-label="Daily comparisons in newest first order">

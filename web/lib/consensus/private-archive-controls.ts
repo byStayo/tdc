@@ -1,15 +1,16 @@
 import { execFile } from "node:child_process";
 import { join } from "node:path";
 import { promisify } from "node:util";
-import { availableExchangeSessions, exchangeSession } from "./exchange-calendar.ts";
-import { calendarReadAt, quarter } from "./distribution-schedule.ts";
+import { exchangeSession } from "./exchange-calendar.ts";
+import { quarter } from "./distribution-schedule.ts";
+import { latestReviewedIssuerClose } from "./private-distributions.ts";
 import { ETF_SYMBOLS } from "./marketparquet.ts";
 import { ComparisonUnavailable } from "./market-history-price-controls.ts";
 import { collectMarketHistoryFundReference, type MarketParquetIssuerCash } from "./marketparquet-market-history.ts";
 import type { PrivatePriceQueue } from "./private-price-queue.ts";
 
 type Job = PrivatePriceQueue["jobs"][number];
-type State = "verified" | "missing" | "catalogue" | "issuer" | "review" | "deferred";
+type State = "verified" | "missing" | "catalogue" | "calendar" | "issuer" | "review" | "deferred";
 export type ReferenceReadiness = {
   through: string | null;
   jobs: (Job & { state: State })[];
@@ -22,7 +23,7 @@ type Reader = typeof collectMarketHistoryFundReference;
 // No private original, amount or price is returned in the status report.
 export async function savedArchiveCash(root: string, through: string, asOf: string) {
   const close = exchangeSession(through)?.closeAt;
-  if (!close || close >= asOf || asOf < calendarReadAt || asOf >= "2027-01-01" ||
+  if (!close || close >= asOf || through !== latestReviewedIssuerClose(asOf) ||
       new Date(asOf).toISOString() !== asOf || asOf > new Date().toISOString()) throw Error("Invalid issuer cutoff");
   const days = quarter.map(({ fund, ex, pay, optional }) => [fund, ex, pay, optional]);
   const { stdout } = await promisify(execFile)("python3", ["-B", join(root, "scripts", "archive-control-issuers.py"),
@@ -51,8 +52,7 @@ export async function prepareArchiveControls(root: string, queue: Pick<PrivatePr
   capture = false, reader: Reader = collectMarketHistoryFundReference, issuers = savedArchiveCash): Promise<ReferenceReadiness> {
   const { asOf, registeredAt } = queue;
   if (new Date(asOf).toISOString() !== asOf || asOf > new Date().toISOString()) throw Error("Invalid comparison time");
-  const through = asOf >= calendarReadAt && asOf < "2027-01-01" ?
-    availableExchangeSessions("2026-12-11", "2026-12-31").filter(d => exchangeSession(d)!.closeAt < asOf).at(-1) ?? null : null;
+  const through = latestReviewedIssuerClose(asOf);
   const jobs = queue.jobs.map(row => ({ symbol: row.symbol, day: row.day, editions: row.editions, state: "issuer" as State }));
   const unique = new Set<string>();
   for (const job of jobs) {
@@ -62,6 +62,7 @@ export async function prepareArchiveControls(root: string, queue: Pick<PrivatePr
         s.closeAt >= asOf || Date.parse(s.closeAt) - Date.parse(s.openAt) !== 23_400_000 ||
         !ETF_SYMBOLS.includes(job.symbol) || !Number.isSafeInteger(job.editions) || job.editions < 1 || unique.has(id))
       throw Error("Invalid registered daily comparison");
+    if (!through || job.day > through) job.state = "calendar";
     unique.add(id);
   }
   jobs.sort((a, b) => b.day.localeCompare(a.day) || ETF_SYMBOLS.indexOf(a.symbol) - ETF_SYMBOLS.indexOf(b.symbol));
@@ -69,7 +70,8 @@ export async function prepareArchiveControls(root: string, queue: Pick<PrivatePr
     const ready = jobs.filter(job => job.state === "verified");
     return { through, jobs, verified: ready.length, coveredTargets: ready.reduce((n, job) => n + job.editions, 0) };
   };
-  if (!through || !jobs.length) return report();
+  const eligible=jobs.filter(job=>job.state!=="calendar");
+  if (!through || !eligible.length) return report();
   const cash = await issuers(root, through, asOf).catch(() => null);
   if (!cash) return report();
   const signal = AbortSignal.timeout(120_000);
@@ -85,7 +87,7 @@ export async function prepareArchiveControls(root: string, queue: Pick<PrivatePr
       return "verified";
     } catch (error) { return failure(error); }
   }
-  for (const job of jobs) job.state = await check(job, asOf);
+  for (const job of eligible) job.state = await check(job, asOf);
   if (!capture) return report();
   // At most two eligible free requests per fund (one request set per
   // fund-day). An unpublished catalogue date costs no credits.

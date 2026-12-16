@@ -6,6 +6,16 @@ import { ETF_SYMBOLS } from "./marketparquet.ts";
 import { calendarReadAt, calendarExpiresAt, quarter } from "./distribution-schedule.ts";
 export { calendarReadAt, issuerSchedules } from "./distribution-schedule.ts";
 
+// A review survives the payment period for the last ex-date. It says
+// nothing about later trades, even if the current session is already over.
+const firstClose="2026-12-11", lastClose="2026-12-31";
+export function latestReviewedIssuerClose(asOf:string){
+  if(new Date(asOf).toISOString()!==asOf)throw Error("Invalid issuer review time");
+  if(asOf<calendarReadAt || asOf>=calendarExpiresAt)return null;
+  return availableExchangeSessions(firstClose,lastClose)
+    .filter(d=>exchangeSession(d)!.closeAt<asOf).at(-1)??null;
+}
+
 type Fund = typeof ETF_SYMBOLS[number];
 type Payout = { ex: string; pay: string };
 type Report = { fund: Fund; dates: Payout[] };
@@ -27,7 +37,7 @@ export function pendingDistribution(rows: Exposure, fund: Fund, sessions: readon
 }
 
 export function verifyIssuerDates(rows: NonNullable<Exposure>, through: string, reports: Report[]) {
-  if (!exchangeSession(through) || through < "2026-12-11" || through > "2026-12-31" ||
+  if (!exchangeSession(through) || through < firstClose || through > lastClose ||
       reports.length !== ETF_SYMBOLS.length || ETF_SYMBOLS.some(s => reports.filter(r => r.fund === s).length !== 1))
     throw Error("Missing issuer or invalid distribution date");
   const actual = new Map<string, string>();
@@ -52,9 +62,7 @@ export function verifyIssuerDates(rows: NonNullable<Exposure>, through: string, 
 
 async function readIssuerDates(root: string, asOf: string, rows: Exposure, collect: boolean) {
   if (!rows) return null;
-  if (new Date(asOf).toISOString() !== asOf) throw Error("Invalid issuer review time");
-  const through = availableExchangeSessions("2026-12-11", "2026-12-31")
-    .filter(d => exchangeSession(d)!.closeAt < asOf).at(-1);
+  const through = latestReviewedIssuerClose(asOf);
   if (!through) throw Error("No completed session for distribution review");
   // Only foreground preparation under the publisher lock can collect. The
   // private board and historical comparisons always read local receipts.

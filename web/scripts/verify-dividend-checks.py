@@ -62,17 +62,21 @@ def pdf(raw):
     return check_output(["pdftotext", "-layout", "-", "-"], input=raw, timeout=30).decode().split("\f")
 
 
-def ishares(raw):
+def ishares(raw, year=2026):
     pages = pdf(raw)
     for fund, page, title in (("IWM", 4, "Domestic Equity Funds"), ("TLT", 2, "Bond and Equity Funds")):
         section = pages[page-1].split(title, 1)[1].split(fund+" iShares ", 1)[0]
         require(fund+" iShares " in pages[page-1] and "Excise Purposes" in section,
                 "Unverified iShares distribution group")
         def dates(prefix):
-            line = section.split(prefix, 1)[1].splitlines()[0]
+            blocks = section.split(prefix)
+            require(len(blocks) == 4 and year in (2026, 2027), "Different iShares schedule layout")
+            line = blocks[year-2025].splitlines()[0]
             return [datetime.strptime(t,"%d-%b-%y").date().isoformat() for t in line.split()]
         ex, pay = dates("EX-DATE/RECORD DATE:"), dates("PAY DATE:")
-        require(len(ex) == len(pay) and ex[-1] == "2026-12-30", "Incomplete iShares table")
+        require(ex and len(ex) == len(pay) and ex == sorted(set(ex))
+                and all(d.startswith(str(year)+"-") and d < paid for d, paid in zip(ex, pay))
+                and ex[-1] == f"{year}-12-30", "Incomplete iShares table")
         for day, paid in zip(ex, pay):
             if day >= "2026-10-01":
                 yield fund, day, paid, day == ex[-1]
@@ -106,10 +110,13 @@ def verify():
     # Use only the reviewed exchange clock. Compute all entries and exits
     # independently from the public issue times with a right-sided search.
     modules = """
-      import {quarter,issuerSchedules} from './lib/consensus/distribution-schedule.ts';
+      import {quarter,issuerSchedules,iSharesOpenings2027} from './lib/consensus/distribution-schedule.ts';
       import {exchangeSessions,exchangeSession} from './lib/consensus/exchange-calendar.ts';
       const days=exchangeSessions("2026-11-02","2027-03-31").map(d=>exchangeSession(d));
-      console.log(JSON.stringify({quarter,issuerSchedules,days}));
+      const next=iSharesOpenings2027;
+      if(next.some(e=>!exchangeSession(e.ex)||!exchangeSession(e.pay)||e.pay<e.ex))
+        throw Error("Missing trading calendar for scheduled payments");
+      console.log(JSON.stringify({quarter,issuerSchedules,days,next}));
     """
     cfg = json.loads(check_output(["node","--experimental-strip-types","--input-type=module","-e",modules],
                                   cwd=ROOT,timeout=60))
@@ -128,6 +135,10 @@ def verify():
     require(len(events) == len(cfg["quarter"]) == 14 and all(
         all(events[d["fund"],d["ex"]][k] == v for k,v in d.items()) for d in cfg["quarter"]),
         "Calendar differs from the three original issuer documents")
+    next_events = list(ishares(source("iShares", cfg["issuerSchedules"]["iShares"]), 2027))
+    require(len(next_events) == 18 and
+            sorted(next_events) == sorted((e["fund"], e["ex"], e["pay"], e["optional"]) for e in cfg["next"]),
+            "Unexpected 2027 iShares opening schedule")
     opens = [d["openAt"] for d in cfg["days"]]
     funds = {f:dict(fund=f,overdue=0,open=0,weekly=0,monthly=0,starts=0) for f,_ in events}
     seen = set()
@@ -158,7 +169,7 @@ def verify():
     active = [v for v in events.values() if v["open"]+v["overdue"]+v["starts"]]
     by_date = lambda r:(r["ex"],r["fund"])
     require(sorted(review["rows"],key=by_date)==sorted(active,key=by_date), "Distribution rows differ")
-    print(json.dumps(dict(edition=roadmap["edition"],matchedDates=len(events),pending=len(seen),
+    print(json.dumps(dict(edition=roadmap["edition"],matchedDates=len(events),openings2027=len(next_events),pending=len(seen),
                           scheduledCrossings=sum(r["open"]+r["overdue"] for r in funds.values()),
                           starts=sum(r["starts"] for r in funds.values()),funds=len(funds))))
 

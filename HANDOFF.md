@@ -1,3 +1,9 @@
+## December 15 at 9:21 p.m. New York · Issuer reviews across year-end
+
+Fixed a cutoff that discarded reviewed December closes at midnight UTC before the last payment dates. The private control can now retain December 31 evidence during January while requiring a new review for January trades. Pre-open checks now cover the next 18 iShares dates, including two possible year-end payments, and still require actual fund evidence. The morning script checks the three file digests and both changing link directories. Three originals matched live. The State Street and Invesco directories still pointed to the reviewed files.
+
+Passed 32 focused Node tests, four Python tests, focused type checks, current edition replay and a separate comparison with all three issuers. The comparison reproduced 14 fourth-quarter dates and 18 future iShares entries and checked all 405 pending outcomes. Private archive controls remain at 14 of 64. No new votes, source approval, price rows or public issue resulted.
+
 ## December 15 at 9 p.m. New York · Closing auction comparison
 
 The [protocol](web/docs/CLOSING_CROSS_STUDY.md) was fixed at `f5337f6` before collecting five auction histories. Across 6,065 expected sessions there were 6,060 executions, three price-only reports and two gaps. The [Nasdaq sensitivity check](web/docs/CLOSING_CROSS_GAPS.md) was set separately at `6794909` before scoring. SPY and IWM improved on the prior return alone in aggregate. Both deteriorated in at least one year. No fund met the reliability test. The two independent provider series agreed on all 3,455 tested directions.

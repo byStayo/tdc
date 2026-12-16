@@ -1,4 +1,4 @@
-import { calendarReadAt, quarter } from "./distribution-schedule.ts";
+import { calendarReadAt, iSharesOpenings2027, quarter } from "./distribution-schedule.ts";
 import { morningWindow, TAPE_PREFIX } from "./morning-tape.ts";
 import { rangeInstant, type RangeFund } from "./regular-session-range.ts";
 import { newYorkDate } from "./time.ts";
@@ -16,7 +16,8 @@ export type MorningDistribution = {
 export function openingEvents(at: string) {
   const window = morningWindow(at);
   if (!window || at < calendarReadAt || at >= window.opensAt) return [];
-  return quarter.filter(event => event.ex === window.session);
+  const schedule = window.session.startsWith("2027-") ? iSharesOpenings2027 : quarter;
+  return schedule.filter(event => event.ex === window.session);
 }
 
 export function validateMorningDistributions(view: Pick<Snapshot,

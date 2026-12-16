@@ -31,3 +31,18 @@ export const quarter: readonly Day[] = [
   day("IWM", "2026-12-30", "2027-01-05", true), day("TLT", "2026-12-30", "2027-01-05", true),
   day("SPY", "2026-12-31", "2027-01-29", true), day("DIA", "2026-12-31", "2027-01-11", true),
 ];
+
+// The December 9 issuer PDF spans multiple years for these two funds.
+// Only the opening cash check can use this partial calendar. It never
+// expands the five-fund outcome review or supplies a distribution amount.
+export const iSharesOpenings2027: readonly Day[] = [
+  day("TLT", "2027-02-01", "2027-02-04"), day("TLT", "2027-03-01", "2027-03-04"),
+  day("IWM", "2027-03-16", "2027-03-19"), day("TLT", "2027-04-01", "2027-04-06"),
+  day("TLT", "2027-05-03", "2027-05-06"), day("TLT", "2027-06-01", "2027-06-04"),
+  day("IWM", "2027-06-10", "2027-06-16"), day("TLT", "2027-07-01", "2027-07-07"),
+  day("TLT", "2027-08-02", "2027-08-05"), day("TLT", "2027-09-01", "2027-09-07"),
+  day("IWM", "2027-09-14", "2027-09-17"), day("TLT", "2027-10-01", "2027-10-06"),
+  day("TLT", "2027-11-01", "2027-11-04"), day("TLT", "2027-12-01", "2027-12-06"),
+  day("IWM", "2027-12-14", "2027-12-17"), day("TLT", "2027-12-17", "2027-12-22"),
+  day("IWM", "2027-12-30", "2028-01-04", true), day("TLT", "2027-12-30", "2028-01-04", true),
+];

@@ -87,3 +87,44 @@ test("short, unregistered, repeated and still-open sessions never reach a collec
     await assert.rejects(prepareArchiveControls(".", { ...queue, jobs }, true, correct, cash), /Invalid registered/);
   }
 });
+
+test("December controls survive the year boundary without using December cash for January trades",async t=>{
+  const asOf="2027-01-05T13:00:00.000Z";
+  t.mock.timers.enable({apis:["Date"],now:Date.parse(asOf)});
+  const last={...first,day:"2026-12-31",editions:2}, next={...first,day:"2027-01-04",editions:3};
+  const seen:string[]=[], histories:string[]=[];
+  const load:Reader=async (...args)=>{
+    seen.push(...args[2]);assert.equal(args[4],true);return correct(...args);
+  };
+  const report=await prepareArchiveControls(".",{...queue,asOf,jobs:[next,last,third]},true,load,async (_,through)=>{
+    histories.push(through);return cash();
+  });
+  assert.equal(report.through,last.day);
+  assert.deepEqual(histories,[last.day]);
+  assert.deepEqual(seen,[last.day,third.day]);
+  assert.deepEqual(report.jobs.map(r=>r.state),["calendar","verified","verified"]);
+  assert.equal(report.verified,2);assert.equal(report.coveredTargets,12);
+  const later=await prepareArchiveControls(".",{...queue,asOf,jobs:[next]},true,load,async ()=>{
+    histories.push("unexpected");return cash();
+  });
+  assert.deepEqual(histories,[last.day]);
+  assert.equal(later.verified,0);assert.equal(later.jobs[0].state,"calendar");
+});
+
+test("the last eligible session must finish first and an expired calendar cannot authorize a request",async t=>{
+  const atBell="2026-12-31T21:00:00.000Z", expiry="2027-02-01T05:00:00.000Z";
+  t.mock.timers.enable({apis:["Date"],now:Date.parse(expiry)});
+  const seen:string[]=[];
+  for(const [asOf,day] of [[atBell,"2026-12-30"],["2026-12-31T21:00:00.001Z","2026-12-31"],
+      ["2027-01-01T01:00:00.000Z","2026-12-31"],["2027-02-01T04:59:59.999Z","2026-12-31"]]){
+    const r=await prepareArchiveControls(".",{...queue,asOf},false,correct,async (_,through)=>{
+      seen.push(through);return cash();
+    });
+    assert.equal(r.through,day);assert.equal(seen.at(-1),day);
+    assert.equal(r.verified,3);
+  }
+  const done=await prepareArchiveControls(".",{...queue,asOf:expiry},true,correct,async ()=>{
+    seen.push("expired");return cash();
+  });
+  assert.equal(done.through,null);assert.equal(done.verified,0);assert.equal(seen.length,4);
+});

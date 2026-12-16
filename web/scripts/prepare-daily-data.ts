@@ -14,6 +14,7 @@ import {collectTwInstitutions} from "../lib/consensus/tw-institution-source.ts";
 import {collectRealYields} from "../lib/consensus/treasury-real-yields-source.ts";
 import { collectMorningDistributions } from "../lib/consensus/morning-distribution-source.ts";
 import { prepareReviewedMorningTape } from "../lib/consensus/morning-tape-review.ts";
+import { checkIssuerSchedules } from "../lib/consensus/issuer-calendar-review.ts";
 import { reviewIssuerDates } from "../lib/consensus/private-distributions.ts";
 import { DocumentReadTimeout } from "../lib/consensus/read-document.ts";
 import { collectFederalTransfers } from "../lib/consensus/federal-transfer-source.ts";
@@ -85,6 +86,7 @@ let failure: { error: unknown } | undefined;
 const rangeAbort = new AbortController();
 // Join the independent price-indicator packet before the draft sets its cutoff.
 let distanceJob: Promise<{status:string}> | undefined;
+const scheduleJob = checkIssuerSchedules().catch(()=>null);
 const technicalJob = prepareTechnicals(PROJECT_ROOT).catch(()=>({status:"technical_readings_unavailable"}));
 let regionalJob: Promise<{status:string}> | undefined;
 const freeFeeds = mode.weekday
@@ -178,6 +180,12 @@ try {
     }));
   // Dividend calendars still need a post-close issuer check if every
   // rolling price archive ends on the prior session.
+  const issuerSchedules = await scheduleJob;
+  if (!issuerSchedules) console.error("Could not check issuer calendar publications.");
+  for(const row of issuerSchedules?.rows??[]){
+    if(row.state==="review")console.error("Review a new distribution calendar from "+row.issuer+" before relying on planned dates.");
+    if(row.state==="unavailable")console.error("Could not verify the current "+row.issuer+" distribution calendar.");
+  }
   const issuerDates = await reviewIssuerDates(PROJECT_ROOT, true).catch(() => ({status:"review"}));
   if (issuerDates.status === "review") console.error("Check issuer payments and dates before using any distribution.");
   const firstRateRanges = await prepareFirstRateRanges(PROJECT_ROOT)
@@ -373,6 +381,7 @@ try {
     reportedSales,
     firstRate,
     issuerDates,
+    issuerSchedules,
     priorPremarket,
     morningTape,
     openingIssuers,
@@ -430,6 +439,6 @@ try {
   throw error;
 } finally {
   rangeAbort.abort();
-  await Promise.all([distanceJob, regionalJob, technicalJob, earningsReleaseJob, federalTransfersJob, taiwanCloseJob, morningJob, monthlyReturnJob, joltsJob, projectionsJob, rangeJob, tltPremarketJob, freeFeeds, analystJob, wholesaleJob, japanLongJob, buybackJob, dealerJob, foreignDurationJob,savingsJob,twInstitutionsJob,twMarginsJob,euroEquityJob,irishJob,danishJob,realYieldsJob]);
+  await Promise.all([scheduleJob, distanceJob, regionalJob, technicalJob, earningsReleaseJob, federalTransfersJob, taiwanCloseJob, morningJob, monthlyReturnJob, joltsJob, projectionsJob, rangeJob, tltPremarketJob, freeFeeds, analystJob, wholesaleJob, japanLongJob, buybackJob, dealerJob, foreignDurationJob,savingsJob,twInstitutionsJob,twMarginsJob,euroEquityJob,irishJob,danishJob,realYieldsJob]);
   await finishPublicationLock(release, failure);
 }
