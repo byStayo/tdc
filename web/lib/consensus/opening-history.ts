@@ -6,6 +6,7 @@ import { lstat, readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { readClosingCheck, type ClosingCheck } from "./closing-checks.ts";
 import { readSampleCheck, type SampleCheck } from "./marketparquet-session-status.ts";
+import type { TrialImpact } from "./trial-price-impact.ts";
 import type { DailyRuleBoard } from "./daily-rule-board.ts";
 import { dailyPoint, dailyReleaseAfter, nextRuleTarget } from "./daily-rule-features.ts";
 import { allFunds, ruleFunds, ruleInstrument, type RuleFund } from "./daily-rule-protocol.ts";
@@ -35,7 +36,7 @@ type Row = {
 };
 
 export type OpeningHistory = (Row | { session: string; proof: "review" })[] | "review";
-export type TrackedRules = DailyRuleBoard & { recentOpenings?: OpeningHistory };
+export type TrackedRules = DailyRuleBoard & { recentOpenings?: OpeningHistory; priceImpact?: TrialImpact | "review" };
 
 function requireProof(ok: unknown): asserts ok {
   if (!ok) throw Error("Recheck the selected issue, public receipt and study records");
@@ -99,7 +100,7 @@ async function witnessedEntries(root: string, snapshot: Snapshot, session: strin
   return rows;
 }
 
-export async function recentOpenings(root: string, board: DailyRuleBoard): Promise<OpeningHistory> {
+export async function recentOpenings(root: string, board: DailyRuleBoard, pending?: ReadonlySet<string>): Promise<OpeningHistory> {
   const { asOf } = board;
   const json = async (key: string) => JSON.parse(await readFile(join(root, key), "utf8"));
   const index = "public/consensus/index.json";
@@ -122,7 +123,7 @@ export async function recentOpenings(root: string, board: DailyRuleBoard): Promi
   const sessions = days.filter(day => {
     const open = exchangeSession(day)!.openAt;
     return open > registered && open <= asOf;
-  }).slice(-3).reverse();
+  }).reverse().filter((day, i) => i < 3 || pending?.has(day));
   const rows: Exclude<OpeningHistory, string> = [];
   for (const session of sessions) {
     try {
@@ -152,7 +153,9 @@ export async function recentOpenings(root: string, board: DailyRuleBoard): Promi
         requireProof(board.target === session && board.enrolled === row.entries.length &&
           board.delivery?.accepted === row.entries.filter(entry => entry.status === "admitted").length);
       }
-      if (row.phase === "closed" && row.observedAt) {
+      // Older rows supply only the witness-to-price join. The recent view
+      // alone needs the independent private checks and sample diagnostics.
+      if (rows.length < 3 && row.phase === "closed" && row.observedAt) {
         const status = await readClosingCheck(root, session, item.id, row.observedAt, bytes, asOf);
         if (status) row.privateCheck = status;
         const sample = await readSampleCheck(root, session, item.id, bytes, asOf);

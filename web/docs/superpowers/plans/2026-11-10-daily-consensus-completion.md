@@ -1,5 +1,11 @@
 # The Daily Consensus completion plan
 
+### December 16 at 1:02 a.m. New York · Model price priorities
+
+- [x] Compare all pending daily windows with final publicly witnessed editions and original enrollment records. Older unresolved dates remain visible on the [owner page](../../../.consensus/private-research/study-progress.html#trial-prices). Distinguish 28 market-wide tests and 35 fund-specific tests from 41 archived daily forecasts.
+- [x] Reconcile the December 15 MarketParquet sample with all five independent daily charts. All 190 endpoints matched on 19 dates. No sample enters the public ledger.
+- [ ] Verify and admit each actual outcome separately. Nine unresolved fund and date pairs carry these 63 tests. The public direction count remains three of fifteen.
+
 ### December 16 at 12:22 a.m. New York · Distribution timing
 
 - [x] Compare 37 issuer payments to weekly adjustment changes and independently replay the five daily schedules. Retain the [source findings](../../FREE_FEED_PATH.md#can-weekly-bars-replace-daily-issuer-adjustments) and the contract’s ex-date cutoff.

@@ -9,6 +9,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
 import { lockedBytes } from "../lib/consensus/confluence-inputs.ts";
+import { openingPriceReview } from "../lib/consensus/trial-price-impact.ts";
 import type { TrackedRules } from "../lib/consensus/opening-history.ts";
 import { readSampleCheck } from "../lib/consensus/marketparquet-session-status.ts";
 import { verifyPublicationTree } from "../lib/consensus/history.ts";
@@ -77,7 +78,12 @@ const priceData=dates?.prices;
 const weeklyCash=await weeklyAdjustments(root);
 const priceQueue=readiness.priceQueue;
 assert(priceQueue!=="review","Check the original price queue");
-const pricePlan=priceQueue ? (await reviewPrivatePriceQueue(root,readiness.asOf,priceQueue.registeredAt,current.id)).windows : null;
+assert(priceQueue,"Rebuild the price queue");
+const inventory=await reviewPrivatePriceQueue(root,readiness.asOf,priceQueue.registeredAt,current.id);
+const pricePlan=inventory.windows;
+const {impact}=await openingPriceReview(root,readiness.rules,inventory);
+assert(impact!=="review","Check the opening evidence for unresolved trial sessions");
+assert.deepEqual(readiness.rules.priceImpact,impact,"Rebuild the trial price comparisons");
 assert.deepEqual(priceQueue?.windows??null,pricePlan,"Rebuild the price plan from the current evaluation");
 const widths = [375,1280];
 let connections = 0;
@@ -97,6 +103,22 @@ try {
   for (const width of widths) {
     await page.setViewportSize({width,height:880});
     assert.equal(await page.locator('a[href="closing-cards-v1/index.html"]').count(),Number(!!linkedCard));
+    assert.equal(await page.locator("#trial-prices").count(),1);
+    const ranks=page.locator(".trial-ranks details");
+    assert.equal(await ranks.count(),impact.records.length);
+    const prices=await ranks.evaluateAll(nodes=>nodes.map(node=>({
+      fund:node.querySelector("summary span")?.textContent,session:node.querySelector("time")?.dateTime,
+      count:parseInt(node.querySelector("b")?.textContent??"")
+    })));
+    assert.deepEqual(prices,impact.records.map(r=>({fund:r.fund,session:r.session,count:r.market.length+r.direct.length})));
+    if(impact.records.length){
+      await page.locator('a[href="#trial-prices"]').press("Enter");
+      await ranks.first().locator("summary").press("Enter");
+      assert(await ranks.first().locator("p").first().isVisible());
+      assert.equal(await page.locator(".trial-prices :is(details,p,summary,b,small)").evaluateAll(nodes=>nodes.filter(
+        node=>node.clientWidth && node.scrollWidth>node.clientWidth+1).length),0,"Clipped trial price details");
+      await ranks.first().locator("summary").press("Enter");
+    }
     const pricePanel=page.locator("#price-plan");
     assert.equal(await pricePanel.count(), Number(!!pricePlan?.windows.length));
     if (pricePlan?.windows.length) {

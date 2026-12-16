@@ -32,7 +32,8 @@ import type {PendingRuleCheck} from "./pending-rule-check.ts";
 import {assertWitnessedBoard, deliverySteps, type OpeningDelivery, type OpeningWitness} from "./opening-delivery.ts";
 import { allFunds } from "./daily-rule-protocol.ts";
 import {readOpeningBalance,type BalanceView} from "./opening-balance-source.ts";
-import { recentOpenings, type OpeningHistory, type TrackedRules } from "./opening-history.ts";
+import { openingPriceReview } from "./trial-price-impact.ts";
+import type { OpeningHistory, TrackedRules } from "./opening-history.ts";
 import {dailyRuleBoard,type DailyRuleBoard} from "./daily-rule-board.ts";
 import { weeklyAdjustments, renderWeeklyAdjustments, type WeeklyAdjustments } from "./private-weekly-adjustments.ts";
 import { shortReview, renderShortReview, type ShortReview } from "./private-short-review.ts";
@@ -134,6 +135,31 @@ export function renderOpeningBalance(view?:BalanceView) {
     <tbody>${view.funds.map(row => `<tr><th scope="row">${text(row.fund)}</th><td><span class="ticker">Issued families</span>${outcome(row.issued)}</td>
       <td><span class="ticker">All 14</span>${outcome(row.full)}<br><small>${row.full.used}/14 present</small></td>
       <td><span class="ticker">Published call</span>${row.call === "withheld" ? "Withheld" : row.call === "up" ? "Up" : "Down"}</td></tr>`).join("")}</tbody></table></div>`;
+}
+
+export function renderTrialPrices(impact:TrackedRules["priceImpact"]) {
+  if(!impact)return "";
+  const title='<h2 id="trial-prices">Which prices matter to the signal tests?</h2>';
+  if(impact==="review")return title+"<p>Check the issue, daily witnesses and price queue before ranking dates.</p>";
+  if(!impact.records.length)return title+"<p>No closed daily tests with a verified opening are waiting on a price.</p>";
+  const count=(n:number,unit:string,plural=unit+"s")=>n+" "+(n===1?unit:plural);
+  const size=(r:typeof impact.records[number])=>r.market.length+r.direct.length;
+  const most=size(impact.records[0]);
+  return `${title}<div class="trial-prices">
+    <p><strong>${count(impact.records.length,"ETF session")}</strong> · ${count(impact.comparisons,"comparison")}
+    across ${count(impact.families,"family","families")} · ${count(impact.editions,"daily forecast")} in the archive</p>
+    <p>Each fund needs one verified outcome for the final issue before its opening. Earlier editions for that date add no test observations.
+    A verified price still has to pass the study’s eligibility checks.</p>
+    <div class="trial-ranks">${impact.records.map(r=>{
+      const evidence=(name:string,families:string[])=>families.length?`<p><strong>${name} · ${families.length}</strong><br>${families.map(f=>text(label(f))).join(" · ")}</p>`:"";
+      return `<details><summary><span>${text(r.fund)}</span><time datetime="${text(r.session)}">${text(r.session)}</time>
+        <i aria-hidden="true"><i style="width:${(100*size(r)/most).toFixed(2)}%"></i></i><b>${count(size(r),"test")}</b></summary>
+        ${evidence("Across the market",r.market)}${evidence("This ETF",r.direct)}
+        <small>${count(r.editions,"archived daily forecast")} · one fund and date</small></details>`;
+    }).join("")}</div>
+    <p>${impact.market} market-wide · ${impact.comparisons-impact.market} ETF-specific. Ordered by tests awaiting a price.
+    Source choices and collection order stay fixed.</p>
+  </div>`;
 }
 
 export function renderOpeningHistory(records?: OpeningHistory) {
@@ -852,13 +878,14 @@ function renderMonitor(progress: Progress, replay: Replay, intake: Intake, colle
     <p>Published ${text(issued)} ET · ${market.measured} families have a market reading, including the ${market.voting} voting rules.
     Open a family to see its next requirement. Each ETF has its own inputs and eligible outcomes.</p>
     ${gap ? `<aside id="publication-gap" data-status="${gap.status}"><strong>${text(gap.session)} · New York opening</strong> ${text(gap.action)}</aside>` : ""}
-    <nav>${rules?'<a href="#vote-progress">Vote progress</a>':""}${hasSocial?'<a href="#input-delivery">ETF inputs</a>':""}<a href="#family-grid">All families</a>${extra.filingItems?'<a href="#filing-events">Company news</a>':""}${morning?'<a href="#morning-hour">Early trading</a>':""}${revisions?'<a href="#target-revisions">Analyst targets</a>':""}${fifteen&&fifteen!=="review"&&fifteen.calendars?'<a href="#fund-dates">Tests by fund</a>':""}${fifteen&&fifteen!=="review"&&fifteen.walk?'<a href="#walk-forward">Replay 15 calls</a>':""}${fifteen?'<a href="#fifteen">15-input test</a>':""}${extra.cross?'<a href="#closing-cross">Closing auction</a>':""}${extra.fedReview?'<a href="#fed-expectations">Fed expectations</a>':""}${extra.treasuryRisk&&(extra.treasuryRisk.current||extra.treasuryRisk.study)?'<a href="#treasury-risk">Treasury risk</a>':""}${hasAdditions?'<a href="#family-additions">Added inputs</a>':""}${hasSettlement?'<a href="#settlement-check">Settlement</a>':""}${extra.holders?'<a href="#holder-check">ETF holders</a>':""}${extra.bills?'<a href="#retail-bills">Treasury bills</a>':""}${extra.txo?'<a href="#txo-turnover">Taiwan options</a>':""}${extra.attention?'<a href="#page-attention">Wikipedia views</a>':""}${hasSensitivity?'<a href="#price-sensitivity">Price source test</a>':""}${confluence?'<a href="#confluence">12-input test</a>':""}${futures?'<a href="#futures-test">CFTC test</a>':""}${hedges?'<a href="#hedge-test">Volatility test</a>':""}${extra.optionMove?'<a href="#option-move">Options test</a>':""}${rules?.delivery?'<a href="#delivery">Opening checks</a>':""}${rules?.recentOpenings?.length?'<a href="#opening-history">Recent openings</a>':""}${rules?'<a href="#qualification">Daily voting rules</a>':""}${hasPriceQueue?'<a href="#price-queue">Price queue</a>':""}${extra.technical?.today||extra.technical?.study?'<a href="#etf-technicals">Technicals</a>':""}${extra.weeklyCash&&extra.weeklyCash!=="review"?'<a href="#weekly-adjustments">Dividend timing</a>':""}${extra.month?'<a href="#month-review">Dividend comparison</a>':""}${hasFlows?'<a href="#sec-flows">ETF flows</a>':""}${extra.pairs?'<a href="#pair-flows">Opposite funds</a>':""}${archive?'<a href="#archive-checks">Pending outcomes</a>':""}${prices?'<a href="#price-checks">Price checks</a>':""}${international?'<a href="#international-test">International test</a>':""}${filings?'<a href="#filing-test">News test</a>':""}${extra.indexPairs?'<a href="#index-pairs">Volatility checks</a>':""}${extra.optionRevisions?'<a href="#option-revisions">Options revisions</a>':""}${hasTurnover?'<a href="#turnover">Put trading</a>':""}${delta?'<a href="#option-delta">Option delta</a>':""}${japan?'<a href="#japan-test">TLT test</a>':""}${releases?'<a href="#next-earnings">Revenue checks</a>':""}${extra.profits?'<a href="#profit-comparison">Profit check</a>':""}${extra.growth?'<a href="#earnings-growth">Sales growth</a>':""}${prelaunch?.some(r=>r.status!=="missing")?'<a href="#prelaunch-results">Historical tests</a>':""}${hasProvider?'<a href="#provider-usage">SentiSense usage</a>':""}${hasOverseas?'<a href="#overseas">Overseas comparison</a>':""}${hasSocial?'<a href="#social-connections">Social connections</a>':""}${extra.xArchive?'<a href="#x-overlap">X archive</a>':""}${extra.shared?'<a href="#x-shared">X test</a>':""}<a href="#scores">Daily replay</a><a href="#family-impact">Family impact</a><a href="#studies">Next open</a></nav>
+    <nav>${rules?'<a href="#vote-progress">Vote progress</a>':""}${hasSocial?'<a href="#input-delivery">ETF inputs</a>':""}<a href="#family-grid">All families</a>${rules?.priceImpact?'<a href="#trial-prices">Prices for tests</a>':""}${extra.filingItems?'<a href="#filing-events">Company news</a>':""}${morning?'<a href="#morning-hour">Early trading</a>':""}${revisions?'<a href="#target-revisions">Analyst targets</a>':""}${fifteen&&fifteen!=="review"&&fifteen.calendars?'<a href="#fund-dates">Tests by fund</a>':""}${fifteen&&fifteen!=="review"&&fifteen.walk?'<a href="#walk-forward">Replay 15 calls</a>':""}${fifteen?'<a href="#fifteen">15-input test</a>':""}${extra.cross?'<a href="#closing-cross">Closing auction</a>':""}${extra.fedReview?'<a href="#fed-expectations">Fed expectations</a>':""}${extra.treasuryRisk&&(extra.treasuryRisk.current||extra.treasuryRisk.study)?'<a href="#treasury-risk">Treasury risk</a>':""}${hasAdditions?'<a href="#family-additions">Added inputs</a>':""}${hasSettlement?'<a href="#settlement-check">Settlement</a>':""}${extra.holders?'<a href="#holder-check">ETF holders</a>':""}${extra.bills?'<a href="#retail-bills">Treasury bills</a>':""}${extra.txo?'<a href="#txo-turnover">Taiwan options</a>':""}${extra.attention?'<a href="#page-attention">Wikipedia views</a>':""}${hasSensitivity?'<a href="#price-sensitivity">Price source test</a>':""}${confluence?'<a href="#confluence">12-input test</a>':""}${futures?'<a href="#futures-test">CFTC test</a>':""}${hedges?'<a href="#hedge-test">Volatility test</a>':""}${extra.optionMove?'<a href="#option-move">Options test</a>':""}${rules?.delivery?'<a href="#delivery">Opening checks</a>':""}${rules?.recentOpenings?.length?'<a href="#opening-history">Recent openings</a>':""}${rules?'<a href="#qualification">Daily voting rules</a>':""}${hasPriceQueue?'<a href="#price-queue">Price queue</a>':""}${extra.technical?.today||extra.technical?.study?'<a href="#etf-technicals">Technicals</a>':""}${extra.weeklyCash&&extra.weeklyCash!=="review"?'<a href="#weekly-adjustments">Dividend timing</a>':""}${extra.month?'<a href="#month-review">Dividend comparison</a>':""}${hasFlows?'<a href="#sec-flows">ETF flows</a>':""}${extra.pairs?'<a href="#pair-flows">Opposite funds</a>':""}${archive?'<a href="#archive-checks">Pending outcomes</a>':""}${prices?'<a href="#price-checks">Price checks</a>':""}${international?'<a href="#international-test">International test</a>':""}${filings?'<a href="#filing-test">News test</a>':""}${extra.indexPairs?'<a href="#index-pairs">Volatility checks</a>':""}${extra.optionRevisions?'<a href="#option-revisions">Options revisions</a>':""}${hasTurnover?'<a href="#turnover">Put trading</a>':""}${delta?'<a href="#option-delta">Option delta</a>':""}${japan?'<a href="#japan-test">TLT test</a>':""}${releases?'<a href="#next-earnings">Revenue checks</a>':""}${extra.profits?'<a href="#profit-comparison">Profit check</a>':""}${extra.growth?'<a href="#earnings-growth">Sales growth</a>':""}${prelaunch?.some(r=>r.status!=="missing")?'<a href="#prelaunch-results">Historical tests</a>':""}${hasProvider?'<a href="#provider-usage">SentiSense usage</a>':""}${hasOverseas?'<a href="#overseas">Overseas comparison</a>':""}${hasSocial?'<a href="#social-connections">Social connections</a>':""}${extra.xArchive?'<a href="#x-overlap">X archive</a>':""}${extra.shared?'<a href="#x-shared">X test</a>':""}<a href="#scores">Daily replay</a><a href="#family-impact">Family impact</a><a href="#studies">Next open</a></nav>
     <div class="scope-grid">${scopes.map(({ instrument, voting, measured }) =>
       `<div><b>${text(instrument)}</b><strong>${voting}/${rows.length} votes</strong>${measured} readings</div>`).join("")}</div>
     ${hasSocial ? renderInputDelivery(checkInputDelivery(replay.monitor,fixed??null,replay.asOf),extra.inputBook) : ""}
     ${rules?renderVoteProgress(replay.monitor,rules):""}
     ${renderOpeningDelivery(rules)}
     ${renderOpeningBalance(extra.openingBalance)}
+    ${renderTrialPrices(rules?.priceImpact)}
     ${renderOpeningHistory(rules?.recentOpenings)}
     ${extra.closingAt?'<p><a href="closing-cards-v1/index.html">Compare the morning readings with each close →</a> <small>Saved '+text(new Date(extra.closingAt).toLocaleString("en-US",{timeZone:"America/New_York",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}))+' ET</small></p>':""}
     ${renderMorningHour(morning)}
@@ -1078,6 +1105,20 @@ export function renderStudyBoard(progress: Progress, replay: Replay, preview?: I
     .provider-fund th:first-child{width:40%}.provider-fund td{width:20%}
     @media(max-width:460px){.provider-fund table{font-size:12px;line-height:1.3}
       .provider-fund th,.provider-fund td{padding:9px 3px}.provider-fund summary{font-size:16px}}
+    .trial-prices{font-variant-numeric:tabular-nums}
+    .trial-ranks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,21rem),1fr));gap:4px 18px;align-items:start}
+    .trial-ranks details{min-width:0;margin:0;background:#141d20;padding:0 14px}
+    .trial-ranks summary{display:grid;align-items:center;grid-template-columns:auto 3.1em max-content minmax(12px,1fr) 4.2em;gap:10px;cursor:pointer;padding:16px 0;font-size:15px;letter-spacing:0}
+    .trial-ranks summary::before{content:"+";color:#9bdbbc}
+    .trial-ranks [open] summary::before{content:"−"}
+    .trial-ranks time{color:#b3c4c3;font-weight:400}
+    .trial-ranks summary>i,.trial-ranks summary i i{height:5px;display:block;background:#354349;border-radius:4px}
+    .trial-ranks summary i i{background:#9bdbbc}
+    .trial-ranks summary b{font-size:14px;text-align:right}
+    .trial-ranks details p{margin:0 0 12px}
+    .trial-ranks details>small{display:block;padding-bottom:16px}
+    @media(max-width:480px){.trial-ranks summary{gap:6px;font-size:13px}.trial-ranks details{padding:0 9px}
+      .trial-ranks summary b{font-size:12px}}
     ${pricePlanStyles}
     ${deliveryStyles}
     ${xArchiveStyles}
@@ -1242,8 +1283,12 @@ async function saveStudyBoard(root: string, pin?: CollectionPin, witness?: Openi
   const receipts=await readStudyIntakeReceipts(root);
   const currentRules=await dailyRuleBoard(root,replay.edition,replay.asOf);
   if (witness) assertWitnessedBoard(currentRules, witness);
-  const rules:TrackedRules={...currentRules,
-    recentOpenings:await recentOpenings(root,currentRules).catch(()=>"review" as const)};
+  const priceQueue = await marketParquetDailyPolicy(root)
+    .then(p => reviewPrivatePriceQueue(root, replay.asOf, p?.registeredAt ?? null, replay.edition))
+    .then(async q => ({ ...q, controls: await prepareArchiveControls(root, q) }))
+    .catch(() => "review" as const);
+  const {recent,impact}=await openingPriceReview(root,currentRules,priceQueue);
+  const rules:TrackedRules={...currentRules,recentOpenings:recent,priceImpact:impact};
   const revisions=await targetRevisionBoard(root,replay.edition,replay.asOf).catch(()=>"review" as const);
   const morning=await morningHourBoard(root,replay.edition,replay.asOf).catch(()=>"review" as const);
   const iex=await privateIex(root);
@@ -1295,10 +1340,6 @@ async function saveStudyBoard(root: string, pin?: CollectionPin, witness?: Openi
   const releases=await revenueReleaseStatus(root,replay.asOf).catch(()=>"review" as const);
   const social = await socialStatus(root,replay.asOf);
   const provider = await privateProviderUsage(root,replay.asOf);
-  const priceQueue = await marketParquetDailyPolicy(root)
-    .then(p => reviewPrivatePriceQueue(root, replay.asOf, p?.registeredAt ?? null, replay.edition))
-    .then(async q => ({ ...q, controls: await prepareArchiveControls(root, q) }))
-    .catch(() => "review" as const);
   const distributions = priceQueue && priceQueue !== "review"
     ? await latestIssuerDates(root, replay.asOf, priceQueue.distributions).catch(() => "review" as const)
     : null;
@@ -1327,7 +1368,7 @@ async function saveStudyBoard(root: string, pin?: CollectionPin, witness?: Openi
         { status: extraPrices.status, through: extraPrices.through, funds: extraPrices.funds,
           sessions: extraPrices.sessions, review: extraPrices.review } :
       { status: "verified", through: extraPrices.through, funds: extraPrices.byFund.length, sessions: extraPrices.sessions },
-    intakeFailures:intakeProblems(receipts), needsReview: (indexPairs==="review"||indexPairs?.status==="conflict"?1:0)+(priceQueue==="review" || distributions==="review" ? 1 : 0)+rules.review+(revisions==="review"?1:revisions?.review??0)+(morning==="review"?1:(morning?.review??0)+(morning?.delivery==="review"?1:morning?.delivery.review??0))+progress.rows.filter(r => r.stage === "private_evidence_needs_review").length,
+    intakeFailures:intakeProblems(receipts), needsReview: (indexPairs==="review"||indexPairs?.status==="conflict"?1:0)+(priceQueue==="review" || distributions==="review" || impact==="review" ? 1 : 0)+rules.review+(revisions==="review"?1:revisions?.review??0)+(morning==="review"?1:(morning?.review??0)+(morning?.delivery==="review"?1:morning?.delivery.review??0))+progress.rows.filter(r => r.stage === "private_evidence_needs_review").length,
     pendingRules:pending?.status==="checked"?{target:pending.target,verified:pending.verified,
       originalFailed:pending.originalFailed,gained:pending.gained,lost:pending.lost,postRegistration:pending.postRegistration,breakdown:pending.breakdown}
       :pending?.status??null,

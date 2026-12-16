@@ -23,6 +23,15 @@ The [chart documentation](https://sentisense.ai/docs/api/stocks/#get-chart) sepa
 
 Keep daily issuer adjustments. Do not substitute weekly prices for the contract, misdate a partial week, use a provider cross-check as evidence of listing venue corrections, or import any source check into an outcome ledger.
 
+### New daily sample and option checks
+
+The [MarketParquet evaluation](https://marketparquet.com/guides/free-historical-stock-data#faq) added all five December 15 rows at 05:34 UTC. The private comparison matched 95 of 95 opens and 95 of 95 closes from 19 shared dates against the split-only daily originals above. The five new daily outcomes each had an abstention. No change to the public score or its [licence requirement](https://marketparquet.com/license). The older November 27 Nasdaq records still need opening execution and correction evidence.
+
+- [Half on a Double](https://halfonadouble.com/data) supplied daily call and put open interest for all five funds. Compare each displayed contract universe with the SentiSense delivery on 251 common dates through December 15. Both totals agreed in 293 of 1,255 comparisons. The put share differed by at most one percentage point in 1,170. DIA and TLT matched on December 15. [Terms](https://halfonadouble.com/terms) do not authorize ongoing product collection.
+- [OptionsDatabase](https://optionsdatabase.com/) showed December 15 for the four equity funds and December 14 for TLT. Matching each by its own date gave the same five signs for put volume share less put interest share. No exact pair of call and put volumes matched. Only the DIA interest totals both matched. No ongoing use grant was established.
+- [Optionomics API access](https://optionomics.ai/docs/api) requires an activated account for the requested histories. Its [terms](https://optionomics.ai/terms) do not authorize collecting them by scraping. These option checks supply no replacement feed.
+- [FirstRate's ETF directory](https://firstratedata.com/it/etf) places TLT inside the full bundle. The separate single-symbol link returned HTTP 404. The new check of [Trading-Commodity](https://trading-commodity.com/download/tlt/) again found a split basis and a regular-hours switch but no listing execution record or named upstream provider in the [methodology](https://trading-commodity.com/editorial-policy/). Preserve the private research boundary.
+
 ## December 15 checks
 
 ### Looking for the previous premarket when the primary file is late

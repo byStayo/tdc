@@ -1329,6 +1329,14 @@ The November 3 AMD release is dated 16:15 EST (21:15 UTC), separately from its 1
 
 Evaluation enumerates every immutable edition × five instruments × three horizons, including instruments absent from `--prices`. Existing resolved targets retain their original outcome rows. Missing instruments receive a pending reason; supplied evidence retains existing price/calendar validation. Pending counts are edition targets, not independent training samples: overlapping publications/horizons still follow the unchanged scoring-selection and non-overlapping holdout rules. The actual no-price run records360pending targets across24editions, zero resolved outcomes/trained models. History scopes its count to selected edition, instrument and horizon. No fabricated prices or predictions were added.
 
+### Which dates matter to the signal tests?
+
+From `web` run `npm run --silent consensus:price-plan -- --trials` under the ordinary publication lock. The [private board](../.consensus/private-research/study-progress.html#trial-prices) uses the same check. The default `consensus:price-plan` still counts archive forecasts at every horizon.
+
+Start from each closed daily window in the evaluation queue, including closes since its cutoff. For each session opened after registration, check the final pre-open edition, its public delivery receipt, the approved identities and each enrolled study record. Include older open items even after they leave the three-day display. Compare the required symbol and date and keep only confirmed, witnessed comparisons missing a price. Skip live sessions, a close exactly at the check time, a paid or free price already settled, comparisons being processed and non-daily windows. A damaged required opening withholds the ranking. Never inspect the return, choose a favorable sign or add a second observation for a superseded edition.
+
+Each record lists its fund-specific and market-wide families separately. The two scopes test different calculations on the same outcome. Sort by the number of comparisons, then by day and fund order. This gives the operator an investigation order only. It does not reorder access to a price service or replace a registered price source. The actual settlement and admission checks still apply.
+
 ### Which dates cover the most forecasts?
 
 On the [public roadmap](https://thedailyconsensus.com/roadmap#price-evidence), **Most forecasts covered** uses the published evaluation time. Pick a group of up to one, three or five missing ETF records to see the exact funds, trading dates and counts by horizon. The second row leaves out early closes. If no whole price series could be completed, omit that choice. Change any date by hand or clear the selection. These controls make no data requests and never settle a forecast. A later close appears in the private count until the next evaluation.

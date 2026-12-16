@@ -1,3 +1,11 @@
+## December 16 at 1:02 a.m. New York · Settlements for signal tests
+
+The [opening comparison queue](web/.consensus/private-research/study-progress.html#trial-prices) and `npm run --silent consensus:price-plan -- --trials` verify the outstanding price needs of the registered daily rules. Nine fund and session pairs account for 41 daily archive identities and 63 recorded comparisons across eight families. December 15 has 54 comparisons. December 14 has nine. The 102 forecasts crossing November 27 predate the trials. A second pass counted all 63 original witnesses against the selected daily issues and public settlement identities without reading any return.
+
+The [source check](web/docs/FREE_FEED_PATH.md#new-daily-sample-and-option-checks) confirmed all 95 shared daily price pairs for the free MarketParquet sample. Five new private outcomes, no public change. The [Treasury announcement list](https://www.treasurydirect.gov/TA_WS/securities/announced?format=json) contained bills only for the December 14 and 15 sales, so the nominal note and bond comparison correctly stayed out.
+
+Checked 26 focused tests, focused types and the private board at 375 and 1280 px with no outside requests. All 101 rule checks completed. Keep the current issue until the next morning release and preserve the live delivery and settlement checks.
+
 ## December 16 at 12:22 a.m. New York · Overnight source review
 
 The [private dividend table](web/.consensus/private-research/study-progress.html#weekly-adjustments) checks 26 originals. All 37 changes in the weekly adjustment ratio reconciled to issuer cash using the ex-date close. The [detailed check](web/docs/FREE_FEED_PATH.md#can-weekly-bars-replace-daily-issuer-adjustments) reproduced 500 of 500 split prices but only 68 of 500 adjusted endpoints under our daily contract. Keep issuer adjustments and require the final exchange evidence. Separately matched 32 ex, record and payment dates to the FMP history through the connected Bigdata service within $0.000005 per distribution. Preserve both the price review and its originals outside Git.

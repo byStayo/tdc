@@ -374,6 +374,11 @@ test("original CFTC publication through a witnessed opening and first TLT native
   await writeIndex([header,{...header,id:laterId,issuedAt:laterAt}]);
   assert.deepEqual(await recentOpenings(root,{...summary,edition:laterId,enrolled:0}),closed);
   await writeIndex([header]);
+  const extended=await recentOpenings(root,summary,new Set(["2026-12-14",session]));
+  assert.ok(extended!=="review");
+  assert.deepEqual(extended.slice(0,3),closed);
+  assert.deepEqual(extended.map(r=>r.session),[session,"2026-12-18","2026-12-17","2026-12-14"]);
+  assert.equal(extended.at(-1)?.proof,"no_issue");
   const problem=await recentOpenings(root,{...summary,enrolled:0});
   assert.ok(problem!=="review" && problem[0].proof==="review");
   await durableJSON(join(root,PUBLIC_OUTCOME_INDEX),[]);
