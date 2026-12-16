@@ -14,13 +14,15 @@ const root = fileURLToPath(new URL("../", import.meta.url));
 const now = () => new Date().toISOString();
 const sha = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
 const home = join(root, ".consensus/private-trading-commodity");
-const date = "2026-12-14", through = "2026-12-11";
-const scope = "f1d65df86087f1c6cd29b44370093d1acb66023d1ba47326e10328b4481f1ad2";
 const [mode, ...funds] = process.argv.slice(2);
-const daily = mode === "daily";
-if ((!daily && mode !== "intraday") || !funds.length || funds.length > 3 || new Set(funds).size !== funds.length ||
+const daily = mode === "daily", extended = mode === "extended";
+const date = extended ? "2026-12-15" : "2026-12-14", through = extended ? "2026-12-14" : "2026-12-11";
+const plan = extended ? "scripts/trading-commodity-extended.json" : "scripts/trading-commodity-files.json";
+const scope = extended ? "e759bb2add8b5ee081cf8a19c93126a04eeb5c32d30c5e738195b6f5bae9f0d9" :
+  "f1d65df86087f1c6cd29b44370093d1acb66023d1ba47326e10328b4481f1ad2";
+if ((!daily && !extended && mode !== "intraday") || !funds.length || funds.length > 3 || new Set(funds).size !== funds.length ||
   !funds.every(f => RANGE_FUNDS.some(symbol => symbol === f)))
-  throw Error("Expected daily or intraday and one to three different eligible ETF symbols");
+  throw Error("Expected daily, intraday or extended and one to three different eligible ETF symbols");
 const folder = join(home, mode + "-" + date);
 const release = await acquirePublicationLock(root, "browser-file-comparison");
 let failure;
@@ -29,14 +31,14 @@ async function checkDirectory(directory: string) {
   if (!stat.isDirectory() || stat.mode & 0o077) throw Error("Private directory required");
 }
 async function budget() {
-  if (newYorkDate(now()) !== date || sha(await readFile(join(root, "scripts/trading-commodity-files.json"))) !== scope)
+  if (newYorkDate(now()) !== date || sha(await readFile(join(root, plan))) !== scope)
     throw Error("Expected the original research scope and date");
   // Recheck provider policy pins, the complete calendar and all five pages.
   await retainedTradingCommodity(root, through);
   await durableDirectory(folder, 0o700);
   let used = 0;
   for (const name of await readdir(home)) {
-    if (!/^(?:(?:intraday|daily)-)?\d{4}-\d\d-\d\d$/.test(name)) continue;
+    if (!/^(?:(?:intraday|daily|extended)-)?\d{4}-\d\d-\d\d$/.test(name)) continue;
     const dir = join(home, name);
     await checkDirectory(dir);
     for (const file of await readdir(dir)) {
@@ -55,7 +57,7 @@ async function budget() {
 }
 try {
   await budget();
-  const browser = await chromium.launch({ channel: "chrome", headless: false, timeout: 90000 });
+  const browser = await chromium.launch({ channel: "chrome", headless: extended, timeout: 90000 });
   try {
     const page = await browser.newPage({ acceptDownloads: true });
     for (const fund of funds) {
@@ -70,7 +72,11 @@ try {
       if (!daily) {
         await page.locator("select[data-tf]").selectOption({ value: "1m" }, { timeout: 8000 });
         await page.locator("select[data-days]").selectOption({ value: "30" }, { timeout: 8000 });
-        if (await page.locator("input[data-ext]").isChecked()) throw Error("Unexpected extended session setting");
+        const box = page.locator("input[data-ext]");
+        if (await box.isChecked()) throw Error("Unexpected extended session setting");
+        if (extended) await box.check({ timeout: 8000 });
+        if (await box.isChecked() !== extended || await page.locator("select[data-tf]").inputValue() !== "1m" ||
+            await page.locator("select[data-days]").inputValue() !== "30") throw Error("Unexpected interval");
       } else if (await button.getAttribute("data-adj") !== "0") throw Error("Unexpected adjustment setting");
       const waiting = page.waitForEvent("download", { timeout: 90000 }).catch(() => null);
       await button.click({ timeout: 9000 });
@@ -83,7 +89,7 @@ try {
       if (bytes.length < 1000 || !bytes.toString("utf8", 0, 100).toLowerCase().includes("volume") ||
         !/^[a-zA-Z0-9._-]{1,120}\.csv$/.test(file)) throw Error("Invalid file type");
       const meta = {
-        fund, stamp, url, file, timeframe: daily ? "1d" : "1m", days: daily ? null : 30, extended: false,
+        fund, stamp, url, file, timeframe: daily ? "1d" : "1m", days: daily ? null : 30, extended,
         retrieved: now(), bytes: bytes.length, sha256: sha(bytes)
       };
       await writeFile(prefix + ".csv", bytes, { flag: "wx", mode: 0o600 });
