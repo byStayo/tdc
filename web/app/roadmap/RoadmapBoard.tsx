@@ -113,7 +113,7 @@ function Validation({ data, instrument }: { data: Roadmap; instrument: Instrumen
     <p className={s.note}>Only eligible, distinct sessions count. Each model needs training, validation and an untouched final test.
       The minimum applies to the model. Each new voting rule requires its own review.</p>
     <OutcomeHistory sessions={data.sessions} noIssue={data.noIssue}/>
-    <PriceGaps report={data.priceGaps} groups={data.priceNeeds}/>
+    <PriceGaps report={data.priceGaps} groups={data.priceNeeds} priorities={data.pricePriorities}/>
     <DividendChecks key={instrument} review={data.distributions} instrument={instrument}/>
   </section>;
 }

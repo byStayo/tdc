@@ -4,6 +4,7 @@ import { chromium, type Page } from "playwright-core";
 import { HORIZONS, INSTRUMENTS } from "../lib/consensus/types.ts";
 import { currentCommunity } from "../lib/community.ts";
 import type { Roadmap } from "./product-roadmap.ts";
+import { recordKey, summarizeSelection } from "../lib/consensus/price-selection.ts";
 
 const args = process.argv.slice(2);
 if (args.length !== 1 || !["--local", "--live"].includes(args[0]))
@@ -35,6 +36,42 @@ async function checkDividends(page: Page, data: Roadmap, symbol: typeof INSTRUME
   return rows.length;
 }
 
+async function checkPriceChoices(page: Page, data: Roadmap) {
+  const section = page.locator("#price-evidence");
+  const plans = data.pricePriorities;
+  if (!plans || !data.priceNeeds || !data.priceGaps) {
+    assert.equal(await section.locator("[data-plan]").count(),0);
+    return 0;
+  }
+  const keys = data.priceGaps.rows.flatMap(row=>row.missing.map(m=>recordKey(row.instrument,m.session)));
+  const status = section.locator("[data-price-impact]");
+  const checkboxes = section.locator('input[type="checkbox"]');
+  assert.equal(await checkboxes.count(),keys.length);
+  let reviewed = 0;
+  for (const [kind,rows] of [["all", plans.best], ["regular", plans.regular]] as const) {
+    const controls = section.locator('[data-plan="'+kind+'"] button');
+    const distinct = (rows??[]).filter((r,i)=>r.forecasts>0 && (!i || r.forecasts>rows![i-1].forecasts));
+    assert.equal(await controls.count(),distinct.length);
+    for (const [i,row] of distinct.entries()) {
+      const btn=controls.nth(i);
+      await btn.press("Enter");
+      assert.equal(await btn.getAttribute("aria-pressed"),"true");
+      const active = await checkboxes.evaluateAll(items=>items.map((el,i)=>(el as HTMLInputElement).checked?i:-1).filter(i=>i>=0));
+      assert.deepEqual(active.map(i=>keys[i]).sort(),row.keys);
+      const calc = summarizeSelection(data.priceNeeds,new Set(row.keys));
+      assert.equal(calc.covered,row.forecasts);
+      assert.deepEqual(calc.horizons,row.horizons);
+      assert.equal(await status.locator("strong").innerText(), calc.covered+" of "+calc.total);
+      const days = await status.locator("time").evaluateAll(items=>items.map(el=>el.getAttribute("datetime")));
+      assert.deepEqual(days,[...new Set(row.keys.map(k=>k.split("/")[1]))].sort());
+      await btn.press("Space");
+      assert.equal(await section.locator("input:checked").count(),0);
+      reviewed++;
+    }
+  }
+  return reviewed;
+}
+
 async function verify(page: Page) {
   page.setDefaultTimeout(60000);
   let errors = 0, cells = 0, layouts = 0;
@@ -64,6 +101,7 @@ async function verify(page: Page) {
   assert.equal(social.status(), 200);
   assert.match(social.headers()["cache-control"] ?? "", /no-store/);
   const payload = (await social.json()).sample;
+  const priceChoices = await checkPriceChoices(page,data);
   const calendar = page.locator("#dividend-checks");
   const distributionRows = await checkDividends(page, data, "MARKET");
   if (distributionRows && data.distributions?.rows.some(row => row.optional)) {
@@ -136,6 +174,11 @@ async function verify(page: Page) {
         const fits = await panel.evaluate(el => [el, ...el.querySelectorAll("button,ul,li,p,div,summary")].every(
           e => e.scrollWidth <= e.clientWidth + 1 && e.getBoundingClientRect().left >= 0 && e.getBoundingClientRect().right <= innerWidth + 1));
         assert.ok(fits, [mode, width, theme].join(" "));
+        if (priceChoices && mode === "readings") {
+          const choicesFit = await page.locator("#price-evidence").evaluate(el=>[el,...el.querySelectorAll("[data-plan], [data-plan] button")].every(
+            e=>e.scrollWidth<=e.clientWidth+1 && e.getBoundingClientRect().left>=0 && e.getBoundingClientRect().right<=innerWidth+1));
+          assert.ok(choicesFit, ["price choices", width, theme].join(" "));
+        }
         if (distributionRows && mode === "readings") {
           const fitsDates = await calendar.evaluate(el => [el,...el.querySelectorAll("td, time, summary, p, a")].every(
             e => e.scrollWidth <= e.clientWidth + 1 && e.getBoundingClientRect().left >= 0 && e.getBoundingClientRect().right <= innerWidth + 1));
@@ -164,7 +207,7 @@ async function verify(page: Page) {
     await checkDividends(page,data,symbol);
   }
   assert.equal(errors, 0);
-  console.log(JSON.stringify({ site, edition: data.edition, cells, layouts, distributionRows, sources: INSTRUMENTS.length, errors }));
+  console.log(JSON.stringify({ site, edition: data.edition, cells, layouts, distributionRows, priceChoices, sources: INSTRUMENTS.length, errors }));
 }
 
 const browser = await chromium.launch({ channel: "chrome", headless: true, timeout: 180000 });

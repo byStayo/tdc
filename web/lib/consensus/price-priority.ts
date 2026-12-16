@@ -1,3 +1,5 @@
+import { exchangeSession } from "./exchange-calendar.ts";
+import { isFullKibotSession } from "./kibot.ts";
 import type { priceDependencies } from "./price-gaps.ts";
 import { recordKey, summarizeSelection } from "./price-selection.ts";
 
@@ -55,4 +57,22 @@ export function prioritizePrices(groups: Groups, skip: ReadonlySet<string> = new
     if (covered !== best.forecasts) throw Error("Price priority does not reproduce the missing dates");
     return { limit, ...best, horizons };
   });
+}
+
+/** Use the same calendar and price dependencies on the public roadmap and
+ * private board. Never truncate a window to omit an excluded early close. */
+export function pricePriorities(groups: Groups) {
+  const shortened = new Set<string>();
+  const days = new Set(groups.flatMap(g => g.sessions));
+  const early = new Set<string>();
+  for (const session of days) {
+    const day = exchangeSession(session);
+    if (!day) throw Error("Unreviewed price date");
+    if (!isFullKibotSession(day.openAt, day.closeAt)) early.add(session);
+  }
+  for (const group of groups) for (const session of group.sessions) {
+    if (early.has(session)) shortened.add(recordKey(group.instrument, session));
+  }
+  return { best: prioritizePrices(groups),
+    regular: shortened.size ? prioritizePrices(groups, shortened) : null };
 }

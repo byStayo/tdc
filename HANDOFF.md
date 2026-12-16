@@ -1,3 +1,9 @@
+## December 15 at 10:55 p.m. New York · Most forecasts covered
+
+The [roadmap](web/docs/CONSENSUS_OPERATIONS.md#which-dates-cover-the-most-forecasts) now shares the private plan's interval calculation on public dependencies. The December 15 issue had 170 affected forecasts at evaluation time. Up to one, three or five records could complete 51, 70 or 88 price histories respectively. Excluding early closes gives 10, 28 or 46. Five more forecasts elapsed after evaluation. The live count changes on the next reviewed issue.
+
+Passed 18 focused tests and scoped type checks. Independent enumeration of 34,314 nonempty candidate sets reproduced all six date selections and counts. Local Chrome verified six choices, 450 cells, 40 layouts and 11 distribution rows with zero errors. No price data or private study details were added to the roadmap. Await the next reviewed deployment.
+
 ## December 15 at 10:36 p.m. New York · November 27 close comparison
 
 The [offline replay](web/docs/MARKETPARQUET_SAMPLE_REPLAY.md#november-27-closing-times) binds 29 private originals to the owner board. All five preview closes matched the listing references. Four of ten repeated Kibot checks differed from the first set. Both TLT controls match the later hour even though the daily comparison is within tolerance. Only IWM still differs between raw and split-only files on repeat. We cannot infer trade times from equal prices.

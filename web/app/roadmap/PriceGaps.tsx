@@ -10,7 +10,54 @@ const date=new Intl.DateTimeFormat("en-US",{month:"short",day:"numeric",year:"nu
 const forecasts=(n:number)=>`${n} forecast${n===1?"":"s"}`;
 const records=(n:number)=>`${n} record${n===1?"":"s"}`;
 
-export default function PriceGaps({report,groups}:{report:Roadmap["priceGaps"];groups:Roadmap["priceNeeds"]}) {
+type Plans = NonNullable<Roadmap["pricePriorities"]>;
+
+function PriorityChoices({ plans, total, selected, choose }: {
+  plans: Plans; total: number; selected: Set<string>; choose: (keys: string[]) => void;
+}) {
+  const line = (title: string, choices: Plans["best"], id: string) => {
+    const options = choices.filter((c,i) => c.forecasts && (!i || c.forecasts > choices[i-1].forecasts));
+    if (!options.length) return null;
+    return <div className={s.priceOptions} role="group" aria-label={title} data-plan={id}>
+      <span>{title}</span>
+      <div>{options.map(c => {
+        const active = selected.size === c.keys.length && c.keys.every(k => selected.has(k));
+        return <button type="button" key={c.limit} data-budget={c.limit} aria-pressed={active}
+          onClick={() => choose(active ? [] : c.keys)}
+          aria-label={`${records(c.keys.length)} would cover ${forecasts(c.forecasts)}${active ? ", clear selection" : ""}`}>
+          <span>{records(c.keys.length)}</span><strong>{c.forecasts}</strong>
+          <i aria-hidden="true"><i style={{width:100 * c.forecasts / total + "%"}} /></i>
+        </button>;
+      })}</div>
+    </div>;
+  };
+  if (!total || !plans.best.some(c => c.forecasts)) return null;
+  return <div className={s.pricePlans}>
+    <h4>Most forecasts covered</h4>
+    {line(plans.regular ? "All trading days" : "Trading days", plans.best, "all")}
+    {plans.regular && line("Exclude early closes", plans.regular, "regular")}
+  </div>;
+}
+
+function SelectedPrices({ selection }: {selection: Set<string>}) {
+  if (!selection.size || selection.size > 5) return null;
+  const funds = new Map<string,string[]>();
+  for (const key of selection) {
+    const [fund, day] = key.split("/");
+    const list = funds.get(day) ?? [];
+    list.push(fund);
+    funds.set(day, list);
+  }
+  return <div className={s.selectedDates} data-selected-dates="">
+    {[...funds.keys()].sort().map(day => <span key={day}>
+      <time dateTime={day}>{date.format(new Date(day))}</time> {funds.get(day)!.sort().join(", ")}
+    </span>)}
+  </div>;
+}
+
+export default function PriceGaps({report, groups, priorities}: {
+  report:Roadmap["priceGaps"]; groups:Roadmap["priceNeeds"]; priorities: Roadmap["pricePriorities"];
+}) {
   const [selected,setSelected]=useState<Set<string>>(()=>new Set());
   if(!report || (!report.records && !report.awaitingReview))return null;
   const missing=report.rows.filter(row=>row.missing.length);
@@ -29,20 +76,25 @@ export default function PriceGaps({report,groups}:{report:Roadmap["priceGaps"];g
     <h3>{report.records ? `${report.records} missing ETF ${report.records===1?"record":"records"}` : "Price review pending"}</h3>
     {check ? <>
       <p>Each record covers one ETF on one trading day. Select dates to see how many forecasts would have all their missing prices. Each forecast counts once. All price windows still need verification.</p>
-      <div className={s.gapImpact}>
-        <div role="status" aria-atomic="true" data-price-impact="">
-          {selected.size ? <>
-            <strong>{check.covered} of {check.total}</strong> would have every price record
-            <small>{records(selected.size)} selected · {check.horizons.daily} daily · {check.horizons.weekly} weekly · {check.horizons.monthly} monthly</small>
-            {check.partial>0 && <small>{forecasts(check.partial)} would still need other dates.</small>}
-          </> : <>
-            <strong>{forecasts(check.one)}</strong> {check.one===1?"needs":"need"} one record
-            <small>{forecasts(check.total-check.one)} {check.total-check.one===1?"needs":"need"} several records.</small>
-          </>}
-        </div>
-        <div className={s.gapActions}>
-          <button type="button" onClick={()=>setSelected(new Set(keys))} disabled={selected.size===keys.length}>Select all</button>
-          <button type="button" onClick={()=>setSelected(new Set())} disabled={!selected.size}>Clear</button>
+      <div className={priorities ? s.planCompare : undefined}>
+        {priorities && <PriorityChoices plans={priorities} selected={selected} total={check.total}
+          choose={keys=>setSelected(new Set(keys))}/>}
+        <div className={s.gapImpact}>
+          <div role="status" aria-atomic="true" data-price-impact="">
+            {selected.size ? <>
+              <strong>{check.covered} of {check.total}</strong> would have every price record
+              <small>{records(selected.size)} selected · {check.horizons.daily} daily · {check.horizons.weekly} weekly · {check.horizons.monthly} monthly</small>
+              <SelectedPrices selection={selected}/>
+              {check.partial>0 && <small>{forecasts(check.partial)} would still need other dates.</small>}
+            </> : <>
+              <strong>{forecasts(check.one)}</strong> {check.one===1?"needs":"need"} one record
+              <small>{forecasts(check.total-check.one)} {check.total-check.one===1?"needs":"need"} several records.</small>
+            </>}
+          </div>
+          <div className={s.gapActions}>
+            <button type="button" onClick={()=>setSelected(new Set(keys))} disabled={selected.size===keys.length}>Select all</button>
+            <button type="button" onClick={()=>setSelected(new Set())} disabled={!selected.size}>Clear</button>
+          </div>
         </div>
       </div>
       <div className={s.gapLegend}><span>Only this date missing</span><span>Other dates missing too</span></div>

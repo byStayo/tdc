@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { prioritizePrices } from "../lib/consensus/price-priority.ts";
+import { pricePriorities, prioritizePrices } from "../lib/consensus/price-priority.ts";
 import { recordKey } from "../lib/consensus/price-selection.ts";
 import { summarizePriceGaps } from "../lib/consensus/price-gaps.ts";
 import { reviewPriceWindows } from "../lib/consensus/private-price-windows.ts";
@@ -9,6 +9,22 @@ import type { HistoryEntry } from "../lib/consensus/types.ts";
 
 type Group = Parameters<typeof prioritizePrices>[0][number];
 const dates = ["2026-11-23","2026-11-24","2026-11-25","2026-11-27","2026-11-30","2026-12-01"];
+test("the roadmap preserves every held date when early closes are excluded", () => {
+  const groups: Group[] = [
+    {instrument:"QQQ", horizon:"weekly", sessions:["2026-11-25","2026-11-27"], forecasts:10},
+    {instrument:"QQQ", horizon:"daily", sessions:["2026-11-25"], forecasts:2},
+    {instrument:"SPY", horizon:"daily", sessions:["2026-11-27"], forecasts:5},
+    {instrument:"IWM", horizon:"daily", sessions:["2026-11-25"], forecasts:3}
+  ];
+  const { best, regular } = pricePriorities(groups);
+  assert.deepEqual(best.map(r=>r.forecasts),[5,17,20]);
+  assert.deepEqual(regular?.map(r=>r.forecasts),[3,5,5]);
+  assert.deepEqual(regular?.at(-1)?.horizons, {daily:5,weekly:0,monthly:0});
+  assert.equal(pricePriorities([groups[3]]).regular,null);
+  assert.deepEqual(pricePriorities([groups[2]]).regular?.map(r=>r.forecasts),[0,0,0]);
+  assert.throws(()=>pricePriorities([{...groups[2],sessions:["2026-11-26"]}]), /Unreviewed/);
+});
+
 function exhaustive(groups: Group[], blocked: Set<string>) {
   const keys = Array.from(new Set(groups.flatMap(g => g.sessions.map(day=>recordKey(g.instrument,day))))).sort();
   const actual = prioritizePrices(groups, blocked);

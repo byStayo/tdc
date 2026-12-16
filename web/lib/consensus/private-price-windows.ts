@@ -1,10 +1,8 @@
 import { availableExchangeSessions, EXCHANGE_CALENDAR, exchangeSession, REVIEWED_EXCHANGE_THROUGH } from "./exchange-calendar.ts";
 import { outcomeWindowSessions } from "./evaluation.ts";
-import { isFullKibotSession } from "./kibot.ts";
 import type { PerformanceReport } from "./performance-types.ts";
 import { priceDependencies, checkedPriceGaps } from "./price-gaps.ts";
-import { prioritizePrices } from "./price-priority.ts";
-import { recordKey } from "./price-selection.ts";
+import { pricePriorities } from "./price-priority.ts";
 import { HORIZONS, INSTRUMENTS, type HistoryEntry, type Horizon, type Instrument } from "./types.ts";
 
 type Window = {
@@ -56,13 +54,7 @@ export function reviewPriceWindows(history: HistoryEntry[], report: Report, asOf
   const dependent = (dependencies ?? []).reduce((n, g) => n + g.forecasts, 0);
   if (windows.reduce((n, p) => n + p.editions, 0) !== due || dependent + reviewed + since !== due ||
       checked.awaitingReview !== reviewed) throw Error("The price plan differs from the settlement queue");
-  const shortened = new Set<string>();
-  for (const row of checked.rows) for (const { session } of row.missing) {
-    const day = exchangeSession(session)!;
-    if (!isFullKibotSession(day.openAt, day.closeAt)) shortened.add(recordKey(row.instrument, session));
-  }
   return { windows, since, reviewed, dependent, records: checked.records,
-    best: prioritizePrices(dependencies ?? []),
-    regular: shortened.size ? prioritizePrices(dependencies ?? [], shortened) : null };
+    ...pricePriorities(dependencies ?? []) };
 }
 export type PriceWindowReview = ReturnType<typeof reviewPriceWindows>;

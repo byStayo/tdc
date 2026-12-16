@@ -7,6 +7,7 @@ import { FAMILIES } from "../lib/consensus/registry.ts";
 import { directionalPanel, PANEL_VERSION } from "../lib/consensus/directional-panel.ts";
 import { HORIZONS, INSTRUMENTS, type Consensus, type FamilyReading, type Snapshot, type SignalStatus } from "../lib/consensus/types.ts";
 import { pendingDistributions } from "../lib/consensus/pending-distributions.ts";
+import { pricePriorities } from "../lib/consensus/price-priority.ts";
 import { checkedPriceGaps, priceDependencies } from "../lib/consensus/price-gaps.ts";
 import type { PerformanceReport } from "../lib/consensus/performance-types.ts";
 import type { connectionProductStatus } from "./connection-product-status.ts";
@@ -83,6 +84,7 @@ export async function productRoadmap(root: string, snapshot: Snapshot, history: 
   }));
   if (models.filter(m => m.active).length !== product.activeModels) throw new Error("Model registry changed during roadmap build");
   const priceGaps=checkedPriceGaps(performance.priceGaps,product.priceDueByInstrument,product.asOf);
+  const priceNeeds=priceDependencies(priceGaps,performance.pending,history,product.asOf);
   return {
     sessionCheck: issuedSessionCheck(snapshot, history),
     priceChecks: issuedPriceChecks(snapshot),
@@ -93,7 +95,7 @@ export async function productRoadmap(root: string, snapshot: Snapshot, history: 
     edition: snapshot.id, issued: snapshot.issuedAt, cutoff: snapshot.cutoff, evaluated: product.asOf, engine: snapshot.engineVersion,
     dates: series.map(s => ({ id: s.id, issued: s.issuedAt })),
     distributions: pendingDistributions(history, performance.pending, snapshot.cutoff, product.asOf, product),
-    priceGaps, priceNeeds: priceDependencies(priceGaps,performance.pending,history,product.asOf),
+    priceGaps, priceNeeds, pricePriorities: priceNeeds?.length ? pricePriorities(priceNeeds) : null,
     models, sessions: product.sessions, noIssue: product.noIssue, targets: product.targets, settled: product.settledRecords, selected: product.selected, due: product.due,
     awaiting: product.future, calendarMissing: product.calendarMissing, completeDays: product.completeDailyCohorts,
     calls: product.calls, studies: product.forwardFamilies, studyScope: product.studyScope, reports: product.editorial, editions: product.editions,

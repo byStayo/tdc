@@ -1,5 +1,10 @@
 # The Daily Consensus completion plan
 
+### December 15 at 10:55 p.m. New York · Prioritize actual price records
+
+- [x] Reuse the exact public price dependencies for the [interactive comparison](../../CONSENSUS_OPERATIONS.md#which-dates-cover-the-most-forecasts). Check the selections, fund names, dates and horizons against the private plan and exhaustive enumeration.
+- [ ] Check the next evaluated edition and verify the new choices on the live roadmap using `npm run --silent consensus:verify-roadmap-browser -- --live`.
+
 ### December 15 at 10:36 p.m. New York · Separate late prints from the early close
 
 - [x] Reconcile all five [November 27 samples](../../MARKETPARQUET_SAMPLE_REPLAY.md#november-27-closing-times) with the listing closes and the two daily controls. Keep each version and show the different end times in the private board.
