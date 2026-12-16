@@ -1,3 +1,9 @@
+## December 15 at 10:36 p.m. New York · November 27 close comparison
+
+The [offline replay](web/docs/MARKETPARQUET_SAMPLE_REPLAY.md#november-27-closing-times) binds 29 private originals to the owner board. All five preview closes matched the listing references. Four of ten repeated Kibot checks differed from the first set. Both TLT controls match the later hour even though the daily comparison is within tolerance. Only IWM still differs between raw and split-only files on repeat. We cannot infer trade times from equal prices.
+
+Six Python and twelve Node tests, scoped type checks and the mobile and desktop board checks passed. All 101 prospective comparisons replayed with zero review failures. The 102 November 27 forecasts still require QQQ and TLT evidence. No paid access, forecast changes or publication.
+
 ## December 15 at 10:20 p.m. New York · Independent reference collection
 
 The [weekday reader](web/lib/consensus/weekday-archive-references.ts) now checks the registered session queue under the existing lock after draft preparation. The December 15 edition had 12 eligible fund dates. Its first live check verified 14 historical targets from two private TLT controls, then identified the 50 other targets as awaiting December 14 and 15 at the source. Only five public catalogue calls, no balance or price requests. No change to settlement, current votes or scheduling.

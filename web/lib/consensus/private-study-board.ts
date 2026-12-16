@@ -33,6 +33,7 @@ import {assertWitnessedBoard, deliverySteps, type OpeningDelivery, type OpeningW
 import { allFunds } from "./daily-rule-protocol.ts";
 import { recentOpenings, type OpeningHistory, type TrackedRules } from "./opening-history.ts";
 import {dailyRuleBoard,type DailyRuleBoard} from "./daily-rule-board.ts";
+import { shortReview, renderShortReview, type ShortReview } from "./private-short-review.ts";
 import {privateCrossReview,renderClosingCross,type CrossReview} from "./private-closing-cross.ts";
 import { privatePrelaunchStatus, privateDeltaStatus } from "./private-prelaunch-status.ts";
 import { filingLabels } from "./revenue-filing.ts";
@@ -801,7 +802,7 @@ export function renderIndexCheck(input:PairedIndexCheck) {
     The original SPY study keeps its own source requirements.</p></section>`;
 }
 
-type ExtraStudies = {indexPairs?:PairedIndexCheck; cross?:CrossReview; closingAt?:string|null; fedReview?:FedReview; treasuryRisk?:RateReview; iex?:IexReport; auctionExits?:PrivateExits; filingItems?:PrivateFilings; optionMove?:OptionMoveReview; inputBook?:InputReceipts; optionRevisions?:OptionRevisionCheck; holders:HolderCheck; attention:AttentionCheck; xArchive?:ArchiveCoverage; shared?:SharedProgress; pairs?:PairProgress; month?:ReturnReview; technical?:TechnicalReview; txo?:TxoCheck; bills?:BillReview; profits?:ProfitCheck; growth?:GrowthCheck};
+type ExtraStudies = {shortDay?:ShortReview; indexPairs?:PairedIndexCheck; cross?:CrossReview; closingAt?:string|null; fedReview?:FedReview; treasuryRisk?:RateReview; iex?:IexReport; auctionExits?:PrivateExits; filingItems?:PrivateFilings; optionMove?:OptionMoveReview; inputBook?:InputReceipts; optionRevisions?:OptionRevisionCheck; holders:HolderCheck; attention:AttentionCheck; xArchive?:ArchiveCoverage; shared?:SharedProgress; pairs?:PairProgress; month?:ReturnReview; technical?:TechnicalReview; txo?:TxoCheck; bills?:BillReview; profits?:ProfitCheck; growth?:GrowthCheck};
 const noExtraStudies:ExtraStudies={holders:null,attention:null};
 function renderMonitor(progress: Progress, replay: Replay, intake: Intake, collection: PendingCollection, prices: Prices, international: International, filings: Filings, japan: Japan, archive: ArchivePrices, rules?:TrackedRules, releases?:RevenueProgress, prelaunch?:Prelaunch, delta:Delta=null, confluence:PrivateConfluence=null, futures:PrivateFutures=null, fifteen:PrivateFifteen=null, hedges:PrivateHedges=null, hasProvider=false, hasOverseas=false, hasSocial=false, hasAdditions=false, morning:MorningReport=null, revisions:RevisionReport=null, hasTurnover=false, hasPriceQueue=false, hasFlows=false, hasSensitivity=false, hasSettlement=false, extra:ExtraStudies=noExtraStudies, fixed?:Awaited<ReturnType<typeof socialStatus>>["fixed"]) {
   const clearing = { before_cutoff:"All five reports arrived before this edition’s cutoff.",
@@ -1149,6 +1150,7 @@ export function renderStudyBoard(progress: Progress, replay: Replay, preview?: I
     ${renderXArchive(extra.xArchive??null)}
     ${renderSharedProgress(extra.shared??null)}
     ${renderPriceQueue(priceQueue)}
+    ${renderShortReview(extra.shortDay)}
     ${extra.auctionExits && extra.auctionExits!=="review"?'<p><a href="#auction-exits">Check closing prices for the first 62 editions</a></p>':""}
     ${renderDistributions(distributions)}
     ${renderTechnicalReview(extra.technical)}
@@ -1246,6 +1248,7 @@ async function saveStudyBoard(root: string, pin?: CollectionPin, witness?: Openi
   const delta=await privateDeltaStatus(root);
   const indexPairs=await readVolatilityPairs(root,replay.asOf).catch(()=>"review" as const);
   const cross=await privateCrossReview(root);
+  const shortDay = await shortReview(root);
   const issued=await readStudyArchive(root,replay.edition,replay.asOf);
   const closingAt=await savedClosingCardAt(root,replay.asOf);
   const fedReview=await privateFedReview(root);
@@ -1281,7 +1284,7 @@ async function saveStudyBoard(root: string, pin?: CollectionPin, witness?: Openi
   await durableJSON(resolve(directory, "directional-panel.json"), replay);
   const target = resolve(directory, "study-progress.html");
   const tmp = target + "." + randomUUID() + ".tmp";
-  await writeFile(tmp, renderStudyBoard(progress,replay,preview,intake,social,collection,prices,international,filings,japan,archive,receipts,prelaunch,rules,releases,delta,confluence,futures,fifteen,hedges,provider,overseas,additions,morning,revisions,turnover,priceQueue,distributions,flows,extraPrices,sensitivity,contracts,settlement,{indexPairs,cross,closingAt,fedReview,treasuryRisk,iex,auctionExits,filingItems,inputBook,optionRevisions,holders,attention,xArchive,shared,pairs,technical,month,txo,bills,profits,growth,optionMove}), { flag:"wx", mode:0o600 });
+  await writeFile(tmp, renderStudyBoard(progress,replay,preview,intake,social,collection,prices,international,filings,japan,archive,receipts,prelaunch,rules,releases,delta,confluence,futures,fifteen,hedges,provider,overseas,additions,morning,revisions,turnover,priceQueue,distributions,flows,extraPrices,sensitivity,contracts,settlement,{indexPairs,shortDay,cross,closingAt,fedReview,treasuryRisk,iex,auctionExits,filingItems,inputBook,optionRevisions,holders,attention,xArchive,shared,pairs,technical,month,txo,bills,profits,growth,optionMove}), { flag:"wx", mode:0o600 });
   try { await rename(tmp,target); await syncDirectory(directory); }
   finally { await unlink(tmp).catch((e: NodeJS.ErrnoException) => { if (e.code !== "ENOENT") throw e; }); }
   const pending=collection?.status==="pending"?collection.rules:null;

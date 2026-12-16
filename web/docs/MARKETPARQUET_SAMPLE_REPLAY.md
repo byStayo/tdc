@@ -30,6 +30,24 @@ Append `--record-board` to the single-date command once to freeze the current sa
 
 Weekday preparation also runs this offline comparison just after resuming the requested closing studies. It reads the prior session's existing request and sample. It does not request a new date, download a sample, or initiate a purchase. It reuses the original receipt on repeat runs. Changed evidence triggers review. A pinned replay remains read-only. No receipt changes the live forecast.
 
+## November 27 closing times
+
+Run `npm run consensus:check-marketparquet-short-day` on the owner machine. It replays one separately offered [ETF evaluation table](https://marketparquet.com/browse/etf_daily) and the CSV for those same 50 rows. It never requests another sample or extends the earlier archive study. With `--record-board` it writes only a list of file fingerprints and the comparison to the private review directory. The [study board](CONSENSUS_OPERATIONS.md#which-dates-cover-the-most-forecasts) checks those fingerprints again before showing the five rows.
+
+On November 27, 2026 the scheduled close was [1 pm in New York](https://www.kibot.com/quality/market-holidays.html). Each of the four FirstRate equity samples had all 210 regular minutes. Compare the 12:59 and 15:59 minute closes, whose timestamps mark the start of the minute. For TLT use two [consolidated hourly files](https://getmarkethistory.com/docs/bars/) on the exchange clock with extended hours. Compare the hours ending at 1 and 4 pm. Use the regular and later values even if a daily price falls within the existing tolerances. A match alone cannot identify a trade.
+
+| Fund | Original Kibot raw / split-only | December 15 evening recheck | Difference against both daily sources on repeat |
+| --- | --- | --- | --- |
+| SPY | 1 pm / 1 pm | 1 pm / 1 pm | None |
+| QQQ | 1 pm / 4 pm | 1 pm / 1 pm | None |
+| IWM | 4 pm / 4 pm | 1 pm / 4 pm | Share basis |
+| DIA | 4 pm / 4 pm | 1 pm / 1 pm | None |
+| TLT | 4 pm / 4 pm | 4 pm / 4 pm | Within tolerance despite the later match |
+
+The repeat used ten new single-session replies. Request scope or a vendor revision could explain the four differences. Preserve both sets. The earlier daily studies stay frozen. Both Market History bases matched the regular period on all five. No fund had a distribution ex-date that day.
+
+The sample matched three NYSE Arca participant closes and two [Nasdaq closing executions](https://getmarkethistory.com/docs/auction-close/). The [exchange file](https://www.nasdaqtrader.com/files/crosses/CrossStats20261127.txt) corroborated both closing sizes. One of the three Arca opens matched exactly. The Nasdaq size report has no prices. QQQ and TLT still need opening execution and correction evidence. The private evaluation confers no production permission. No outcomes or votes use these samples.
+
 ## Free archive check
 
 Use `npm run consensus:compare-marketparquet-samples` first. This offline replay compares the retained November records with both independent as-traded and split-only histories, including the issuer cash controls. The current set has 20 of the 28 sessions. November 24, 25, 27 and 30 and December 1 through 4 are missing.

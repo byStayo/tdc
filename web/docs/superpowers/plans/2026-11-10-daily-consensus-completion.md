@@ -1,5 +1,10 @@
 # The Daily Consensus completion plan
 
+### December 15 at 10:36 p.m. New York · Separate late prints from the early close
+
+- [x] Reconcile all five [November 27 samples](../../MARKETPARQUET_SAMPLE_REPLAY.md#november-27-closing-times) with the listing closes and the two daily controls. Keep each version and show the different end times in the private board.
+- [ ] Obtain the Nasdaq openings and complete correction evidence for QQQ and TLT. The preview cannot supply these records or production rights.
+
 ### December 15 at 10:20 p.m. New York · Keep independent archive evidence current
 
 - [x] Connect the free independent checks to the existing weekday preparation. Reopen matching proofs, deduplicate the catalogue, isolate pending sessions and stop on lost authorization or inadequate free allowance.

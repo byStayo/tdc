@@ -114,6 +114,14 @@ try {
       await pricePanel.locator("#price-periods summary").press("Enter");
       for(const item of await batches.locator("summary").all()) await item.press("Enter");
     }
+    const shortDay=page.locator("#short-close-check");
+    if (await shortDay.count()) {
+      await shortDay.locator("summary").press("Enter");
+      assert.deepEqual(await shortDay.locator("tbody th:visible").allTextContents(), ["SPY","QQQ","IWM","DIA","TLT"]);
+      assert.equal(await shortDay.locator("tbody td:visible").count(), 10);
+      assert(await shortDay.evaluate(el => el.scrollWidth <= el.clientWidth + 1), "Clipped November 27 comparison");
+      await shortDay.locator("summary").press("Enter");
+    }
     const priceViews=page.locator(".two-feeds .provider-fund");
     assert.equal(await priceViews.count(),priceData?5:0);
     if(priceData){
