@@ -14,6 +14,7 @@ import {collectTwInstitutions} from "../lib/consensus/tw-institution-source.ts";
 import {collectRealYields} from "../lib/consensus/treasury-real-yields-source.ts";
 import { collectMorningDistributions } from "../lib/consensus/morning-distribution-source.ts";
 import { prepareReviewedMorningTape } from "../lib/consensus/morning-tape-review.ts";
+import { collectVolatilityPairs } from "../lib/consensus/volatility-pair-source.ts";
 import { checkIssuerSchedules } from "../lib/consensus/issuer-calendar-review.ts";
 import { reviewIssuerDates } from "../lib/consensus/private-distributions.ts";
 import { DocumentReadTimeout } from "../lib/consensus/read-document.ts";
@@ -86,6 +87,9 @@ let failure: { error: unknown } | undefined;
 const rangeAbort = new AbortController();
 // Join the independent price-indicator packet before the draft sets its cutoff.
 let distanceJob: Promise<{status:string}> | undefined;
+const pairedVolatilityJob=mode.weekday
+  ? collectVolatilityPairs(PROJECT_ROOT).catch(()=>null)
+  : Promise.resolve(null);
 const scheduleJob = checkIssuerSchedules().catch(()=>null);
 const technicalJob = prepareTechnicals(PROJECT_ROOT).catch(()=>({status:"technical_readings_unavailable"}));
 let regionalJob: Promise<{status:string}> | undefined;
@@ -180,6 +184,9 @@ try {
     }));
   // Dividend calendars still need a post-close issuer check if every
   // rolling price archive ends on the prior session.
+  const indexChecks=await pairedVolatilityJob;
+  if(mode.weekday && (!indexChecks||indexChecks.failed.length||indexChecks.status==="conflict"))
+    console.error("Review the private index comparison with consensus:check-volatility-pairs. Continuing independently.");
   const issuerSchedules = await scheduleJob;
   if (!issuerSchedules) console.error("Could not check issuer calendar publications.");
   for(const row of issuerSchedules?.rows??[]){
@@ -382,6 +389,7 @@ try {
     firstRate,
     issuerDates,
     issuerSchedules,
+    indexChecks,
     priorPremarket,
     morningTape,
     openingIssuers,
@@ -439,6 +447,6 @@ try {
   throw error;
 } finally {
   rangeAbort.abort();
-  await Promise.all([scheduleJob, distanceJob, regionalJob, technicalJob, earningsReleaseJob, federalTransfersJob, taiwanCloseJob, morningJob, monthlyReturnJob, joltsJob, projectionsJob, rangeJob, tltPremarketJob, freeFeeds, analystJob, wholesaleJob, japanLongJob, buybackJob, dealerJob, foreignDurationJob,savingsJob,twInstitutionsJob,twMarginsJob,euroEquityJob,irishJob,danishJob,realYieldsJob]);
+  await Promise.all([pairedVolatilityJob, scheduleJob, distanceJob, regionalJob, technicalJob, earningsReleaseJob, federalTransfersJob, taiwanCloseJob, morningJob, monthlyReturnJob, joltsJob, projectionsJob, rangeJob, tltPremarketJob, freeFeeds, analystJob, wholesaleJob, japanLongJob, buybackJob, dealerJob, foreignDurationJob,savingsJob,twInstitutionsJob,twMarginsJob,euroEquityJob,irishJob,danishJob,realYieldsJob]);
   await finishPublicationLock(release, failure);
 }

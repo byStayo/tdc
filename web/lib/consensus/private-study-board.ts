@@ -1,5 +1,6 @@
 import { openingGap } from "./opening-gap.ts";
 import {savedClosingCardAt} from "./close-scorecard-report.ts";
+import { readVolatilityPairs } from "./volatility-pair-source.ts";
 import { inputReceipts, type InputReceipts } from "./input-receipts.ts";
 import { checkInputDelivery, deliveryStyles, renderInputDelivery } from "./input-delivery.ts";
 import {privateOptionMove,renderOptionMove,type OptionMoveReview} from "./private-option-move.ts";
@@ -770,7 +771,37 @@ export function renderOptionRevisions(check:OptionRevisionCheck) {
     <p>Only turnover determines the study direction. The market combines the four equity funds. This check leaves every issued reading intact.</p></section>`;
 }
 
-type ExtraStudies = {cross?:CrossReview; closingAt?:string|null; fedReview?:FedReview; treasuryRisk?:RateReview; iex?:IexReport; auctionExits?:PrivateExits; filingItems?:PrivateFilings; optionMove?:OptionMoveReview; inputBook?:InputReceipts; optionRevisions?:OptionRevisionCheck; holders:HolderCheck; attention:AttentionCheck; xArchive?:ArchiveCoverage; shared?:SharedProgress; pairs?:PairProgress; month?:ReturnReview; technical?:TechnicalReview; txo?:TxoCheck; bills?:BillReview; profits?:ProfitCheck; growth?:GrowthCheck};
+type PairedIndexCheck=Awaited<ReturnType<typeof readVolatilityPairs>>|"review";
+
+export function renderIndexCheck(input:PairedIndexCheck) {
+  if(!input)return "";
+  const head='<section id="index-pairs"><h2>S&P 500 volatility checks</h2>';
+  if(input==="review")return head+'<p>Could not verify the saved provider files. Check the original downloads.</p></section>';
+  const key={match:"Both agree",first:"FirstRate only",history:"Market History only",missing:"Neither",review:"Disagreement"};
+  const blocks=input.rows.map(row=>{
+    const display=row.index==="VIX"?"30 days":row.index==="VIX9D"?"9 days":"3 months";
+    const groups:{start:string;end:string;state:keyof typeof key;count:number}[]=[];
+    const bars=row.states.map((state,i)=>{
+      const day=input.dates[i],last=groups.at(-1);
+      if(last?.state===state){last.end=day;last.count++;}
+      else groups.push({start:day,end:day,state,count:1});
+      return `<i class="vp-${text(state)}" title="${text(day)} · ${text(key[state])}"></i>`;
+    }).join("");
+    return `<details><summary>${text(row.index)} · ${display}<strong>${row.paired} / 61</strong></summary>
+      <ul>${groups.map(g=>`<li>${text(g.start)}${g.count===1?"":" to "+text(g.end)} · ${text(key[g.state])} (${g.count})</li>`).join("")}</ul>
+      </details><div class="vp-band" aria-hidden="true">${bars}</div>`;
+  }).join("");
+  return head+`<p><b>${input.joint} of 61 sessions</b> match across all three periods. ${input.matched} of 183 closing values match.
+    ${input.through?"Latest full match on "+text(input.through)+".":"No date has all three matches yet."}
+    ${input.status==="conflict"?"A revised or conflicting close needs review.":""}</p>
+    <div class="vp-key">${Object.entries(key).map(([id,name])=>`<span><i class="vp-${id}"></i>${name}</span>`).join("")}</div>
+    ${blocks}<div class="vp-dates"><small>${text(input.dates[0])}</small><small>${text(input.target)}</small></div>
+    <p>Each mark represents one completed US trading day. Expand a row for dates. This independent check uses
+    <a href="https://firstratedata.com/it/index">FirstRate</a> and <a href="https://getmarkethistory.com/docs/guides/vix-historical-data/">Market History</a>.
+    The original SPY study keeps its own source requirements.</p></section>`;
+}
+
+type ExtraStudies = {indexPairs?:PairedIndexCheck; cross?:CrossReview; closingAt?:string|null; fedReview?:FedReview; treasuryRisk?:RateReview; iex?:IexReport; auctionExits?:PrivateExits; filingItems?:PrivateFilings; optionMove?:OptionMoveReview; inputBook?:InputReceipts; optionRevisions?:OptionRevisionCheck; holders:HolderCheck; attention:AttentionCheck; xArchive?:ArchiveCoverage; shared?:SharedProgress; pairs?:PairProgress; month?:ReturnReview; technical?:TechnicalReview; txo?:TxoCheck; bills?:BillReview; profits?:ProfitCheck; growth?:GrowthCheck};
 const noExtraStudies:ExtraStudies={holders:null,attention:null};
 function renderMonitor(progress: Progress, replay: Replay, intake: Intake, collection: PendingCollection, prices: Prices, international: International, filings: Filings, japan: Japan, archive: ArchivePrices, rules?:TrackedRules, releases?:RevenueProgress, prelaunch?:Prelaunch, delta:Delta=null, confluence:PrivateConfluence=null, futures:PrivateFutures=null, fifteen:PrivateFifteen=null, hedges:PrivateHedges=null, hasProvider=false, hasOverseas=false, hasSocial=false, hasAdditions=false, morning:MorningReport=null, revisions:RevisionReport=null, hasTurnover=false, hasPriceQueue=false, hasFlows=false, hasSensitivity=false, hasSettlement=false, extra:ExtraStudies=noExtraStudies, fixed?:Awaited<ReturnType<typeof socialStatus>>["fixed"]) {
   const clearing = { before_cutoff:"All five reports arrived before this edition’s cutoff.",
@@ -800,7 +831,7 @@ function renderMonitor(progress: Progress, replay: Replay, intake: Intake, colle
     <p>Published ${text(issued)} ET · ${market.measured} families have a market reading, including the ${market.voting} voting rules.
     Open a family to see its next requirement. Each ETF has its own inputs and eligible outcomes.</p>
     ${gap ? `<aside id="publication-gap" data-status="${gap.status}"><strong>${text(gap.session)} · New York opening</strong> ${text(gap.action)}</aside>` : ""}
-    <nav>${rules?'<a href="#vote-progress">Vote progress</a>':""}${hasSocial?'<a href="#input-delivery">ETF inputs</a>':""}<a href="#family-grid">All families</a>${extra.filingItems?'<a href="#filing-events">Company news</a>':""}${morning?'<a href="#morning-hour">Early trading</a>':""}${revisions?'<a href="#target-revisions">Analyst targets</a>':""}${fifteen&&fifteen!=="review"&&fifteen.calendars?'<a href="#fund-dates">Tests by fund</a>':""}${fifteen&&fifteen!=="review"&&fifteen.walk?'<a href="#walk-forward">Replay 15 calls</a>':""}${fifteen?'<a href="#fifteen">15-input test</a>':""}${extra.cross?'<a href="#closing-cross">Closing auction</a>':""}${extra.fedReview?'<a href="#fed-expectations">Fed expectations</a>':""}${extra.treasuryRisk&&(extra.treasuryRisk.current||extra.treasuryRisk.study)?'<a href="#treasury-risk">Treasury risk</a>':""}${hasAdditions?'<a href="#family-additions">Added inputs</a>':""}${hasSettlement?'<a href="#settlement-check">Settlement</a>':""}${extra.holders?'<a href="#holder-check">ETF holders</a>':""}${extra.bills?'<a href="#retail-bills">Treasury bills</a>':""}${extra.txo?'<a href="#txo-turnover">Taiwan options</a>':""}${extra.attention?'<a href="#page-attention">Wikipedia views</a>':""}${hasSensitivity?'<a href="#price-sensitivity">Price source test</a>':""}${confluence?'<a href="#confluence">12-input test</a>':""}${futures?'<a href="#futures-test">CFTC test</a>':""}${hedges?'<a href="#hedge-test">Volatility test</a>':""}${extra.optionMove?'<a href="#option-move">Options test</a>':""}${rules?.delivery?'<a href="#delivery">Opening checks</a>':""}${rules?.recentOpenings?.length?'<a href="#opening-history">Recent openings</a>':""}${rules?'<a href="#qualification">Daily voting rules</a>':""}${hasPriceQueue?'<a href="#price-queue">Price queue</a>':""}${extra.technical?.today||extra.technical?.study?'<a href="#etf-technicals">Technicals</a>':""}${extra.month?'<a href="#month-review">Dividend comparison</a>':""}${hasFlows?'<a href="#sec-flows">ETF flows</a>':""}${extra.pairs?'<a href="#pair-flows">Opposite funds</a>':""}${archive?'<a href="#archive-checks">Pending outcomes</a>':""}${prices?'<a href="#price-checks">Price checks</a>':""}${international?'<a href="#international-test">International test</a>':""}${filings?'<a href="#filing-test">News test</a>':""}${extra.optionRevisions?'<a href="#option-revisions">Options revisions</a>':""}${hasTurnover?'<a href="#turnover">Put trading</a>':""}${delta?'<a href="#option-delta">Option delta</a>':""}${japan?'<a href="#japan-test">TLT test</a>':""}${releases?'<a href="#next-earnings">Revenue checks</a>':""}${extra.profits?'<a href="#profit-comparison">Profit check</a>':""}${extra.growth?'<a href="#earnings-growth">Sales growth</a>':""}${prelaunch?.some(r=>r.status!=="missing")?'<a href="#prelaunch-results">Historical tests</a>':""}${hasProvider?'<a href="#provider-usage">SentiSense usage</a>':""}${hasOverseas?'<a href="#overseas">Overseas comparison</a>':""}${hasSocial?'<a href="#social-connections">Social connections</a>':""}${extra.xArchive?'<a href="#x-overlap">X archive</a>':""}${extra.shared?'<a href="#x-shared">X test</a>':""}<a href="#scores">Daily replay</a><a href="#family-impact">Family impact</a><a href="#studies">Next open</a></nav>
+    <nav>${rules?'<a href="#vote-progress">Vote progress</a>':""}${hasSocial?'<a href="#input-delivery">ETF inputs</a>':""}<a href="#family-grid">All families</a>${extra.filingItems?'<a href="#filing-events">Company news</a>':""}${morning?'<a href="#morning-hour">Early trading</a>':""}${revisions?'<a href="#target-revisions">Analyst targets</a>':""}${fifteen&&fifteen!=="review"&&fifteen.calendars?'<a href="#fund-dates">Tests by fund</a>':""}${fifteen&&fifteen!=="review"&&fifteen.walk?'<a href="#walk-forward">Replay 15 calls</a>':""}${fifteen?'<a href="#fifteen">15-input test</a>':""}${extra.cross?'<a href="#closing-cross">Closing auction</a>':""}${extra.fedReview?'<a href="#fed-expectations">Fed expectations</a>':""}${extra.treasuryRisk&&(extra.treasuryRisk.current||extra.treasuryRisk.study)?'<a href="#treasury-risk">Treasury risk</a>':""}${hasAdditions?'<a href="#family-additions">Added inputs</a>':""}${hasSettlement?'<a href="#settlement-check">Settlement</a>':""}${extra.holders?'<a href="#holder-check">ETF holders</a>':""}${extra.bills?'<a href="#retail-bills">Treasury bills</a>':""}${extra.txo?'<a href="#txo-turnover">Taiwan options</a>':""}${extra.attention?'<a href="#page-attention">Wikipedia views</a>':""}${hasSensitivity?'<a href="#price-sensitivity">Price source test</a>':""}${confluence?'<a href="#confluence">12-input test</a>':""}${futures?'<a href="#futures-test">CFTC test</a>':""}${hedges?'<a href="#hedge-test">Volatility test</a>':""}${extra.optionMove?'<a href="#option-move">Options test</a>':""}${rules?.delivery?'<a href="#delivery">Opening checks</a>':""}${rules?.recentOpenings?.length?'<a href="#opening-history">Recent openings</a>':""}${rules?'<a href="#qualification">Daily voting rules</a>':""}${hasPriceQueue?'<a href="#price-queue">Price queue</a>':""}${extra.technical?.today||extra.technical?.study?'<a href="#etf-technicals">Technicals</a>':""}${extra.month?'<a href="#month-review">Dividend comparison</a>':""}${hasFlows?'<a href="#sec-flows">ETF flows</a>':""}${extra.pairs?'<a href="#pair-flows">Opposite funds</a>':""}${archive?'<a href="#archive-checks">Pending outcomes</a>':""}${prices?'<a href="#price-checks">Price checks</a>':""}${international?'<a href="#international-test">International test</a>':""}${filings?'<a href="#filing-test">News test</a>':""}${extra.indexPairs?'<a href="#index-pairs">Volatility checks</a>':""}${extra.optionRevisions?'<a href="#option-revisions">Options revisions</a>':""}${hasTurnover?'<a href="#turnover">Put trading</a>':""}${delta?'<a href="#option-delta">Option delta</a>':""}${japan?'<a href="#japan-test">TLT test</a>':""}${releases?'<a href="#next-earnings">Revenue checks</a>':""}${extra.profits?'<a href="#profit-comparison">Profit check</a>':""}${extra.growth?'<a href="#earnings-growth">Sales growth</a>':""}${prelaunch?.some(r=>r.status!=="missing")?'<a href="#prelaunch-results">Historical tests</a>':""}${hasProvider?'<a href="#provider-usage">SentiSense usage</a>':""}${hasOverseas?'<a href="#overseas">Overseas comparison</a>':""}${hasSocial?'<a href="#social-connections">Social connections</a>':""}${extra.xArchive?'<a href="#x-overlap">X archive</a>':""}${extra.shared?'<a href="#x-shared">X test</a>':""}<a href="#scores">Daily replay</a><a href="#family-impact">Family impact</a><a href="#studies">Next open</a></nav>
     <div class="scope-grid">${scopes.map(({ instrument, voting, measured }) =>
       `<div><b>${text(instrument)}</b><strong>${voting}/${rows.length} votes</strong>${measured} readings</div>`).join("")}</div>
     ${hasSocial ? renderInputDelivery(checkInputDelivery(replay.monitor,fixed??null,replay.asOf),extra.inputBook) : ""}
@@ -1052,6 +1083,18 @@ export function renderStudyBoard(progress: Progress, replay: Replay, preview?: I
       .hour-table td:nth-child(3):before{content:"Training"}.hour-table td:nth-child(4):before{content:"Validation"}.hour-table td:nth-child(5):before{content:"Test"}
       .early-delivery-table td:nth-child(3):before{content:"Minutes"}.early-delivery-table td:nth-child(4):before{content:"Quarters"}.early-delivery-table td:nth-child(5):before{content:"6–7 a.m."}
     }
+    #index-pairs summary {font-size:15px;padding-block:12px 8px}
+    #index-pairs summary strong{float:right}
+    #index-pairs details{clear:both}
+    #index-pairs i{display:inline-block;background:#3c4c50}
+    #index-pairs i.vp-match{background:#a2d5bb}
+    #index-pairs i.vp-first{background:#c6aaeb}
+    #index-pairs i.vp-history{background:#84afdb}
+    #index-pairs i.vp-review{background:#f3ad75}
+    #index-pairs .vp-key{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;margin:14px 0}
+    #index-pairs .vp-key i{width:9px;height:9px;margin-right:5px}
+    #index-pairs .vp-band{display:grid;grid-template-columns:repeat(61,1fr);gap:1px;height:15px;margin-bottom:14px}
+    #index-pairs .vp-dates{display:flex;justify-content:space-between}
     .checks summary{padding:12px 0;cursor:pointer}.checks li{margin-bottom:6px}
     @media(max-width:500px){.scope-grid,.matrix tr{grid-template-columns:repeat(2,1fr)}}
     @media(max-width:720px){.study{grid-template-columns:1fr;gap:6px}table{font-size:12px}}
@@ -1137,6 +1180,7 @@ export function renderStudyBoard(progress: Progress, replay: Replay, preview?: I
     ${renderFilingTest(filings)}
     ${renderOptionRevisions(extra.optionRevisions??null)}
     ${renderTurnover(turnover)}
+    ${renderIndexCheck(extra.indexPairs??null)}
     ${renderClosingCross(extra.cross)}
     ${renderDeltaTest(delta)}
     ${renderJapanTest(japan)}
@@ -1200,6 +1244,7 @@ async function saveStudyBoard(root: string, pin?: CollectionPin, witness?: Openi
   const international = await privateInternationalStatus(root, replay.asOf).catch(() => "review" as const);
   const prelaunch=await privatePrelaunchStatus(root);
   const delta=await privateDeltaStatus(root);
+  const indexPairs=await readVolatilityPairs(root,replay.asOf).catch(()=>"review" as const);
   const cross=await privateCrossReview(root);
   const issued=await readStudyArchive(root,replay.edition,replay.asOf);
   const closingAt=await savedClosingCardAt(root,replay.asOf);
@@ -1232,11 +1277,11 @@ async function saveStudyBoard(root: string, pin?: CollectionPin, witness?: Openi
     : null;
   const collection = await privateCollectionStatus(root,replay.edition,replay.asOf,pin,rules);
   const intake = await privateOptionIntake(root,preview.session,replay.monitor.cutoff,replay.asOf);
-  await durableJSON(resolve(directory, "study-readiness.json"), { asOf: replay.asOf, ...progress, preview, optionIntake:intake, receipts, rules, morning, revisions, priceQueue, distributions, ...(optionRevisions?{optionRevisions}:{}) });
+  await durableJSON(resolve(directory, "study-readiness.json"), { asOf: replay.asOf, ...progress, preview, optionIntake:intake, receipts, rules, morning, revisions, priceQueue, distributions, ...(indexPairs?{indexPairs}:{}), ...(optionRevisions?{optionRevisions}:{}) });
   await durableJSON(resolve(directory, "directional-panel.json"), replay);
   const target = resolve(directory, "study-progress.html");
   const tmp = target + "." + randomUUID() + ".tmp";
-  await writeFile(tmp, renderStudyBoard(progress,replay,preview,intake,social,collection,prices,international,filings,japan,archive,receipts,prelaunch,rules,releases,delta,confluence,futures,fifteen,hedges,provider,overseas,additions,morning,revisions,turnover,priceQueue,distributions,flows,extraPrices,sensitivity,contracts,settlement,{cross,closingAt,fedReview,treasuryRisk,iex,auctionExits,filingItems,inputBook,optionRevisions,holders,attention,xArchive,shared,pairs,technical,month,txo,bills,profits,growth,optionMove}), { flag:"wx", mode:0o600 });
+  await writeFile(tmp, renderStudyBoard(progress,replay,preview,intake,social,collection,prices,international,filings,japan,archive,receipts,prelaunch,rules,releases,delta,confluence,futures,fifteen,hedges,provider,overseas,additions,morning,revisions,turnover,priceQueue,distributions,flows,extraPrices,sensitivity,contracts,settlement,{indexPairs,cross,closingAt,fedReview,treasuryRisk,iex,auctionExits,filingItems,inputBook,optionRevisions,holders,attention,xArchive,shared,pairs,technical,month,txo,bills,profits,growth,optionMove}), { flag:"wx", mode:0o600 });
   try { await rename(tmp,target); await syncDirectory(directory); }
   finally { await unlink(tmp).catch((e: NodeJS.ErrnoException) => { if (e.code !== "ENOENT") throw e; }); }
   const pending=collection?.status==="pending"?collection.rules:null;
@@ -1255,7 +1300,7 @@ async function saveStudyBoard(root: string, pin?: CollectionPin, witness?: Openi
         { status: extraPrices.status, through: extraPrices.through, funds: extraPrices.funds,
           sessions: extraPrices.sessions, review: extraPrices.review } :
       { status: "verified", through: extraPrices.through, funds: extraPrices.byFund.length, sessions: extraPrices.sessions },
-    intakeFailures:intakeProblems(receipts), needsReview: (priceQueue==="review" || distributions==="review" ? 1 : 0)+rules.review+(revisions==="review"?1:revisions?.review??0)+(morning==="review"?1:(morning?.review??0)+(morning?.delivery==="review"?1:morning?.delivery.review??0))+progress.rows.filter(r => r.stage === "private_evidence_needs_review").length,
+    intakeFailures:intakeProblems(receipts), needsReview: (indexPairs==="review"||indexPairs?.status==="conflict"?1:0)+(priceQueue==="review" || distributions==="review" ? 1 : 0)+rules.review+(revisions==="review"?1:revisions?.review??0)+(morning==="review"?1:(morning?.review??0)+(morning?.delivery==="review"?1:morning?.delivery.review??0))+progress.rows.filter(r => r.stage === "private_evidence_needs_review").length,
     pendingRules:pending?.status==="checked"?{target:pending.target,verified:pending.verified,
       originalFailed:pending.originalFailed,gained:pending.gained,lost:pending.lost,postRegistration:pending.postRegistration,breakdown:pending.breakdown}
       :pending?.status??null,

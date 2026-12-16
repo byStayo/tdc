@@ -1,3 +1,9 @@
+## December 15 at 9:42 p.m. New York · Three independent index comparisons
+
+The [paired index chart](web/docs/CONSENSUS_OPERATIONS.md#compare-the-spy-volatility-inputs-on-two-vendor-feeds) now tracks each closing date for the SPY options study. The first live check retained six vendor files. All three tenors matched on November 27 through December 11, covering 33 of the 183 required closes. Market History alone had 147 of the others and both vendors lacked December 15. Any conflicting version blocks its date. The next weekday run will continue the window from the existing receipts. The exchange website restriction and original study remain unchanged.
+
+Thirteen tests passed, including delivery loss, later reversal, paid-response rejection and damaged data. Both TypeScript checks passed. The offline chart matched all 183 marks, with the expanded ranges checked at five widths from 320 through 1360 pixels. The board retained 75 of 75 measured inputs, 13 ETF votes and 54 of 101 opening comparisons. A separate simulated loss of the free account recovered retained ratings for all four equity funds, five prior charts and five options histories on December 14 and 15 without a network call. The latter morning had news for only three funds.
+
 ## December 15 at 9:21 p.m. New York · Issuer reviews across year-end
 
 Fixed a cutoff that discarded reviewed December closes at midnight UTC before the last payment dates. The private control can now retain December 31 evidence during January while requiring a new review for January trades. Pre-open checks now cover the next 18 iShares dates, including two possible year-end payments, and still require actual fund evidence. The morning script checks the three file digests and both changing link directories. Three originals matched live. The State Street and Invesco directories still pointed to the reviewed files.

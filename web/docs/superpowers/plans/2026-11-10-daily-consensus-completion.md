@@ -1,5 +1,10 @@
 # The Daily Consensus completion plan
 
+### December 15 at 9:42 p.m. New York · Independent index deliveries
+
+- [x] Connect the two vendor histories for VIX, VIX9D and VIX3M under the existing weekday lock. Compare all overlapping closes and expose missing sessions and revisions on the private chart. Verify all 33 matches on disk.
+- [ ] Verify a complete 61-date window for all three series. On December 15 only 11 such dates were present. Preserve the originally registered study and its separate source restrictions.
+
 ### December 15 at 9:21 p.m. New York · Keep December evidence through settlement
 
 - [x] Retain December price controls through the last payment period and reject January trades on the old review. Check original files and newly listed schedules during morning collection. Reproduce the 18 published iShares checks for 2027, separately from the 14 fourth-quarter dates.

@@ -18,6 +18,7 @@ import { savedClosingCardAt } from "../lib/consensus/close-scorecard-report.ts";
 import { privateRateReview,privateFedReview } from "../lib/consensus/private-treasury-risk.ts";
 import { privateReturnReview } from "../lib/consensus/private-return-review.ts";
 import { readSharedProgress } from "../lib/consensus/private-x-shared.ts";
+import { readVolatilityPairs } from "../lib/consensus/volatility-pair-source.ts";
 import { archivedOptionUpdates, type OptionRevisionCheck } from "../lib/consensus/option-revisions.ts";
 import { FAMILIES } from "../lib/consensus/registry.ts";
 import { readResearchReceipt } from "../lib/consensus/research-price-capture.ts";
@@ -33,6 +34,7 @@ const dir = join(root,".consensus/private-research");
 const file = join(dir,"study-progress.html");
 const html = await lockedBytes(file);
 const readiness = await readResearchReceipt<{asOf:string; rules:TrackedRules; optionRevisions?:OptionRevisionCheck;
+  indexPairs?:Awaited<ReturnType<typeof readVolatilityPairs>>|"review";
   priceQueue?: { registeredAt: string | null; windows?: PriceWindowReview } | "review" }>(join(dir,"study-readiness.json"));
 assert(readiness && readiness.rules?.edition === current.id && readiness.asOf >= current.issuedAt &&
   readiness.asOf <= now(), "Refresh the board for the issued edition");
@@ -41,6 +43,8 @@ const matrix = publishedInputs(current);
 const book=inputReceipts(current,readiness.rules);
 const expected = checkInputDelivery(matrix, fixedSampleStatus(sample,now()), now());
 const shared = await readSharedProgress(root);
+const indexPairs = await readVolatilityPairs(root,readiness.asOf);
+assert.deepEqual(readiness.indexPairs??null,indexPairs,"Check the independent volatility history");
 const optionRevisions = await archivedOptionUpdates(root,current);
 assert.deepEqual(readiness.optionRevisions??null,optionRevisions,"Check the original option comparisons");
 const monthly = await privateReturnReview(root,readiness.asOf);
@@ -208,6 +212,23 @@ try {
         nodes.filter(n=>n.clientWidth && n.scrollWidth>n.clientWidth+1).length),0,"Clipped opening checks");
       await opening.locator("summary").click();
     }
+    const curve = page.locator("#index-pairs");
+    assert.equal(await curve.count(),indexPairs?1:0);
+    if(indexPairs){
+      assert((await curve.innerText()).includes(indexPairs.joint+" of 61 sessions"));
+      assert.equal(await curve.locator(".vp-band i").count(),183);
+      assert.equal(await curve.locator(".vp-band .vp-match").count(),indexPairs.matched);
+      for(const [i,row] of indexPairs.rows.entries()){
+        const line=curve.locator("details").nth(i);
+        await line.locator("summary").click();
+        assert((await line.innerText()).includes(row.index));
+        const bars=curve.locator(".vp-band").nth(i);
+        assert.deepEqual(await bars.locator("i").evaluateAll(items=>items.map(n=>n.className)),row.states.map(s=>"vp-"+s));
+        assert(await line.locator("ul").isVisible());
+        await line.locator("summary").click();
+      }
+      assert(!/\.zip|sha256|x-preview|\.csv|\.\d{2}/.test(await curve.innerText()),"Private index details on the board");
+    }
     const history = page.locator("#option-revisions");
     assert.equal(await history.count(),optionRevisions?1:0);
     if (optionRevisions) {
@@ -320,7 +341,7 @@ try {
       await section.locator("summary").click();
     }
     const spill = await page.evaluate(()=>Array.from(document.querySelectorAll(
-      "#input-delivery,#vote-progress,.vp-page,.x-split,#month-review,#option-revisions")).filter(n=>n.clientWidth && n.scrollWidth>n.clientWidth+1).length);
+      "#input-delivery,#vote-progress,.vp-page,.x-split,#month-review,#option-revisions,#index-pairs,#index-pairs .vp-band")).filter(n=>n.clientWidth && n.scrollWidth>n.clientWidth+1).length);
     assert.equal(spill,0,"Horizontal clipping on the owner board");
   }
   assert.equal(connections,0);

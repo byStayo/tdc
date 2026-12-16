@@ -2,6 +2,14 @@
 
 ## December 15 checks
 
+### Independent source for the three SPY volatility measures
+
+The [VIX](https://firstratedata.com/i/index/VIX), [VIX9D](https://firstratedata.com/i/index/VIX9D) and [VIX3M](https://firstratedata.com/i/index/VIX3M) product pages linked to separate FirstRate ZIPs. The [licence](https://firstratedata.com/about/license) covers downloads via the site, including storage and derived research. The [FAQ](https://firstratedata.com/about/FAQ) describes results that may be shown and the raw distribution restriction. The dated [Market History readings](https://getmarkethistory.com/docs/guides/vix-historical-data/) were checked under the [provider terms](https://getmarkethistory.com/docs/terms/). No exchange website data was used.
+
+The Saturday sample contained 11 regular-session dates from November 27 through December 11, including the shortened session. All 33 closes matched exactly, including on offline replay. Market History had a later December 14 closing date. The separately listed [futures sample](https://firstratedata.com/free-intraday-data) contained a continuous series and December 2026 VX, insufficient for two separate monthly settlements.
+
+[DeanFI's repository](https://github.com/DeanFinancials/deanfi-data) returned 100 distinct news URLs in its December 15 evening collection. Neither the five ETF tickers nor the selected direct fund and index names appeared in the headlines or summaries. Its [collection guide](https://github.com/DeanFinancials/deanfi-collectors/blob/main/docs/collectors.md) identifies Finnhub and RSS inputs. The MIT repository licence by itself does not establish third-party content rights.
+
 - [Stock Data Archive QQQ](https://stockdataarchive.com/stocks/qqq/) and [TLT](https://stockdataarchive.com/stocks/tlt/) ended November 9 in the inspected offering. [Portara QQQ](https://portaracqg.com/etf/int/qqq/) has historical one-minute coverage with [derived analysis terms](https://portaracqg.com/license/). Equivalent IWM and TLT paths returned 404.
 - [Tickerbot](https://tickerbot.io/products/stock-data/) lists as-traded and split-only series. Its [terms](https://tickerbot.io/terms/) reserve business use for Enterprise and restrict samples to evaluation. [FinFeedAPI](https://www.finfeedapi.com/usage-policy) depends on the intended use, and [IEX](https://www.finfeedapi.com/learn/glossary/iex) alone cannot establish the Nasdaq opening and closing crosses.
 - [MarketParquet pricing](https://marketparquet.com/pricing) and [licence](https://marketparquet.com/license) cover a paid archive and updates with derived results. The [free files](https://marketparquet.com/guides/free-historical-stock-data) give no evidence of an activated commercial plan. Fourteen of 64 outstanding MarketParquet records had a complete independent check after the December 15 close.

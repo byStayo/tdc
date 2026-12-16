@@ -84,6 +84,7 @@
     "consensus:analyst-distance": "node --experimental-strip-types scripts/analyst-distance.ts",
     "consensus:check-weekly-targets": "node --experimental-strip-types scripts/check-weekly-targets.ts",
     "consensus:prepare-archive-controls": "node --experimental-strip-types scripts/prepare-archive-controls.ts",
+    "consensus:check-volatility-pairs": "node --experimental-strip-types scripts/check-volatility-pairs.ts",
     "consensus:check-issuer-schedules": "node --experimental-strip-types scripts/check-issuer-schedules.ts",
     "consensus:issuer-dates": "node --experimental-strip-types scripts/check-issuer-dates.ts",
     "consensus:prepare-firstrate": "node --experimental-strip-types scripts/prepare-firstrate.ts",
