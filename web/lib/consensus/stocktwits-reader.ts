@@ -1,7 +1,7 @@
 /** Pure validation of one private current receipt. Never retain source content. */
 import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
-import { X_STANCE_METHOD, MINIMUM_PARTICIPANTS as minimum, type CueCounts } from "./bluesky.ts";
+import { FROZEN_X_METHOD, X_STANCE_METHOD, MINIMUM_PARTICIPANTS as minimum, type CueCounts } from "./bluesky.ts";
 import { CLAIM_METHOD } from "./direct-fund-claims.ts";
 import { FUND_TONE_METHOD } from "./fund-tone.ts";
 import { comparisonScope, comparisonSize, discussionMethod, maxLookback, sampleSize, type discussionReport } from "./stocktwits-discussion.ts";
@@ -13,6 +13,11 @@ import { INSTRUMENTS } from "./types.ts";
 const funds = INSTRUMENTS.slice(1);
 const day = 86_400_000;
 type Clock = { cutoff: string; expiresAt: string };
+// Prior packets already on disk retain their own clock and sample hash.
+// No fresh visit can be submitted under the previous classifier.
+function textVersion(method:string, cutoff:string) {
+  return method===X_STANCE_METHOD || (method===FROZEN_X_METHOD && cutoff<"2026-12-16T01:27:00.000Z");
+}
 type Discussion = ReturnType<typeof discussionReport>;
 type Summary = NonNullable<Discussion["rows"][number]["day"]>["summary"];
 export type SavedDiscussion = Clock & {
@@ -69,9 +74,9 @@ export function currentStockDiscussion(record: SavedDiscussion | null, now: stri
   if (!record || !instant(now) || !fresh(record, now) || record.privateOnly !== true ||
       record.method !== "stocktwits-native-single-fund-v2" || record.minimum !== minimum ||
       record.toneMethod !== FUND_TONE_METHOD || record.claimMethod !== CLAIM_METHOD ||
-      record.textMethod !== X_STANCE_METHOD) return null;
+      !textVersion(record.textMethod,record.cutoff)) return null;
   const d = record.discussion;
-  if (d?.method !== discussionMethod || d.text !== X_STANCE_METHOD || d.claims !== CLAIM_METHOD ||
+  if (d?.method !== discussionMethod || d.text !== record.textMethod || d.claims !== CLAIM_METHOD ||
       d.tone !== FUND_TONE_METHOD || d.size !== sampleSize || d.maxAgeDays !== 7 ||
       !Array.isArray(d.rows) || d.rows.length !== funds.length ||
       !Array.isArray(record.readings) || record.readings.length !== funds.length) return null;
@@ -133,7 +138,7 @@ export function fixedDelivery(sample:SavedFixedSample) {
 export function currentFixedSample(saved: SavedFixedSample | null, asOf: string) {
   if (!saved || !instant(asOf) || !fresh(saved, asOf) || saved.privateOnly !== true ||
       saved.method !== comparisonScope || saved.minimum !== minimum || saved.status !== "ok" ||
-      saved.claimMethod !== CLAIM_METHOD || saved.textMethod !== X_STANCE_METHOD ||
+      saved.claimMethod !== CLAIM_METHOD || !textVersion(saved.textMethod,saved.cutoff) ||
       saved.toneMethod !== FUND_TONE_METHOD || saved.size !== comparisonSize || saved.maxAgeDays !== maxLookback / day ||
       !validNatural(saved.attempts) || saved.attempts > 100 || !Array.isArray(saved.rows) ||
       saved.rows.length !== funds.length || !Array.isArray(saved.readings) || saved.readings.length !== funds.length) return null;

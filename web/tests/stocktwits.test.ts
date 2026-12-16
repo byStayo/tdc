@@ -842,6 +842,13 @@ test("independent fixed sample and day share one lock and one cooldown without r
   ]) assert.equal(currentFixedSample(changed,active),null);
   const {delivery,...legacy}=delivered;
   assert.ok(currentFixedSample(legacy,active));
+  const earlier={...legacy,textMethod:"x-explicit-stances-v5"};
+  assert.ok(currentFixedSample(earlier,active));
+  assert.equal(currentFixedSample(earlier,tone.expiresAt),null);
+  assert.equal(currentFixedSample({...earlier,textMethod:"x-explicit-stances-v4"},active),null);
+  assert.equal(currentFixedSample({...delivered,textMethod:earlier.textMethod},active),null);
+  const subsequent="2026-12-16T13:00:00.000Z";
+  assert.equal(currentFixedSample({...earlier,cutoff:subsequent,expiresAt:"2026-12-17T13:00:00.000Z"},subsequent),null);
   assert.equal(fixedSampleStatus(legacy,active)?.verifiedAt,undefined);
   const html = renderFixedCoverage((await socialStatus(root,active)).fixed);
   assert.match(html,/Same message limit/);
@@ -1377,4 +1384,33 @@ nodeTest("the optional yield check uses only the TLT stream, a fixed start and t
   assert.deepEqual(read.comparison.filter(r=>"bondWording" in r).map(r=>r.fund),["TLT"]);
   assert.equal(read.comparison.at(-1)?.bondWording?.matched,20);
   assert.doesNotMatch(JSON.stringify(read),/30y|20yr|yields|9400|private-name|created_at/);
+});
+
+nodeTest("fresh speaker attribution and frozen reference see the same tag sample without reading labels",async t=>{
+  const at="2026-12-16T01:45:00.000Z";
+  t.mock.timers.enable({apis:["Date"],now:Date.parse(at)+10_000});
+  const load:typeof fetch=async url=>{
+    const page=fixture(url,20);
+    const subject="$"+page.symbol.symbol;
+    for (const [i,item] of page.messages.entries()) {
+      item.created_at=new Date(Date.parse(at)-2000-i*1000).toISOString().replace(".000Z","Z");
+      item.body=(i<10 ? "According to traders, "+subject+" will "+(i%2?"rise":"fall")
+        : "I expect "+subject+" to move "+(i%2?"lower":"higher"))+". Example "+i;
+    }
+    return response(page);
+  };
+  const receipt=await compareStocktwitsDepth(at,load,new Map());
+  assert.equal(receipt.status,"ok");
+  assert.equal(receipt.strictMethod,"x-explicit-stances-v5");
+  assert.equal(receipt.speakerMethod,"x-explicit-stances-v6");
+  assert.equal(receipt.comparison.length,5);
+  for (const row of receipt.comparison) {
+    assert.equal(row.tagged,20);
+    assert.equal(row.strict?.paired,10);
+    assert.equal(row.strict?.matched,0);
+    assert.equal(row.speaker?.paired,10);
+    assert.equal(row.speaker?.matched,10);
+    assert.equal(row.speaker?.groups,null);
+  }
+  assert.doesNotMatch(JSON.stringify(receipt),/private-name|According to|Example|I expect/);
 });

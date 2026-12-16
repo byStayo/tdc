@@ -26,3 +26,16 @@ export function closingDirection(before: string, tail: string): "bullish" | "bea
       !/^\s*(?:(?:i|we)\s+expect|(?:i(?:['’]m| am)|we(?:['’]re| are))\s+expecting|expect(?:ing)?)\s+(?:the\s+)?$/i.test(before)) return;
   return /^(higher|up|(?:in the )?green)$/i.test(match[2]) ? "bullish" : "bearish";
 }
+
+// A price moving higher / lower needs a subject and a forecast verb.
+// A second instrument, another metric, or an open-ended comparison at
+// the end of the clause is not a prediction of this fund's price.
+const move = /^\s*(will|should|to)\s+(?:move|go)\s+(higher|lower)(?:\s+(?:by\s+)?\d+(?:\.\d+)?%)?(?:\s+(?:today|tomorrow|this (?:afternoon|session)))?\s*$/i;
+export function priceMoveDirection(before:string, tail:string):"bullish"|"bearish"|undefined {
+  const match=move.exec(tail);
+  if (!match || attributed.test(before)) return;
+  const expectation=/^\s*(?:(?:i|we)\s+expect|(?:i(?:['’]m| am)|we(?:['’]re| are))\s+expecting|expect(?:ing)?)\s+(?:the\s+)?$/i;
+  if (!expectation.test(before) && (match[1].toLowerCase()==="to" ||
+      !/^\s*(?:(?:i|we)\s+(?:think|believe|predict)\s+(?:that\s+)?)?(?:the\s+)?$/i.test(before))) return;
+  return match[2].toLowerCase()==="higher"?"bullish":"bearish";
+}

@@ -1,5 +1,10 @@
 # The Daily Consensus completion plan
 
+### December 15 at 8:32 p.m. New York · Social meaning
+
+- [x] Separate attributed from first-person forecasts. Test direct price verbs for all five ETFs and retain the original comparison method. Check a real five-fund sample with matching time and privacy filters.
+- [ ] Verify sufficient independent labels by source and fund. An author tag alone cannot qualify an interpretation.
+
 ### December 15 at 8:16 p.m. New York · Matched target reports
 
 - [x] Check the first 84-session window against the sealed targets, regular-session closes and SEC holdings. Add an independent calculation, daily collection and replay. The new source can fill a missing analyst comparison for SPY, QQQ, IWM or DIA.

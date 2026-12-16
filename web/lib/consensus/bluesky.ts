@@ -2,15 +2,16 @@ import { jetstreamDecoder, jetstreamDictionary } from "./bluesky-compression.ts"
 import { createHash } from "node:crypto";
 import { BlueskyFailure, type BlueskyFailureReason } from "./bluesky-failure.ts";
 import { INSTRUMENTS, type Instrument } from "./types.ts";
-import { closingDirection, otherAssetContext } from "./social-asset.ts";
+import { closingDirection, otherAssetContext, priceMoveDirection } from "./social-asset.ts";
 import { xDisplayText } from "./x-post-text.ts";
 
 /** Never persist network frames, post text, account identifiers or record URIs. */
 // Collection filters alone still deliver sync and identity events for the entire network.
 // Keep account events so removals invalidate contributions within the same window.
 export const BLUESKY_STREAM = "wss://jetstream.us-east.bsky.network/xrpc/network.bsky.jetstream.subscribeEvents?collections=app.bsky.feed.post&kinds=commit&kinds=account";
-export const BLUESKY_METHOD = "bluesky-market-stance-v3" as const;
-export const X_STANCE_METHOD = "x-explicit-stances-v5" as const;
+export const BLUESKY_METHOD = "bluesky-market-stance-v4" as const;
+export const X_STANCE_METHOD = "x-explicit-stances-v6" as const;
+export const FROZEN_X_METHOD = "x-explicit-stances-v5" as const;
 export const MINIMUM_PARTICIPANTS = 10;
 export type LanguageCue = "upward" | "downward" | "mixed" | "unclassified";
 export type CueCounts = Record<LanguageCue, number>;
@@ -93,7 +94,21 @@ function combineCue(prior: LanguageCue | undefined, next: LanguageCue): Language
 
 export type XAbstentionReason = "guardedContext" | "noSingleSubject" | "noAttachedDirection";
 
-function analyzeStances(text: string, source?: "x"): {
+// Determine ownership before breaking a sentence at commas. A lead-in or
+// trailing attribution commonly occupies a separate clause. A genuine
+// contrast, new sentence or semicolon can introduce a different speaker.
+const doubt = /\b(?:doubt(?:s|ing|ful)?|unlikely|uncertain|unsure|unclear|whether|wouldn['’]t|shouldn['’]t|couldn['’]t|hardly|maybe|perhaps)\b/i;
+const indirect = /\b(?:they|she|he|analysts?|strategists?|traders?|brokers?|desk|bank|reports?|models?|experts?|someone|everyone)\s+(?:believe|expect|think|say|argue|claim|predict|forecast|suggest|see|project|call)s?\b/i;
+const alternatives = /\bor\s+(?:(?:will|should|may|could|might|to|go|move|close|finish|push|break)\s+)*(?:fall|decline|drop|rise|bounce|rally|gain|climb|sell|recover|higher|lower|down|up|red|green|bullish|bearish)\b/i;
+function authorSegments(text:string) {
+  return text.split(/[;!]|\.(?=\s|$)|(?<=\?)\s+|\b(?:but|while|whereas)\b/i).map(segment=>{
+    const line=segment.replace(/\s+/g," ");
+    return {segment,guarded:retrospectiveOrReported.test(line)||uncertain.test(line)||
+      doubt.test(line)||indirect.test(line)||alternatives.test(line)||line.includes("?")};
+  });
+}
+
+function analyzeStances(text: string, source?: "x", reference = false): {
   cues: Partial<Record<Instrument, LanguageCue>>; abstentionReason: XAbstentionReason | null;
 } {
   const cleaned = marketText(text, source);
@@ -103,8 +118,14 @@ function analyzeStances(text: string, source?: "x"): {
   if (unresolvedEntity || (source === "x" ? /["“”]/ : /[?"“”]/).test(cleaned) ||
       /(?:^|\s)\/s\b|\b(?:if|unless)\b/i.test(cleaned)) return { cues, abstentionReason: "guardedContext" };
   let guarded = false, singleSubject = false;
-  const clauses = cleaned.replace(/\bU\.?S\.? (?=stocks|equities)/gi, "US ")
-    .split(/[,;!\n]|\.(?=\s|$)|(?<=\?)\s+|\b(?:but|while|whereas)\b/i);
+  const normalized = cleaned.replace(/\bU\.?S\.? (?=stocks|equities)/gi, "US ");
+  const clauses = reference
+    ? normalized.split(/[,;!\n]|\.(?=\s|$)|(?<=\?)\s+|\b(?:but|while|whereas)\b/i)
+    : authorSegments(normalized).flatMap(({segment,guarded:skip})=>{
+      if (!skip) return segment.split(/[,\n]/);
+      if (source==="x" && stanceSubjects.some(([,subject])=>subject.test(segment))) guarded=true;
+      return [];
+    });
   for (const clause of clauses) {
     if (clause.includes("?") || uncertain.test(clause) || retrospectiveOrReported.test(clause) || relatedMarket.test(clause) ||
         (source === "x" && (xQualifiedOrNonprice.test(clause) || xAttributedView.test(clause)))) {
@@ -142,6 +163,7 @@ function analyzeStances(text: string, source?: "x"): {
       }
     }
     stance ??= closingDirection(before, tail);
+    if (!reference) stance ??= priceMoveDirection(before, tail);
     let cue: LanguageCue = "unclassified";
     if (stance) {
       cue = upward.test(stance) ? "upward" : "downward";
@@ -155,6 +177,12 @@ function analyzeStances(text: string, source?: "x"): {
     abstentionReason = guarded ? "guardedContext" : singleSubject ? "noAttachedDirection" : "noSingleSubject";
   }
   return { cues, abstentionReason };
+}
+
+// Keep the existing comparison's reference model immutable. Never use its
+// output to interpret new X, Instagram or Bluesky digest records.
+export function frozenStance(text:string) {
+  return analyzeStances(text,"x",true);
 }
 
 export function marketStances(text: string, source?: "x") {

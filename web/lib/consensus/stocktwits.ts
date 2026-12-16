@@ -2,7 +2,7 @@ import { join } from "node:path";
 import { setTimeout as pause } from "node:timers/promises";
 import { acquirePublicationLock, finishPublicationLock } from "../publication-lock.ts";
 import { durableJSON } from "../publication-storage.ts";
-import { marketInstruments, MINIMUM_PARTICIPANTS, X_STANCE_METHOD, xStanceAnalysis,
+import { marketInstruments, MINIMUM_PARTICIPANTS, X_STANCE_METHOD, xStanceAnalysis, FROZEN_X_METHOD, frozenStance,
   type CueCounts, type LanguageCue, type XAbstentionReason } from "./bluesky.ts";
 import { CLAIM_METHOD, directFundClaim } from "./direct-fund-claims.ts";
 import { cachedFinancialLexicon, financialLexicon, type Polarity } from "./financial-lexicon.ts";
@@ -33,7 +33,7 @@ const funds=Object.keys(listings) as Fund[];
 const day=86_400_000, limit=30, requestLimit=100;
 const method="stocktwits-native-single-fund-v2";
 type Stance="upward"|"downward";
-type Contribution={ author:number; at:number; id:number; text:string; position:LanguageCue; affect:ReturnType<typeof fundAffect>; tag:Stance|null; cue:LanguageCue; tone:LanguageCue; comparison:LanguageCue; claim:LanguageCue; outlook:Outlook; reason:XAbstentionReason|null };
+type Contribution={ author:number; at:number; id:number; text:string; position:LanguageCue; affect:ReturnType<typeof fundAffect>; tag:Stance|null; cue:LanguageCue; reference:LanguageCue; tone:LanguageCue; comparison:LanguageCue; claim:LanguageCue; outlook:Outlook; reason:XAbstentionReason|null };
 type State="window"|"end"|"page_limit"|"timeout"|"transport"|"access"|"rate_limited"|"invalid"|"skipped";
 type Rejection = "shape"|"listing"|"identity"|"tag"|"sequence"|"duplicate"|"timestamp"|"future"|
   "reversed_second"|"reversed_time"|"boundary"|"header"|"stale"|"size"|"encoding"|"processing";
@@ -112,9 +112,11 @@ function original(row:Record<string,unknown>,fund:Fund,post:number,at:number):Co
   // The text parser never gets the platform's own label.
   const result=xStanceAnalysis(text);
   const cue=result.cues[fund] ?? "unclassified";
+  // Registered comparisons still use their original, frozen text reference.
+  const reference=frozenStance(text).cues[fund] ?? "unclassified";
   // An explicit market-wide view may coexist with no call on this fund.
   const reason=cue==="unclassified" ? (result.abstentionReason ?? "noAttachedDirection") : null;
-  return { author:account,at,id:post,text:normalized,position:expressedPosition(text,fund),affect:fundAffect(text),tag:tag==="Bullish"?"upward":tag==="Bearish"?"downward":null,cue,reason,
+  return { author:account,at,id:post,text:normalized,position:expressedPosition(text,fund),affect:fundAffect(text),tag:tag==="Bullish"?"upward":tag==="Bearish"?"downward":null,cue,reference,reason,
     tone:fundTone(text,fund),comparison:explicitCall(text,fund),claim:directFundClaim(text,fund),outlook:fundOutlook(text,fund) };
 }
 
@@ -244,7 +246,7 @@ function pooledAgreement(frames:Frame[],dictionary:Polarity|null,trialCutoff?:st
     people.add(r.author);
     const marketLanguage=dictionary?financeLanguage(r.text,dictionary):null;
     const scores=trialCutoff && marketLanguage && r.affect?languageViews({
-      strict:r.cue,claim:r.claim,outlook:r.outlook.cue,position:r.position,
+      strict:r.reference,claim:r.claim,outlook:r.outlook.cue,position:r.position,
       finance:marketLanguage,affect:r.affect,tone:r.tone
     }):null;
     if (!r.tag) continue;
@@ -262,7 +264,7 @@ function pooledAgreement(frames:Frame[],dictionary:Polarity|null,trialCutoff?:st
       if (r.tag==="upward") firstTag++;
       if ((r.tag==="upward")===(mood==="positive")) agree++;
     }
-    if (r.cue==="upward" || r.cue==="downward") strict++;
+    if (r.reference==="upward" || r.reference==="downward") strict++;
     if (r.tone==="upward" || r.tone==="downward") {
       covered++;
       if (r.tone===r.tag) matched++;
@@ -296,7 +298,7 @@ function originalOwners(frame:Frame){
 
 function score(r: Omit<Contribution,"author"|"id"|"at"|"tag">, dictionary: Polarity) {
   return languageViews({
-    strict:r.cue,claim:r.claim,outlook:r.outlook.cue,position:r.position,tone:r.tone,
+    strict:r.reference,claim:r.claim,outlook:r.outlook.cue,position:r.position,tone:r.tone,
     finance:financeLanguage(r.text,dictionary),affect:r.affect ?? "neutral"
   });
 }
@@ -606,7 +608,8 @@ export async function compareStocktwitsDepth(cutoff:string,fetcher:typeof fetch,
   const comparison=frames.map(frame=>{
     const owners=originalOwners(frame);
     const summary=summarize(frame,{cutoff,dictionary},owners);
-    const strict=compareTagged(frame.observations,owners,({cue})=>cue);
+    const strict=compareTagged(frame.observations,owners,({reference})=>reference);
+    const speaker=compareTagged(frame.observations,owners,({cue})=>cue);
     const language=summary.taggedSample?.result, context=summary.fundContext?.result;
     const enough=(n:number|null) => n!==null && n>=MINIMUM_PARTICIPANTS;
     const stage=!enough(summary.participants) ? "original authors" : !language ? "tagged authors" :
@@ -616,14 +619,14 @@ export async function compareStocktwitsDepth(cutoff:string,fetcher:typeof fetch,
       stop:frame.inside===depthByFund[frame.symbol] ? "depth" : frame.state==="end" ? "end" : "week",
       stage,eligible:enough(summary.participants) ? summary.participants : null,
       tagged:language?.selected??null, nativeTags:nativeTagCounts(frame.observations,owners),
-      strict:strict?.agreement??null, language:language?.agreement??null,
+      strict:strict?.agreement??null, speaker:speaker?.agreement??null, language:language?.agreement??null,
       context:context?.context??null, common:context?.common??null,
       ...(frame.symbol==="TLT" && cutoff>=bondWordingStart ? {
         bondWording:bondWordingComparison(frame.observations,owners,body=>score(body,dictionary).sentiment)
       } : {}),
     };
   });
-  return {status:"ok",method:"stocktwits-distinct-author-depth-v1",strictMethod:X_STANCE_METHOD,privateOnly:true,cutoff,
+  return {status:"ok",method:"stocktwits-distinct-author-depth-v1",strictMethod:FROZEN_X_METHOD,speakerMethod:X_STANCE_METHOD,privateOnly:true,cutoff,
     expiresAt:new Date(Date.parse(cutoff)+day).toISOString(),attempts,comparison} as const;
 }
 

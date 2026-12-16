@@ -1,3 +1,9 @@
+## December 15 at 8:32 p.m. New York · Attribute social forecasts to the right person
+
+The [current language rules](web/docs/BLUESKY_SAMPLE.md#who-expressed-the-forecast) now check who made a statement before separating clauses at commas. They also recognize direct forecasts of higher or lower prices. The earlier fixed-study reference remains frozen. Existing community totals still expire on the original clock. No private posts, identifiers, platform labels or fresh social results are included here.
+
+The receipt check for all five ETFs passed on the publishing host. The focused suite passed 152 cases, with additional checks of the old versus new parser on a common synthetic population and of the expiry rules. A current five-stream diagnostic finished. It did not establish enough paired direct statements for a tag comparison. This leaves the independent annotation and prospective gates open.
+
 ## December 15 at 8:16 p.m. New York · Analyst coverage for the four equity funds
 
 The weekday path now checks [attributed Dalsna targets against regular closing prices and SEC portfolios](web/docs/ANALYST_DISTANCE.md). The first sealed private comparison through December 11 reproduced independently in Python for all four funds, using 47 companies, 3,948 stock sessions and 92 distinct firm and company pairs. Overlapping holdings account for 173 fund comparisons. No TLT proxy. Daily and weekly observations have precedence. The current draft replay added four observations without a live release.

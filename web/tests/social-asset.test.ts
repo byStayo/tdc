@@ -63,6 +63,8 @@ test("direct predictions for the closing bell cover all five ETFs, with the dire
 test("previously issued aggregate versions remain readable until their own expiry", () => {
   const end = Date.parse("2026-12-14T12:00:00.000Z");
   for (const [method, tone, seconds] of [
+    ["bluesky-market-stance-v3",false,840],["bluesky-market-feeds-day-v2",false,86400],
+    ["bluesky-ranked-day-v2",false,86400],["bluesky-ranked-language-day-v3",true,86400],
     ["bluesky-market-stance-v2",false,840],["bluesky-market-feeds-day-v1",false,86400],
     ["bluesky-ranked-day-v1",false,86400],["bluesky-ranked-language-day-v2",true,86400],
   ] as const){
@@ -74,5 +76,60 @@ test("previously issued aggregate versions remain readable until their own expir
     assert.equal(currentCommunity(sample,end+1)?.method, method);
     assert.equal(currentCommunity(sample,end+86400000),null);
     assert.throws(()=>validateCommunity({...sample,method:method+"0"}));
+  }
+});
+
+const fundNames=["SPY","QQQ","IWM","DIA","TLT"] as const;
+
+test("a quotation or indirect report cannot become an author forecast after a comma",()=>{
+  for (const fund of fundNames) for (const source of [undefined,"x"] as const) {
+    for (const text of [
+      "According to the desk, $"+fund+" will rise tomorrow.",
+      "$"+fund+" will fall tomorrow, according to my broker.",
+      "She said, $"+fund+" will close higher.",
+      "Analysts expect $"+fund+" to rise.",
+      "Yesterday, $"+fund+" bullish.",
+      "I doubt $"+fund+" will rise.",
+      "I wouldn’t say $"+fund+" will fall.",
+      "Not convinced, $"+fund+" will fall.",
+      "$"+fund+" will rise or fall.",
+      "$"+fund+" will drop, or rally.",
+      "Traders believe $"+fund+" will push higher.",
+      "I wonder whether $"+fund+" will rally.",
+      "The desk predicts $"+fund+" will decline.",
+    ]) {
+      const cues=marketStances(text,source);
+      assert.equal(cues[fund]??"unclassified","unclassified",text);
+      assert.equal(cues.MARKET??"unclassified","unclassified",text);
+      if(source==="x")assert.equal(xStanceAnalysis(text).abstentionReason,"guardedContext",text);
+    }
+  }
+  for(const source of [undefined,"x"] as const) {
+    assert.deepEqual(marketStances("I expect $TLT to fall, but according to analysts, $QQQ will rise.",source),
+      {TLT:"downward",MARKET:"downward"});
+    assert.deepEqual(marketStances("According to analysts, $SPY will rally. I expect $IWM to fall.",source),
+      {IWM:"downward",MARKET:"downward"});
+  }
+});
+
+test("unqualified higher or lower means the named fund, never its options or volume",()=>{
+  for (const fund of fundNames) for(const source of [undefined,"x"] as const) {
+    const ticker="$"+fund;
+    const examples=[
+      [ticker+" will move higher tomorrow.","upward"],
+      ["I expect "+ticker+" to move lower.","downward"],
+      ["I think "+ticker+" will go higher.","upward"],
+      [ticker+" should go lower by 0.8% today.","downward"],
+      ["We're expecting "+ticker+" to go higher this session.","upward"],
+    ] as const;
+    for(const [text,result] of examples)
+      assert.deepEqual(marketStances(text,source),{[fund]:result,MARKET:result},text);
+    for(const text of [ticker+" volume will move higher.",ticker+" should go lower than the benchmark.",
+      "A trader expects "+ticker+" to move higher.",ticker+" to go lower.",
+      ticker+" puts should go higher.",ticker+" will move higher if inflation falls.",
+      "Someone thinks "+ticker+" will go higher.",ticker+" will go higher?",
+      ticker+" will go lower, according to a report.",ticker+" will move higher or lower.",
+      "They expect "+ticker+" to go lower.", "I don't expect "+ticker+" to go lower."])
+      assert.equal(marketStances(text,source)[fund]??"unclassified","unclassified",text);
   }
 });
