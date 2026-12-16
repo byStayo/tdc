@@ -7,7 +7,7 @@ import { pipeline } from "node:stream/promises";
 import { sourceChunk, sourceResponse } from "./source-failure.ts";
 import { link, lstat, open, readFile, readdir, statfs, unlink } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
-import { syncDirectory } from "../publication-storage.ts";
+import { durableDirectory, syncDirectory } from "../publication-storage.ts";
 import { collectCtaCorrectionReport, CTA_PRIOR_BYTES, correctionUrl, parsePriorArchive, type CtaCorrectionKind } from "./cta-reference.ts";
 
 export async function privateBytes(file: string, limit: number) {
@@ -16,6 +16,37 @@ export async function privateBytes(file: string, limit: number) {
   catch (error) { if ((error as NodeJS.ErrnoException).code === "ENOENT") return null; throw error; }
   if (!stat.isFile() || (process.getuid && stat.uid !== process.getuid()) || stat.mode & 0o077 || !stat.size || stat.size > limit) throw new Error("Correction inputs require bounded owner-only files");
   return readFile(file);
+}
+
+// Earlier trade dates can predate both price studies. Keep new summary
+// originals in the correction review only. Caller holds the publication lock.
+export async function correctionListing(root:string, day:string, previous:Buffer|null, request?:typeof fetch) {
+  const {exchangeSession}=await import("./exchange-calendar.ts");
+  const {ctaReport}=await import("./kibot-session-witnesses.ts");
+  const session=/^\d{4}-\d\d-\d\d$/.test(day) && exchangeSession(day);
+  if(!session || session.closeAt>=new Date().toISOString())throw Error("Expected a completed CTA session");
+  const pinned=previous?JSON.parse(previous.toString("utf8")).summary?.finalReview:null;
+  if(previous && (!pinned || typeof pinned.sha256!=="string" || typeof pinned.capturedAt!=="string"))
+    throw Error("Invalid final CTA review");
+  const review=resolve(root,".consensus/private-cta-corrections/listing",day);
+  const reject=async()=>{throw Error("Requires a retained CTA summary");};
+  for(const folder of [resolve(root,".consensus/private-kibot/sources",day),
+                       resolve(root,".consensus/private-trading-commodity/cta",day),review]){
+    const original=await privateBytes(resolve(folder,"cta.json"),8192);
+    if(!original)continue;
+    // A later price study can bring in another copy with a different
+    // capture time. Replay the original binding even when the bytes agree.
+    if(pinned){
+      const stamp=JSON.parse(original.toString("utf8"));
+      if(stamp.sha256!==pinned.sha256 || stamp.capturedAt!==pinned.capturedAt)continue;
+    }
+    return ctaReport(folder,day,false,reject);
+  }
+  if(!request || previous)throw Error("Missing dated final CTA source");
+  await durableDirectory(review,0o700);
+  if((await readdir(review)).length)throw Error("Recheck incomplete CTA listing capture");
+  await ctaReport(review,day,true,request);
+  return ctaReport(review,day,false,reject);
 }
 
 export async function correctionFile(directory: string, date: string, kind: CtaCorrectionKind,

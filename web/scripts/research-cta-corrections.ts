@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { correctionFile, privateBytes } from "../lib/consensus/cta-correction-source.ts";
+import { correctionFile, correctionListing, privateBytes } from "../lib/consensus/cta-correction-source.ts";
 import { isAbsolute, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { acquirePublicationLock, finishPublicationLock } from "../lib/publication-lock.ts";
@@ -13,11 +13,12 @@ const directory = resolve(root, ".consensus/private-cta-corrections");
 const [day, ...args] = process.argv.slice(2);
 const sameDayOnly = args[0] === "--same-day";
 const remaining = sameDayOnly ? args.slice(1) : args;
-const compareFinal = remaining[0] === "--compare-final";
+const captureFinal = remaining[0] === "--capture-final";
+const compareFinal = remaining[0] === "--compare-final" || captureFinal;
 const flags = compareFinal ? remaining.slice(1) : remaining;
 const nportPath = flags[0] === "--nport-review" && flags.length === 2 && isAbsolute(flags[1]) ? flags[1] : null;
 if (!day || (flags.length && !nportPath))
-  throw new Error("Usage: consensus:research-cta-corrections -- SESSION [--same-day] [--compare-final] [--nport-review ABSOLUTE_FILE]");
+  throw new Error("Usage: consensus:research-cta-corrections -- SESSION [--same-day] [--compare-final|--capture-final] [--nport-review ABSOLUTE_FILE]");
 const schedule = (date: string) => date < EXCHANGE_CALENDAR.from ? historicalResearchSession(date) : exchangeSession(date);
 const bounds = schedule(day);
 if (!bounds || Date.parse(bounds.closeAt) >= Date.now()) throw new Error("CTA correction review needs a completed session");
@@ -51,13 +52,12 @@ try {
       nextSessionReports: followup ? following.filter(row => row.symbol === symbol).length : null,
       nextSessionCoreTrades: followup ? following.filter(row => row.symbol === symbol && row.core).length : null };
   });
+  const id = `${day}-${next ?? "same-day"}-${current.sha256.slice(0, 12)}${nportBytes ? "-nport" : ""}${compareFinal ? "-final" : ""}`;
+  const output = resolve(directory, `${id}.json`);
+  const existing = await privateBytes(output, 2_000_000);
   let finalReview;
   if (compareFinal) {
-    const { ctaReport } = await import("../lib/consensus/kibot-session-witnesses.ts");
-    const main = resolve(root, ".consensus/private-kibot/sources", day);
-    const fallback = resolve(root, ".consensus/private-trading-commodity/cta", day);
-    const folder = await privateBytes(resolve(main, "cta.json"), 8192) ? main : fallback;
-    const final = await ctaReport(folder, day, false, () => { throw new Error("Requires a retained CTA summary"); });
+    const final = await correctionListing(root, day, existing, captureFinal ? fetch : undefined);
     finalReview = { sha256: final.sha256, capturedAt: final.capturedAt,
       counts: compareCtaUpdates(current, final, bounds) };
   }
@@ -65,9 +65,6 @@ try {
     session: day, nextReportDate: next ?? null, sameDayRecords: current.rows.length, postCloseRecords: later.length,
     priorDayRecords: followup ? following.length : null, counts, ...(finalReview && { finalReview }),
   };
-  const id = `${day}-${next ?? "same-day"}-${current.sha256.slice(0, 12)}${nportBytes ? "-nport" : ""}${compareFinal ? "-final" : ""}`;
-  const output = resolve(directory, `${id}.json`);
-  const existing = await privateBytes(output, 2_000_000);
   // Keep previous receipts exactly reproducible. Large new reports are
   // retained as source files. Duplicating all their rows can exceed 2 MB.
   const compact = followup && (!existing || JSON.parse(existing.toString("utf8")).schemaVersion === 2);

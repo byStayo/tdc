@@ -23,6 +23,14 @@ The [chart documentation](https://sentisense.ai/docs/api/stocks/#get-chart) sepa
 
 Keep daily issuer adjustments. Do not substitute weekly prices for the contract, misdate a partial week, use a provider cross-check as evidence of listing venue corrections, or import any source check into an outcome ledger.
 
+### Late reports that include an out-of-sequence condition
+
+On December 16 the 28 sealed [prior-day reports](https://ftp.nyse.com/cts_summary_files/) through December 15 had 85,693 messages for the three Arca funds. The [CTS rules, pages 82–85](https://www.ctaplan.com/publicdocs/ctaplan/CTS_Pillar_Output_Specification.pdf#page=82) give an explicit exclusion precedence over a conditional update. The opening and closing tests therefore put five of six previously ambiguous SPY messages in the volume group. All 5,862 review flags remain. 5,861 have only volume effects under that conservative check.
+
+The remaining November 13 SPY transaction was reported November 19. It was a late trade from another venue, inside the session and away from both boundary minutes. It carried an out-of-sequence condition with no explicit exclusion. Keep it under review. The [same-day corrections](https://ftp.nyse.com/cts_summary_files/CTA.Summary.CXE.20261113.csv) had 11 messages across the three funds. Each final update matched the [end-of-day summary](https://ftp.nyse.com/cts_summary_files/CTA.Summary.EODSUM.20261113.csv). No price or outcome was amended.
+
+Replayed December 11, 14 and 15 against the earlier sealed reports. All twelve comparisons of the last update with the listing summary matched across four runs. The December 14 check with the next report retained its review flag for the IWM core-hours item, even though the condition check identified a volume-only record.
+
 ### New daily sample and option checks
 
 The [MarketParquet evaluation](https://marketparquet.com/guides/free-historical-stock-data#faq) added all five December 15 rows at 05:34 UTC. The private comparison matched 95 of 95 opens and 95 of 95 closes from 19 shared dates against the split-only daily originals above. The five new daily outcomes each had an abstention. No change to the public score or its [licence requirement](https://marketparquet.com/license). The older November 27 Nasdaq records still need opening execution and correction evidence.

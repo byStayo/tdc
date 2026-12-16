@@ -15,10 +15,19 @@ const start = "2026-11-03";
 type Report = ReturnType<typeof parseCtaCorrectionReport>;
 type Mode = "offline" | "latest" | "fill";
 
-// CTS Pillar output specification, pp. 82–83. Only conditions that
-// update volume without updating consolidated or participant opening,
-// last, high or low prices. Unknown and blank legs stay under review.
-const volumeCode=(raw:string)=>raw.length<=4 && /^[BCHIRTUV7 ]+$/.test(raw) && raw.trim()!=="";
+// CTS Pillar, pp. 82–85. One NO takes precedence over a conditional Z
+// (out of sequence). The CSV reader trims edge spaces, but internal
+// category positions still matter. Reject unknowns, impossible pairs,
+// official marks and any leg without an explicit price exclusion.
+function volumeCode(raw:string) {
+  if(raw.length>4 || !/[BCHIRTUV7]/.test(raw) || /7U/.test(raw))return false;
+  const code=raw.trim();
+  for(let offset=0;offset<=4-code.length;offset++){
+    const fields=(" ".repeat(offset)+code).padEnd(4);
+    if(/^[ CR][ 7][ TUZ][ BHIV]$/.test(fields))return true;
+  }
+  return false;
+}
 function onlyVolume(row:Report["rows"][number]) {
   return volumeCode(row.condition) &&
     (row.correctedTradeAt ? volumeCode(row.originalCondition) : row.originalCondition==="");

@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import test from "node:test";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { correctionListing } from "../lib/consensus/cta-correction-source.ts";
 import { compareCtaUpdates, collectCtaReference, parseCtaReference, ctaPriorReportsForSession, parseCtaCorrectionReport } from "../lib/consensus/cta-reference.ts";
 import { exchangeSession } from "../lib/consensus/exchange-calendar.ts";
 
@@ -63,6 +67,35 @@ test("fails closed on missing final rows, changed primary listings, and carried 
   assert.throws(() => parseCtaReference(Buffer.from(source.replace("_24,IWM,Equity,ARCA,_", "_24,IWM,Equity,ARCA,20261116")), full), /current equity price/);
   const final = source.split("\r\n").find(line => line.includes("_24,IWM,Equity,ARCA"))!;
   assert.throws(() => parseCtaReference(Buffer.from(source + final.replace("103.065000", "103.07") + "\n"), full), /Conflicting/);
+});
+
+test("correction review can pin a missing listing summary without creating production evidence",async t=>{
+  const root=await mkdtemp(join(tmpdir(),"cta-listing-"));
+  t.after(()=>rm(root,{recursive:true,force:true}));
+  const day=full.session, bytes=Buffer.from(fixture());
+  let calls=0;
+  const request:typeof fetch=async url=>{
+    assert.equal(url,"https://ftp.nyse.com/cts_summary_files/CTA.Summary.EODSUM.20261117.csv");
+    calls++;
+    return new Response(bytes,{headers:{"Content-Length":String(bytes.byteLength)}});
+  };
+  await assert.rejects(correctionListing(root,day,null),/Missing dated/);
+  await assert.rejects(correctionListing(root,"../outside",null,request),/completed/);
+  const first=await correctionListing(root,day,null,request);
+  const receipt=Buffer.from(JSON.stringify({summary:{finalReview:{sha256:first.sha256,capturedAt:first.capturedAt}}}));
+  const missing=Buffer.from(JSON.stringify({summary:{finalReview:{sha256:first.sha256,capturedAt:"other"}}}));
+  assert.deepEqual(await correctionListing(root,day,receipt,request),first);
+  await assert.rejects(correctionListing(root,day,missing,request),/Missing dated/);
+  const other=join(root,".consensus/private-kibot/sources",day);
+  await mkdir(other,{recursive:true,mode:0o700});
+  await writeFile(join(other,"cta.json"),JSON.stringify({sha256:first.sha256,capturedAt:"later"}),{mode:0o600});
+  assert.deepEqual(await correctionListing(root,day,receipt),first);
+  const directory=join(root,".consensus/private-cta-corrections/listing",day);
+  await rm(join(directory,"cta.json"));
+  await assert.rejects(correctionListing(root,day,receipt,request),/Missing dated/);
+  await rm(other,{force:true,recursive:true});
+  await assert.rejects(correctionListing(root,day,null,request),/incomplete/);
+  assert.equal(calls,1);
 });
 
 test("fetches one fixed archive or reads the previous verified bytes without networking", async () => {

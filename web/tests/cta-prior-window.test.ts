@@ -118,6 +118,12 @@ test("classify volume-only conditions on both legs without losing the time and a
     ["UB","7 V",true], ["","",false], ["","V",false], ["7 V","",false],
     ["M","7 V",false], ["V","9",false], ["8I","",false],["V X","",false],
     ["7  V I","",false], ["I?","",false], ["R","  ",false],
+    // The negative modifier takes precedence over conditional Z, on each leg.
+    ["ZB","",true],["ZI","",true],["7ZV","",true],["ZB","7ZV",true],
+    ["Z","",false],["ZB","Z",false],["Z","ZI",false],["OZI","",false],
+    ["BZ","",false],["Z B","",false],["ZIZ","",false],["ZZI","",false],
+    ["7U","",false],["II","",false],["CR","",false],["U7V","",false],
+    ["R ZI","",true],["7Z","",true],["T7","",false],["IZ","",false],
   ] as const;
   for(const [i,[condition,original,volume]] of codes.entries()){
     const correction=!!original||i===7;
