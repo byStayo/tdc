@@ -1,3 +1,4 @@
+import { openingGap } from "./opening-gap.ts";
 import {savedClosingCardAt} from "./close-scorecard-report.ts";
 import { inputReceipts, type InputReceipts } from "./input-receipts.ts";
 import { checkInputDelivery, deliveryStyles, renderInputDelivery } from "./input-delivery.ts";
@@ -775,6 +776,7 @@ function renderMonitor(progress: Progress, replay: Replay, intake: Intake, colle
     after_cutoff:"All five reports arrived after the cutoff. They need a later edition to qualify by time.",
     missing:"No complete report is saved.", review:"Check the private receipt." };
   const { edition, scopes, rows } = replay.monitor;
+  const gap = rules ? openingGap(rules.target, replay.asOf) : null;
   if (edition !== replay.edition) throw Error("Study board edition mismatch");
   const market = scopes.find(s => s.instrument === "MARKET")!;
   const tracked = new Set<string>(progress.rows.map(r => r.family));
@@ -796,6 +798,7 @@ function renderMonitor(progress: Progress, replay: Replay, intake: Intake, colle
   return `<h1>${market.voting} of ${rows.length} daily market votes</h1>
     <p>Published ${text(issued)} ET · ${market.measured} families have a market reading, including the ${market.voting} voting rules.
     Open a family to see its next requirement. Each ETF has its own inputs and eligible outcomes.</p>
+    ${gap ? `<aside id="publication-gap" data-status="${gap.status}"><strong>${text(gap.session)} · New York opening</strong> ${text(gap.action)}</aside>` : ""}
     <nav>${rules?'<a href="#vote-progress">Vote progress</a>':""}${hasSocial?'<a href="#input-delivery">ETF inputs</a>':""}<a href="#family-grid">All families</a>${extra.filingItems?'<a href="#filing-events">Company news</a>':""}${morning?'<a href="#morning-hour">Early trading</a>':""}${revisions?'<a href="#target-revisions">Analyst targets</a>':""}${fifteen&&fifteen!=="review"&&fifteen.calendars?'<a href="#fund-dates">Tests by fund</a>':""}${fifteen&&fifteen!=="review"&&fifteen.walk?'<a href="#walk-forward">Replay 15 calls</a>':""}${fifteen?'<a href="#fifteen">15-input test</a>':""}${extra.fedReview?'<a href="#fed-expectations">Fed expectations</a>':""}${extra.treasuryRisk&&(extra.treasuryRisk.current||extra.treasuryRisk.study)?'<a href="#treasury-risk">Treasury risk</a>':""}${hasAdditions?'<a href="#family-additions">Added inputs</a>':""}${hasSettlement?'<a href="#settlement-check">Settlement</a>':""}${extra.holders?'<a href="#holder-check">ETF holders</a>':""}${extra.bills?'<a href="#retail-bills">Treasury bills</a>':""}${extra.txo?'<a href="#txo-turnover">Taiwan options</a>':""}${extra.attention?'<a href="#page-attention">Wikipedia views</a>':""}${hasSensitivity?'<a href="#price-sensitivity">Price source test</a>':""}${confluence?'<a href="#confluence">12-input test</a>':""}${futures?'<a href="#futures-test">CFTC test</a>':""}${hedges?'<a href="#hedge-test">Volatility test</a>':""}${extra.optionMove?'<a href="#option-move">Options test</a>':""}${rules?.delivery?'<a href="#delivery">Opening checks</a>':""}${rules?.recentOpenings?.length?'<a href="#opening-history">Recent openings</a>':""}${rules?'<a href="#qualification">Daily voting rules</a>':""}${hasPriceQueue?'<a href="#price-queue">Price queue</a>':""}${extra.technical?.today||extra.technical?.study?'<a href="#etf-technicals">Technicals</a>':""}${extra.month?'<a href="#month-review">Dividend comparison</a>':""}${hasFlows?'<a href="#sec-flows">ETF flows</a>':""}${extra.pairs?'<a href="#pair-flows">Opposite funds</a>':""}${archive?'<a href="#archive-checks">Pending outcomes</a>':""}${prices?'<a href="#price-checks">Price checks</a>':""}${international?'<a href="#international-test">International test</a>':""}${filings?'<a href="#filing-test">News test</a>':""}${extra.optionRevisions?'<a href="#option-revisions">Options revisions</a>':""}${hasTurnover?'<a href="#turnover">Put trading</a>':""}${delta?'<a href="#option-delta">Option delta</a>':""}${japan?'<a href="#japan-test">TLT test</a>':""}${releases?'<a href="#next-earnings">Revenue checks</a>':""}${extra.profits?'<a href="#profit-comparison">Profit check</a>':""}${extra.growth?'<a href="#earnings-growth">Sales growth</a>':""}${prelaunch?.some(r=>r.status!=="missing")?'<a href="#prelaunch-results">Historical tests</a>':""}${hasProvider?'<a href="#provider-usage">SentiSense usage</a>':""}${hasOverseas?'<a href="#overseas">Overseas comparison</a>':""}${hasSocial?'<a href="#social-connections">Social connections</a>':""}${extra.xArchive?'<a href="#x-overlap">X archive</a>':""}${extra.shared?'<a href="#x-shared">X test</a>':""}<a href="#scores">Daily replay</a><a href="#family-impact">Family impact</a><a href="#studies">Next open</a></nav>
     <div class="scope-grid">${scopes.map(({ instrument, voting, measured }) =>
       `<div><b>${text(instrument)}</b><strong>${voting}/${rows.length} votes</strong>${measured} readings</div>`).join("")}</div>
@@ -937,6 +940,8 @@ export function renderStudyBoard(progress: Progress, replay: Replay, preview?: I
     a{color:#c9e6ff;text-underline-offset:4px}a:hover,a:focus-visible{color:white}
     nav{display:flex;gap:16px;flex-wrap:wrap;margin:18px 0}
     .scope-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;color:#becac9;font-size:13px}
+    #publication-gap{color:#e2d8bc;margin-block:16px;padding:10px 14px;border-inline-start:2px solid;line-height:1.5}
+    #publication-gap strong{display:block}
     #delivery{margin:24px 0;padding:16px 0;border-block:1px solid #2b3a3f;overflow-wrap:anywhere}
     #delivery h2{margin-top:0}#delivery .scope-grid div{min-width:0}
     .opening-next{margin:16px 0}.opening-next ul{margin:5px 0;padding-left:18px}
@@ -1226,7 +1231,7 @@ async function saveStudyBoard(root: string, pin?: CollectionPin, witness?: Openi
   try { await rename(tmp,target); await syncDirectory(directory); }
   finally { await unlink(tmp).catch((e: NodeJS.ErrnoException) => { if (e.code !== "ENOENT") throw e; }); }
   const pending=collection?.status==="pending"?collection.rules:null;
-  const summary = { edition: replay.edition, scopes: replay.monitor.scopes, optionIntake:intake, studies:progress.studies, cohorts:progress.cohorts, ready:progress.readyForReview,
+  const summary = { edition: replay.edition, publicationGap: openingGap(rules.target,replay.asOf), scopes: replay.monitor.scopes, optionIntake:intake, studies:progress.studies, cohorts:progress.cohorts, ready:progress.readyForReview,
     opening:rules.delivery && {target:rules.delivery.target,proof:rules.delivery.proof,review:rules.delivery.review,
       needsAttention:rules.delivery.needsAttention,missingPrice:rules.delivery.missingPrice,accepted:rules.delivery.accepted},
     dailyRules:{target:rules.target,comparisons:rules.comparisons,registered:rules.registered,verified:rules.verified,

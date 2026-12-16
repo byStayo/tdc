@@ -1,5 +1,10 @@
 # The Daily Consensus completion plan
 
+### December 15 at 7:44 p.m. New York · Morning publication
+
+- [x] Expose the current New York publication gap in the private board, collector receipt and opening commands. Preserve the independent witness and every verification error.
+- [ ] Check the actual next preparation, then the exact public issue and its own receipt. A completed collection alone is insufficient.
+
 ### December 15 at 7:20 p.m. New York · Price priorities
 
 - [x] Group the 175 due identities into 43 distinct windows on the owner board. Separate newly closed periods from the last evaluated gaps. Add `consensus:price-plan` and independently check each priority set, including a comparison without early closes.

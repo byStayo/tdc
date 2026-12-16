@@ -2,6 +2,20 @@
 
 ## December 15 checks
 
+### A second daily ETF flow catalogue
+
+[Economy API](https://economyapi.com/etf-flows) lists SPY, QQQ, IWM, DIA and TLT. Its two dated SPY examples use published shares with zero stated uncertainty. The December 10 share change equals the difference from December 9. Multiplying by the same-day NAV matches both displayed dollar flows exactly. The December 9 NAV does not reproduce the second dollar flow. [ETFIQ](https://etfiq.com/data/flows/daily/latest.json) values a change at the earlier NAV. Do not combine those series or infer daily coverage from a catalogue.
+
+The documented read for SPY on December 14–15 returned HTTP 401 without a key. [Access](https://economyapi.com/coverage) is by invitation and places client-facing products in a separate tier. The sample supplies neither independent ETF executions nor all-fund verification.
+
+[Kovered](https://www.kovered.ai/terms) says new API access is unavailable and excludes site scraping. [The Distributed](https://thedistributed.co/terms/) restricts redistribution and commercial reuse. Its ETF mention counts do not supply verified, independently labelled author samples.
+
+### What the sentiment sample covers
+
+The [FirstRate social dataset](https://firstratedata.com/fundamental-data/social-sentiment/) has a public activity sample. Its columns are ticker, activity rank and activity. SPY, QQQ, DIA and TLT occur in that extract. IWM does not. It has no observation date and no bullish or bearish field. The historical demo uses AAPL. These checks apply only to the samples. A full [licensed](https://firstratedata.com/about/license) archive would still need all five dated histories, matching coverage definitions and independent labels for the language test.
+
+The [Barchart history specification](https://www.barchart.com/ondemand/api/getHistory) lists filters for Nasdaq conditions. That alone does not link subsequent cancellations and corrections to their original trade identities. Leave the November 27 opening evidence pending.
+
 ### Matching the record to the forecast
 
 The [price plan](CONSENSUS_OPERATIONS.md#which-dates-cover-the-most-forecasts) makes the November 27 QQQ opening and corrections the largest single gap as of December 15. [Nasdaq's short-sale report](https://m.nasdaqtrader.com/content/technicalsupport/specifications/dataproducts/ShortSaleFileSpecifications.pdf) covers short trades. Its fields do not establish both final cross executions. [Market History](https://getmarkethistory.com/docs/auction-close/) identifies the closing print. Its [correction history](https://getmarkethistory.com/docs/reliability/) covers changes to its own data. [TickDataFeed](https://www.tickdatafeed.com/terms.php) restricts use to research and testing. [PMData](https://pmdata.dev/) covers prediction markets instead of those ETF executions.

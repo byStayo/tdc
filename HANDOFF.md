@@ -1,3 +1,9 @@
+## December 15 at 7:44 p.m. New York · Separate collection from the opening check
+
+The [opening check](web/docs/CONSENSUS_OPERATIONS.md#checking-a-trading-morning) and private board now flag an uncovered exchange date separately. Yesterday's verified issue could give a clean result before today's release. Keep exit 2 on a missing witness. Distinguish collection before 8 a.m., a due review and a missed opening. No scheduling or automatic publication.
+
+Both prior opening receipts replayed, including all 54 eligible comparisons on December 15. The 33 focused checks, type check and Chrome checks at five widths passed. The three future clock states were simulated against edition 68. See the [provider checks](web/docs/FREE_FEED_PATH.md#what-the-sentiment-sample-covers) for the social and flow sample limits.
+
 ## December 15 at 7:20 p.m. New York · Rank the missing ETF records
 
 The [owner price plan](web/docs/CONSENSUS_OPERATIONS.md#which-dates-cover-the-most-forecasts) groups overdue targets by fund and actual holding period. Its optional second ranking excludes early closes. The outcome audit and board now count the closing instant identically while provider jobs remain strictly post-close.

@@ -2,6 +2,8 @@ import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual } from "node:util";
+import { openingGap } from "../lib/consensus/opening-gap.ts";
+import { nextRuleTarget } from "../lib/consensus/daily-rule-window.ts";
 import { asIssuedConsensus } from "../lib/consensus/as-issued.ts";
 import { assertWitnessedBoard, openingCapture, openingNeedsAttention } from "../lib/consensus/opening-delivery.ts";
 import { PUBLIC_ORIGIN, recordPreopenReceipt, scheduledOpening } from "../lib/consensus/preopen-receipt.ts";
@@ -118,12 +120,14 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     let failure;
     try {
       const snapshot = await readCurrent();
-      const scheduled = explicitSession ? undefined : scheduledOpening(snapshot.issuedAt, new Date().toISOString());
+      const checkedAt = new Date().toISOString();
+      const scheduled = explicitSession ? undefined : scheduledOpening(snapshot.issuedAt, checkedAt);
       const session = explicitSession ?? scheduled?.session;
       if (session) {
         await verifyBeforeOpening(snapshot, session, scheduled ? "weekday_preparation" : "save");
       } else {
-        const skipped = { ...scheduled, edition: snapshot.id };
+        const gap = openingGap(nextRuleTarget(snapshot.issuedAt), checkedAt);
+        const skipped = { ...scheduled, edition: snapshot.id, ...(gap && { publicationGap: gap }) };
         if (scheduled?.status === "closed") console.log(JSON.stringify(skipped));
         else {
           console.error("No morning verification for a scheduled opening", JSON.stringify(skipped));
