@@ -1,3 +1,9 @@
+## December 15 at 9:49 p.m. New York · Consolidated closing records
+
+The December 15 EOD file carried a 02:34:55 UTC modification time on December 16. We verified availability at 02:45 UTC. Archived both correction files and checked the three Arca summaries for December 14 and 15. All six final comparisons matched. Reviewed all 17 messages in the prior-day file. The five flagged fund and date records had volume-only conditions, including the IWM cancellation and four SPY reports from Sunday. The weekday receipt now counts these separately from potential price changes while preserving the original flags. A controlled replay and 19 tests passed along with the focused type check.
+
+The December 15 partial private evaluation preserved the final CTA source. Kibot had yet to return any of the three as-traded bars and Market History still lacked both Nasdaq hourly controls. Resume after delivery under the existing lock. No prices, labels or votes changed.
+
 ## December 15 at 9:42 p.m. New York · Three independent index comparisons
 
 The [paired index chart](web/docs/CONSENSUS_OPERATIONS.md#compare-the-spy-volatility-inputs-on-two-vendor-feeds) now tracks each closing date for the SPY options study. The first live check retained six vendor files. All three tenors matched on November 27 through December 11, covering 33 of the 183 required closes. Market History alone had 147 of the others and both vendors lacked December 15. Any conflicting version blocks its date. The next weekday run will continue the window from the existing receipts. The exchange website restriction and original study remain unchanged.

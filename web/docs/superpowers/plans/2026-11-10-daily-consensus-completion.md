@@ -1,5 +1,10 @@
 # The Daily Consensus completion plan
 
+### December 15 at 9:49 p.m. New York · Check corrected prices
+
+- [x] Verify the six Arca final reports across December 14 and 15. Identify volume-only flags on both sides of each correction. Keep the original timing and auction review separate.
+- [ ] Reconcile the December 15 native bars and Nasdaq hours when delivered. Preserve the retained final CTA file.
+
 ### December 15 at 9:42 p.m. New York · Independent index deliveries
 
 - [x] Connect the two vendor histories for VIX, VIX9D and VIX3M under the existing weekday lock. Compare all overlapping closes and expose missing sessions and revisions on the private chart. Verify all 33 matches on disk.

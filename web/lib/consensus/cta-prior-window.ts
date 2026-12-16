@@ -15,9 +15,18 @@ const start = "2026-11-03";
 type Report = ReturnType<typeof parseCtaCorrectionReport>;
 type Mode = "offline" | "latest" | "fill";
 
+// CTS Pillar output specification, pp. 82–83. Only conditions that
+// update volume without updating consolidated or participant opening,
+// last, high or low prices. Unknown and blank legs stay under review.
+const volumeCode=(raw:string)=>raw.length<=4 && /^[BCHIRTUV7 ]+$/.test(raw) && raw.trim()!=="";
+function onlyVolume(row:Report["rows"][number]) {
+  return volumeCode(row.condition) &&
+    (row.correctedTradeAt ? volumeCode(row.originalCondition) : row.originalCondition==="");
+}
+
 export function priorSessionMap(report:Report) {
   if (report.kind!=="PRIORDAY" || !exchangeSession(report.reportDate)) throw Error("Expected a prior-day report");
-  type Counts = {fund:typeof CTA_REFERENCE_SYMBOLS[number]; reports:number; regularHours:number; auctionFlags:number; changes:number};
+  type Counts = {fund:typeof CTA_REFERENCE_SYMBOLS[number]; reports:number; regularHours:number; auctionFlags:number; changes:number; flagged:number; volumeOnly:number};
   const dates=new Map<string, Map<Counts["fund"],Counts>>();
   for (const row of report.rows) {
     if (!row.priorTradeAt || !CTA_REFERENCE_SYMBOLS.includes(row.symbol)) throw Error("Missing prior trade identity");
@@ -30,12 +39,18 @@ export function priorSessionMap(report:Report) {
       if(day>=report.reportDate) throw Error("Prior time must precede report date");
       let funds=dates.get(day);
       if(!funds) { funds=new Map(); dates.set(day,funds); }
-      const group=funds.get(row.symbol)??{fund:row.symbol,reports:0,regularHours:0,auctionFlags:0,changes:0};
+      const group=funds.get(row.symbol)??{fund:row.symbol,reports:0,regularHours:0,auctionFlags:0,changes:0,flagged:0,volumeOnly:0};
       const bounds=day<start ? null : exchangeSession(day);
+      let flagged=day>=start && (!bounds||auction);
       if (bounds) {
         const matches=ctaPriorReportsForSession([row],bounds);
         if (matches.length!==1) throw Error("Inconsistent CTA trade date");
         group.regularHours+=Number(matches[0].core);
+        flagged ||= matches[0].core;
+      }
+      if(flagged){
+        group.flagged++;
+        if(onlyVolume(row))group.volumeOnly++;
       }
       group.reports++;
       group.auctionFlags+=Number(auction);
@@ -109,6 +124,11 @@ export async function reviewCtaWindow(root:string, mode:Mode="offline",
     ? [{reported:r.date,...d}] : []));
   const messages=reports.reduce((n,r)=>n+r.messages,0);
   const status=failed.length || affected.length ? "review" : missing.length ? "incomplete" : "checked";
-  return {status,through,from:dates[0],expected:dates.length,checked:reports.length,requests,messages,
+  // A correction can move a trade across sessions. Count it once per
+  // affected date, keeping the original affected list and exit status.
+  const counts=affected.flatMap(d=>d.funds);
+  const flagged=counts.reduce((n,f)=>n+f.flagged,0);
+  const volumeOnly=counts.reduce((n,f)=>n+f.volumeOnly,0);
+  return {status,conditionChecks:{flagged,volumeOnly,inspect:flagged-volumeOnly},through,from:dates[0],expected:dates.length,checked:reports.length,requests,messages,
     missing,failed,reasons,affected,sourceHash:digest(sources),reports,settlements:0};
 }

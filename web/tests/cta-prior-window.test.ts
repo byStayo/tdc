@@ -111,3 +111,45 @@ test("partial transport never becomes a source, an older regular trade prompts r
     assert.equal(r.settlements,0);
   } finally {await rm(root,{recursive:true,force:true});}
 });
+
+test("classify volume-only conditions on both legs without losing the time and auction flags",async()=>{
+  const codes=[
+    ["7 V","",true], ["UB","",true], ["UI","",true], [" B ","",true],
+    ["UB","7 V",true], ["","",false], ["","V",false], ["7 V","",false],
+    ["M","7 V",false], ["V","9",false], ["8I","",false],["V X","",false],
+    ["7  V I","",false], ["I?","",false], ["R","  ",false],
+  ] as const;
+  for(const [i,[condition,original,volume]] of codes.entries()){
+    const correction=!!original||i===7;
+    const fields=entry(i+1,older,correction?older:"","IWM",!correction).split(",");
+    fields[6]=condition;
+    fields[15]=original;
+    const map=priorSessionMap(await parsePriorArchive(split(sample([fields.join(",")])),day));
+    const f=map.days[0].funds[0];
+    assert.equal(f.regularHours,1);
+    assert.equal(f.changes,1);
+    assert.equal(f.flagged,1);
+    assert.equal(f.volumeOnly,Number(volume),"case "+i);
+  }
+});
+
+test("weekly review counts one flag per fund and date per message even at a calendar boundary",async t=>{
+  t.mock.timers.enable({apis:["Date"],now});
+  const root=await mkdtemp(join(tmpdir(),"cta-conditions-"));
+  try{
+    const rows=[entry(1,"_12/13/2026 20:00:00"),entry(2,older,"","IWM",true),
+      entry(3,late),entry(4,older,older,"DIA")].map((r,i)=>{
+      const f=r.split(",");
+      f[6]=["UB","7 V","UI","9"][i];
+      if(i===3)f[15]="B";
+      return f.join(",");
+    });
+    const check=await reviewCtaWindow(root,"latest",day,async()=>reply(sample(rows)));
+    assert.equal(check.status,"review");
+    assert.equal(check.affected.length,2);
+    assert.deepEqual(check.conditionChecks,{flagged:3,volumeOnly:2,inspect:1});
+    assert.equal(check.settlements,0);
+    assert.equal(check.affected[0].funds.at(-1)?.auctionFlags,1);
+    assert.equal(check.affected[1].status,"calendar_review");
+  }finally{await rm(root,{recursive:true,force:true});}
+});

@@ -348,9 +348,14 @@ try {
   const priorDayTrades = mode.weekday ? await (async () => {
     const {reviewCtaWindow} = await import("../lib/consensus/cta-prior-window.ts");
     return reviewCtaWindow(PROJECT_ROOT,"latest");
-  })().catch(() => ({status:"review"})) : undefined;
-  if (priorDayTrades && priorDayTrades.status!=="checked")
+  })().catch(() => ({status:"review",conditionChecks:null})) : undefined;
+  if (priorDayTrades && priorDayTrades.status!=="checked"){
     console.error("Check CTA prior-day reports and all affected session dates. No settlement was changed.");
+    if(priorDayTrades.conditionChecks?.flagged){
+      const {flagged,volumeOnly,inspect}=priorDayTrades.conditionChecks;
+      console.error("CTA · %d reports by trade date flagged · %d volume only · %d need a price check.",flagged,volumeOnly,inspect);
+    }
+  }
   const studyBoard = mode.weekday ? await (async () => {
     try {
       const {refreshStudyBoard} = await import("../lib/consensus/private-study-board.ts");
