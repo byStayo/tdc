@@ -1,5 +1,10 @@
 # The Daily Consensus completion plan
 
+### December 15 at 11:24 p.m. New York · Earlier premarket records
+
+- [x] Restore the actual shorter FirstRate interval when an equity fund has no trade at 04:00, has a verified 09:29 trade and lacks the normal comparison. Verify all minute aggregates, retain the exact-window gap and expire the observation at the bell.
+- [ ] Keep the independent extended-session file test private. It cannot stand in for the registered FirstRate or Market History data.
+
 ### December 15 at 11:06 p.m. New York · Cite checked news
 
 - [x] Reuse the reviewed company exhibits and dated monthly labor releases in the briefing workflow. Replay the originals at validation and publication. Keep issuer counts and draft timing unchanged.

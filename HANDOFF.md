@@ -1,3 +1,9 @@
+## December 15 at 11:24 p.m. New York · Late first premarket trades
+
+Added the [observed interval](web/docs/CONSENSUS_OPERATIONS.md#earlier-trading-when-the-first-bar-is-late) to the daily draft and locked replay. FirstRate's original five-minute files reproduced 18,417 recorded minutes across 76 equity ETF mornings. Six had no 04:00 bar. All four December 11 active-minute maps and rounded changes matched Market History. The December 14 in-memory outage check restored DIA's 04:07–09:29 interval. All 18 directional results were unchanged. No change to the exact-time comparison, source choices for studies, archives, weights or forecast permissions.
+
+Passed 14 focused Node tests, five Python tests, type checks and the 68-issue archive replay. The offline comparison is `npm run consensus:check-extended-files`. The independent Trading-Commodity extended sample attempt for TLT ended before a file was delivered. Preserve that attempt. No new site release here.
+
 ## December 15 at 11:06 p.m. New York · Dated releases in the morning brief
 
 The completed SEC daily indexes and eight selected original releases replayed successfully. A private test with a fresh cutoff attached the November producer price release and Oracle's December 14 exhibit without changing the saved filing counts. The December 15 preparation correctly refuses the later review. For the next reviewed edition, see [the attachment command](web/docs/EDITORIAL.md#cite-a-checked-release-in-a-report). Preserve the original evidence and consensus draft.

@@ -113,6 +113,11 @@ function verify(receipt: Receipt, fund: RangeFund, session: string, cutoff: stri
  * delivery, including all 330 minutes and both boundaries, before slicing.
  * Only minute offsets leave this function. No prices enter the comparison. */
 export async function readEarlyMinuteOffsets(root: string, fund: RangeFund, session: string, cutoff: string) {
+  const offsets = await readPremarketMinuteOffsets(root, fund, session, cutoff);
+  return offsets?.filter(n => n < 180) ?? null;
+}
+
+export async function readPremarketMinuteOffsets(root: string, fund: RangeFund, session: string, cutoff: string) {
   if (!root.trim() || !RANGE_FUNDS.includes(fund) || !/^\d{4}-\d{2}-\d{2}$/.test(session))
     throw Error("Invalid earlier session");
   const { start, bell } = windowFor(fund, session);
@@ -121,7 +126,7 @@ export async function readEarlyMinuteOffsets(root: string, fund: RangeFund, sess
   if (!receipt) return null;
   verify(receipt, fund, session, cutoff);
   const slots = verifiedSlots(receipt.originals[2].text, fund, start, bell);
-  return [...slots].map(t => (t - start) / minute).filter(n => n < 180);
+  return [...slots].map(t => (t - start) / minute);
 }
 
 /** Dated, nonvoting first-to-last observed premarket trade. A missing first or

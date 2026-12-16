@@ -19,6 +19,7 @@ import { HOUR_PREFIX, validatePriorHours } from "./prior-hours.ts";
 import { TAPE_PREFIX, validateMorningTape } from "./morning-tape.ts";
 import { validateTltMomentum } from "./tlt-momentum.ts";
 import { validateRegularComparisons } from "./regular-comparison.ts";
+import { validateObservedFirstRate, verifyObservedFirstRate } from "./observed-firstrate.ts";
 import { validateSessionSignals, verifySessionOriginals } from "./session-signals.ts";
 import { dailyRuleBook } from "./daily-rule-book.ts";
 import { validateDailyBreadth } from "./daily-rule-breadth.ts";
@@ -249,6 +250,7 @@ export function validateSnapshot(snapshot: Snapshot, mode: "candidate" | "archiv
   validateTltMomentum(snapshot);
   validateRegularComparisons(snapshot);
   validateSessionSignals(snapshot.signals, snapshot.cutoff);
+  validateObservedFirstRate(snapshot.signals,snapshot.cutoff,snapshot.issuedAt);
   validatePriorHours(snapshot.signals, snapshot.cutoff, snapshot.issuedAt);
   validateMorningTape(snapshot.signals, snapshot.cutoff, snapshot.issuedAt);
   validateMorningDistributions(snapshot);
@@ -719,6 +721,7 @@ export async function verifyCollectedSources(root: string, snapshot: Snapshot) {
       throw Error("The Taiwan daily return differs from its original delivery");
   }
   await verifySessionOriginals(root, snapshot.signals, snapshot.cutoff);
+  await verifyObservedFirstRate(root,snapshot.signals,snapshot.cutoff);
   if (snapshot.signals.some(s => s.id.startsWith(HOUR_PREFIX))) {
     const { verifyPriorHours } = await import("./prior-hour-source.ts");
     await verifyPriorHours(root, snapshot);

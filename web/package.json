@@ -247,6 +247,7 @@
     "consensus:research-x-attention": "node --experimental-strip-types scripts/research-x-attention.ts",
     "consensus:validate-social-private": "node --experimental-strip-types scripts/validate-social-private.ts",
     "consensus:prepare-trading-controls": "node --experimental-strip-types scripts/verify-trading-sources.ts --prepare",
+    "consensus:check-extended-files": "python3 -B scripts/trading_commodity_extended.py",
     "consensus:check-trading-files": "python3 -B scripts/trading_commodity_files.py",
     "consensus:download-trading-commodity": "node --experimental-strip-types scripts/download-trading-commodity.ts",
     "consensus:compare-trading-commodity": "node --experimental-strip-types scripts/compare-trading-commodity.ts",

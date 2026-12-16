@@ -23,6 +23,7 @@ import { readMorningTape } from "../lib/consensus/morning-tape-source.ts";
 import { readRegularComparisons, readTltMomentum } from "../lib/consensus/momentum-source.ts";
 import { replaceTltMomentum, TLT_MOMENTUM } from "../lib/consensus/tlt-momentum.ts";
 import { replaceMorningTape, TAPE_PREFIX } from "../lib/consensus/morning-tape.ts";
+import { replaceObservedFirstRate } from "../lib/consensus/observed-firstrate.ts";
 import { replaceSessionSignals, sessionSignals } from "../lib/consensus/session-signals.ts";
 import { loadDailySessionRanges } from "../lib/consensus/firstrate-ranges.ts";
 import { visibleSessionRanges } from "../lib/consensus/regular-session-range.ts";
@@ -252,7 +253,9 @@ const premarket = updateSessions ? (await Promise.all([
 ])).flat() : undefined;
 const previousWindows = replaceFirstRatePremarket(snapshot.signals, premarket, snapshot.cutoff);
 const sessionRows = updateSessions ? await sessionSignals(root, snapshot.cutoff) : undefined;
-let withPremarket = replaceSessionSignals(previousWindows, sessionRows, snapshot.cutoff);
+const primarySessions = replaceSessionSignals(previousWindows, sessionRows, snapshot.cutoff);
+let withPremarket = await replaceObservedFirstRate(root, primarySessions, snapshot.cutoff, updateSessions,
+  fund => sourceProblem("Verify the recorded premarket minutes for " + fund));
 // Never carry an earlier morning across the opening bell, including scoped refreshes.
 if (updateSessions || withPremarket.some(s => s.id.startsWith(TAPE_PREFIX))) {
   const panel = await readMorningTape(root, snapshot.cutoff).catch(() => null);

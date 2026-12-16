@@ -57,7 +57,7 @@ async function budget() {
 }
 try {
   await budget();
-  const browser = await chromium.launch({ channel: "chrome", headless: extended, timeout: 90000 });
+  const browser = await chromium.launch({ channel: "chrome", headless: false, timeout: 90000 });
   try {
     const page = await browser.newPage({ acceptDownloads: true });
     for (const fund of funds) {
@@ -67,7 +67,8 @@ try {
       const prefix = join(folder, fund);
       await writeFile(prefix + ".attempt", stamp, { flag: "wx", mode: 0o600 });
       const response = await page.goto(url, { timeout: 45000, waitUntil: "domcontentloaded" });
-      if (response?.status() !== 200 || page.url() !== url) throw Error("Download page unavailable");
+      if (response?.status() !== 200 || page.url() !== url) throw Error("Download page unavailable for " + fund + " (" + (response?.status() ?? "no response") +
+        (page.url() === url ? "" : ", destination changed") + ")");
       const button = page.locator('button.dl-go[data-dl=' + (daily ? "daily" : "intra") + '][data-id="' + fund + '"]');
       if (!daily) {
         await page.locator("select[data-tf]").selectOption({ value: "1m" }, { timeout: 8000 });

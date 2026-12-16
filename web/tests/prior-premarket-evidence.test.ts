@@ -6,7 +6,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { compareEarlySlots, reviewEarlyDelivery } from "../lib/consensus/early-delivery-review.ts";
 import { renderEarlyDelivery } from "../lib/consensus/morning-hour-board.ts";
-import { collectPriorPremarketEvidence, loadPriorPremarketEvidence, readEarlyMinuteOffsets } from "../lib/consensus/prior-premarket-evidence.ts";
+import { collectPriorPremarketEvidence, loadPriorPremarketEvidence, readEarlyMinuteOffsets, readPremarketMinuteOffsets } from "../lib/consensus/prior-premarket-evidence.ts";
 import { MARKET_HISTORY_ETF_IDS } from "../lib/consensus/market-history-boundaries.ts";
 import type { RangeFund } from "../lib/consensus/regular-session-range.ts";
 
@@ -105,6 +105,8 @@ test("replay owner-only originals without a request and isolate a changed receip
     assert.deepEqual(await collectPriorPremarketEvidence(root, offline, fixed), rows);
     assert.deepEqual(await readEarlyMinuteOffsets(root, "SPY", "2026-12-11", winter),
       Array.from({length:173}, (_, i) => i + 7));
+    assert.deepEqual(await readPremarketMinuteOffsets(root, "SPY", "2026-12-11", winter),
+      Array.from({length:323}, (_, i) => i + 7));
     await assert.rejects(readEarlyMinuteOffsets(root, "SPY", "2026-12-11", "2026-12-14T14:30:00.000Z"));
     const file = join(root, ".consensus/private-market-history/prior-premarket-observed-v1/SPY-2026-12-11.json");
     assert.equal((await stat(file)).mode & 0o777, 0o600);
