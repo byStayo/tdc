@@ -1358,6 +1358,12 @@ Use the original publisher only. The [frozen comparison](FUND_CALENDAR_PRICE_CHE
 - Run the same command with `--compare` to reproduce all price and label differences, then `--refit` to recompute the alternate series, earlier-only technical inputs and predictions. Omitting flags replays all stages without writing. The date list, first price source and original model are fixed throughout.
 - Independently verify the measured differences, regenerated probabilities and scores with `OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 uv run --offline --no-project --python 3.11 --with numpy==2.3.5 python -B scripts/verify-fund-price-check.py`.
 
+### Check the closing auction across the five funds
+
+Use `npm run consensus:research-closing-cross` to replay [the historical comparison](CLOSING_CROSS_STUDY.md). It reads the original 2022–2026 files under `.consensus/private-research/closing-cross-v1` and the existing two price histories. It cannot download a replacement or write a public result. The initial `--score` mode writes missing receipts once. A changed original fails. Keep individual data private. The two [incomplete Nasdaq histories](CLOSING_CROSS_GAPS.md) can only support a sensitivity check.
+
+Use `OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 uv run --offline --no-project --python 3.11 --with numpy==2.3.5 python -B scripts/verify-closing-cross.py` to reconstruct all 60 quarterly fits and both label checks. Refresh [the auction comparison](../.consensus/private-research/study-progress.html#closing-cross) with the ordinary `consensus:evaluate-directions -- --board` command. An incomplete or changed local packet hides the scores. The check has no effect on public coverage, reservations or permissions.
+
 ### Test reliance on past forecasts
 
 The [historical reliability check](FIFTEEN_CONFIDENCE.md) keeps the same five calendars and all earlier predictions intact. From `web`, use `npm run consensus:check-confidence` to replay the recorded experiment. The initial `--record` writes one immutable owner file after verifying both price sources. Independently check it with `OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 uv run --offline --no-project --python 3.11 --with numpy==2.3.5 python -B scripts/verify-fifteen-confidence.py`.

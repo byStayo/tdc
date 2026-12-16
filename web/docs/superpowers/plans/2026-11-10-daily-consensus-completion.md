@@ -1,5 +1,10 @@
 # The Daily Consensus completion plan
 
+### December 15 at 9 p.m. New York · Listing auction timing and activity
+
+- [x] Test 3,455 next-session forecasts across five funds, verify both label sources and add quarterly model results to the private board. Keep the two incomplete histories separate.
+- [ ] Qualify a technical rule on independent future evidence. None of these auction comparisons met all thresholds.
+
 ### December 15 at 8:37 p.m. New York · Options continuity
 
 - [x] Recover the complete five-fund delivery after an interrupted write with no extra source access. Reject a summary with no retained histories. Check both original and supplemental capture clocks.

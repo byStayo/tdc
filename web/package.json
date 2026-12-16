@@ -23,6 +23,7 @@
     "consensus:review-nasdaq-sources": "node --experimental-strip-types scripts/review-nasdaq-sources.ts",
     "consensus:research-fed-expectations": "node --experimental-strip-types scripts/research-fed-expectations.ts",
     "consensus:research-treasury-risk": "node --experimental-strip-types scripts/research-treasury-risk.ts",
+    "consensus:research-closing-cross": "node --experimental-strip-types scripts/research-closing-cross.ts",
     "consensus:research-iex": "node --experimental-strip-types scripts/research-iex-hours.ts",
     "consensus:iex-hours": "node --experimental-strip-types scripts/check-iex-hours.ts",
     "consensus:check-archive-exits": "node --experimental-strip-types scripts/check-archive-exits.ts",

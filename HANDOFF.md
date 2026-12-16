@@ -1,3 +1,9 @@
+## December 15 at 9 p.m. New York · Closing auction comparison
+
+The [protocol](web/docs/CLOSING_CROSS_STUDY.md) was fixed at `f5337f6` before collecting five auction histories. Across 6,065 expected sessions there were 6,060 executions, three price-only reports and two gaps. The [Nasdaq sensitivity check](web/docs/CLOSING_CROSS_GAPS.md) was set separately at `6794909` before scoring. SPY and IWM improved on the prior return alone in aggregate. Both deteriorated in at least one year. No fund met the reliability test. The two independent provider series agreed on all 3,455 tested directions.
+
+The [offline comparison](web/docs/CONSENSUS_OPERATIONS.md#check-the-closing-auction-across-the-five-funds) and independent Python reconstruction matched 10,365 probabilities, 6,910 label checks and 100,000 resampled comparisons. The owner panel passed at five widths. Source and model checks, the full project type check after regenerating the outdated local route declarations, and the focused board checks passed. No new public vote, price input, publication or trial resulted.
+
 ## December 15 at 8:37 p.m. New York · Preserve complete options deliveries across interruptions
 
 A summary could be written without retaining the five original histories, leaving the next run to report success with zero profiles. [The collector](web/scripts/collect-sentisense-options-private.ts) now validates all five together and saves the originals before the first dependent write. The normal reader and weekday draft can complete the two receipts locally under the publisher lock. A compact-only or incomplete read exits 2. The original trial implementation, observation clocks, retrieval limits and prior summaries are preserved.
